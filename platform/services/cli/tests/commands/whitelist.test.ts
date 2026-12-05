@@ -21,10 +21,12 @@ vi.mock('@minecraft-docker/shared', async () => {
   const actual = await vi.importActual('@minecraft-docker/shared');
   return {
     ...actual,
-    Paths: vi.fn().mockImplementation(() => ({
-      isInitialized: vi.fn().mockReturnValue(true),
-      servers: '/tmp/test/servers',
-    })),
+    Paths: vi.fn(function () {
+      return {
+        isInitialized: vi.fn().mockReturnValue(true),
+        servers: '/tmp/test/servers',
+      };
+    }),
   };
 });
 

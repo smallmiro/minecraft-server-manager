@@ -3,6 +3,10 @@ import { createCommand, type CreateCommandOptions } from '../../../src/commands/
 import { Paths, Server, ServerName, ServerStartError, ServerType, McVersion, Memory, WorldOptions, log } from '@minecraft-docker/shared';
 import * as container from '../../../src/infrastructure/di/container.js';
 
+vi.mock('../../../src/lib/sudo-utils.js', () => ({
+  promptSudoPasswordIfNeeded: vi.fn().mockResolvedValue(undefined),
+}));
+
 /**
  * Unit tests for create command with MODRINTH modpack support
  * Tests follow TDD approach: Red → Green → Refactor
@@ -36,11 +40,6 @@ describe('create command - MODRINTH modpack support', () => {
 
     // Mock Paths
     vi.spyOn(Paths.prototype, 'isInitialized').mockReturnValue(true);
-
-    // Mock sudo password prompt
-    vi.mock('../../../src/lib/sudo-utils.js', () => ({
-      promptSudoPasswordIfNeeded: vi.fn().mockResolvedValue(undefined),
-    }));
   });
 
   describe('CLI argument mode with MODRINTH type', () => {

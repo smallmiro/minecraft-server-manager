@@ -67,7 +67,7 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@minecraft-docker/shared')>();
   return {
     ...actual,
-    SqliteBackupScheduleRepository: vi.fn().mockImplementation(() => {
+    SqliteBackupScheduleRepository: vi.fn(function () {
       return new InMemoryBackupScheduleRepository();
     }),
   };

@@ -48,30 +48,36 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@minecraft-docker/shared')>();
   return {
     ...actual,
-    GitWorldBackupAdapter: vi.fn().mockImplementation((options: { root: string }) => {
+    GitWorldBackupAdapter: vi.fn(function (options: { root: string }) {
       adapterOptions.push(options);
       return port;
     }),
-    SqliteBackupScheduleRepository: vi.fn().mockImplementation(() => new InMemoryBackupScheduleRepository()),
-    ConfigSnapshotDatabase: vi.fn().mockImplementation(() => ({
-      getDb: () => ({ prepare: vi.fn().mockReturnValue({ run: vi.fn(), all: vi.fn().mockReturnValue([]), get: vi.fn() }), exec: vi.fn() }),
-      close: vi.fn(),
-    })),
-    SqliteConfigSnapshotRepository: vi.fn().mockImplementation(() => ({
-      findAll: vi.fn().mockResolvedValue([]),
-      findById: vi.fn().mockResolvedValue(null),
-      save: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn().mockResolvedValue(0),
-    })),
-    SqliteConfigSnapshotScheduleRepository: vi.fn().mockImplementation(() => ({
-      findAll: vi.fn().mockResolvedValue([]),
-      findById: vi.fn().mockResolvedValue(null),
-      findByServer: vi.fn().mockResolvedValue([]),
-      findEnabled: vi.fn().mockResolvedValue([]),
-      save: vi.fn(),
-      delete: vi.fn(),
-    })),
+    SqliteBackupScheduleRepository: vi.fn(function () { return new InMemoryBackupScheduleRepository(); }),
+    ConfigSnapshotDatabase: vi.fn(function () {
+      return {
+        getDb: () => ({ prepare: vi.fn().mockReturnValue({ run: vi.fn(), all: vi.fn().mockReturnValue([]), get: vi.fn() }), exec: vi.fn() }),
+        close: vi.fn(),
+      };
+    }),
+    SqliteConfigSnapshotRepository: vi.fn(function () {
+      return {
+        findAll: vi.fn().mockResolvedValue([]),
+        findById: vi.fn().mockResolvedValue(null),
+        save: vi.fn(),
+        delete: vi.fn(),
+        count: vi.fn().mockResolvedValue(0),
+      };
+    }),
+    SqliteConfigSnapshotScheduleRepository: vi.fn(function () {
+      return {
+        findAll: vi.fn().mockResolvedValue([]),
+        findById: vi.fn().mockResolvedValue(null),
+        findByServer: vi.fn().mockResolvedValue([]),
+        findEnabled: vi.fn().mockResolvedValue([]),
+        save: vi.fn(),
+        delete: vi.fn(),
+      };
+    }),
   };
 });
 

@@ -13,7 +13,7 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => ({
     secretKeyConfigured: false,
     containerStatus: 'not_found',
   }),
-  DockerComposeRuntimeAdapter: vi.fn().mockImplementation(() => ({ restart: restartMock })),
+  DockerComposeRuntimeAdapter: vi.fn(function () { return { restart: restartMock }; }),
 }));
 
 vi.mock('../src/services/audit-log-service.js', () => ({

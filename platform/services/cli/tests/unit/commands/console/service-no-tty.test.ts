@@ -14,16 +14,18 @@ const mockSave = vi.fn().mockResolvedValue(undefined);
 const mockDisconnect = vi.fn();
 
 vi.mock('../../../../src/infrastructure/adapters/Pm2ServiceManagerAdapter.js', () => ({
-  Pm2ServiceManagerAdapter: vi.fn().mockImplementation(() => ({
-    start: mockStart,
-    stop: mockStop,
-    restart: mockRestart,
-    delete: mockDelete,
-    killDaemon: mockKillDaemon,
-    status: mockStatus,
-    save: mockSave,
-    disconnect: mockDisconnect,
-  })),
+  Pm2ServiceManagerAdapter: vi.fn(function () {
+    return {
+      start: mockStart,
+      stop: mockStop,
+      restart: mockRestart,
+      delete: mockDelete,
+      killDaemon: mockKillDaemon,
+      status: mockStatus,
+      save: mockSave,
+      disconnect: mockDisconnect,
+    };
+  }),
 }));
 
 // Mock @minecraft-docker/shared
@@ -32,11 +34,13 @@ vi.mock('@minecraft-docker/shared', async () => {
   const actual = await vi.importActual('@minecraft-docker/shared');
   return {
     ...actual,
-    Paths: vi.fn().mockImplementation(() => ({
-      isInitialized: mockIsInitialized,
-      root: '/tmp/test-root',
-      platform: '/tmp/test-platform',
-    })),
+    Paths: vi.fn(function () {
+      return {
+        isInitialized: mockIsInitialized,
+        root: '/tmp/test-root',
+        platform: '/tmp/test-platform',
+      };
+    }),
     log: {
       error: mockLogError,
       warn: vi.fn(),

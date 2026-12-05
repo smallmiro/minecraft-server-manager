@@ -12,17 +12,19 @@ const mockDisconnect = vi.fn();
 const mockLogs = vi.fn().mockResolvedValue('');
 
 vi.mock('../../../../src/infrastructure/adapters/Pm2ServiceManagerAdapter.js', () => ({
-  Pm2ServiceManagerAdapter: vi.fn().mockImplementation(() => ({
-    start: mockStart,
-    stop: mockStop,
-    restart: mockRestart,
-    delete: mockDelete,
-    killDaemon: mockKillDaemon,
-    status: mockStatus,
-    save: mockSave,
-    disconnect: mockDisconnect,
-    logs: mockLogs,
-  })),
+  Pm2ServiceManagerAdapter: vi.fn(function () {
+    return {
+      start: mockStart,
+      stop: mockStop,
+      restart: mockRestart,
+      delete: mockDelete,
+      killDaemon: mockKillDaemon,
+      status: mockStatus,
+      save: mockSave,
+      disconnect: mockDisconnect,
+      logs: mockLogs,
+    };
+  }),
 }));
 
 // Mock @minecraft-docker/shared
@@ -31,11 +33,13 @@ vi.mock('@minecraft-docker/shared', async () => {
   const actual = await vi.importActual('@minecraft-docker/shared');
   return {
     ...actual,
-    Paths: vi.fn().mockImplementation(() => ({
-      isInitialized: mockIsInitialized,
-      root: '/tmp/test-root',
-      platform: '/tmp/test-platform',
-    })),
+    Paths: vi.fn(function () {
+      return {
+        isInitialized: mockIsInitialized,
+        root: '/tmp/test-root',
+        platform: '/tmp/test-platform',
+      };
+    }),
     log: {
       error: vi.fn(),
       warn: vi.fn(),
@@ -74,7 +78,7 @@ vi.mock('../../../../src/lib/pm2-utils.js', () => ({
 // Mock admin config (ports persisted by `mcctl console init`)
 const mockAdminLoad = vi.fn().mockResolvedValue(null);
 vi.mock('../../../../src/lib/admin-config.js', () => ({
-  AdminConfigManager: vi.fn().mockImplementation(() => ({ load: mockAdminLoad })),
+  AdminConfigManager: vi.fn(function () { return { load: mockAdminLoad }; }),
 }));
 
 import { getAvailableServices } from '../../../../src/lib/pm2-utils.js';

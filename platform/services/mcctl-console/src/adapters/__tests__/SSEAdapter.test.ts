@@ -68,7 +68,7 @@ describe('SSEAdapter', () => {
     adapter = new SSEAdapter();
 
     // Mock global EventSource
-    vi.stubGlobal('EventSource', vi.fn((url: string) => {
+    vi.stubGlobal('EventSource', vi.fn(function (url: string) {
       mockEventSource = new MockEventSource(url);
       return mockEventSource;
     }));

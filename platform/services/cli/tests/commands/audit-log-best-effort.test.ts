@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { MockInstance } from 'vitest';
 
 const { mockRepoCtor } = vi.hoisted(() => ({ mockRepoCtor: vi.fn() }));
 
@@ -11,10 +12,12 @@ vi.mock('@minecraft-docker/shared', async () => {
   return {
     ...actual,
     SqliteAuditLogRepository: mockRepoCtor,
-    Paths: vi.fn().mockImplementation(() => ({
-      isInitialized: vi.fn().mockReturnValue(true),
-      root: '/tmp/mcctl-test-root',
-    })),
+    Paths: vi.fn(function () {
+      return {
+        isInitialized: vi.fn().mockReturnValue(true),
+        root: '/tmp/mcctl-test-root',
+      };
+    }),
   };
 });
 
@@ -24,13 +27,13 @@ import { ShellExecutor } from '../../src/lib/shell.js';
 import { resetContainer } from '../../src/infrastructure/di/container.js';
 
 describe('audit log failures do not change command results (#602)', () => {
-  let errorSpy: ReturnType<typeof vi.spyOn>;
-  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: MockInstance<typeof console.error>;
+  let logSpy: MockInstance<typeof console.log>;
 
   beforeEach(() => {
     resetContainer();
     mockRepoCtor.mockReset();
-    mockRepoCtor.mockImplementation(() => {
+    mockRepoCtor.mockImplementation(function () {
       throw new Error(
         'was compiled against a different Node.js version using NODE_MODULE_VERSION 127'
       );
