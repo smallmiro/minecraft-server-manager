@@ -21,8 +21,8 @@
       ]
     },
     {
-      "image": "itzg/mc-router:1.47.1",
-      "digest": "sha256:177433dd91507339924d60205a19ae9a289afd0e69dbad54e1a55d497f7523f8",
+      "image": "itzg/mc-router:1.57.2",
+      "digest": "sha256:0e9817c1692885896ba1db51dbfc8f99d566644a2fbe69ccdde43c5c4108c7c8",
       "platforms": [
         "linux/amd64",
         "linux/arm/v6",
