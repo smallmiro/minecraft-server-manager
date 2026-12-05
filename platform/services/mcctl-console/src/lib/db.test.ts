@@ -15,7 +15,7 @@ vi.mock('better-sqlite3', () => {
     pragma: vi.fn(),
   };
   return {
-    default: vi.fn(() => mockDb),
+    default: vi.fn(function () { return mockDb; }),
   };
 });
 

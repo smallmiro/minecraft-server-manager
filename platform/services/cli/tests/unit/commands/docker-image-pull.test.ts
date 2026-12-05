@@ -34,10 +34,12 @@ vi.mock('@minecraft-docker/shared', () => ({
     dim: (s: string) => s,
     red: (s: string) => s,
   },
-  Paths: vi.fn().mockImplementation((root?: string) => ({
-    root: root ?? '/tmp/test-root',
-    servers: (root ?? '/tmp/test-root') + '/servers',
-  })),
+  Paths: vi.fn(function (root?: string) {
+    return {
+      root: root ?? '/tmp/test-root',
+      servers: (root ?? '/tmp/test-root') + '/servers',
+    };
+  }),
 }));
 
 import { scanDockerImages } from '../../../src/commands/update.js';

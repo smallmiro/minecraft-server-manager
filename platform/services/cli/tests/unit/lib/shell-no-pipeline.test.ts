@@ -11,8 +11,8 @@ vi.mock('node:child_process', () => ({
 }));
 vi.mock('@minecraft-docker/shared', () => ({
   log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
-  Paths: vi.fn().mockImplementation(() => ({ root: '/tmp/r', servers: '/tmp/r/servers', templates: '/tmp/r/t' })),
-  DockerComposeRuntimeAdapter: vi.fn().mockImplementation((options: unknown) => {
+  Paths: vi.fn(function () { return { root: '/tmp/r', servers: '/tmp/r/servers', templates: '/tmp/r/t' }; }),
+  DockerComposeRuntimeAdapter: vi.fn(function (options: unknown) {
     mockRuntime(options);
     return { listAsync: mockListAsync };
   }),

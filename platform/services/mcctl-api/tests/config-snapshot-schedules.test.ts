@@ -103,40 +103,50 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@minecraft-docker/shared')>();
   return {
     ...actual,
-    SqliteConfigSnapshotScheduleRepository: vi.fn().mockImplementation(() => inMemoryRepository),
+    SqliteConfigSnapshotScheduleRepository: vi.fn(function () { return inMemoryRepository; }),
     // ConfigSnapshotDatabase mock to avoid SQLite native module
-    ConfigSnapshotDatabase: vi.fn().mockImplementation(() => ({
-      getDatabase: vi.fn(),
-      close: vi.fn(),
-    })),
+    ConfigSnapshotDatabase: vi.fn(function () {
+      return {
+        getDatabase: vi.fn(),
+        close: vi.fn(),
+      };
+    }),
     // SqliteConfigSnapshotRepository mock
-    SqliteConfigSnapshotRepository: vi.fn().mockImplementation(() => ({
-      save: vi.fn(),
-      findById: vi.fn().mockResolvedValue(null),
-      findByServer: vi.fn().mockResolvedValue([]),
-      findAll: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(0),
-      delete: vi.fn(),
-    })),
+    SqliteConfigSnapshotRepository: vi.fn(function () {
+      return {
+        save: vi.fn(),
+        findById: vi.fn().mockResolvedValue(null),
+        findByServer: vi.fn().mockResolvedValue([]),
+        findAll: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
+        delete: vi.fn(),
+      };
+    }),
     // FileSystemConfigSnapshotStorage mock
-    FileSystemConfigSnapshotStorage: vi.fn().mockImplementation(() => ({
-      save: vi.fn(),
-      load: vi.fn(),
-      delete: vi.fn(),
-    })),
+    FileSystemConfigSnapshotStorage: vi.fn(function () {
+      return {
+        save: vi.fn(),
+        load: vi.fn(),
+        delete: vi.fn(),
+      };
+    }),
     // FileSystemConfigFileCollector mock
-    FileSystemConfigFileCollector: vi.fn().mockImplementation(() => ({
-      collect: vi.fn().mockResolvedValue([]),
-    })),
+    FileSystemConfigFileCollector: vi.fn(function () {
+      return {
+        collect: vi.fn().mockResolvedValue([]),
+      };
+    }),
     // SqliteBackupScheduleRepository mock
-    SqliteBackupScheduleRepository: vi.fn().mockImplementation(() => ({
-      save: vi.fn(),
-      findAll: vi.fn().mockResolvedValue([]),
-      findById: vi.fn().mockResolvedValue(null),
-      findEnabled: vi.fn().mockResolvedValue([]),
-      delete: vi.fn(),
-      close: vi.fn(),
-    })),
+    SqliteBackupScheduleRepository: vi.fn(function () {
+      return {
+        save: vi.fn(),
+        findAll: vi.fn().mockResolvedValue([]),
+        findById: vi.fn().mockResolvedValue(null),
+        findEnabled: vi.fn().mockResolvedValue([]),
+        delete: vi.fn(),
+        close: vi.fn(),
+      };
+    }),
   };
 });
 

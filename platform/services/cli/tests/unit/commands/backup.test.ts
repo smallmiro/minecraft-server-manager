@@ -24,7 +24,7 @@ vi.mock('@minecraft-docker/shared', async () => {
   };
   return {
     ...actual,
-    Paths: vi.fn().mockImplementation(() => ({ isInitialized: () => true, root: '/tmp/test-root' })),
+    Paths: vi.fn(function () { return { isInitialized: () => true, root: '/tmp/test-root' }; }),
     log: { error: push, warn: push, info: push },
   };
 });

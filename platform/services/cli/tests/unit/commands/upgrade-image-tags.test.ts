@@ -47,10 +47,12 @@ vi.mock('../../../src/lib/pm2-utils.js', () => ({
 
 // Mock Pm2ServiceManagerAdapter
 vi.mock('../../../src/infrastructure/adapters/Pm2ServiceManagerAdapter.js', () => ({
-  Pm2ServiceManagerAdapter: vi.fn().mockImplementation(() => ({
-    restart: vi.fn().mockResolvedValue(undefined),
-    disconnect: vi.fn(),
-  })),
+  Pm2ServiceManagerAdapter: vi.fn(function () {
+    return {
+      restart: vi.fn().mockResolvedValue(undefined),
+      disconnect: vi.fn(),
+    };
+  }),
 }));
 
 import { upgradeServerImageTags } from '../../../src/commands/update.js';

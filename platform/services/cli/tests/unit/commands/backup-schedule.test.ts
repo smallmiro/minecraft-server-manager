@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { MockInstance } from 'vitest';
 import type { IBackupScheduleUseCase, BackupSchedule } from '@minecraft-docker/shared';
 
 // Mock IBackupScheduleUseCase
@@ -28,11 +29,13 @@ vi.mock('@minecraft-docker/shared', async () => {
   const actual = await vi.importActual('@minecraft-docker/shared');
   return {
     ...actual,
-    Paths: vi.fn().mockImplementation(() => ({
-      isInitialized: mockIsInitialized,
-      root: '/tmp/test-root',
-      platform: '/tmp/test-platform',
-    })),
+    Paths: vi.fn(function () {
+      return {
+        isInitialized: mockIsInitialized,
+        root: '/tmp/test-root',
+        platform: '/tmp/test-platform',
+      };
+    }),
     log: {
       error: vi.fn(),
       warn: vi.fn(),
@@ -85,7 +88,7 @@ function createMockSchedule(overrides?: Partial<{
 }
 
 describe('backup schedule command', () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance<typeof console.log>;
 
   beforeEach(() => {
     vi.clearAllMocks();

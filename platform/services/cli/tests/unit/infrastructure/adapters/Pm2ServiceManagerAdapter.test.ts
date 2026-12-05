@@ -30,10 +30,12 @@ vi.mock('@minecraft-docker/shared', async () => {
   const actual = await vi.importActual('@minecraft-docker/shared');
   return {
     ...actual,
-    Paths: vi.fn().mockImplementation(() => ({
-      root: '/tmp/test-root',
-      platform: '/tmp/test-platform',
-    })),
+    Paths: vi.fn(function () {
+      return {
+        root: '/tmp/test-root',
+        platform: '/tmp/test-platform',
+      };
+    }),
   };
 });
 

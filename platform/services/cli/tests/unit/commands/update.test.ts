@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock child_process
-const mockSpawnSync = vi.fn<any>().mockReturnValue({
+const mockSpawnSync = vi.fn<typeof import('node:child_process').spawnSync>().mockReturnValue({
   status: 0,
   stdout: '',
   stderr: '',
@@ -10,7 +10,7 @@ const mockSpawnSync = vi.fn<any>().mockReturnValue({
   signal: null,
 });
 vi.mock('child_process', () => ({
-  spawnSync: (...args: any[]) => mockSpawnSync(...args),
+  spawnSync: (...args: Parameters<typeof mockSpawnSync>) => mockSpawnSync(...args),
 }));
 
 // Mock @clack/prompts
@@ -62,10 +62,12 @@ vi.mock('../../../src/lib/telemetry-notice.js', () => ({
 const mockRestart = vi.fn().mockResolvedValue(undefined);
 const mockDisconnect = vi.fn();
 vi.mock('../../../src/infrastructure/adapters/Pm2ServiceManagerAdapter.js', () => ({
-  Pm2ServiceManagerAdapter: vi.fn().mockImplementation(() => ({
-    restart: mockRestart,
-    disconnect: mockDisconnect,
-  })),
+  Pm2ServiceManagerAdapter: vi.fn(function () {
+    return {
+      restart: mockRestart,
+      disconnect: mockDisconnect,
+    };
+  }),
 }));
 
 // Mock @minecraft-docker/shared
@@ -83,11 +85,13 @@ vi.mock('@minecraft-docker/shared', () => ({
     dim: (s: string) => s,
     red: (s: string) => s,
   },
-  Paths: vi.fn().mockImplementation(() => ({
-    platform: '/tmp/test-platform',
-    root: '/tmp/test-root',
-    servers: '/tmp/test-root/servers',
-  })),
+  Paths: vi.fn(function () {
+    return {
+      platform: '/tmp/test-platform',
+      root: '/tmp/test-root',
+      servers: '/tmp/test-root/servers',
+    };
+  }),
 }));
 
 vi.mock('../../../src/lib/server-config.js', () => ({

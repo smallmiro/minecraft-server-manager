@@ -40,9 +40,11 @@ vi.mock('@minecraft-docker/shared', async () => {
       return existsSync(serverPath);
     }),
     getContainerStatusAsync: vi.fn(() => containerStatus),
-    RconCliAdapter: vi.fn().mockImplementation(() => ({
-      getEntityPosition: mockGetEntityPosition,
-    })),
+    RconCliAdapter: vi.fn(function () {
+      return {
+        getEntityPosition: mockGetEntityPosition,
+      };
+    }),
   };
 });
 

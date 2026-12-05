@@ -71,20 +71,24 @@ vi.mock('@minecraft-docker/shared', () => ({
     dim: (s: string) => s,
     red: (s: string) => s,
   },
-  Paths: vi.fn().mockImplementation(() => ({
-    root: '/mock/root',
-    templates: '/mock/templates',
-    envFile: '/mock/root/.env',
-    composeFile: '/mock/root/docker-compose.yml',
-    configFile: '/mock/root/.mcctl.json',
-    servers: '/mock/root/servers',
-    serverTemplate: '/mock/root/servers/_template',
-    isInitialized: () => mockIsInitialized,
-  })),
-  Config: vi.fn().mockImplementation(() => ({
-    load: () => mockConfigLoad(),
-    save: (...args: any[]) => mockConfigSave(...args),
-  })),
+  Paths: vi.fn(function () {
+    return {
+      root: '/mock/root',
+      templates: '/mock/templates',
+      envFile: '/mock/root/.env',
+      composeFile: '/mock/root/docker-compose.yml',
+      configFile: '/mock/root/.mcctl.json',
+      servers: '/mock/root/servers',
+      serverTemplate: '/mock/root/servers/_template',
+      isInitialized: () => mockIsInitialized,
+    };
+  }),
+  Config: vi.fn(function () {
+    return {
+      load: () => mockConfigLoad(),
+      save: (...args: any[]) => mockConfigSave(...args),
+    };
+  }),
 }));
 
 import * as prompts from '@clack/prompts';

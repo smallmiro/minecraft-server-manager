@@ -35,7 +35,7 @@ describe('Container.auditLogPort', () => {
   });
 
   it('does not throw on access or construct the repository when it fails to load', () => {
-    mockRepoCtor.mockImplementation(() => {
+    mockRepoCtor.mockImplementation(function () {
       throw new Error('NODE_MODULE_VERSION 127');
     });
     const container = new Container('/tmp/mcctl-test-root');
@@ -45,7 +45,7 @@ describe('Container.auditLogPort', () => {
   });
 
   it('log() resolves when the repository fails to load', async () => {
-    mockRepoCtor.mockImplementation(() => {
+    mockRepoCtor.mockImplementation(function () {
       throw new Error('NODE_MODULE_VERSION 127');
     });
     const container = new Container('/tmp/mcctl-test-root');
@@ -54,7 +54,7 @@ describe('Container.auditLogPort', () => {
   });
 
   it('queries still surface the load error', async () => {
-    mockRepoCtor.mockImplementation(() => {
+    mockRepoCtor.mockImplementation(function () {
       throw new Error('NODE_MODULE_VERSION 127');
     });
     const container = new Container('/tmp/mcctl-test-root');
@@ -64,7 +64,7 @@ describe('Container.auditLogPort', () => {
 
   it('delegates to the repository built with <root>/data/audit.db and returns a stable instance', async () => {
     const repo = { log: vi.fn().mockResolvedValue(undefined) };
-    mockRepoCtor.mockImplementation(() => repo);
+    mockRepoCtor.mockImplementation(function () { return repo; });
     const container = new Container('/tmp/mcctl-test-root');
 
     await container.auditLogPort.log(entry);
