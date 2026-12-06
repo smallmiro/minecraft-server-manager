@@ -45,6 +45,10 @@ export interface McctlConfig {
   autoStart: boolean;
   avahiEnabled: boolean;
   playitEnabled?: boolean;
+  /** Set by tailscale setup (#898). */
+  tailscaleEnabled?: boolean;
+  /** The sidecar's tailnet IPv4 last put into HOST_IPS, so a changed one replaces it (#898). */
+  tailscaleNodeIp?: string;
   templateVersion?: string;
   /** Anonymous per-install UUID used as the GA4 user_id by mcctl-console */
   installId?: string;
