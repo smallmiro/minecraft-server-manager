@@ -137,12 +137,12 @@ export class Container {
     return this._worldAssignmentPort;
   }
 
-  /** Concrete type: `mcctl migrate spec --force` also uses importServer(). */
   /** Deps of setServerProxyProtocol (#901) */
   get serverProxyProtocolDeps(): ReturnType<typeof serverProxyProtocolDeps> {
     return serverProxyProtocolDeps(this.paths, this.serverSpecRepository, new DockerRouterStatusAdapter(), this.containerRuntime);
   }
 
+  /** Concrete type: `mcctl migrate spec --force` also uses importServer(). */
   get serverSpecRepository(): FileServerSpecRepository {
     if (!this._serverSpecRepo) {
       this._serverSpecRepo = new FileServerSpecRepository(this.paths, undefined, this.containerRuntime);
