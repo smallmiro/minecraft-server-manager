@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   ip_address TEXT,
   user_agent TEXT,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  impersonated_by TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -102,6 +103,12 @@ CREATE TABLE IF NOT EXISTS user_servers (
 );
 CREATE INDEX IF NOT EXISTS user_server_idx ON user_servers(user_id, server_id);
 `);
+
+// Databases created before better-auth 1.7 lack the admin plugin's session column (#910)
+const sessionColumns = sqlite.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
+if (!sessionColumns.some((c) => c.name === 'impersonated_by')) {
+  sqlite.exec('ALTER TABLE sessions ADD COLUMN impersonated_by TEXT');
+}
 
 /**
  * Drizzle ORM instance with schema
