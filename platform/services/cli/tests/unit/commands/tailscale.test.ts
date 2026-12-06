@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as prompts from '@clack/prompts';
 import { TailscaleError, type TailscaleStatus } from '@minecraft-docker/shared';
-import { tailscaleCommand, tailscaleDeps } from '../../../src/commands/tailscale.js';
+import { tailscaleCommand, tailscaleDeps, runTailscaleSetup } from '../../../src/commands/tailscale.js';
 import { useTerminalInput } from '../../terminal-input.js';
 
 vi.mock('@clack/prompts');
@@ -120,6 +120,15 @@ describe('mcctl tailscale', () => {
     } finally {
       Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: true });
     }
+  });
+
+  it('runTailscaleSetup uses the given terminal, not the global stdin', async () => {
+    setupImpl = async () => {
+      throw new TailscaleError('auth_key_required', 'no key');
+    };
+    const services = { setup: { execute: (i: any) => setupImpl(i) } } as never;
+    expect(await runTailscaleSetup(services, {}, { isTerminal: false })).toBe(1);
+    expect(prompts.password).not.toHaveBeenCalled();
   });
 
   it('setup exits 1 on an invalid key', async () => {

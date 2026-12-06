@@ -85,7 +85,8 @@ function reportError(error: unknown): number {
  */
 export async function runTailscaleSetup(
   services: Pick<TailscaleServices, 'setup'>,
-  input: TailscaleSetupInput
+  input: TailscaleSetupInput,
+  terminal: { isTerminal: boolean } = stdinInput
 ): Promise<number> {
   let authKey = input.authKey;
   try {
@@ -97,7 +98,7 @@ export async function runTailscaleSetup(
         const needsKey =
           error instanceof TailscaleError &&
           (error.code === 'auth_key_required' || (error.code === 'invalid_input' && /auth key is required/.test(error.message)));
-        if (!needsKey || authKey || attempt > 0 || !stdinInput.isTerminal) throw error;
+        if (!needsKey || authKey || attempt > 0 || !terminal.isTerminal) throw error;
         console.log(`  Create an auth key at ${colors.cyan(AUTH_KEY_PAGE)}`);
         console.log('  Prerequisites: MagicDNS and HTTPS Certificates enabled in the tailnet; a tagged, reusable-off key is recommended.');
         const typed = await p.password({ message: 'Tailscale auth key (tskey-...)', mask: '•' });
