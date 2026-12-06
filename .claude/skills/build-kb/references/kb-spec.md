@@ -14,7 +14,7 @@ The output MUST contain all 18 sections in this order:
 | # | Section | Key Sources |
 |---|---------|-------------|
 | 1 | Overview | README.md, docs/getting-started/index.md |
-| 2 | System Requirements | CLAUDE.md, package.json engines |
+| 2 | System Requirements | AGENTS.md, package.json engines |
 | 3 | Installation & Quick Start | docs/getting-started/installation.md, quickstart.md |
 | 4 | Architecture | docker-compose.yml, directory tree, connection flow |
 | 5 | Complete CLI Command Reference | `cli/src/commands/**/*.ts` (ALL commands, options, examples) |

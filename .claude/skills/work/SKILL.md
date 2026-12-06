@@ -78,7 +78,7 @@ Applies to Single Issue Mode step 3 (Milestone Mode inherits it per issue). Most
 | `platform/services/mcctl-console/**` | frontend-agent |
 | rest of `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` (hook logic and its tests) | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
-| `.claude/skills/**`, `.claude/agents/**`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handle directly; if they change together with logic files, the logic owner handles them too |
+| `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handle directly; if they change together with logic files, the logic owner handles them too |
 
 | Tier | Condition | Handling | `model` | `effort` |
 |------|-----------|----------|---------|----------|
@@ -194,4 +194,4 @@ Skip for documentation-only changes, internal refactoring without external behav
 | Blocked issue | See Milestone Mode step 4 |
 | Unresolvable blocker | Report it, delete `.claude/work-state.${CLAUDE_SESSION_ID}`, stop |
 
-Follow CLAUDE.md throughout: Git-Flow, TDD, Tidy First (structural and behavioral changes in separate commits), small atomic commits.
+Follow AGENTS.md throughout: Git-Flow, TDD, Tidy First (structural and behavioral changes in separate commits), small atomic commits.

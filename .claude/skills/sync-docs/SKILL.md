@@ -1,5 +1,5 @@
 ---
-description: "Syncs CLAUDE.md, README.md, prd.md, and the lightweight LLM knowledge base with the current codebase (문서 동기화)."
+description: "Syncs AGENTS.md, CLAUDE.md, README.md, prd.md, and the lightweight LLM knowledge base with the current codebase (문서 동기화)."
 disable-model-invocation: true
 model: sonnet
 ---
@@ -10,7 +10,8 @@ This command analyzes the codebase and updates project documentation to reflect 
 
 ## Target Files (Editable)
 
-- `CLAUDE.md` - Project guide and development reference
+- `AGENTS.md` - Project guide and development rules for every coding agent
+- `CLAUDE.md` - Claude Code additions only (subagents, skills, model assignment); it imports `AGENTS.md`
 - `README.md` - Main documentation and quick start guide
 - `prd.md` - Product Requirements Document (if exists)
 - `docs/documentforllmagent.md` - **LLM Knowledge Base** (auto-generated from docs/)
@@ -34,9 +35,9 @@ This command analyzes the codebase and updates project documentation to reflect 
    - Follow [references/kb-generation.md](references/kb-generation.md)
    - Update version and date in header
 
-3. **Update CLAUDE.md**:
+3. **Update AGENTS.md** (and `CLAUDE.md` for Claude Code-only changes):
    - Fix rules, gotchas, and pointers that no longer match the code
-   - Add only what a session cannot learn by reading the code. Every subagent loads this file, so skip directory listings, dependency lists, and standard commands
+   - Add only what a session cannot learn by reading the code. Every agent session, Codex and Claude Code subagents included, loads this file, so skip directory listings, dependency lists, and standard commands
 
 4. **Update README.md**:
    - Sync quick start example with actual docker-compose.yml
@@ -107,5 +108,5 @@ When this command is executed:
 1. Analyze the codebase thoroughly
 2. Compare with current documentation
 3. **Generate docs/documentforllmagent.md** from source docs
-4. Update target files (CLAUDE.md, README.md, prd.md)
+4. Update target files (AGENTS.md, CLAUDE.md, README.md, prd.md)
 5. Report what changes were made

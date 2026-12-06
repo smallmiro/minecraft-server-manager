@@ -162,14 +162,14 @@ Branch naming, commit rules, versioning, and the release process are described i
 
 ## Developing with Claude Code
 
-The repository ships Claude Code configuration. Run `claude` from the repository root and `CLAUDE.md` plus the subagents, commands, and hooks in `.claude/` are loaded automatically.
+The development rules are in `AGENTS.md`, which Codex and other coding agents read directly. `CLAUDE.md` imports it and adds the Claude Code setup: run `claude` from the repository root and both files plus the subagents, commands, and hooks in `.claude/` are loaded automatically.
 
 | Command | Purpose |
 |---------|---------|
 | `/plan-work` | Plan the work before starting (`--issue <N>`, `--milestone <N>`, `--issues <N1,N2>`). Plans only; does not execute. |
 | `/work` | Run an issue or milestone through to completion: branch, TDD implementation, PR, and code review. |
 | `/write-docs` | Write bilingual (English/Korean) technical documentation. |
-| `/sync-docs` | Sync `CLAUDE.md`, `README.md`, and other docs with the code. |
+| `/sync-docs` | Sync `AGENTS.md`, `README.md`, and other docs with the code. |
 | `/update-docs` | Refresh `docs/itzg-reference/` from the official documentation. |
 | `/build-kb` | Analyze the source in depth and build an LLM knowledge base. |
 

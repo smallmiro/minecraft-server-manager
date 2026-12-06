@@ -3,7 +3,7 @@
 이 문서는 `.claude/`의 Claude Code 서브에이전트와 스킬(슬래시 커맨드)이 이 저장소에서 어떻게 함께 동작하는지 설명합니다. 누가 무엇을 담당하는지, 작업을 어떻게 계획하는지, `/work`가 작업을 어떻게 라우팅하는지, 완료를 어떻게 강제하는지를 다룹니다.
 
 !!! note "기준 문서"
-    여기에 설명된 동작은 `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`의 파일과 저장소 루트의 `CLAUDE.md`, `DEVELOPMENT.md`에서 정의합니다. 이 문서와 해당 파일의 내용이 다르면 해당 파일이 우선합니다.
+    여기에 설명된 동작은 `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`의 파일과 저장소 루트의 `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`에서 정의합니다. 이 문서와 해당 파일의 내용이 다르면 해당 파일이 우선합니다.
 
 ## 개요와 원칙
 
@@ -110,7 +110,7 @@ flowchart LR
 | `platform/services/mcctl-console/**` | frontend-agent |
 | 나머지 `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
-| `.claude/skills/**`, `.claude/agents/**`, `CLAUDE.md`, `DEVELOPMENT.md` (문서 내용만 변경) | 메인 세션이 직접 처리 |
+| `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md` (문서 내용만 변경) | 메인 세션이 직접 처리 |
 
 문서 파일이 로직 파일과 함께 바뀌면 로직 담당 에이전트가 둘 다 처리합니다.
 
@@ -212,7 +212,7 @@ Claude가 멈추려 할 때마다 hook이 실제 GitHub와 git 상태를 확인�
 | `/plan-work` | 시작 전 계획 수립(`--issue`, `--milestone`, `--issues`). 계획만 수립합니다. | 사용자 또는 에이전트 |
 | `/work` | 이슈나 마일스톤을 완료까지 진행: 브랜치, TDD, PR, 코드 리뷰, 머지. | 사용자만 |
 | `/write-docs` | 이중 언어(영어/한국어) 기술 문서를 작성합니다. | 사용자 또는 에이전트 |
-| `/sync-docs` | `CLAUDE.md`, `README.md` 등의 문서를 코드와 동기화합니다. | 사용자만 |
+| `/sync-docs` | `AGENTS.md`, `README.md` 등의 문서를 코드와 동기화합니다. | 사용자만 |
 | `/update-docs` | 공식 문서를 기준으로 `docs/itzg-reference/`를 갱신합니다. | 사용자만 |
 | `/build-kb` | 소스를 깊이 분석해 LLM 지식 베이스를 만듭니다. | 사용자만 |
 

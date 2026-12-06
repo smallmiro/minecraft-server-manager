@@ -3,7 +3,7 @@
 This page describes how the Claude Code subagents and skills (slash commands) in `.claude/` work together on this repository: who owns what, how work is planned, how `/work` routes it, and how completion is enforced.
 
 !!! note "Source of truth"
-    The behavior described here is defined by the files in `.claude/agents/`, `.claude/skills/`, and `.claude/hooks/`, plus `CLAUDE.md` and `DEVELOPMENT.md` in the repository root. If this page and those files disagree, the files win.
+    The behavior described here is defined by the files in `.claude/agents/`, `.claude/skills/`, and `.claude/hooks/`, plus `AGENTS.md`, `CLAUDE.md` and `DEVELOPMENT.md` in the repository root. If this page and those files disagree, the files win.
 
 ## Overview and Principles
 
@@ -110,7 +110,7 @@ The main session acts as the orchestrator. The most specific path wins.
 | `platform/services/mcctl-console/**` | frontend-agent |
 | rest of `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
-| `.claude/skills/**`, `.claude/agents/**`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handled directly by the main session |
+| `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handled directly by the main session |
 
 If prose files change together with logic files, the logic owner handles both.
 
@@ -212,7 +212,7 @@ Slash commands are skills: each one is defined in `.claude/skills/<name>/SKILL.m
 | `/plan-work` | Plan before starting (`--issue`, `--milestone`, `--issues`). Plans only. | You or an agent |
 | `/work` | Run an issue or milestone through to completion: branch, TDD, PR, code review, merge. | You only |
 | `/write-docs` | Write bilingual (English/Korean) technical documentation. | You or an agent |
-| `/sync-docs` | Sync `CLAUDE.md`, `README.md`, and other docs with the code. | You only |
+| `/sync-docs` | Sync `AGENTS.md`, `README.md`, and other docs with the code. | You only |
 | `/update-docs` | Refresh `docs/itzg-reference/` from the official documentation. | You only |
 | `/build-kb` | Analyze the source in depth and build an LLM knowledge base. | You only |
 

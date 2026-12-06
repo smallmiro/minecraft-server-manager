@@ -189,7 +189,7 @@ Do not edit `docs/itzg-reference/` directly; it is synced from the official docu
 
 ## 7. Developing with Claude Code
 
-This repository ships Claude Code configuration. Run `claude` from the repository root and `CLAUDE.md` (the development rules) plus the subagents and commands in `.claude/` are loaded automatically. There is nothing extra to install.
+The development rules are in `AGENTS.md`, which Codex and other coding agents read directly. `CLAUDE.md` imports it and adds the Claude Code subagents and skills. Run `claude` from the repository root and both files plus the subagents and commands in `.claude/` are loaded automatically. There is nothing extra to install.
 
 ### 7.1 Setup
 
@@ -204,7 +204,7 @@ This repository ships Claude Code configuration. Run `claude` from the repositor
 | `/plan-work` | Plan the work before starting (`--issue <N>`, `--milestone <N>`, `--issues <N1,N2>`). Plans only; does not execute. |
 | `/work` | Run an issue or milestone **through to completion**: branch, TDD implementation, PR, and code review. |
 | `/write-docs` | Write bilingual (English/Korean) technical documentation. |
-| `/sync-docs` | Sync `CLAUDE.md`, `README.md`, and other docs with the code. |
+| `/sync-docs` | Sync `AGENTS.md`, `README.md`, and other docs with the code. |
 | `/update-docs` | Refresh `docs/itzg-reference/` from the official documentation. |
 | `/build-kb` | Analyze the source in depth and build an LLM knowledge base. |
 

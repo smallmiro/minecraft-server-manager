@@ -14,7 +14,7 @@ Build the comprehensive LLM Knowledge Base (`docs/documentforllmagent.md`) throu
 
 | Aspect | `/sync-docs` | `/build-kb` (this) |
 |--------|-------------|---------------------|
-| Purpose | Sync project docs (CLAUDE.md, README, etc.) | Deep LLM KB build only |
+| Purpose | Sync project docs (AGENTS.md, README, etc.) | Deep LLM KB build only |
 | Analysis | docs/ files only | Source code + docs + config + infra |
 | Output Size | ~400 lines | 2,500-3,000 lines |
 | Agents | None (direct execution) | Parallel analysis agents + technical-writer |

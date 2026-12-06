@@ -162,14 +162,14 @@ gh pr create --repo smallmiro/minecraft-server-manager --base develop \
 
 ## Claude Code로 개발하기
 
-저장소에 Claude Code 설정이 포함되어 있습니다. 저장소 루트에서 `claude`를 실행하면 `CLAUDE.md`와 `.claude/`의 서브에이전트, 커맨드, 훅이 자동으로 로드됩니다.
+개발 규칙은 `AGENTS.md`에 있으며 Codex 등 코딩 에이전트가 이 파일을 직접 읽습니다. `CLAUDE.md`는 이 파일을 불러오고 Claude Code 설정을 더합니다. 저장소 루트에서 `claude`를 실행하면 두 파일과 `.claude/`의 서브에이전트, 커맨드, 훅이 자동으로 로드됩니다.
 
 | 커맨드 | 용도 |
 |--------|------|
 | `/plan-work` | 작업 착수 전 계획 수립 (`--issue <N>`, `--milestone <N>`, `--issues <N1,N2>`). 계획만 세우고 실행하지 않습니다. |
 | `/work` | 이슈나 마일스톤을 완료까지 실행: 브랜치, TDD 구현, PR, 코드 리뷰 |
 | `/write-docs` | 영어/한국어 기술 문서 작성 |
-| `/sync-docs` | `CLAUDE.md`, `README.md` 등 문서를 코드와 동기화 |
+| `/sync-docs` | `AGENTS.md`, `README.md` 등 문서를 코드와 동기화 |
 | `/update-docs` | 공식 문서로부터 `docs/itzg-reference/` 갱신 |
 | `/build-kb` | 소스를 심층 분석해 LLM 지식 베이스 생성 |
 
