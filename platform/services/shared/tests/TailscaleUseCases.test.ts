@@ -46,7 +46,9 @@ const NOT_YET: TailscaleStatus = {
 class FakeAgent implements ITailscaleAgentPort {
   calls: string[] = [];
   subnet: string | null = '172.28.0.0/16';
-  log = '';
+  /** Container log lines with when they were written. */
+  log: Array<{ at: Date; line: string }> = [];
+  logsSince: Array<Date | undefined> = [];
   startError?: Error;
   constructor(public statuses: TailscaleStatus[] = [RUNNING]) {}
   async start() {
@@ -60,8 +62,9 @@ class FakeAgent implements ITailscaleAgentPort {
     this.calls.push('status');
     return this.statuses.length > 1 ? this.statuses.shift()! : this.statuses[0]!;
   }
-  async logs() {
-    return this.log;
+  async logs(_tail: number, since?: Date) {
+    this.logsSince.push(since);
+    return this.log.filter((l) => !since || l.at >= since).map((l) => l.line).join('\n');
   }
   async networkSubnet(network: string) {
     this.calls.push(`subnet ${network}`);
@@ -276,9 +279,24 @@ describe('SetupTailscaleUseCase (#898)', () => {
 
   it('an invalid or expired key is auth_key_invalid', async () => {
     agent.statuses = [{ ...NOT_YET, containerStatus: 'restarting', backendState: null }];
-    agent.log = 'boot: failed to auth tailscale: backend error: invalid key: API key does not exist';
+    agent.log = [{ at: new Date(Date.now() + 60_000), line: 'backend error: invalid key: API key does not exist' }];
     const error = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY }).catch((e: unknown) => e);
     expect((error as TailscaleError).code).toBe('auth_key_invalid');
+  });
+
+  it('reads only the logs of this start, and only the auth key error counts', async () => {
+    agent.statuses = [{ ...NOT_YET, backendState: 'NeedsLogin' }];
+    const before = Date.now();
+    agent.log = [
+      // an earlier run with an old key
+      { at: new Date(before - 3_600_000), line: 'backend error: invalid key: API key does not exist' },
+      // this run: unrelated wording that the old match took for a key error
+      { at: new Date(before + 60_000), line: 'netcheck: certificate expired; peer does not exist' },
+    ];
+    const error = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY }).catch((e: unknown) => e);
+    expect((error as TailscaleError).code).toBe('login_timeout');
+    expect(agent.logsSince).toHaveLength(1);
+    expect(agent.logsSince[0]!.getTime()).toBeGreaterThanOrEqual(before - 1_000);
   });
 
   it('a login timeout without a key says a key is needed', async () => {

@@ -177,6 +177,12 @@ describe('DockerTailscaleAgentAdapter logs and networkSubnet (#898)', () => {
     expect(calls().at(-1)?.args).toEqual(['logs', '--tail', '30', 'mcctl-tailscale']);
   });
 
+  it('logs passes --since for the lines written since a start', async () => {
+    scenario({ containers: [SIDECAR], logs: '' });
+    await adapter.logs(30, new Date('2026-12-06T01:02:03.004Z'));
+    expect(calls().at(-1)?.args).toEqual(['logs', '--since', '2026-12-06T01:02:03.004Z', '--tail', '30', 'mcctl-tailscale']);
+  });
+
   it("logs is '' without a container", async () => {
     scenario({ containers: OTHERS });
     expect(await adapter.logs(30)).toBe('');

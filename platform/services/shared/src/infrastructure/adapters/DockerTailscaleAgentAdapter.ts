@@ -51,10 +51,11 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
     return { ...status, ...parseTailscaleStatus(raw), serveConfigured: Object.keys(parseObject(serve) ?? {}).length > 0 };
   }
 
-  async logs(tail: number): Promise<string> {
+  async logs(tail: number, since?: Date): Promise<string> {
     const container = await this.container();
     if (!container) return '';
-    const result = await execCommandAsync('docker', ['logs', '--tail', String(tail), container.name], {
+    const sinceArgs = since ? ['--since', since.toISOString()] : [];
+    const result = await execCommandAsync('docker', ['logs', ...sinceArgs, '--tail', String(tail), container.name], {
       timeout: this.options.queryTimeoutMs,
     });
     return [result.stdout, result.stderr].filter(Boolean).join('\n');

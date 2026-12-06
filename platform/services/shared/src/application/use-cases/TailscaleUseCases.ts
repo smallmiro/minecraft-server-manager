@@ -82,7 +82,13 @@ export interface TailscaleSetupResult extends TailscaleSyncResult {
   proxyProtocol: boolean;
 }
 
-const KEY_REJECTED = /invalid key|expired|does not exist/i;
+/**
+ * `tailscale up` (run by containerboot) prints the control server's refusal as
+ * `backend error: <message>` (cmd/tailscale/cli/up.go), e.g. `backend error:
+ * invalid key: API key does not exist`. The message text comes from the
+ * control server, so match the key wording on that line only.
+ */
+const KEY_REJECTED = /backend error:.*\b(?:invalid key|auth ?key)\b/i;
 
 export class SetupTailscaleUseCase {
   constructor(private readonly deps: TailscaleDeps) {}
@@ -171,6 +177,8 @@ async function updateChangedEnv(
 
 async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<TailscaleStatus> {
   const { agent } = deps;
+  // logs older than this are from an earlier run (an old key)
+  const startedAt = new Date();
   try {
     await agent.start();
   } catch (error) {
@@ -183,14 +191,19 @@ async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<Tails
   for (;;) {
     const status = await agent.status();
     if (status.backendState === 'Running' && status.tailnetIPv4 && status.dnsName) return status;
-    if (Date.now() >= deadline) return loginFailed(agent, status, hasKey);
+    if (Date.now() >= deadline) return loginFailed(agent, status, hasKey, startedAt);
     await new Promise((resolve) => setTimeout(resolve, interval));
   }
 }
 
-async function loginFailed(agent: ITailscaleAgentPort, status: TailscaleStatus, hasKey: boolean): Promise<never> {
+async function loginFailed(
+  agent: ITailscaleAgentPort,
+  status: TailscaleStatus,
+  hasKey: boolean,
+  startedAt: Date
+): Promise<never> {
   // ponytail: classified once at the deadline, so a rejected key also waits the full timeout
-  if (KEY_REJECTED.test(await agent.logs(50))) {
+  if (KEY_REJECTED.test(await agent.logs(200, startedAt))) {
     throw new TailscaleError('auth_key_invalid', 'Tailscale rejected the auth key (invalid or expired): create a new one');
   }
   if (!hasKey) {

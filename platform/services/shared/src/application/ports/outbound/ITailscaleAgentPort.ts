@@ -33,8 +33,8 @@ export interface ITailscaleAgentPort {
   stop(): Promise<void>;
   /** Rejects with RuntimeUnavailableError when the runtime cannot be asked. */
   status(): Promise<TailscaleStatus>;
-  /** The last `tail` log lines of the sidecar ('' when there is no container). */
-  logs(tail: number): Promise<string>;
+  /** The last `tail` log lines of the sidecar, only those written since `since` when given ('' when there is no container). */
+  logs(tail: number, since?: Date): Promise<string>;
   /**
    * The configured IPv4 subnet of a network (e.g. `172.28.0.0/16`), null when
    * it has none. Rejects with RuntimeUnavailableError when it cannot be inspected.
