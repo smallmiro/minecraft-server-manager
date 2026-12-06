@@ -1,0 +1,171 @@
+#requires -Version 5.1
+function New-InstallContext($Directory, $InstallerRoot, $Options) {
+    [IO.Directory]::CreateDirectory($Directory) | Out-Null
+    $path = Join-Path $Directory 'state.json'
+    if (Test-Path -LiteralPath $path) {
+        $state = Get-Content -LiteralPath $path -Encoding UTF8 -Raw | ConvertFrom-Json -ErrorAction Stop
+        if ($state.Schema -ne 1 -or $state.Mode -notin 'new','existing' -or !$state.Distro) {
+            throw "Unrecognized installer state in $path"
+        }
+    } else {
+        if ($Options.Resume) { throw 'Resume requires a saved state.json.' }
+        $state = [pscustomobject]@{
+            Schema = 1; Mode = 'new'; Distro = 'mcctl'; DistroId = $null
+            LinuxUser = 'mcctl'; LinuxRoot = ''; ExistingInstall = $false
+            AdminName = ''; AdminEmail = ''; HostIp = ''; NoTelemetry = $false
+            Yes = $false; McctlSpec = ''; Completed = @()
+        }
+    }
+    if ($Options.UseExistingDistro -or $Options.DistroName) {
+        $mode = 'new'
+        $name = $Options.DistroName
+        if ($Options.UseExistingDistro) {
+            if ($name) { throw 'Choose either -UseExistingDistro or -DistroName.' }
+            $mode = 'existing'
+            $name = $Options.UseExistingDistro
+        }
+        if ($name -match '^[\-]|[\x00-\x1f"]') { throw 'Invalid WSL distribution name.' }
+        if ($state.DistroId -and ($name -ne $state.Distro -or $mode -ne $state.Mode)) {
+            throw 'This installation already manages a different target distribution.'
+        }
+        $state.Mode = $mode
+        $state.Distro = $name
+    }
+    foreach ($key in 'AdminEmail','AdminName','HostIp','McctlSpec','NoTelemetry','Yes') {
+        if ($Options.ContainsKey($key)) {
+            if ($key -in 'NoTelemetry','Yes') { $state.$key = [bool]$Options[$key] }
+            else { $state.$key = [string]$Options[$key] }
+        }
+    }
+    if (!$state.McctlSpec) {
+        # A source checkout uses its project version; release packaging can supply -McctlSpec.
+        $manifest = Join-Path $InstallerRoot '../../../package.json'
+        $state.McctlSpec = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).version
+    }
+    return @{
+        State = $state; Directory = $Directory; InstallerRoot = $InstallerRoot
+        Password = $null; PlayitKey = $Options.PlayitKey; RebootRequired = $false
+    }
+}
+
+function Save-InstallState($Context) {
+    $path = Join-Path $Context.Directory 'state.json'
+    $json = $Context.State | ConvertTo-Json -Depth 8
+    if ([IO.File]::Exists($path) -and [IO.File]::ReadAllText($path) -ceq $json) { return }
+    $temp = "$path.tmp"
+    [IO.File]::WriteAllText($temp, $json, (New-Object Text.UTF8Encoding($false)))
+    if ([IO.File]::Exists($path)) {
+        [IO.File]::Replace($temp, $path, "$path.bak")
+        [IO.File]::Delete("$path.bak")
+    } else {
+        [IO.File]::Move($temp, $path)
+    }
+}
+
+function Write-StepProgress($Context, $Message) {
+    Write-Host $Message
+    $line = '{0:o} {1}{2}' -f [DateTimeOffset]::Now, $Message, [Environment]::NewLine
+    [IO.File]::AppendAllText((Join-Path $Context.Directory 'install.log'), $line)
+}
+
+function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$Invoke) {
+    if (& $Test) {
+        Write-StepProgress $Context "Done: $Name"
+    } else {
+        $Context.State.Completed = @($Context.State.Completed | Where-Object { $_ -ne $Name })
+        Save-InstallState $Context
+        Write-StepProgress $Context "Running: $Name"
+        try { & $Invoke }
+        catch {
+            # A child's output may include secrets. Persist only the step name.
+            Write-StepProgress $Context "Stopped: $Name"
+            throw
+        }
+    }
+    if ($Context.State.Completed -notcontains $Name) {
+        $Context.State.Completed += $Name
+    }
+    Save-InstallState $Context
+}
+
+# Windows PowerShell 5.1 has no ProcessStartInfo.ArgumentList. Quote native argv
+# using Windows' backslash/quote rules, including a trailing backslash in a path.
+function ConvertTo-NativeArgument([string]$Value) {
+    if ($Value -ne '' -and $Value -notmatch '[\s"]') { return $Value }
+    return '"' + (($Value -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
+}
+
+function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [switch]$AllowFailure) {
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = 'wsl.exe'
+    $info.Arguments = ($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = New-Object Text.UTF8Encoding($false)
+    $info.EnvironmentVariables['WSL_UTF8'] = '1'
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $info
+    try {
+        $process.Start() | Out-Null
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if ($PSBoundParameters.ContainsKey('InputLine')) {
+            $bytes = [Text.Encoding]::UTF8.GetBytes($InputLine + [char]10)
+            try { $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length) }
+            finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+        }
+        $process.StandardInput.Close()
+        $process.WaitForExit()
+        $output = $stdout.GetAwaiter().GetResult()
+        $null = $stderr.GetAwaiter().GetResult()
+        if (!$AllowFailure -and $process.ExitCode -ne 0) { throw "WSL exited with code $($process.ExitCode)." }
+        return [pscustomobject]@{ ExitCode = $process.ExitCode; Output = $output.TrimEnd() }
+    } finally { $process.Dispose() }
+}
+
+function Invoke-Linux($Context, [string[]]$Command, $User = $Context.State.LinuxUser, [string]$InputLine, [switch]$AllowFailure) {
+    $arguments = @('--distribution', $Context.State.Distro, '--user', $User, '--exec')
+    if ($Context.State.LinuxRoot -and $User -ne 'root') {
+        $arguments += @('/usr/bin/env', ('MCCTL_ROOT=' + $Context.State.LinuxRoot))
+    }
+    $options = @{ Arguments = $arguments + $Command; AllowFailure = $AllowFailure }
+    if ($PSBoundParameters.ContainsKey('InputLine')) { $options.InputLine = $InputLine }
+    $result = Invoke-Wsl @options
+    if ($AllowFailure) { return $result }
+    return $result.Output
+}
+
+function Invoke-InstallWorkflow($Context) {
+    Invoke-InstallStep $Context 'Preflight' { Test-WindowsHost $Context } { throw 'Preflight failed.' }
+    Invoke-InstallStep $Context 'WSL' { Test-WslFeature $Context } { Install-WslFeature $Context }
+    Invoke-InstallStep $Context 'Distribution' { Test-Distribution $Context } { Set-Distribution $Context }
+    Invoke-InstallStep $Context 'Provision' { Test-Provisioned $Context } { Install-Provision $Context }
+    Invoke-InstallStep $Context 'Services' { Test-McctlServices $Context } { Install-McctlServices $Context }
+    Invoke-InstallStep $Context 'Verify' { Test-McctlHealth $Context } { Wait-McctlHealth $Context }
+}
+
+function Save-RebootCredentials($Context) {
+    # Windows PowerShell serializes SecureString using the current user's DPAPI key.
+    $values = @{}
+    foreach ($name in 'Password','PlayitKey') {
+        if ($Context[$name]) { $values[$name] = ConvertTo-SecureString $Context[$name] -AsPlainText -Force }
+    }
+    if ($values.Count) {
+        $values | Export-Clixml -LiteralPath (Join-Path $Context.Directory 'resume.clixml')
+    }
+}
+
+function Restore-RebootCredentials($Context) {
+    $path = Join-Path $Context.Directory 'resume.clixml'
+    if (!(Test-Path -LiteralPath $path)) { return }
+    $values = Import-Clixml -LiteralPath $path
+    foreach ($name in 'Password','PlayitKey') {
+        if (!$Context[$name] -and $values[$name]) {
+            $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($values[$name])
+            try { $Context[$name] = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
+            finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+        }
+    }
+}
