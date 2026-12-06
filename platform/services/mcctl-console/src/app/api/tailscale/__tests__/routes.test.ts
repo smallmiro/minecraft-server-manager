@@ -104,6 +104,12 @@ describe('POST /api/tailscale/setup body', () => {
     });
   });
 
+  it('checks admin before parsing the body', async () => {
+    vi.mocked(requireAdmin).mockRejectedValue(new AuthError('Forbidden: Admin access required', 403));
+    const res = await setup(new Request('http://x', { method: 'POST', body: '{' }));
+    expect(res.status).toBe(403);
+  });
+
   it('400 on invalid JSON', async () => {
     const res = await setup(new Request('http://x', { method: 'POST', body: '{' }));
     expect(res.status).toBe(400);
