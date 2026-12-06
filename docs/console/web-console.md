@@ -536,11 +536,13 @@ Below the hostnames, the settings are grouped into cards. Each card shows its es
 | **Security** | Online Mode (Mojang Auth), Enable Whitelist |
 | **Performance & JVM** | Memory, Aikar's Flags, View Distance |
 | **Auto-pause / Auto-stop** | Enable Auto-pause, Pause Timeout |
-| **System** | Timezone, Resource Pack URL, Enable RCON |
+| **System** | Timezone, Resource Pack URL, Enable RCON, PROXY protocol (real player IPs) |
 | **Remote Access** | Enable WebSocket Console, Enable SSH Console |
 | **Configuration Repositories** | Git repository URLs for `server.properties` and for the Paper, Pufferfish, and Purpur configs (applied at startup) |
 
 Advanced fields include, for example, Hardcore, Allow Flight, and Spawn Protection in Gameplay; Simulation Distance, Initial Heap, Max Heap, and JVM -XX Options in Performance & JVM; Enable Auto-stop in Auto-pause / Auto-stop; and RCON Password, RCON Port, UID, and GID in System.
+
+**PROXY protocol (real player IPs)** makes mc-router pass each player's real address to this server, so IP bans and logs see it (see [PROXY protocol](../advanced/networking.md#real-player-ip-addresses-proxy-protocol)). It is shown for every server but can be turned on only for Paper, Purpur and Folia, and needs mc-router 1.56.0 or newer. The change applies when the container is recreated: a stopped server is recreated on save, and for a running one the page tells you to run `mcctl stop <name> && mcctl start <name>` (a restart does not apply it, and **Save & Restart** is skipped for this change).
 
 Game Mode is stored as `MODE`, the variable the server image reads. Servers created by earlier versions have `GAMEMODE`, which the image ignores: the field shows that value, and saving the settings moves it to `MODE`, so the game mode applies from the next start.
 
@@ -782,7 +784,7 @@ The **mc-router Gateway** card shows the router container's status and health, t
 
 ### Hostname Resolver
 
-The **Hostname Resolver** card lists the host IPs used for nip.io hostnames (marking the primary one **Primary**), an example nip.io address with a copy button, and the **mDNS (Avahi)** status. Avahi must be running for `.local` hostnames to resolve on the local network.
+The **Hostname Resolver** card lists the host IPs used for nip.io hostnames (marking the primary one **Primary**), an example nip.io address with a copy button, and the **mDNS (Avahi)** status. Avahi must be running for `.local` hostnames to resolve on the local network. Once [Tailscale is set up](#remote-access-tailscale), a **Tailscale** block shows whether the sidecar is `running` or `stopped`, its tailnet IPv4 and the HTTPS console URL with a copy button.
 
 ### Restarting mc-router
 
@@ -798,6 +800,17 @@ The **External Access (playit.gg)** card manages playit.gg tunnel configuration 
 - A list of servers without external domains
 
 If playit.gg is not set up, the card shows "Not configured". Set `PLAYIT_SECRET_KEY` (for example with `mcctl playit setup`) to enable it.
+
+### Remote Access (Tailscale)
+
+The **Remote Access (Tailscale)** card manages the [Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended): a separate container that joins your tailnet as its own node and publishes the console over HTTPS and mc-router on port `25565`. The host's own tailscaled is not touched. Everyone can see the card; the buttons below are for administrators, and the API rejects the same calls from other roles.
+
+- **Not configured** -- **Set up Tailscale** opens a dialog. It links to the tailnet settings (enable MagicDNS and HTTPS Certificates) and to the page where you create an auth key (a tagged key is recommended). Fields: **Auth key** (write-only, used once, never shown again; it may be left empty when the node already has a saved identity), **Hostname** (the tailnet name, default `mcctl`), **Enable PROXY protocol (real player IPs)** (on by default) and **Recreate mc-router now (players are dropped for a few seconds)** (on by default here; the CLI and API default to off). Setup waits for the node to log in (up to about 75 seconds), then reports warnings, servers it recreated without starting, and the running servers that need `mcctl stop <name> && mcctl start <name>` to get their tailnet hostname
+- **Configured** -- A table shows **Container**, **Backend State**, **Node**, **Tailnet IPv4**, **MagicDNS Name**, **Console URL** and **PROXY Protocol** (On or Off, from `ROUTER_RECEIVE_PROXY_PROTOCOL`, not whether the router already accepts it). **Stop** (after a confirmation: tailnet players are disconnected and the HTTPS address stops working) or **Start** controls the sidecar, and **Tailnet Admin** opens the Tailscale machines page
+- **Backend State** `NeedsLogin` -- The node has not logged in. A warning offers **Set up again** with a valid auth key and, for administrators, an **open the login link** link when the node reports one. Without an auth key the sidecar gives up waiting for a login after about 60 seconds, so a new auth key is the dependable way
+- **PROXY protocol pending** -- When PROXY is wanted but the running mc-router does not accept it yet, the result says so. Tick **Recreate mc-router now** and set up again, or run `mcctl tailscale start --recreate-router`. An older install first needs `mcctl upgrade`
+
+Open the console from `https://<name>.<tailnet>.ts.net` (the **Console URL**). Signing in works from that exact address without any change to `BETTER_AUTH_BASE_URL`; see [Login Fails](#login-fails).
 
 ---
 
@@ -851,8 +864,8 @@ Administrators see an additional **Platform Settings** section on the **Settings
 
 ![Platform Settings](../images/platform-settings.png)
 
-- **Bento cards** -- Settings are grouped into cards: Network & Routing, Server Runtime, RCON, Backup, External Access and Console & Logging. Each field uses a typed control (text, switch, select, number, IP list) with field-level validation
-- **Secrets are write-only** -- Secret fields (`RCON_PASSWORD`, `BACKUP_GITHUB_TOKEN`, `PLAYIT_SECRET_KEY`, `BETTER_AUTH_SECRET`) show **Configured** or **Not configured**. The input is never pre-filled; typing a value marks the field changed
+- **Bento cards** -- Settings are grouped into cards: Network & Routing, Server Runtime, RCON, Backup, External Access, Remote Access (Tailscale) and Console & Logging. Each field uses a typed control (text, switch, select, number, IP list) with field-level validation
+- **Secrets are write-only** -- Secret fields (`RCON_PASSWORD`, `BACKUP_GITHUB_TOKEN`, `PLAYIT_SECRET_KEY`, `TAILSCALE_AUTH_KEY`, `BETTER_AUTH_SECRET`) show **Configured** or **Not configured**. The input is never pre-filled; typing a value marks the field changed
 - **Console sign-in settings** -- **Console & Logging** holds `BETTER_AUTH_SECRET` (the console session secret; changing it signs everyone out) and `BETTER_AUTH_BASE_URL` (the console's public URL; see [Login Fails](#login-fails))
 - **Runtime (PM2)** -- A read-only card shows `AUTH_MODE` from `ecosystem.config.cjs`, plus `BETTER_AUTH_BASE_URL` / `BETTER_AUTH_SECRET` (configured only) while an older ecosystem file still injects them. While the ecosystem defines them they win over `.env` and cannot be changed here; run `mcctl upgrade` to move them to `.env`
 - **Advanced Environment** -- Unknown keys as key/value rows (add, edit, remove). Servers receive one only if its name is listed in `servers/global.env`
@@ -874,6 +887,7 @@ A sticky bar with **Discard** and **Save Changes** appears when any field is cha
 | Servers | **Stop, then start** each server (Servers page, or `mcctl stop <name> && mcctl start <name>`). **Restart does not reload `.env`.** mc-router auto-scale wakes an existing container with its old environment, so a recreate through start is required |
 | Router | `mcctl router start` (not `restart`) |
 | playit | Stop, then start the playit agent on the Routing page, or `mcctl playit stop && mcctl playit start` |
+| Tailscale | Stop, then start the sidecar on the Routing page (**Remote Access (Tailscale)**), or `mcctl tailscale stop && mcctl tailscale start`, so the container is recreated |
 | API | `mcctl console service restart --api`. Settings backed by mcctl-api show a "restart pending" chip until it restarts |
 | Console | `mcctl console service restart --console` (this also restarts mcctl-api). Nobody is signed out unless the session secret changed |
 | Next create | Applies to servers created after this change. Existing server hostnames are unchanged |
@@ -887,6 +901,7 @@ If the file changed since you loaded the page (for example via the CLI), saving 
 | Network & Routing | `mcctl init --reconfigure` |
 | Backup | `mcctl backup init` |
 | External Access | `mcctl playit setup` |
+| Remote Access (Tailscale) | `mcctl tailscale setup` |
 | Runtime (PM2) | `mcctl console init` |
 
 ---
@@ -1023,7 +1038,7 @@ Console usage analytics is on (anonymous install ID and page paths, sent to Goog
    mcctl console user reset-password <email>
    ```
 
-3. **Check the Address You Sign In From:** The console accepts sign-ins from `localhost`, private LAN addresses (`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), Tailscale addresses (`100.64.0.0/10`), `.local` names, and the URL in `BETTER_AUTH_BASE_URL` (default `http://localhost:<console port>`). From any other address, such as a domain name, a `*.ts.net` name, or an HTTPS reverse proxy, sign-in fails until `BETTER_AUTH_BASE_URL` is set to that URL in the platform `.env` (or in [Platform Settings](#platform-settings-admin)). Then restart the console:
+3. **Check the Address You Sign In From:** The console accepts sign-ins from `localhost`, private LAN addresses (`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), Tailscale addresses (`100.64.0.0/10`), `.local` names, the URL in `BETTER_AUTH_BASE_URL` (default `http://localhost:<console port>`), and the exact HTTPS address in `TAILSCALE_CONSOLE_URL` that `mcctl tailscale setup` writes (re-read from `.env` within 10 seconds, no console restart needed). No `*.ts.net` name is trusted as a whole, only that one address. From any other address, such as a domain name, another `*.ts.net` name, or an HTTPS reverse proxy, sign-in fails until `BETTER_AUTH_BASE_URL` is set to that URL in the platform `.env` (or in [Platform Settings](#platform-settings-admin)). Then restart the console:
    ```bash
    mcctl console service restart --console
    ```

@@ -500,6 +500,8 @@ Returns the server's settings from `config.env`. Each field stands for one itzg 
 
 **Errors:** `404` when the server or its `config.env` does not exist.
 
+Two more fields come from `server.yaml` and are omitted when the spec cannot be read: `proxyProtocol` (whether the server accepts PROXY protocol, `false` when absent) and `proxyProtocolSupported` (`true` for Paper, Purpur and Folia).
+
 ---
 
 ### PATCH /api/servers/:name/config
@@ -540,6 +542,8 @@ Changes any subset of the fields above.
 A changed `level` is a world assignment: the value must be a world name made of letters, digits, `-` and `_` (an existing legacy value sent back unchanged is kept), the server must be stopped, and no other server may use that world ([World assignment rules](#world-assignment-rules)). The world directory does not have to exist yet.
 
 **Errors:** `400` invalid value or `level`; `404` server or `config.env` not found; `409` world assignment refused or `server.yaml` write refused.
+
+**Real player IPs.** `proxyProtocol` (boolean) turns PROXY protocol on or off for the server. It is stored in `server.yaml`, not `config.env`, and works for Paper, Purpur and Folia only; an unsupported server type gives `400`, and enabling it needs mc-router 1.56.0 or later (otherwise `409`). The response then adds `proxyProtocol`, `recreateRequired`, `recreated` and a `message`; `recreateWarning` is set when recreating the stopped server failed. A stopped server is recreated without being started (`recreated: true`). A running server is not touched: `recreateRequired: true` means run `mcctl stop <name> && mcctl start <name>`, because a plain restart does not apply it and would lock players out. A failure to write `paper-global.yml` answers `500`. See [PROXY protocol](../advanced/networking.md#real-player-ip-addresses-proxy-protocol).
 
 Each change writes a `server.config` audit entry with the old and new values of the changed fields.
 
@@ -1743,6 +1747,7 @@ Returns mc-router status and routing information.
 | `resolver` | Host addresses used for `<server>.<ip>.nip.io` hostnames (optional) |
 | `avahi` | `avahi-daemon` status (optional) |
 | `playit` | playit.gg summary: `enabled`, `agentRunning`, `secretKeyConfigured`. Omitted when the playit status cannot be read |
+| `tailscale` | Tailscale sidecar summary: `running`, `dnsName`, `tailnetIPv4`, `consoleUrl`, `proxyProtocol`. Present only once setup has run, and omitted when the status cannot be read; see [Tailscale](#tailscale) |
 
 **`router.autoScale`:**
 
@@ -2265,6 +2270,130 @@ Stops the `playit-agent` container. **Response:** `{"success": true, "message": 
 
 ---
 
+## Tailscale { #tailscale }
+
+Routes for the [Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended) (a separate `tailscale` container that is its own tailnet node). `GET /api/tailscale/status` is open like the other status routes. The three `POST` routes answer `403` with `{"error": "Forbidden", "message": "Administrator role required"}` unless the request has `X-Role: admin` (checked before the body), and they run one at a time: while one is running, another gets `409` with `{"error": "busy", ...}` (checked per API process).
+
+**Errors** of the `POST` routes:
+
+| Status | When |
+|--------|------|
+| `400` | `invalid_input` (missing or malformed auth key, invalid hostname), `auth_key_invalid` (Tailscale rejected the key), `auth_key_required` (the node did not log in and no key is set) |
+| `403` | The request has no `X-Role: admin` |
+| `409` | `busy` (another Tailscale operation runs), `not_initialized` (no `docker-compose.yml` in the root), `not_set_up` (`start` or `stop` before `setup`), `compose_refused` (`docker-compose.yml` cannot be patched safely: add the service by hand) |
+| `502` | `start_failed`: the sidecar container could not be started |
+| `503` | The container runtime did not answer (with `Retry-After`) |
+| `504` | `login_timeout`: the sidecar did not reach `Running` in time (about 75 seconds) |
+
+### GET /api/tailscale/status
+
+```json
+{
+  "configured": true,
+  "hostname": "mcctl",
+  "consoleUrl": "https://mcctl.tail1.ts.net",
+  "agent": {
+    "containerStatus": "running",
+    "backendState": "Running",
+    "hostname": "mcctl",
+    "dnsName": "mcctl.tail1.ts.net",
+    "tailnetIPv4": "100.64.0.5",
+    "certDomain": "mcctl.tail1.ts.net",
+    "serveConfigured": true,
+    "online": true
+  }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `configured` | Setup has run (`tailscaleEnabled` in `.mcctl.json`) |
+| `hostname`, `consoleUrl` | `TAILSCALE_HOSTNAME` and `TAILSCALE_CONSOLE_URL` from `.env`, or `null` |
+| `agent` | What the sidecar reports. Fields it cannot answer are `null` (`containerStatus` is `not_found` when there is no container) |
+| `agent.certDomain` | `null` when HTTPS Certificates are off in the tailnet |
+| `agent.authUrl` | Only while `backendState` is `NeedsLogin`, and **only for administrators** (`X-Role: admin`): whoever holds the link can register the node |
+
+The auth key is never returned. **Errors:** `500`, `503`.
+
+---
+
+### POST /api/tailscale/setup
+
+Admin only. Adds the `tailscale` service to `docker-compose.yml` if it is missing (backup `docker-compose.yml.bak-<timestamp>`), writes `tailscale/config/serve.json`, starts the sidecar, waits for the login, then syncs `TAILSCALE_CONSOLE_URL`, `HOST_IPS` and the server specs. Repeating it with the same values changes nothing.
+
+**Request body** (all optional):
+
+```json
+{
+  "authKey": "tskey-auth-k123-abc",
+  "hostname": "mcctl",
+  "proxyProtocol": true,
+  "recreateRouter": false
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `authKey` | `tskey-...`, 1 to 512 characters. Required until `tailscale/state` holds a node identity. Never returned, logged or audited |
+| `hostname` | Tailnet name, one lowercase DNS label. Default: `TAILSCALE_HOSTNAME` from `.env`, else `mcctl` |
+| `proxyProtocol` | Send PROXY protocol v2 to mc-router so it sees real addresses. Default `true`. Needs the sidecar's fixed address; see [PROXY protocol](../advanced/networking.md#real-player-ip-addresses-proxy-protocol) |
+| `recreateRouter` | Recreate mc-router when its live PROXY env differs from `.env` (connected players are dropped for a few seconds). Default `false` |
+
+**Response:**
+
+```json
+{
+  "status": { "containerStatus": "running", "backendState": "Running", "hostname": "mcctl", "dnsName": "mcctl.tail1.ts.net", "tailnetIPv4": "100.64.0.5", "certDomain": "mcctl.tail1.ts.net", "serveConfigured": true, "online": true },
+  "consoleUrl": "https://mcctl.tail1.ts.net",
+  "hostIps": ["192.168.1.100", "100.64.0.5"],
+  "rerendered": ["survival", "creative"],
+  "failed": [],
+  "recreateNeeded": ["survival"],
+  "recreated": ["creative"],
+  "routerRecreateNeeded": false,
+  "routerRecreated": true,
+  "proxyProtocol": true,
+  "proxyProtocolPending": false,
+  "warnings": [],
+  "composeService": "added",
+  "fixedIPv4": "172.28.255.254"
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `status` | The sidecar status, as `agent` above |
+| `consoleUrl` | `https://<MagicDNS name>` |
+| `hostIps` | `HOST_IPS` after the sync (the sidecar's tailnet IP is added) |
+| `rerendered`, `failed` | Servers whose files were re-rendered, and those that failed with a `reason` |
+| `recreateNeeded` | Running servers whose router hostnames lack the sidecar address. They are never recreated automatically: `mcctl stop <name> && mcctl start <name>` |
+| `recreated` | Servers that were not running and were recreated without being started |
+| `routerRecreateNeeded` | The live mc-router differs from the PROXY settings in `.env` and has to be recreated |
+| `routerRecreated` | This request recreated mc-router |
+| `proxyProtocol` | `serve.json` sends PROXY v2: it is wanted and the running router accepts the sidecar |
+| `proxyProtocolPending` | PROXY is wanted but waits for the router (recreate it, or run `mcctl upgrade` first on an install from before PROXY support) |
+| `warnings` | Texts to show to the user |
+| `composeService` | `added` or `present` |
+| `fixedIPv4` | The sidecar's address on `minecraft-net`, or `null` when the network has no configured subnet (PROXY receive is then not enabled) |
+
+Each request writes a `tailscale.setup` audit entry.
+
+---
+
+### POST /api/tailscale/start
+
+Admin only. Starts the sidecar and syncs again, like `setup` without the file changes. **Query:** `recreateRouter=true` recreates mc-router when its live PROXY env differs from `.env` (default `false`). It is a query parameter, so a client that posts no body keeps working. **Response:** the same fields as `setup` without `composeService` and `fixedIPv4`. Each request writes a `tailscale.start` audit entry.
+
+---
+
+### POST /api/tailscale/stop
+
+Admin only. Stops the sidecar. **Response:** `{"success": true, "message": "tailscale sidecar stopped"}`. `409` (`not_set_up`) when setup has not run. Each request writes a `tailscale.stop` audit entry.
+
+A failed operation is audited too (not a `403` or a `busy` refusal), with the error message and without the auth key.
+
+---
+
 ## Platform Settings { #platform-settings }
 
 These routes read and write the platform `.env` (`<MCCTL_ROOT>/.env`). Both answer `403` with `{"error": "Forbidden", "message": "Administrator role required"}` unless the request has `X-Role: admin`, and both send `Cache-Control: no-store`. Before `mcctl init` they answer `404` (`Platform not initialized (run mcctl init)`).
@@ -2314,7 +2443,7 @@ These routes read and write the platform `.env` (`<MCCTL_ROOT>/.env`). Both answ
 | `settings[].type` | `string`, `secret`, `boolean`, `enum`, `integer`, `port`, `ipv4`, `ipv4-list`, `tz` or `repo` |
 | `settings[].status` | `supported`, `readonly`, `shadowed`, `legacy` or `unknown` |
 | `settings[].value` / `configured` | Secrets never return a value, only `configured` |
-| `settings[].restartScope` | What has to restart for a change: `none`, `next-create`, `router`, `servers`, `playit`, `api` or `console` |
+| `settings[].restartScope` | What has to restart for a change: `none`, `next-create`, `router`, `servers`, `playit`, `tailscale`, `api` or `console` |
 | `runtime` | Values that `ecosystem.config.cjs` sets for the services, read-only here: `AUTH_MODE` of the running API, and `BETTER_AUTH_SECRET` / `BETTER_AUTH_BASE_URL` while the ecosystem file still defines them |
 
 ---
@@ -2578,7 +2707,7 @@ Without `dryRun` the message is `<n> audit log entries deleted before <before>`,
 | Mods | `mod.add`, `mod.remove` |
 | Backup schedules | `backup.schedule.create`, `backup.schedule.update`, `backup.schedule.delete`, `backup.schedule.enable`, `backup.schedule.disable`, `backup.schedule.run` |
 | Config snapshots | `config.snapshot.create`, `config.snapshot.delete`, `config.snapshot.restore`, `config.snapshot.schedule.create`, `config.snapshot.schedule.update`, `config.snapshot.schedule.delete`, `config.snapshot.schedule.enable`, `config.snapshot.schedule.disable` |
-| System | `audit.purge`, `platform.settings.update`, `playit.start`, `playit.stop`, `router.restart` |
+| System | `audit.purge`, `platform.settings.update`, `playit.start`, `playit.stop`, `tailscale.setup`, `tailscale.start`, `tailscale.stop`, `router.restart` |
 
 **Actors:**
 
@@ -2589,7 +2718,7 @@ Without `dryRun` the message is `<n> audit log entries deleted before <before>`,
 | `cli:local` | `mcctl` commands |
 | `scheduler` | Retention cleanup after a scheduled backup |
 
-**Target types** in use: `server`, `world`, `player`, `service` (`mc-router`, `playit`), `system` (audit purge), `platform` (`.env`), `backup`, `backup-schedule`, `config-snapshot-schedule`, `audit`.
+**Target types** in use: `server`, `world`, `player`, `service` (`mc-router`, `playit`, `tailscale`), `system` (audit purge), `platform` (`.env`), `backup`, `backup-schedule`, `config-snapshot-schedule`, `audit`.
 
 ---
 

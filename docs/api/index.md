@@ -170,7 +170,7 @@ When the Web Console forwards a request that needs them, it adds the signed-in u
 
 | Header | Used by |
 |--------|---------|
-| `X-Role` | `DELETE /api/audit-logs`, `GET /api/platform-settings` and `PUT /api/platform-settings` answer `403` with `error: "Forbidden"` unless the value is `admin`. `GET /api/auth/me` returns it as `role` |
+| `X-Role` | `DELETE /api/audit-logs`, `GET /api/platform-settings`, `PUT /api/platform-settings` and the Tailscale `POST` routes answer `403` with `error: "Forbidden"` unless the value is `admin`. `GET /api/auth/me` returns it as `role` |
 | `X-User` | Audit log actor `api:<user>` for the file routes and `PUT /api/platform-settings` (other routes record `api:console`). Required by `GET /api/auth/me` |
 
 In the Web Console, more actions are limited to administrators by the console itself, for example restarting mc-router.
@@ -298,6 +298,7 @@ Both paths use the same authentication as the other routes. In `api-key` mode a 
 | [Backups](endpoints.md#backups) | GitHub world backups and backup schedules |
 | [Config snapshots](endpoints.md#config-snapshots) | Snapshots of server configuration files, diff, schedules |
 | [playit.gg](endpoints.md#playit) | playit-agent status, start, stop |
+| [Tailscale](endpoints.md#tailscale) | Tailscale sidecar status, setup, start, stop (admin) |
 | [Platform Settings](endpoints.md#platform-settings) | The platform `.env` |
 | [Audit logs](endpoints.md#audit-logs) | Query, statistics, stream, purge |
 | [Legacy](endpoints.md#legacy) | `/api/auth/login`, `/api/auth/me`, `/servers/:id/console/exec` |

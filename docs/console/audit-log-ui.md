@@ -35,13 +35,13 @@ The **Filters** panel can be collapsed, shows how many filters are active, and h
 | Filter | Description |
 |--------|-------------|
 | **From** / **To** | Date range in whole days (UTC) |
-| **Action** | One action: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge or Platform Settings. Choosing a target type narrows the list to server or player actions |
+| **Action** | One action: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start or Tailscale Stop. Choosing a target type narrows the list to server or player actions |
 | **Target type** | **All**, **Server** or **Player** |
 | **Status** | **All**, **Success** or **Failure** |
 | **Target Name** | Exact name of the target, such as a server, world or player |
 | **Actor** | Exact actor as recorded, for example `api:console` or `cli:local` |
 
-Other recorded actions (worlds, backups and their schedules, config snapshots, mods, files, playit.gg, mc-router) are not in the **Action** list. Find them with **Target Name** or **Actor**, or with [`mcctl audit list --action <action>`](../cli/audit-log.md#mcctl-audit-list).
+Other recorded actions (worlds, backups and their schedules, config snapshots, mods, files) are not in the **Action** list. Find them with **Target Name** or **Actor**, or with [`mcctl audit list --action <action>`](../cli/audit-log.md#mcctl-audit-list).
 
 Player actions done in the web console are recorded with the server as the target and the player name in the details; the CLI records the player as the target. The **Player** target type therefore shows only player actions from the CLI.
 
@@ -91,11 +91,11 @@ The JSON file contains `exportedAt`, `filters`, `total` and the `logs` array.
 
 | Color | Actions |
 |-------|---------|
-| Green | Create, Whitelist Add, Unban |
+| Green | Create, Whitelist Add, Unban, Tailscale Setup |
 | Red | Delete, Ban, Kick |
-| Blue | Start, Op |
-| Amber | Stop, Whitelist Remove, Deop, Platform Settings |
-| Purple | Restart |
+| Blue | Start, Op, Playit Start, Tailscale Start |
+| Amber | Stop, Whitelist Remove, Deop, Platform Settings, Playit Stop, Tailscale Stop |
+| Purple | Restart, Router Restart |
 | Gray | Purge, and every action without its own label (shown by its name, such as `world.create`) |
 
 ## Purging Old Logs

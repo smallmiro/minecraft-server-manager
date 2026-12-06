@@ -2,6 +2,9 @@
 
 Allow external players to join your Minecraft servers without port forwarding, firewall changes, or a static IP address using [playit.gg](https://playit.gg) tunneling.
 
+!!! tip "Private access for friends: Tailscale"
+    If the players are people you can invite, the [Tailscale sidecar](networking.md#tailscale-sidecar-recommended) gives them access through your private tailnet instead, with no public address. playit.gg (this page) is for a **public** address anyone can use. The two can run side by side.
+
 ## Overview
 
 By default, servers created with mcctl are accessible only on your local network (via nip.io or mDNS). **playit.gg** provides a free tunneling service that gives your server a public domain name, allowing anyone on the internet to connect.

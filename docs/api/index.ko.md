@@ -170,7 +170,7 @@ API 키는 `X-API-Key` 헤더에서만 읽습니다. `Authorization: Bearer` 헤
 
 | 헤더 | 사용하는 곳 |
 |------|-------------|
-| `X-Role` | `DELETE /api/audit-logs`, `GET /api/platform-settings`, `PUT /api/platform-settings`는 값이 `admin`이 아니면 `error: "Forbidden"`과 함께 `403`으로 응답합니다. `GET /api/auth/me`는 이 값을 `role`로 돌려줍니다 |
+| `X-Role` | `DELETE /api/audit-logs`, `GET /api/platform-settings`, `PUT /api/platform-settings`, Tailscale `POST` 라우트는 값이 `admin`이 아니면 `error: "Forbidden"`과 함께 `403`으로 응답합니다. `GET /api/auth/me`는 이 값을 `role`로 돌려줍니다 |
 | `X-User` | 파일 라우트와 `PUT /api/platform-settings`의 감사 로그 주체 `api:<user>`입니다(다른 라우트는 `api:console`을 기록합니다). `GET /api/auth/me`에 필요합니다 |
 
 웹 콘솔에서는 콘솔이 직접 일부 작업을 관리자에게만 허용합니다. mc-router 재시작이 그 예입니다.
@@ -298,6 +298,7 @@ Swagger UI(`/docs`)와 OpenAPI 문서(`/docs/json`)는 `NODE_ENV`가 `production
 | [백업](endpoints.ko.md#backups) | GitHub 월드 백업과 백업 스케줄 |
 | [설정 스냅샷](endpoints.ko.md#config-snapshots) | 서버 설정 파일 스냅샷, 비교, 스케줄 |
 | [playit.gg](endpoints.ko.md#playit) | playit-agent 상태, 시작, 정지 |
+| [Tailscale](endpoints.ko.md#tailscale) | Tailscale 사이드카 상태, 설정, 시작, 정지(관리자) |
 | [플랫폼 설정](endpoints.ko.md#platform-settings) | 플랫폼 `.env` |
 | [감사 로그](endpoints.ko.md#audit-logs) | 조회, 통계, 스트림, 정리 |
 | [레거시](endpoints.ko.md#legacy) | `/api/auth/login`, `/api/auth/me`, `/servers/:id/console/exec` |

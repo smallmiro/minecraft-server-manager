@@ -170,6 +170,19 @@ v3.0.0 removes every Bash script (#715). `mcctl` no longer reads `<root>/scripts
 
 **Gate:** `ls $ROOT/scripts` reports no such folder (or you chose to keep it), and nothing in `crontab -l` or `systemctl list-timers` still names a `.sh` file from it.
 
+### 3-2. Adding the Tailscale sidecar to an existing install {#tailscale-sidecar}
+
+The sidecar is optional and upgrading does not add it. To add it after the upgrade:
+
+1. Run `mcctl upgrade` first. It adds `RECEIVE_PROXY_PROTOCOL` and `TRUSTED_PROXIES` to the router service of `docker-compose.yml` (off by default, existing values untouched). A router without them cannot take PROXY protocol, and `mcctl tailscale setup` then warns instead of enabling it.
+2. In the Tailscale admin console, enable MagicDNS and HTTPS Certificates and create a tagged auth key.
+3. Run `mcctl tailscale setup --auth-key <key>`. It backs up `docker-compose.yml`, adds the `tailscale` service, starts the sidecar and adds its tailnet IP to `HOST_IPS`. Running servers are only listed: recreate each one with `mcctl stop <server> && mcctl start <server>` at a quiet time so it gets the new nip.io hostname. If the router has to be recreated for PROXY protocol, `mcctl tailscale start --recreate-router` does it (connected players drop for a few seconds).
+4. The sidecar serves the console over HTTPS, and `TAILSCALE_CONSOLE_URL` is set by `setup`. The console reads it again within about 10 seconds, so no restart is needed for sign-in from that address.
+
+The host's own Tailscale is not changed. The full guide is [Tailscale Sidecar](networking.md#tailscale-sidecar-recommended).
+
+**Gate:** `mcctl tailscale status` shows `Running` and a MagicDNS name, and `https://<name>.<tailnet>.ts.net` opens the console from a tailnet device.
+
 ## 4. Restart API / Console (if needed)
 
 ```bash

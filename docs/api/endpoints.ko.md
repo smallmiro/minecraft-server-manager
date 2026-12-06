@@ -500,6 +500,8 @@ data: {"type":"connection-closed","data":{"timestamp":"2026-10-25T10:31:00.000Z"
 
 **오류:** 서버 또는 `config.env`가 없으면 `404`.
 
+`server.yaml`에서 오는 필드가 둘 더 있으며, 스펙을 읽지 못하면 생략됩니다. `proxyProtocol`(서버가 PROXY protocol을 받는지, 없으면 `false`)과 `proxyProtocolSupported`(Paper, Purpur, Folia이면 `true`)입니다.
+
 ---
 
 ### PATCH /api/servers/:name/config
@@ -540,6 +542,8 @@ data: {"type":"connection-closed","data":{"timestamp":"2026-10-25T10:31:00.000Z"
 `level`을 바꾸는 것은 월드 할당입니다. 값은 영문자, 숫자, `-`, `_`로 된 월드 이름이어야 하고(기존 레거시 값을 그대로 다시 보내면 유지됩니다), 서버가 중지되어 있어야 하며, 다른 서버가 그 월드를 쓰고 있으면 안 됩니다([월드 할당 규칙](#world-assignment-rules)). 월드 디렉터리가 미리 있을 필요는 없습니다.
 
 **오류:** 잘못된 값이나 `level`이면 `400`, 서버 또는 `config.env`가 없으면 `404`, 월드 할당이나 `server.yaml` 기록이 거부되면 `409`.
+
+**실제 플레이어 IP.** `proxyProtocol`(boolean)은 서버의 PROXY protocol을 켜거나 끕니다. `config.env`가 아니라 `server.yaml`에 저장되며 Paper, Purpur, Folia에서만 동작합니다. 지원하지 않는 서버 타입이면 `400`, 켜려면 mc-router 1.56.0 이상이 필요합니다(아니면 `409`). 이때 응답에 `proxyProtocol`, `recreateRequired`, `recreated`가 추가되고, `message`도 추가되며, 정지된 서버의 재생성이 실패하면 `recreateWarning`이 설정됩니다. 정지된 서버는 시작하지 않고 재생성합니다(`recreated: true`). 실행 중인 서버는 건드리지 않습니다. `recreateRequired: true`이면 `mcctl stop <name> && mcctl start <name>`을 실행해야 합니다. 단순 재시작으로는 적용되지 않고 플레이어가 접속하지 못하게 되기 때문입니다. `paper-global.yml`을 쓰지 못하면 `500`으로 응답합니다. [PROXY protocol](../advanced/networking.ko.md#실제-플레이어-ip-proxy-protocol) 참조.
 
 변경마다 바뀐 필드의 이전 값과 새 값을 담은 `server.config` 감사 로그가 남습니다.
 
@@ -1743,6 +1747,7 @@ mc-router 상태와 라우팅 정보를 돌려줍니다.
 | `resolver` | `<server>.<ip>.nip.io` 호스트명에 쓰는 호스트 주소 (선택) |
 | `avahi` | `avahi-daemon` 상태 (선택) |
 | `playit` | playit.gg 요약: `enabled`, `agentRunning`, `secretKeyConfigured`. playit 상태를 읽지 못하면 생략됩니다 |
+| `tailscale` | Tailscale 사이드카 요약: `running`, `dnsName`, `tailnetIPv4`, `consoleUrl`, `proxyProtocol`. setup을 실행한 뒤에만 포함되며, 상태를 읽지 못하면 생략됩니다. [Tailscale](#tailscale) 참조 |
 
 **`router.autoScale`:**
 
@@ -2265,6 +2270,130 @@ kind 판정:
 
 ---
 
+## Tailscale { #tailscale }
+
+[Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)(tailnet에 별도 노드로 참여하는 `tailscale` 컨테이너)를 위한 라우트입니다. `GET /api/tailscale/status`는 다른 상태 라우트처럼 누구나 호출할 수 있습니다. `POST` 라우트 3개는 요청에 `X-Role: admin`이 없으면 `{"error": "Forbidden", "message": "Administrator role required"}`와 함께 `403`으로 응답하며(본문 검증보다 먼저 확인), 한 번에 하나씩만 실행됩니다. 하나가 실행 중일 때 다른 요청은 `{"error": "busy", ...}`와 함께 `409`를 받습니다(API 프로세스별로 확인).
+
+`POST` 라우트의 **오류:**
+
+| 상태 | 경우 |
+|------|------|
+| `400` | `invalid_input`(auth key가 없거나 형식이 틀림, 잘못된 hostname), `auth_key_invalid`(Tailscale이 키를 거부), `auth_key_required`(노드가 로그인하지 못했는데 키도 없음) |
+| `403` | 요청에 `X-Role: admin`이 없음 |
+| `409` | `busy`(다른 Tailscale 작업이 실행 중), `not_initialized`(루트에 `docker-compose.yml`이 없음), `not_set_up`(`setup` 전에 `start`나 `stop`), `compose_refused`(`docker-compose.yml`을 안전하게 패치할 수 없음: 서비스를 직접 추가) |
+| `502` | `start_failed`: 사이드카 컨테이너를 시작하지 못함 |
+| `503` | 컨테이너 런타임이 응답하지 않음(`Retry-After` 포함) |
+| `504` | `login_timeout`: 사이드카가 제때(약 75초) `Running`에 도달하지 못함 |
+
+### GET /api/tailscale/status
+
+```json
+{
+  "configured": true,
+  "hostname": "mcctl",
+  "consoleUrl": "https://mcctl.tail1.ts.net",
+  "agent": {
+    "containerStatus": "running",
+    "backendState": "Running",
+    "hostname": "mcctl",
+    "dnsName": "mcctl.tail1.ts.net",
+    "tailnetIPv4": "100.64.0.5",
+    "certDomain": "mcctl.tail1.ts.net",
+    "serveConfigured": true,
+    "online": true
+  }
+}
+```
+
+| 필드 | 설명 |
+|------|------|
+| `configured` | setup을 실행했음(`.mcctl.json`의 `tailscaleEnabled`) |
+| `hostname`, `consoleUrl` | `.env`의 `TAILSCALE_HOSTNAME`, `TAILSCALE_CONSOLE_URL`. 없으면 `null` |
+| `agent` | 사이드카가 보고하는 값. 답할 수 없는 필드는 `null`입니다(컨테이너가 없으면 `containerStatus`는 `not_found`) |
+| `agent.certDomain` | tailnet에서 HTTPS Certificates가 꺼져 있으면 `null` |
+| `agent.authUrl` | `backendState`가 `NeedsLogin`일 때만, 그리고 **관리자에게만**(`X-Role: admin`) 포함됩니다. 이 링크를 가진 사람은 노드를 등록할 수 있습니다 |
+
+auth key는 절대 반환하지 않습니다. **오류:** `500`, `503`.
+
+---
+
+### POST /api/tailscale/setup
+
+관리자 전용입니다. `docker-compose.yml`에 `tailscale` 서비스가 없으면 추가하고(백업 `docker-compose.yml.bak-<timestamp>`), `tailscale/config/serve.json`을 쓰고, 사이드카를 시작해 로그인을 기다린 뒤 `TAILSCALE_CONSOLE_URL`, `HOST_IPS`, 서버 스펙을 동기화합니다. 같은 값으로 다시 실행해도 바뀌는 것이 없습니다.
+
+**요청 본문**(모두 선택):
+
+```json
+{
+  "authKey": "tskey-auth-k123-abc",
+  "hostname": "mcctl",
+  "proxyProtocol": true,
+  "recreateRouter": false
+}
+```
+
+| 필드 | 설명 |
+|------|------|
+| `authKey` | `tskey-...`, 1~512자. `tailscale/state`에 노드 ID가 생기기 전까지 필요합니다. 반환, 로그, 감사 기록에 남지 않습니다 |
+| `hostname` | tailnet 이름(소문자 DNS 레이블 하나). 기본값은 `.env`의 `TAILSCALE_HOSTNAME`, 없으면 `mcctl` |
+| `proxyProtocol` | mc-router가 실제 주소를 보도록 PROXY protocol v2를 보냅니다. 기본값 `true`. 사이드카의 고정 주소가 필요합니다. [PROXY protocol](../advanced/networking.ko.md#실제-플레이어-ip-proxy-protocol) 참조 |
+| `recreateRouter` | 실행 중인 mc-router의 PROXY env가 `.env`와 다르면 mc-router를 재생성합니다(접속 중인 플레이어는 몇 초간 끊깁니다). 기본값 `false` |
+
+**응답:**
+
+```json
+{
+  "status": { "containerStatus": "running", "backendState": "Running", "hostname": "mcctl", "dnsName": "mcctl.tail1.ts.net", "tailnetIPv4": "100.64.0.5", "certDomain": "mcctl.tail1.ts.net", "serveConfigured": true, "online": true },
+  "consoleUrl": "https://mcctl.tail1.ts.net",
+  "hostIps": ["192.168.1.100", "100.64.0.5"],
+  "rerendered": ["survival", "creative"],
+  "failed": [],
+  "recreateNeeded": ["survival"],
+  "recreated": ["creative"],
+  "routerRecreateNeeded": false,
+  "routerRecreated": true,
+  "proxyProtocol": true,
+  "proxyProtocolPending": false,
+  "warnings": [],
+  "composeService": "added",
+  "fixedIPv4": "172.28.255.254"
+}
+```
+
+| 필드 | 설명 |
+|------|------|
+| `status` | 위 `agent`와 같은 사이드카 상태 |
+| `consoleUrl` | `https://<MagicDNS 이름>` |
+| `hostIps` | 동기화 후의 `HOST_IPS`(사이드카의 tailnet IP가 추가됨) |
+| `rerendered`, `failed` | 파일을 다시 렌더링한 서버, 실패한 서버(`reason` 포함) |
+| `recreateNeeded` | 라우터 호스트명에 사이드카 주소가 없는 실행 중 서버. 자동으로 재생성하지 않으므로 `mcctl stop <name> && mcctl start <name>`을 실행해야 합니다 |
+| `recreated` | 실행 중이 아니어서 시작하지 않고 재생성한 서버 |
+| `routerRecreateNeeded` | 실행 중인 mc-router가 `.env`의 PROXY 설정과 달라 재생성해야 함 |
+| `routerRecreated` | 이 요청이 mc-router를 재생성함 |
+| `proxyProtocol` | `serve.json`이 PROXY v2를 보냄: 원하는 상태이고 실행 중인 라우터가 사이드카를 받아들임 |
+| `proxyProtocolPending` | PROXY를 원하지만 라우터를 기다리는 중(라우터를 재생성하거나, PROXY 지원 이전 설치라면 먼저 `mcctl upgrade` 실행) |
+| `warnings` | 사용자에게 보여 줄 문구 |
+| `composeService` | `added` 또는 `present` |
+| `fixedIPv4` | `minecraft-net`에서 사이드카의 주소. 네트워크에 설정된 서브넷이 없으면 `null`(그러면 PROXY 수신을 켜지 않습니다) |
+
+요청마다 `tailscale.setup` 감사 로그가 남습니다.
+
+---
+
+### POST /api/tailscale/start
+
+관리자 전용입니다. 사이드카를 시작하고 다시 동기화합니다. 파일을 바꾸지 않는 `setup`과 같습니다. **쿼리:** `recreateRouter=true`이면 실행 중인 mc-router의 PROXY env가 `.env`와 다를 때 mc-router를 재생성합니다(기본값 `false`). 쿼리 파라미터이므로 본문 없이 호출하는 클라이언트도 그대로 동작합니다. **응답:** `composeService`, `fixedIPv4`를 뺀 `setup`과 같은 필드. 요청마다 `tailscale.start` 감사 로그가 남습니다.
+
+---
+
+### POST /api/tailscale/stop
+
+관리자 전용입니다. 사이드카를 정지합니다. **응답:** `{"success": true, "message": "tailscale sidecar stopped"}`. setup을 실행하지 않았다면 `409`(`not_set_up`). 요청마다 `tailscale.stop` 감사 로그가 남습니다.
+
+실패한 작업도(`403`과 `busy` 거부는 제외) 오류 메시지와 함께, auth key 없이 감사 로그에 남습니다.
+
+---
+
 ## 플랫폼 설정 { #platform-settings }
 
 이 라우트는 플랫폼 `.env`(`<MCCTL_ROOT>/.env`)를 읽고 씁니다. 요청에 `X-Role: admin`이 없으면 두 라우트 모두 `{"error": "Forbidden", "message": "Administrator role required"}`와 함께 `403`으로 응답하며, 두 라우트 모두 `Cache-Control: no-store`를 보냅니다. `mcctl init` 전에는 `404`(`Platform not initialized (run mcctl init)`)로 응답합니다.
@@ -2314,7 +2443,7 @@ kind 판정:
 | `settings[].type` | `string`, `secret`, `boolean`, `enum`, `integer`, `port`, `ipv4`, `ipv4-list`, `tz`, `repo` 중 하나 |
 | `settings[].status` | `supported`, `readonly`, `shadowed`, `legacy`, `unknown` 중 하나 |
 | `settings[].value` / `configured` | 시크릿은 값을 돌려주지 않고 `configured`만 돌려줍니다 |
-| `settings[].restartScope` | 변경을 적용하려면 다시 시작해야 하는 대상: `none`, `next-create`, `router`, `servers`, `playit`, `api`, `console` |
+| `settings[].restartScope` | 변경을 적용하려면 다시 시작해야 하는 대상: `none`, `next-create`, `router`, `servers`, `playit`, `tailscale`, `api`, `console` |
 | `runtime` | `ecosystem.config.cjs`가 서비스에 설정하는 값으로, 여기서는 읽기 전용입니다: 실행 중인 API의 `AUTH_MODE`, 그리고 ecosystem 파일에 아직 정의되어 있으면 `BETTER_AUTH_SECRET` / `BETTER_AUTH_BASE_URL` |
 
 ---
@@ -2578,7 +2707,7 @@ curl -X DELETE "http://localhost:5001/api/audit-logs" \
 | 모드 | `mod.add`, `mod.remove` |
 | 백업 스케줄 | `backup.schedule.create`, `backup.schedule.update`, `backup.schedule.delete`, `backup.schedule.enable`, `backup.schedule.disable`, `backup.schedule.run` |
 | 설정 스냅샷 | `config.snapshot.create`, `config.snapshot.delete`, `config.snapshot.restore`, `config.snapshot.schedule.create`, `config.snapshot.schedule.update`, `config.snapshot.schedule.delete`, `config.snapshot.schedule.enable`, `config.snapshot.schedule.disable` |
-| 시스템 | `audit.purge`, `platform.settings.update`, `playit.start`, `playit.stop`, `router.restart` |
+| 시스템 | `audit.purge`, `platform.settings.update`, `playit.start`, `playit.stop`, `tailscale.setup`, `tailscale.start`, `tailscale.stop`, `router.restart` |
 
 **주체:**
 
@@ -2589,7 +2718,7 @@ curl -X DELETE "http://localhost:5001/api/audit-logs" \
 | `cli:local` | `mcctl` 명령어 |
 | `scheduler` | 예약 백업 뒤의 보관 정리 |
 
-**사용 중인 대상 타입:** `server`, `world`, `player`, `service`(`mc-router`, `playit`), `system`(감사 로그 정리), `platform`(`.env`), `backup`, `backup-schedule`, `config-snapshot-schedule`, `audit`.
+**사용 중인 대상 타입:** `server`, `world`, `player`, `service`(`mc-router`, `playit`, `tailscale`), `system`(감사 로그 정리), `platform`(`.env`), `backup`, `backup-schedule`, `config-snapshot-schedule`, `audit`.
 
 ---
 

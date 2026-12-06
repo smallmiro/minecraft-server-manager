@@ -329,6 +329,19 @@ External Players → playit.gg cloud → playit-agent (host) → localhost:25565
 | `mcctl playit setup` | Ask for the SECRET_KEY, save it to `.env`, enable playit.gg, and add the `playit` service to `docker-compose.yml` if missing |
 | `mcctl playit domain <server> [domain]` | Set a server's playit.gg domain (`--remove` removes it; no arguments: prompts) |
 
+**Tailscale sidecar** (private access inside your tailnet; the host's own tailscaled is not touched). Prerequisites in the tailnet: MagicDNS, HTTPS Certificates, a tagged auth key. The sidecar is a second node that serves only mc-router (25565) and the console (HTTPS 443). The ts.net name appears in Certificate Transparency logs.
+
+| Command | Description |
+|---------|-------------|
+| `mcctl tailscale setup [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | Add the `tailscale` service (backup first), log in, write `tailscale/config/serve.json`, set `TAILSCALE_CONSOLE_URL`, add the tailnet IP to `HOST_IPS`, sync server specs. Prompts for the key (masked) only when `tailscale/state` has no node identity |
+| `mcctl tailscale start [--recreate-router]` | Start the sidecar and sync again |
+| `mcctl tailscale stop` | Stop the sidecar |
+| `mcctl tailscale status [--json]` | Container, node, tailnet IPv4, MagicDNS name, console URL, serve, PROXY protocol |
+| `mcctl init --tailscale-key <key>` / `--no-tailscale` | Set up the sidecar during init / skip it |
+| `mcctl config <server> --proxy-protocol on\|off` | Per-server real player IPs (Paper, Purpur, Folia; mc-router 1.56.0+). A stopped server is recreated; a running one needs `mcctl stop <s> && mcctl start <s>` (a restart is not enough) |
+
+Details: `TAILSCALE_AUTH_KEY` is needed only until the first login; state is in `<root>/tailscale/state` (mode 0700, root-owned, not backed up; deleting it creates a new node). mc-router trusts only the sidecar's fixed address `<TAILSCALE_IPV4>/32` (default 172.28.255.254, the last usable address of the `minecraft-net` subnet), never the subnet. The router comes first: `serve.json` sends PROXY v2 only after the running router accepts it (`proxyProtocolPending` until then); `mcctl tailscale start --recreate-router` recreates the router and switches `serve.json` in one run. An install from before PROXY support needs `mcctl upgrade` first. Running servers are never recreated for the new nip.io hostname: `mcctl stop <s> && mcctl start <s>`.
+
 **Setup:**
 
 1. Create agent at https://playit.gg/account/agents/new-docker → get SECRET_KEY
@@ -1215,6 +1228,12 @@ BACKUP_AUTO_ON_STOP=true
 
 # External access and console
 PLAYIT_SECRET_KEY=<written by mcctl playit setup>
+TAILSCALE_AUTH_KEY=tskey-auth-...   # first login of the Tailscale sidecar only (secret)
+TAILSCALE_HOSTNAME=mcctl            # tailnet node name
+TAILSCALE_CONSOLE_URL=<written by mcctl tailscale setup>   # https://<name>.<tailnet>.ts.net
+TAILSCALE_IPV4=172.28.255.254       # sidecar's fixed address on minecraft-net
+ROUTER_RECEIVE_PROXY_PROTOCOL=false # mc-router reads PROXY headers (written by setup)
+ROUTER_TRUSTED_PROXIES=             # <TAILSCALE_IPV4>/32 (written by setup)
 LOG_LEVEL=info                      # mcctl-api
 BETTER_AUTH_SECRET=<written by mcctl console init>   # console sessions; changing it signs everyone out
 BETTER_AUTH_BASE_URL=https://mc.example.com          # optional; default http://localhost:<console port>
@@ -1510,7 +1529,7 @@ curl -u admin:password http://localhost:5001/api/servers            # basic
 | Method | Path | Notes |
 |--------|------|-------|
 | GET | `/api/servers/:name/config` | `{config}`: camelCase fields for `config.env` variables present (61 fields, e.g. `maxPlayers` = `MAX_PLAYERS`, `gameMode` = `MODE` (a server with only the older `GAMEMODE` shows that value; saving `gameMode` writes `MODE` and removes `GAMEMODE`), `motd`, `memory`, `level`) |
-| PATCH | `/api/servers/:name/config` | Any subset → `{success, config, restartRequired, changedFields}`; a changed `level` is a world assignment (stopped server, R1); 409 on refused `server.yaml` writes |
+| PATCH | `/api/servers/:name/config` | Any subset → `{success, config, restartRequired, changedFields}`; a changed `level` is a world assignment (stopped server, R1); 409 on refused `server.yaml` writes; `proxyProtocol` (boolean, Paper/Purpur/Folia, 400 otherwise; 409 when mc-router < 1.56.0) adds `{proxyProtocol, recreateRequired, recreated, recreateWarning?, message?}`; GET adds `proxyProtocol` and `proxyProtocolSupported` |
 | POST | `/api/servers/:name/world/reset` | Empties `worlds/<LEVEL>` (keeps `.meta`); 409 unless the container is stopped, and for internal or shared worlds |
 
 **Hostnames**
@@ -1593,7 +1612,7 @@ curl -u admin:password http://localhost:5001/api/servers            # basic
 
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/api/router/status` | `{router {name, status, health, port, uptime?, uptimeSeconds?, mode: "--in-docker (auto-discovery)", routes [{hostname, target, serverStatus, serverType?, serverVersion?, autoScaleUp?, autoScaleDown?, discoveredByRouter?}], image?, autoScale? {up, down, downAfter?, asleepMotd?}, resolver? {hostIp?, hostIps}}, avahi, playit?}`; `discoveredByRouter` is absent when mc-router or its management API `127.0.0.1:25580/routes` is unreadable, and for stopped routes while global `AUTO_SCALE_UP` is off |
+| GET | `/api/router/status` | `{router {name, status, health, port, uptime?, uptimeSeconds?, mode: "--in-docker (auto-discovery)", routes [{hostname, target, serverStatus, serverType?, serverVersion?, autoScaleUp?, autoScaleDown?, discoveredByRouter?}], image?, autoScale? {up, down, downAfter?, asleepMotd?}, resolver? {hostIp?, hostIps}}, avahi, playit?, tailscale? {running, dnsName, tailnetIPv4, consoleUrl, proxyProtocol}}`; `discoveredByRouter` is absent when mc-router or its management API `127.0.0.1:25580/routes` is unreadable, and for stopped routes while global `AUTO_SCALE_UP` is off |
 | GET | `/api/router/status/stream` | SSE `router-status` (on connect, then only on change; `uptimeSeconds` ignored), `router-status-error {timestamp}`; `?interval=` 1000-60000 (5000) |
 | GET | `/api/router/logs/stream` | SSE `connected`, `router-log {ts?, kind: connect/wake/error/info, hostname?, target?, player?, raw}`, `end {code, error?}`; `?tail=` 1-500 (100) |
 | POST | `/api/router/restart` | `docker compose restart router` → `{success, message}`; 500 `{error, message}`; audit `router.restart`; the console shows the button to admins only |
@@ -1629,6 +1648,17 @@ curl -u admin:password http://localhost:5001/api/servers            # basic
 | PUT | `/api/config-snapshot-schedules/:id` | Update `name`, `cronExpression`, `retentionCount` |
 | PATCH | `/api/config-snapshot-schedules/:id/toggle` | `{enabled}` |
 | DELETE | `/api/config-snapshot-schedules/:id` | 204; its snapshots are kept |
+
+**Tailscale** (`POST` routes need `X-Role: admin`, else 403; one at a time, else 409 `busy`)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/api/tailscale/status` | `{configured, hostname, consoleUrl, agent {containerStatus, backendState, hostname, dnsName, tailnetIPv4, certDomain, serveConfigured, online, authUrl?}}`; `authUrl` only while `NeedsLogin` and only for admins |
+| POST | `/api/tailscale/setup` | Body `{authKey?, hostname?, proxyProtocol? (default true), recreateRouter? (default false)}` → `{status, consoleUrl, hostIps, rerendered, failed, recreateNeeded, recreated, routerRecreateNeeded, routerRecreated, proxyProtocol, proxyProtocolPending, warnings, composeService, fixedIPv4}`; audit `tailscale.setup` |
+| POST | `/api/tailscale/start` | `?recreateRouter=true`; same fields without `composeService`/`fixedIPv4`; audit `tailscale.start` |
+| POST | `/api/tailscale/stop` | `{success, message}`; audit `tailscale.stop` |
+
+Errors: 400 `invalid_input`, `auth_key_invalid`, `auth_key_required`; 409 `busy`, `not_initialized`, `not_set_up`, `compose_refused`; 502 `start_failed`; 503 runtime unavailable; 504 `login_timeout`.
 
 **playit.gg**
 
@@ -2061,7 +2091,7 @@ useRecentActivity(limit)        // Dashboard Recent Activity
 | `MCCTL_ROOT` | Platform root directory | `~/minecraft-servers` |
 | `DO_NOT_TRACK` | `1` or `true` turns off the anonymous usage analytics (as does `"telemetry": false` in `.mcctl.json`) | - |
 
-Sign-in is accepted from `localhost`, `127.0.0.1`, `::1`, private addresses (`10.x`, `172.16-31.x`, `192.168.x`), Tailscale addresses (`100.64.0.0/10`), `.local` names, `BETTER_AUTH_BASE_URL` and `NEXT_PUBLIC_APP_URL`. From any other origin (a domain, an HTTPS reverse proxy, a `*.ts.net` name), set `BETTER_AUTH_BASE_URL` to that URL in `.env` and run `mcctl console service restart --console`.
+Sign-in is accepted from `localhost`, `127.0.0.1`, `::1`, private addresses (`10.x`, `172.16-31.x`, `192.168.x`), Tailscale addresses (`100.64.0.0/10`), `.local` names, `BETTER_AUTH_BASE_URL`, `NEXT_PUBLIC_APP_URL` and the exact https origin of `TAILSCALE_CONSOLE_URL` (the Tailscale sidecar's console address; never any `*.ts.net` name). From any other origin (a domain, an HTTPS reverse proxy, a Tailscale name that is not `TAILSCALE_CONSOLE_URL`), set `BETTER_AUTH_BASE_URL` to that URL in `.env` and run `mcctl console service restart --console`.
 
 ---
 
@@ -3096,7 +3126,7 @@ A: A record of operations from the CLI, mcctl-api and the web console (servers, 
 A: Cleanup is on by default; `AUDIT_RETENTION_DAYS` (default 90) and `AUDIT_AUTO_CLEANUP=false` (to disable) in `.env`, read by mcctl-api (the CLI reads only its shell environment). Cleanup runs while logs are written (every 100 entries or 24 hours). Or run `mcctl audit purge --days <n>`.
 
 **Q: What actions are tracked?**
-A: `server.` create, delete, start, stop, restart, config, hostname; `player.` whitelist.add, whitelist.remove, whitelist.toggle, ban, unban, op, op.level, deop, kick; `world.` create, delete, assign, release, map.render; `mod.` add, remove; `playit.` start, stop; `router.restart`; `platform.settings.update`; `file.` read, write, delete, mkdir, rename, upload, download; `backup.schedule.` create, update, delete, enable, disable, run; `config.snapshot.` create, delete, restore; `config.snapshot.schedule.` create, update, delete, enable, disable; `audit.purge`. Filter with the full name, e.g. `mcctl audit list --action player.ban`.
+A: `server.` create, delete, start, stop, restart, config, hostname; `player.` whitelist.add, whitelist.remove, whitelist.toggle, ban, unban, op, op.level, deop, kick; `world.` create, delete, assign, release, map.render; `mod.` add, remove; `playit.` start, stop; `tailscale.` setup, start, stop; `router.restart`; `platform.settings.update`; `file.` read, write, delete, mkdir, rename, upload, download; `backup.schedule.` create, update, delete, enable, disable, run; `config.snapshot.` create, delete, restore; `config.snapshot.schedule.` create, update, delete, enable, disable; `audit.purge`. Filter with the full name, e.g. `mcctl audit list --action player.ban`.
 
 **Q: Where is the audit database stored?**
 A: SQLite database at `~/minecraft-servers/data/audit.db` using WAL mode for concurrent read/write.
@@ -3124,7 +3154,7 @@ A: Docker Compose `include` allows composing multiple compose files together. mc
 ### Networking
 
 **Q: Can friends outside my network connect?**
-A: Yes, via playit.gg (`mcctl playit`), a VPN (Tailscale, ZeroTier) with the VPN IP in `HOST_IPS`, or port forwarding.
+A: Yes, via playit.gg (`mcctl playit`), the Tailscale sidecar (`mcctl tailscale setup`, private tailnet access), a VPN (Tailscale on the host, ZeroTier) with the VPN IP in `HOST_IPS`, or port forwarding.
 
 **Q: How does Tailscale/ZeroTier work with mcctl?**
 A: Run `mcctl init --reconfigure`, choose "Host IP(s)", select the LAN and VPN addresses (written to `HOST_IPS`), answer yes to updating existing servers, then recreate each server (`mcctl stop <s> && mcctl start <s>`). Friends connect via `server.<vpn-ip>.nip.io:25565`.
