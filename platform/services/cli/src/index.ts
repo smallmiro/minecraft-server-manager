@@ -324,10 +324,13 @@ ${colors.cyan('Tailscale Management:')}
                               servers that are not running are recreated (not started).
                               Players keep their real address: PROXY protocol is on
                               (mc-router trusts only the sidecar's fixed address);
-                              --no-proxy-protocol turns it off. When mc-router's env
-                              changed it asks to recreate it (terminal), or recreates it
-                              with --recreate-router, or prints the command.
-  ${colors.bold('tailscale start')}             Start the sidecar and re-sync .env and server specs
+                              --no-proxy-protocol turns it off. serve.json sends PROXY
+                              only once the running mc-router accepts it: when the live
+                              router differs it asks to recreate it (terminal), or
+                              recreates it with --recreate-router, or prints the command.
+  ${colors.bold('tailscale start')} [--recreate-router]
+                              Start the sidecar and re-sync .env and server specs; the
+                              router step is the same as in setup
   ${colors.bold('tailscale stop')}              Stop the sidecar
   ${colors.bold('tailscale status')} [--json]   Container, node, IPv4, console URL, serve, PROXY protocol
 

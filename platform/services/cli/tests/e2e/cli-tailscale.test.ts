@@ -108,6 +108,14 @@ describe('mcctl tailscale', () => {
     expect(output).toContain('mcctl tailscale setup');
   });
 
+  it('start --recreate-router is a known flag and still fails with the setup hint before setup', () => {
+    const { status, output } = run(['tailscale', 'start', '--recreate-router']);
+    expect(status).toBe(1);
+    expect(output).toContain('mcctl tailscale setup');
+    expect(run(['--help']).output).toContain('tailscale start');
+    expect(run(['--help']).output).toMatch(/tailscale start.*--recreate-router/);
+  });
+
   it('init rejects a malformed --tailscale-key before creating anything', () => {
     rmSync(join(root, 'docker-compose.yml'));
     const { status, output } = run(['init', '--skip-validation', '--skip-docker', '--host-ip', '192.168.0.10', '--no-playit', '--tailscale-key', 'nope']);

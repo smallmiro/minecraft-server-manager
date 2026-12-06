@@ -16,6 +16,7 @@ import {
   type TailscaleDeps,
   type TailscaleSetupInput,
   type TailscaleSetupResult,
+  type TailscaleStartInput,
   type TailscaleSyncResult,
 } from '@minecraft-docker/shared';
 import * as p from '@clack/prompts';
@@ -39,9 +40,7 @@ export interface TailscaleServices {
   agent: ITailscaleAgentPort;
   files: Pick<ITailscaleFilesPort, 'readEnv' | 'loadConfig'>;
   setup: { execute(input: TailscaleSetupInput): Promise<TailscaleSetupResult> };
-  start: { execute(): Promise<TailscaleSyncResult> };
-  /** `docker compose up -d router` in the mcctl root. */
-  recreateRouter?: () => Promise<void>;
+  start: { execute(input?: TailscaleStartInput): Promise<TailscaleSyncResult> };
 }
 
 export const tailscaleDeps = {
@@ -60,7 +59,6 @@ export const tailscaleDeps = {
       files: deps.files,
       setup: new SetupTailscaleUseCase(deps),
       start: new StartTailscaleUseCase(deps),
-      recreateRouter: deps.recreateRouter,
     };
   },
 };
@@ -73,6 +71,8 @@ function printSync(result: TailscaleSyncResult): void {
   console.log(`  Console:      ${colors.cyan(result.consoleUrl)}`);
   console.log(`  Node:         ${status.hostname ?? '-'}`);
   console.log(`  Tailnet IPv4: ${status.tailnetIPv4 ?? '-'}`);
+  const proxy = result.proxyProtocol ? colors.green('on') : result.proxyProtocolPending ? colors.yellow('waiting for mc-router') : colors.dim('off');
+  console.log(`  PROXY protocol: ${proxy}`);
   for (const w of result.warnings) log.warn(w);
   for (const f of result.failed) log.warn(`Could not re-render ${f.server}: ${f.reason}`);
   if (result.recreated.length > 0) {
@@ -89,35 +89,43 @@ function printSync(result: TailscaleSyncResult): void {
 
 const RECREATE_COMMAND = 'docker compose up -d router';
 
-/** mc-router reads its env at start: recreate it (asking in a terminal) or print the command. Never fails the setup. */
+/**
+ * mc-router reads its env at start. When the live router needs a recreate:
+ * `explicit` (--recreate-router) never asks, a terminal asks once and then
+ * runs `rerun` (the use case with recreateRouter, which also re-renders
+ * serve.json with PROXY), else the command is printed. Never fails the run.
+ */
 async function routerStep(
-  services: Pick<TailscaleServices, 'recreateRouter'>,
-  result: TailscaleSetupResult,
-  terminal: { isTerminal: boolean }
+  result: TailscaleSyncResult,
+  terminal: { isTerminal: boolean },
+  rerun: () => Promise<TailscaleSyncResult>,
+  explicit: boolean
 ): Promise<void> {
-  if (result.routerRecreated) {
-    log.info('mc-router was recreated to apply the PROXY protocol settings');
-    return;
-  }
-  if (!result.routerRecreateNeeded) return;
-  if (terminal.isTerminal && services.recreateRouter) {
+  let final = result;
+  if (!result.routerRecreated && result.routerRecreateNeeded && !explicit && terminal.isTerminal) {
     const yes = await p.confirm({
       message: 'Recreate mc-router now? Connected players are dropped for a few seconds',
       initialValue: true,
     });
     if (yes === true) {
       try {
-        await services.recreateRouter();
-        log.info('mc-router was recreated to apply the PROXY protocol settings');
+        final = await rerun();
+        for (const w of final.warnings.filter((w) => !result.warnings.includes(w))) log.warn(w);
       } catch (error) {
         log.warn(`Could not recreate mc-router: ${error instanceof Error ? error.message : String(error)}`);
-        console.log(`  Run it yourself: ${colors.bold(RECREATE_COMMAND)}`);
       }
-      return;
     }
   }
-  console.log(`  mc-router must be recreated to apply the PROXY protocol settings: ${colors.bold(RECREATE_COMMAND)}`);
-  console.log('  (in the mcctl root; connected players are dropped for a few seconds)');
+  if (final.routerRecreated) {
+    log.info(`mc-router was recreated${final.proxyProtocol ? ': PROXY protocol is on' : ''}`);
+    return;
+  }
+  if (final.routerRecreateNeeded) {
+    console.log(`  mc-router must be recreated to apply the PROXY protocol settings: ${colors.bold(RECREATE_COMMAND)}`);
+    console.log(`  (in the mcctl root; connected players are dropped for a few seconds), then ${colors.bold('mcctl tailscale start')}`);
+  } else if (final.proxyProtocolPending && !final.warnings.some((w) => w.includes('mcctl upgrade'))) {
+    console.log(`  PROXY protocol waits for mc-router: start it, then run ${colors.bold('mcctl tailscale start')}`);
+  }
 }
 
 /** Print a failure and return the exit code 1; every error ends here so init never crashes on one. */
@@ -135,7 +143,7 @@ function reportError(error: unknown): number {
  * Returns the exit code.
  */
 export async function runTailscaleSetup(
-  services: Pick<TailscaleServices, 'setup' | 'recreateRouter'>,
+  services: Pick<TailscaleServices, 'setup'>,
   input: TailscaleSetupInput,
   terminal: { isTerminal: boolean } = stdinInput,
   /** `routerHint: false` skips the router step (init: the router is not running yet). */
@@ -147,7 +155,9 @@ export async function runTailscaleSetup(
       try {
         const result = await services.setup.execute({ ...input, authKey });
         printSync(result);
-        if (options.routerHint !== false) await routerStep(services, result, terminal);
+        if (options.routerHint !== false) {
+          await routerStep(result, terminal, () => services.setup.execute({ ...input, authKey, recreateRouter: true }), input.recreateRouter === true);
+        }
         return 0;
       } catch (error) {
         const needsKey =
@@ -241,9 +251,13 @@ export async function tailscaleCommand(options: TailscaleCommandOptions): Promis
           ...(options.noProxyProtocol ? { proxyProtocol: false } : {}),
           ...(options.recreateRouter ? { recreateRouter: true } : {}),
         });
-      case 'start':
-        printSync(await services.start.execute());
+      case 'start': {
+        const explicit = options.recreateRouter === true;
+        const result = await services.start.execute(explicit ? { recreateRouter: true } : {});
+        printSync(result);
+        await routerStep(result, stdinInput, () => services.start.execute({ recreateRouter: true }), explicit);
         return 0;
+      }
       case 'stop':
         await new StopTailscaleUseCase({ agent: services.agent }).execute();
         log.info('Tailscale sidecar stopped');
