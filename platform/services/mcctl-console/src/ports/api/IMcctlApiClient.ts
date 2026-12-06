@@ -412,7 +412,11 @@ export interface UpdateServerConfigResponse {
   config: ServerConfig;
   restartRequired: boolean;
   changedFields: string[];
+  /** true only when the user still has to recreate the container */
   recreateRequired?: boolean;
+  /** true when a stopped container was recreated automatically */
+  recreated?: boolean;
+  recreateWarning?: string;
   proxyProtocol?: boolean;
   message?: string;
 }

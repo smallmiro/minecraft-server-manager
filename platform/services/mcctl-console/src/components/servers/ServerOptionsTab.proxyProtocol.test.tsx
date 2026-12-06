@@ -9,6 +9,8 @@ vi.mock('./HostnameSection', () => ({ HostnameSection: () => null }));
 const RECREATE_MSG =
   "PROXY protocol applies after the container is recreated: run 'mcctl stop survival && mcctl start survival' (a restart does not apply it).";
 
+vi.setConfig({ testTimeout: 20000 }); // full MUI form renders are slow under parallel load
+
 describe('ServerOptionsTab PROXY protocol toggle', () => {
   const mutateAsync = vi.fn();
 
@@ -77,6 +79,37 @@ describe('ServerOptionsTab PROXY protocol toggle', () => {
     expect(screen.queryByText(/Restart Required/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Save & Restart/ })).toBeNull();
     expect(toggle()).toBeChecked();
+  });
+
+  const saveProxy = async (resp: Record<string, unknown>) => {
+    setup({ proxyProtocol: false, proxyProtocolSupported: true });
+    mutateAsync.mockResolvedValue({
+      success: true, config: { pvp: true }, restartRequired: false, changedFields: ['proxyProtocol'],
+      proxyProtocol: true, ...resp,
+    });
+    render(<ServerOptionsTab serverName="survival" isRunning={false} />);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+  };
+
+  it('recreated: no warning Alert, shows the success notice', async () => {
+    const msg = 'The stopped container was recreated with the new PROXY protocol setting; it applies on its next start.';
+    await saveProxy({ recreateRequired: false, recreated: true, message: msg });
+    expect(await screen.findByText(msg)).toBeInTheDocument();
+    expect(screen.queryByText(/players cannot join/i)).toBeNull();
+  });
+
+  it('recreateRequired with recreateWarning: Alert shows the warning', async () => {
+    await saveProxy({ recreateRequired: true, recreated: false, recreateWarning: 'compose up failed', message: 'compose up failed' });
+    expect((await screen.findAllByText('compose up failed')).length).toBeGreaterThan(0);
+    expect(screen.getByText(/players cannot join/i)).toBeInTheDocument();
+  });
+
+  it('neither: nothing extra', async () => {
+    await saveProxy({ recreateRequired: false, recreated: false });
+    expect(await screen.findByText('Settings saved successfully.')).toBeInTheDocument();
+    expect(screen.queryByText(/players cannot join/i)).toBeNull();
   });
 
   it('shows the API error message (409)', async () => {

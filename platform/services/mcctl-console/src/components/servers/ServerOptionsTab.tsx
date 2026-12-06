@@ -138,7 +138,11 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
       if (proxy !== undefined) saved.proxyProtocol = proxy;
       setOriginalData(saved);
       setFormData(saved);
-      setRecreateMessage(result.recreateRequired ? (result.message ?? 'PROXY protocol applies after the container is recreated.') : null);
+      const warning = result.recreateWarning;
+      const base = result.message ?? warning ?? 'PROXY protocol applies after the container is recreated.';
+      setRecreateMessage(
+        result.recreateRequired ? (warning && warning !== base ? `${base} (${warning})` : base) : null
+      );
 
       if (shouldRestart && isRunning) {
         try {
@@ -157,6 +161,8 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
         }
       } else if (result.recreateRequired) {
         setSnackbar({ open: true, message: 'Settings saved. See the recreate notice above.', severity: 'warning' });
+      } else if (result.recreated) {
+        setSnackbar({ open: true, message: result.message ?? 'Settings saved. The stopped container was recreated.', severity: 'success' });
       } else {
         setSnackbar({
           open: true,

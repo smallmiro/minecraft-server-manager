@@ -376,7 +376,7 @@ export const systemEssentialFields: FieldConfig[] = [
     label: 'PROXY protocol (real player IPs)',
     type: 'boolean',
     helperText:
-      'Lets the server see real player IPs (IP bans, logs). Needs mc-router 1.56+ and a container recreate to apply: mcctl stop <name> && mcctl start <name> (a restart does not apply it).',
+      'Lets the server see real player IPs (IP bans, logs). Needs mc-router 1.56+. A stopped server applies it on its next start; a running server must be recreated (mcctl stop <name> && mcctl start <name>; a restart does not apply it).',
     columns: 12,
   },
 ];
