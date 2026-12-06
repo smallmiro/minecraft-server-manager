@@ -21,7 +21,24 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => ({
 
 describe('interactive console initialization', () => {
   useTerminalInput();
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
+
+  it('uses the supplied stdin for passwords and terminal detection', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mcctl-console-input-'));
+    try {
+      writeFileSync(join(root, 'docker-compose.yml'), 'services: {}\n');
+      const input = { isTerminal: false, readLine: async () => 'ValidPass9' };
+      vi.spyOn(process, 'stdin', 'get').mockImplementation(() => { throw new Error('process stdin was accessed'); });
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const status = await consoleInitCommand({
+        root, services: 'console', adminEmail: 'admin@example.com', adminName: 'Admin', passwordStdin: true,
+      }, input);
+      expect(status).toBe(1);
+      expect(errors.mock.calls.flat().join(' ')).toContain('--access-mode');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it('collects admin credentials and permits cancellation at the open-mode confirmation', async () => {
     const root = mkdtempSync(join(tmpdir(), 'mcctl-console-tty-'));

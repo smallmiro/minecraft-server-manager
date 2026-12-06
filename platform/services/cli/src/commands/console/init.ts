@@ -1,4 +1,4 @@
-import { createInterface } from 'node:readline';
+import { stdinInput, type TerminalInput } from '../../infrastructure/terminal-input.js';
 import { join } from 'node:path';
 import { existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { runNpm } from '../../infrastructure/npm.js';
@@ -164,8 +164,8 @@ export interface ConsoleInitOptions {
 // Backward compatibility alias
 export type AdminInitOptions = ConsoleInitOptions;
 
-async function promptOnTerminal<T>(flag: string, ask: () => Promise<T>): Promise<T> {
-  if (!process.stdin.isTTY) throw new Error(`Supply ${flag} when stdin is not a terminal`);
+async function promptOnTerminal<T>(input: TerminalInput, flag: string, ask: () => Promise<T>): Promise<T> {
+  if (!input.isTerminal) throw new Error(`Supply ${flag} when stdin is not a terminal`);
   return ask();
 }
 
@@ -173,17 +173,6 @@ function choiceFromFlag<T extends string>(flag: string, value: string, choices: 
   const choice = choices.find(option => option.value === value);
   if (!choice) throw new Error(`${flag} must be one of: ${choices.map(option => option.value).join(', ')}`);
   return choice.value;
-}
-
-/** Read only the first line, including any surrounding spaces in the password. */
-async function readPasswordLine(): Promise<string> {
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity, terminal: false });
-  try {
-    for await (const line of lines) return line;
-    return '';
-  } finally {
-    lines.close();
-  }
 }
 
 /**
@@ -442,7 +431,8 @@ async function cleanupExistingConfig(
  * 12. Save configuration
  */
 export async function consoleInitCommand(
-  options: ConsoleInitOptions
+  options: ConsoleInitOptions,
+  input = stdinInput
 ): Promise<number> {
   // Check all prerequisites (Node.js, Docker, Docker Compose, PM2)
   console.log(colors.cyan('Checking prerequisites...'));
@@ -474,7 +464,7 @@ export async function consoleInitCommand(
   // Check if already initialized
   const reinitializing = configManager.isInitialized();
   if (reinitializing) {
-    if (!options.force && !process.stdin.isTTY) {
+    if (!options.force && !input.isTerminal) {
       log.error('Supply --force to reinitialize an existing console without a terminal');
       return 1;
     }
@@ -538,7 +528,7 @@ export async function consoleInitCommand(
     ];
 
     const selectedServices = options.services === undefined
-      ? await promptOnTerminal('--services', () => multiselect({
+      ? await promptOnTerminal(input, '--services', () => multiselect({
           message: 'Select services to install:',
           options: serviceOptions,
           initialValues: ['api'],
@@ -594,7 +584,7 @@ export async function consoleInitCommand(
       flag: string, value: string | undefined, spec: TextPromptOptions,
       ask = prompt.text.bind(prompt)
     ): Promise<string> => {
-      if (value === undefined) return promptOnTerminal(flag, () => ask(spec));
+      if (value === undefined) return promptOnTerminal(input, flag, () => ask(spec));
       const error = spec.validate?.(value);
       if (error) throw new Error(`${flag}: ${error}`);
       return value;
@@ -627,7 +617,7 @@ export async function consoleInitCommand(
       });
 
       // Step 4: Admin password
-      const passwordLine = options.passwordStdin ? await readPasswordLine() : undefined;
+      const passwordLine = options.passwordStdin ? await input.readLine() : undefined;
       password = await readInput('--password-stdin', passwordLine, {
         message: 'Admin password?',
         validate: (value) => {
@@ -690,7 +680,7 @@ export async function consoleInitCommand(
       initialValue: 'internal' as const,
     };
     const accessMode = options.accessMode === undefined
-      ? await promptOnTerminal('--access-mode', () => prompt.select<ApiAccessMode>(accessPrompt))
+      ? await promptOnTerminal(input, '--access-mode', () => prompt.select<ApiAccessMode>(accessPrompt))
       : choiceFromFlag('--access-mode', options.accessMode, accessPrompt.options);
 
     // Step 5: Generate API key if needed
@@ -731,7 +721,7 @@ export async function consoleInitCommand(
       prompt.warn(
         'WARNING: Open mode has no authentication. Use only for local development!'
       );
-      const proceed = options.yes || await promptOnTerminal('--yes', () => prompt.confirm({
+      const proceed = options.yes || await promptOnTerminal(input, '--yes', () => prompt.confirm({
         message: 'Are you sure you want to use open mode?',
         initialValue: false,
       }));

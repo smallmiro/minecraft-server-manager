@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, copyFileSync, readFileSync, readdirSync } from 'node:fs';
+import { stdinInput } from '../infrastructure/terminal-input.js';
 import { isIPv4 } from 'node:net';
 import { join, dirname } from 'node:path';
 import { ensureMinecraftNetwork, restartRouterService } from '../infrastructure/compose-project.js';
@@ -33,7 +34,7 @@ export async function initCommand(options: {
   noPlayit?: boolean;
   hostIp?: string;
   noTelemetry?: boolean;
-}): Promise<number> {
+}, input = stdinInput): Promise<number> {
   // Route to upgrade command if --upgrade flag is set
   if (options.upgrade) {
     const { upgradeCommand } = await import('./upgrade.js');
@@ -90,7 +91,7 @@ export async function initCommand(options: {
     log.error('--host-ip requires a comma-separated list of IPv4 addresses');
     return 1;
   }
-  if (!process.stdin.isTTY) {
+  if (!input.isTerminal) {
     if (!hostIps) {
       log.error('Supply --host-ip when stdin is not a terminal');
       return 1;
