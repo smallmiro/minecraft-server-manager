@@ -98,6 +98,7 @@ export type {
   McRouterRoute,
   IPlayitAgentPort,
   ITailscaleAgentPort,
+  RouterProxyEnv,
   TailscaleStatus,
   ITailscaleFilesPort,
   TailscaleFilesOptions,

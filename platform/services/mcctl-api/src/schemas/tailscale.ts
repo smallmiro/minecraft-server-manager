@@ -37,6 +37,18 @@ export const TailscaleSetupRequestSchema = Type.Object({
     })
   ),
   hostname: Type.Optional(Type.String({ description: 'Tailnet hostname (DNS label). Default: .env TAILSCALE_HOSTNAME, else mcctl' })),
+  proxyProtocol: Type.Optional(
+    Type.Boolean({
+      default: true,
+      description: 'Send PROXY protocol v2 so mc-router sees real client addresses. Needs the sidecar fixed address.',
+    })
+  ),
+  recreateRouter: Type.Optional(
+    Type.Boolean({
+      default: false,
+      description: 'Recreate mc-router when its env changed (drops connected players for a few seconds).',
+    })
+  ),
 });
 
 const SyncFields = {
@@ -47,8 +59,27 @@ const SyncFields = {
   failed: Type.Array(Type.Object({ server: Type.String(), reason: Type.String() })),
   /** Running servers that must be recreated to pick up the new router hosts. */
   recreateNeeded: Type.Array(Type.String()),
+  /** Servers that were not running and were recreated (without starting). */
+  recreated: Type.Array(Type.String()),
+  /** The live router's PROXY env differs from .env: mc-router must be recreated to apply it. */
+  routerRecreateNeeded: Type.Boolean(),
+  /** mc-router was recreated by this request. */
+  routerRecreated: Type.Boolean(),
+  /** serve.json sends PROXY: wanted and the live router accepts the sidecar. */
+  proxyProtocol: Type.Boolean(),
+  /** PROXY is wanted but waits for the router (recreate it, or run mcctl upgrade first). */
+  proxyProtocolPending: Type.Boolean(),
   warnings: Type.Array(Type.String()),
 };
+
+export const TailscaleStartRequestSchema = Type.Object({
+  recreateRouter: Type.Optional(
+    Type.Boolean({
+      default: false,
+      description: 'Query option: recreate mc-router when its live PROXY env differs from .env (drops connected players for a few seconds).',
+    })
+  ),
+});
 
 export const TailscaleStartResponseSchema = Type.Object(SyncFields);
 
@@ -56,7 +87,6 @@ export const TailscaleSetupResponseSchema = Type.Object({
   ...SyncFields,
   composeService: Type.Union([Type.Literal('added'), Type.Literal('present')]),
   fixedIPv4: Nullable(Type.String()),
-  proxyProtocol: Type.Boolean(),
 });
 
 export const TailscaleStopResponseSchema = Type.Object({
@@ -75,4 +105,5 @@ export const TailscaleSummarySchema = Type.Object({
 
 export { ErrorResponseSchema };
 export type TailscaleSummary = Static<typeof TailscaleSummarySchema>;
+export type TailscaleStartRequest = Static<typeof TailscaleStartRequestSchema>;
 export type TailscaleSetupRequest = Static<typeof TailscaleSetupRequestSchema>;

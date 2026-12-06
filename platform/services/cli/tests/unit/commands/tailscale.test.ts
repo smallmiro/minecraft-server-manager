@@ -30,7 +30,11 @@ const syncResult = (extra: object = {}) => ({
   warnings: [] as string[],
   composeService: 'added',
   fixedIPv4: '172.28.255.254',
-  proxyProtocol: false,
+  proxyProtocol: true,
+  proxyProtocolPending: false,
+  routerRecreateNeeded: false,
+  routerRecreated: false,
+  recreated: [] as string[],
   ...extra,
 });
 
@@ -42,6 +46,8 @@ describe('mcctl tailscale', () => {
   let agent: { start: any; stop: any; status: any; logs: any; networkSubnet: any };
   let setupCalls: any[];
   let setupImpl: (input: any) => Promise<any>;
+  let startCalls: any[];
+  let startImpl: (input: any) => Promise<any>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -60,6 +66,11 @@ describe('mcctl tailscale', () => {
       networkSubnet: vi.fn(),
     };
     setupCalls = [];
+    startCalls = [];
+    startImpl = async (input) => {
+      startCalls.push(input);
+      return syncResult();
+    };
     setupImpl = async (input) => {
       setupCalls.push(input);
       return syncResult();
@@ -71,7 +82,7 @@ describe('mcctl tailscale', () => {
         loadConfig: () => ({ tailscaleEnabled: true }),
       },
       setup: { execute: (i: unknown) => setupImpl(i) },
-      start: { execute: async () => syncResult() },
+      start: { execute: (i: unknown) => startImpl(i) },
     })) as never);
   });
 
@@ -87,6 +98,150 @@ describe('mcctl tailscale', () => {
     expect(out).toContain('https://mcctl.tail1.ts.net');
     expect(out).toContain('100.64.0.5');
     expect(out).not.toContain('tskey-auth-abc');
+  });
+
+  it('setup passes --no-proxy-protocol and --recreate-router on, and nothing else by default', async () => {
+    await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a', noProxyProtocol: true, recreateRouter: true });
+    expect(setupCalls).toEqual([{ authKey: 'tskey-a', proxyProtocol: false, recreateRouter: true }]);
+  });
+
+  describe('router recreate (#900)', () => {
+    const changed = (extra: object = {}) => async () => syncResult({ routerRecreateNeeded: true, proxyProtocol: false, proxyProtocolPending: true, ...extra });
+    const noTerminal = async (run: () => Promise<void>) => {
+      Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: false });
+      try {
+        await run();
+      } finally {
+        Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: true });
+      }
+    };
+
+    it('in a terminal asks to recreate mc-router (default yes) and on yes runs the step again with recreateRouter', async () => {
+      let calls = 0;
+      setupImpl = async (input) => {
+        setupCalls.push(input);
+        return calls++ === 0 ? changed()() : syncResult({ routerRecreated: true, routerRecreateNeeded: true });
+      };
+      vi.mocked(prompts.confirm).mockResolvedValueOnce(true);
+      expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' })).toBe(0);
+      expect(vi.mocked(prompts.confirm).mock.calls[0]![0]).toMatchObject({
+        message: expect.stringContaining('Recreate mc-router now?'),
+        initialValue: true,
+      });
+      // the second run re-renders serve.json with PROXY, which a bare compose up would not
+      expect(setupCalls).toEqual([{ authKey: 'tskey-a' }, { authKey: 'tskey-a', recreateRouter: true }]);
+      expect(out).toContain('mc-router was recreated');
+      expect(out).not.toContain('docker compose up -d router');
+    });
+
+    it('on no it prints the command instead', async () => {
+      setupImpl = changed();
+      vi.mocked(prompts.confirm).mockResolvedValueOnce(false);
+      expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' })).toBe(0);
+      expect(out).toContain('docker compose up -d router');
+      expect(out).toContain('mcctl tailscale start');
+    });
+
+    it('without a terminal never asks: prints the command, or recreates only with --recreate-router', async () => {
+      await noTerminal(async () => {
+        setupImpl = changed();
+        expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' })).toBe(0);
+        expect(prompts.confirm).not.toHaveBeenCalled();
+        expect(out).toContain('docker compose up -d router');
+
+        out = '';
+        setupImpl = changed({ routerRecreated: true, proxyProtocol: true, proxyProtocolPending: false });
+        expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a', recreateRouter: true })).toBe(0);
+        expect(prompts.confirm).not.toHaveBeenCalled();
+        expect(out).not.toContain('docker compose up -d router');
+        expect(out).toContain('mc-router was recreated');
+      });
+    });
+
+    it('--recreate-router never prompts, even when the recreate failed: warning and the command', async () => {
+      setupImpl = async (input) => {
+        setupCalls.push(input);
+        return changed({ warnings: ['Could not recreate mc-router: compose down'] })();
+      };
+      expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a', recreateRouter: true })).toBe(0);
+      expect(prompts.confirm).not.toHaveBeenCalled();
+      expect(out).toContain('compose down');
+      expect(out).toContain('docker compose up -d router');
+      expect(setupCalls).toHaveLength(1);
+    });
+
+    it('does not ask when the router needs nothing', async () => {
+      expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' })).toBe(0);
+      expect(prompts.confirm).not.toHaveBeenCalled();
+    });
+
+    it('a failed recreate after yes is a warning, exit stays 0', async () => {
+      let calls = 0;
+      setupImpl = async () => (calls++ === 0 ? changed()() : changed({ warnings: ['Could not recreate mc-router: compose down'] })());
+      vi.mocked(prompts.confirm).mockResolvedValueOnce(true);
+      expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' })).toBe(0);
+      expect(out).toContain('compose down');
+      expect(out).toContain('docker compose up -d router');
+    });
+
+    it('prints whether PROXY is on, waiting for the router, or off', async () => {
+      await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' });
+      expect(out).toMatch(/PROXY protocol:\s+on/);
+      out = '';
+      setupImpl = async () => syncResult({ proxyProtocol: false, proxyProtocolPending: true, warnings: ['run `mcctl upgrade` to add the router PROXY settings, then `mcctl tailscale start`'] });
+      await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' });
+      expect(out).toMatch(/PROXY protocol:\s+waiting for mc-router/);
+      out = '';
+      setupImpl = async () => syncResult({ proxyProtocol: false });
+      await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a', noProxyProtocol: true });
+      expect(out).toMatch(/PROXY protocol:\s+off/);
+    });
+
+    it('the init step never asks (the router is not running yet)', async () => {
+      setupImpl = changed();
+      const services = { setup: { execute: (i: any) => setupImpl(i) } } as never;
+      expect(await runTailscaleSetup(services, { authKey: 'tskey-a' }, { isTerminal: true }, { routerHint: false })).toBe(0);
+      expect(prompts.confirm).not.toHaveBeenCalled();
+    });
+
+    describe('start', () => {
+      it('passes --recreate-router and prints the router outcome like setup', async () => {
+        startImpl = async (input) => {
+          startCalls.push(input);
+          return syncResult({ routerRecreateNeeded: true, routerRecreated: true });
+        };
+        expect(await tailscaleCommand({ root, subCommand: 'start', recreateRouter: true })).toBe(0);
+        expect(startCalls).toEqual([{ recreateRouter: true }]);
+        expect(prompts.confirm).not.toHaveBeenCalled();
+        expect(out).toContain('mc-router was recreated');
+      });
+
+      it('in a terminal asks, and on yes starts again with recreateRouter', async () => {
+        let calls = 0;
+        startImpl = async (input) => {
+          startCalls.push(input);
+          return calls++ === 0 ? changed()() : syncResult({ routerRecreateNeeded: true, routerRecreated: true });
+        };
+        vi.mocked(prompts.confirm).mockResolvedValueOnce(true);
+        expect(await tailscaleCommand({ root, subCommand: 'start' })).toBe(0);
+        expect(startCalls).toEqual([{}, { recreateRouter: true }]);
+      });
+
+      it('without a terminal prints the command instead of asking', async () => {
+        await noTerminal(async () => {
+          startImpl = changed();
+          expect(await tailscaleCommand({ root, subCommand: 'start' })).toBe(0);
+          expect(prompts.confirm).not.toHaveBeenCalled();
+          expect(out).toContain('docker compose up -d router');
+        });
+      });
+    });
+  });
+
+  it('setup lists servers recreated while sleeping', async () => {
+    setupImpl = async () => syncResult({ recreated: ['gamma'] });
+    await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' });
+    expect(out).toMatch(/gamma/);
   });
 
   it('setup lists running servers to recreate with the exact commands', async () => {

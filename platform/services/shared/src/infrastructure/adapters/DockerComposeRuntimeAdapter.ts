@@ -457,7 +457,7 @@ export class DockerComposeRuntimeAdapter implements IContainerRuntimePort {
    * only created (`--no-start`): mc-router auto-scale reads its labels and
    * wakes it, as before.
    */
-  async recreate(name: ServerName | string): Promise<RuntimeActionResult> {
+  async recreate(name: ServerName | string, options: { ifNotRunning?: boolean } = {}): Promise<RuntimeActionResult> {
     const container = workloadNameOf(name);
     let status: ContainerStatus;
     try {
@@ -465,6 +465,7 @@ export class DockerComposeRuntimeAdapter implements IContainerRuntimePort {
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     }
+    if (options.ifNotRunning && status === 'running') return { success: true, skipped: 'running' };
     const run = status === 'running' ? '-d' : '--no-start';
     return this.compose(['compose', 'up', run, '--force-recreate', '--no-deps', container], this.options.startTimeoutMs);
   }
@@ -803,7 +804,7 @@ const ROUTER_CONFIG_ARGS = ['inspect', '--format', '{{json .Config}}', '--', 'mc
 const labelArgs = (name: ServerName | string) => ['inspect', '--format', '{{json .Config.Labels}}', '--', workloadNameOf(name)];
 
 /** Image and env from `docker inspect --format '{{json .Config}}'`, or null. */
-function parseRouterConfig(text: string): RouterContainerConfig | null {
+export function parseRouterConfig(text: string): RouterContainerConfig | null {
   const config = parseJsonObject(text);
   if (!config) return null;
 

@@ -30,6 +30,7 @@ export {
   type TailscaleErrorCode,
   type TailscaleDeps,
   type TailscaleSetupInput,
+  type TailscaleStartInput,
   type TailscaleSetupResult,
   type TailscaleSyncResult,
 } from './TailscaleUseCases.js';

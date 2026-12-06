@@ -38,6 +38,11 @@ export interface ITailscaleFilesPort {
    * 'refused' or 'missing' writes nothing. ProxyProtocol only with a fixed address.
    */
   ensureFiles(options: TailscaleFilesOptions): TailscaleFilesResult;
+  /**
+   * The root compose router service passes both `RECEIVE_PROXY_PROTOCOL` and
+   * `TRUSTED_PROXIES` (an install from before #900 does not until `mcctl upgrade`).
+   */
+  routerHasProxyEnv(): boolean;
   /** `.mcctl.json`, null when missing or unreadable. */
   loadConfig(): McctlConfig | null;
   /** Merge keys into `.mcctl.json`. */
