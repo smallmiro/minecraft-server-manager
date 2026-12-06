@@ -22,6 +22,7 @@ import backupRoutes from './routes/backup.js';
 import backupScheduleRoutes from './routes/backup-schedule.js';
 import auditLogsRoutes from './routes/audit-logs.js';
 import playitRoutes from './routes/playit.js';
+import tailscaleRoutes from './routes/tailscale.js';
 import platformSettingsRoutes from './routes/platform-settings.js';
 import configSnapshotsRoutes from './routes/servers/config-snapshots.js';
 import configSnapshotDiffRoutes from './routes/config-snapshot-diff.js';
@@ -113,6 +114,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   // Register playit routes
   await app.register(playitRoutes);
+
+  // Register tailscale routes
+  await app.register(tailscaleRoutes);
 
   // Register platform settings routes
   await app.register(platformSettingsRoutes);

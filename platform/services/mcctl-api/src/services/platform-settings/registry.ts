@@ -36,6 +36,9 @@ const validTz: Validator = (v) => {
   }
 };
 
+const dnsLabel: Validator = (v) =>
+  /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(v) ? null : 'Must be a DNS label: 1-63 lowercase letters, digits or hyphens, not starting or ending with a hyphen';
+
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
 
 const httpUrl: Validator = (v) => {
@@ -62,6 +65,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   BACKUP_GITHUB_BRANCH: { label: 'GitHub branch', description: 'Backup branch.', group: 'Backup', type: 'string', status: 'supported', restartScope: 'api', validate: (v) => (/^[A-Za-z0-9._/-]+$/.test(v) && !v.includes('..') && !/^[-/]|[/.]$/.test(v) ? null : 'Invalid git branch name') },
   BACKUP_AUTO_ON_STOP: { label: 'Backup on stop', description: 'Run a backup automatically after a server is stopped (mcctl stop, the API or the console).', group: 'Backup', type: 'boolean', status: 'supported', choices: ['true', 'false'], restartScope: 'none', validate: oneOf(['true', 'false']) },
   PLAYIT_SECRET_KEY: { label: 'playit.gg secret key', description: 'Secret key of the playit.gg agent.', group: 'External Access', type: 'secret', status: 'supported', secret: true, restartScope: 'playit', validate: nonEmpty },
+  TAILSCALE_AUTH_KEY: { label: 'Tailscale auth key', description: 'Auth key (tskey-...) for the first login of the Tailscale sidecar. Use Tailscale setup in the console or mcctl to apply it.', group: 'Remote Access (Tailscale)', type: 'secret', status: 'supported', secret: true, restartScope: 'tailscale', validate: nonEmpty },
+  TAILSCALE_HOSTNAME: { label: 'Tailscale hostname', description: 'Tailnet name of the sidecar (MagicDNS). After a change, restart the Tailscale sidecar: it rewrites TAILSCALE_CONSOLE_URL.', group: 'Remote Access (Tailscale)', type: 'string', status: 'supported', restartScope: 'tailscale', validate: dnsLabel },
+  TAILSCALE_CONSOLE_URL: { label: 'Tailscale console URL', description: 'HTTPS URL of the console on the tailnet. Written by Tailscale setup and start.', group: 'Remote Access (Tailscale)', type: 'string', status: 'readonly', restartScope: 'none' },
+  TAILSCALE_IPV4: { label: 'Tailscale sidecar address', description: 'Fixed address of the sidecar on the Docker network. Written by Tailscale setup.', group: 'Remote Access (Tailscale)', type: 'string', status: 'readonly', restartScope: 'none' },
+  ROUTER_RECEIVE_PROXY_PROTOCOL: { label: 'Router PROXY protocol', description: 'mc-router accepts PROXY protocol headers from the Tailscale sidecar. Written by Tailscale setup.', group: 'Remote Access (Tailscale)', type: 'boolean', status: 'readonly', restartScope: 'router' },
+  ROUTER_TRUSTED_PROXIES: { label: 'Router trusted proxies', description: 'Addresses mc-router trusts PROXY headers from. Written by Tailscale setup.', group: 'Remote Access (Tailscale)', type: 'string', status: 'readonly', restartScope: 'router' },
   LOG_LEVEL: { label: 'API log level', description: 'Log level of mcctl-api.', group: 'Console & Logging', type: 'enum', status: 'supported', choices: LOG_LEVELS, restartScope: 'api', validate: oneOf(LOG_LEVELS) },
   // Read by mcctl-console from this .env once ecosystem.config.cjs no longer defines it (#686, #699).
   BETTER_AUTH_SECRET: { label: 'Console session secret', description: 'Signs console login sessions. Changing it signs everyone out.', group: 'Console & Logging', type: 'secret', status: 'supported', secret: true, required: true, restartScope: 'console', validate: nonEmpty },
