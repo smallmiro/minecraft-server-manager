@@ -77,6 +77,24 @@ describe('init command - Tailscale step', () => {
     expect(setup).toHaveBeenCalledWith({ authKey: 'tskey-auth-typed' });
   });
 
+  it('interactive: a malformed typed key is re-prompted once', async () => {
+    vi.mocked(promptsModule.confirm).mockResolvedValueOnce(true);
+    vi.mocked(promptsModule.password).mockResolvedValueOnce('nope').mockResolvedValueOnce('tskey-auth-good');
+    expect(await initCommand({ ...base })).toBe(0);
+    expect(promptsModule.password).toHaveBeenCalledTimes(2);
+    expect(setup).toHaveBeenCalledWith({ authKey: 'tskey-auth-good' });
+  });
+
+  it('interactive: two malformed keys skip Tailscale with a message', async () => {
+    vi.mocked(promptsModule.confirm).mockResolvedValueOnce(true);
+    vi.mocked(promptsModule.password).mockResolvedValueOnce('nope').mockResolvedValueOnce('nope2');
+    const errors: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...a) => void errors.push(a.join(' ')));
+    expect(await initCommand({ ...base })).toBe(0);
+    expect(setup).not.toHaveBeenCalled();
+    expect(errors.join('\n')).toContain('mcctl tailscale setup');
+  });
+
   it('interactive: declining skips', async () => {
     vi.mocked(promptsModule.confirm).mockResolvedValueOnce(false);
     expect(await initCommand({ ...base })).toBe(0);

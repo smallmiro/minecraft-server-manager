@@ -333,9 +333,15 @@ export async function initCommand(options: {
     console.log('  Tailscale publishes the console over HTTPS inside your tailnet.');
     const enable = await confirm({ message: 'Set up Tailscale?', initialValue: false });
     if (!isCancel(enable) && enable) {
-      const key = await password({ message: 'Tailscale auth key (tskey-...)?', mask: '•' });
-      if (isCancel(key) || !String(key).trim()) log.warn('No auth key given. Skipping Tailscale.');
-      else tailscaleKey = String(key).trim();
+      for (let attempt = 0; attempt < 2 && !tailscaleKey; attempt++) {
+        const key = await password({ message: 'Tailscale auth key (tskey-...)?', mask: '•' });
+        const typed = isCancel(key) ? '' : String(key).trim();
+        if (!typed) break;
+        const issues = tailscaleSetupIssues({ authKey: typed, hostname: DEFAULT_TAILSCALE_HOSTNAME, hasNodeState: false });
+        if (issues.length === 0) tailscaleKey = typed;
+        else log.warn(issues.join('; '));
+      }
+      if (!tailscaleKey) log.warn('No valid auth key. Skipping Tailscale; run later: mcctl tailscale setup');
     }
     console.log('');
   }
