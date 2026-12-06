@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { existsSync, rmSync, mkdirSync } from 'node:fs';
+import { existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useTerminalInput } from '../../terminal-input.js';
 import { initCommand } from '../../../src/commands/init.js';
@@ -98,6 +98,25 @@ describe('init command - Tailscale step', () => {
     expect(await initCommand({ ...base, tailscaleKey: 'tskey-auth-abc' })).toBe(0);
     expect(errors.join('\n')).toContain('EACCES');
     expect(errors.join('\n')).toContain('mcctl tailscale setup');
+  });
+
+  it('rejects --tailscale-key together with --no-tailscale', async () => {
+    const errors: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...a) => void errors.push(a.join(' ')));
+    expect(await initCommand({ ...base, tailscaleKey: 'tskey-auth-abc', noTailscale: true })).toBe(1);
+    expect(errors.join('\n')).toContain('--no-tailscale');
+    expect(existsSync(join(testRoot, '.mcctl.json'))).toBe(false);
+  });
+
+  it.each([{}, { reconfigure: true }])('warns that --tailscale-key is ignored on an initialized platform %j', async (extra) => {
+    writeFileSync(join(testRoot, 'docker-compose.yml'), 'services: {}\n');
+    writeFileSync(join(testRoot, '.mcctl.json'), '{}');
+    vi.mocked(promptsModule.multiselect).mockResolvedValue([] as never);
+    const errors: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...a) => void errors.push(a.join(' ')));
+    await initCommand({ ...base, tailscaleKey: 'tskey-auth-abc', ...extra });
+    expect(errors.join('\n')).toContain('mcctl tailscale setup');
+    expect(setup).not.toHaveBeenCalled();
   });
 
   it('--skip-docker defers setup', async () => {

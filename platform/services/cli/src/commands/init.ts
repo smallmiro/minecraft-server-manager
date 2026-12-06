@@ -78,6 +78,9 @@ export async function initCommand(options: {
 
   // Check if already initialized
   if (paths.isInitialized()) {
+    if (options.tailscaleKey) {
+      log.warn('--tailscale-key is ignored on an initialized platform. Run: mcctl tailscale setup --auth-key <key>');
+    }
     if (options.reconfigure) {
       return reconfigureCommand(paths, config);
     }
