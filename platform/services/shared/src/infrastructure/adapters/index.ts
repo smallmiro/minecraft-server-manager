@@ -87,6 +87,8 @@ export { PROXY_PROTOCOL_LABEL, USES_PROXY_PROTOCOL } from './server-spec/DockerC
 export {
   paperGlobalPath,
   setPaperGlobalProxyProtocol,
+  preparePaperGlobalProxyProtocol,
+  writePaperGlobal,
   readComposeRouterImage,
   serverProxyProtocolDeps,
 } from './proxyProtocolFiles.js';

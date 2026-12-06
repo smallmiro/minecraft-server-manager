@@ -26,20 +26,16 @@ export function paperGlobalPath(paths: Paths, server: string): string {
 const KEY = ['proxies', 'proxy-protocol'];
 
 /**
- * Set `proxies.proxy-protocol` in a paper-global.yml, keeping every other
- * line and comment. A missing file gets a minimal one for true (Paper fills
- * in the rest on start) and stays missing for false. A null or scalar
- * `proxies` becomes a map. Refuses a file that does not parse or is not a
- * mapping. Returns whether the file changed.
+ * The paper-global.yml content with `proxies.proxy-protocol` set to
+ * `enabled`, keeping every other line and comment; undefined when nothing
+ * changes. Reads the file, writes nothing. A missing file gets a minimal one
+ * for true (Paper fills in the rest on start) and stays missing for false. A
+ * null or scalar `proxies` becomes a map. Refuses a file that does not parse
+ * or is not a mapping.
  */
-export async function setPaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<boolean> {
+export async function preparePaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<string | undefined> {
   const text = await readOptional(file);
-  if (text === undefined) {
-    if (!enabled) return false;
-    await mkdir(dirname(file), { recursive: true });
-    await atomicWriteFile(file, 'proxies:\n  proxy-protocol: true\n');
-    return true;
-  }
+  if (text === undefined) return enabled ? 'proxies:\n  proxy-protocol: true\n' : undefined;
   const doc = parseDocument(text);
   if (doc.errors.length > 0) {
     throw new Error(`${file} does not parse (${doc.errors[0]!.message.split('\n')[0]}); fix or remove it`);
@@ -47,11 +43,24 @@ export async function setPaperGlobalProxyProtocol(file: string, enabled: boolean
   if (doc.contents !== null && !isMap(doc.contents)) {
     throw new Error(`${file} is not a YAML mapping; fix or remove it`);
   }
-  if (doc.getIn(KEY) === enabled) return false;
+  if (doc.getIn(KEY) === enabled) return undefined;
   // `proxies:` with nothing under it (null) or a scalar: setIn needs a map there.
   if (doc.has('proxies') && !isMap(doc.get('proxies'))) doc.set('proxies', doc.createNode({}));
   doc.setIn(KEY, enabled);
-  await atomicWriteFile(file, doc.toString());
+  return doc.toString();
+}
+
+/** Write paper-global.yml content (from preparePaperGlobalProxyProtocol), creating its directory. */
+export async function writePaperGlobal(file: string, content: string): Promise<void> {
+  await mkdir(dirname(file), { recursive: true });
+  await atomicWriteFile(file, content);
+}
+
+/** preparePaperGlobalProxyProtocol, then writePaperGlobal when it changed. Returns whether the file changed. */
+export async function setPaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<boolean> {
+  const content = await preparePaperGlobalProxyProtocol(file, enabled);
+  if (content === undefined) return false;
+  await writePaperGlobal(file, content);
   return true;
 }
 
