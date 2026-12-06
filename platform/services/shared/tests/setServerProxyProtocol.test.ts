@@ -17,6 +17,8 @@ import { ServerSpecError, type ServerSpecDocument } from '../src/domain/server-s
 import { Paths } from '../src/utils/index.js';
 import { FileServerSpecRepository } from '../src/infrastructure/adapters/server-spec/FileServerSpecRepository.js';
 import { serverProxyProtocolDeps } from '../src/infrastructure/adapters/proxyProtocolFiles.js';
+import type { ContainerStatus } from '../src/types/index.js';
+import type { RuntimeActionResult } from '../src/application/ports/outbound/IContainerRuntimePort.js';
 
 const base: ServerSpecDocument = {
   specVersion: 1,
@@ -28,7 +30,16 @@ const base: ServerSpecDocument = {
   env: {},
 };
 
-function fakes(opts: { doc?: ServerSpecDocument | null; running?: string; configured?: string; paperError?: Error } = {}) {
+type FakeOpts = {
+  doc?: ServerSpecDocument | null;
+  running?: string;
+  configured?: string;
+  paperError?: Error;
+  status?: ContainerStatus;
+  labels?: Record<string, string>;
+};
+
+function fakes(opts: FakeOpts = {}) {
   let stored = opts.doc === undefined ? structuredClone(base) : opts.doc;
   const deps = {
     specRepo: {
@@ -39,6 +50,11 @@ function fakes(opts: { doc?: ServerSpecDocument | null; running?: string; config
     },
     router: {
       inspectRouterAsync: vi.fn(async () => (opts.running ? { image: opts.running, env: {} } : null)),
+      getLabelsAsync: vi.fn(async (_name: string): Promise<Record<string, string>> => opts.labels ?? {}),
+    },
+    runtime: {
+      getStatusAsync: vi.fn(async (_name: string): Promise<ContainerStatus> => opts.status ?? 'not_created'),
+      recreate: vi.fn(async (_name: string): Promise<RuntimeActionResult> => ({ success: true })),
     },
     readConfiguredRouterImage: vi.fn(async () => opts.configured),
     paperGlobalPath: (server: string) => `/srv/mc/servers/${server}/data/config/paper-global.yml`,
@@ -51,7 +67,7 @@ function fakes(opts: { doc?: ServerSpecDocument | null; running?: string; config
 }
 
 describe('setServerProxyProtocol: enable', () => {
-  it('writes routing.proxyProtocol, then paper-global.yml, and says the container must be recreated', async () => {
+  it('writes routing.proxyProtocol, then paper-global.yml; with no container yet nothing is left to recreate', async () => {
     const f = fakes({ running: 'itzg/mc-router:1.57.2', configured: 'itzg/mc-router:1.57.2' });
     const result = await setServerProxyProtocol(f.typed, 'alpha', true);
     expect(f.stored()!.routing.proxyProtocol).toBe(true);
@@ -64,8 +80,10 @@ describe('setServerProxyProtocol: enable', () => {
       enabled: true,
       changed: true,
       paperGlobalPath: '/srv/mc/servers/alpha/data/config/paper-global.yml',
-      recreateRequired: true,
+      recreated: false,
+      recreateRequired: false,
     });
+    expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
   });
 
   it('refuses a type without PROXY protocol as invalid_spec before asking the router', async () => {
@@ -147,6 +165,122 @@ describe('setServerProxyProtocol: disable', () => {
   });
 });
 
+const ON = { 'mc-router.host': 'alpha.local', 'io.mcctl.server': 'alpha', 'mc-router.proxyProtocol': 'true' };
+const OFF = { 'mc-router.host': 'alpha.local', 'io.mcctl.server': 'alpha' };
+const ROUTER = 'itzg/mc-router:1.57.2';
+
+describe('setServerProxyProtocol: the container after the files are written', () => {
+  it.each<ContainerStatus>(['not_created', 'not_found'])('%s: the next start creates it, so nothing to do', async (status) => {
+    const f = fakes({ configured: ROUTER, status });
+    const result = await setServerProxyProtocol(f.typed, 'alpha', true);
+    expect(result).toMatchObject({ recreated: false, recreateRequired: false });
+    expect(result).not.toHaveProperty('recreateWarning');
+    expect(f.deps.runtime.getStatusAsync).toHaveBeenCalledWith('alpha');
+    expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, ON],
+    [false, OFF],
+  ])('enabled %s with the container label already matching: not recreated, nothing required', async (enabled, labels) => {
+    const f = fakes({ configured: ROUTER, status: 'exited', labels });
+    const result = await setServerProxyProtocol(f.typed, 'alpha', enabled);
+    expect(result).toMatchObject({ recreated: false, recreateRequired: false });
+    expect(f.deps.router.getLabelsAsync).toHaveBeenCalledWith('alpha');
+    expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
+  });
+
+  it.each<ContainerStatus>(['running', 'restarting', 'paused'])(
+    '%s with a mismatching label: left alone, the user must recreate it',
+    async (status) => {
+      const f = fakes({ configured: ROUTER, status, labels: OFF });
+      const result = await setServerProxyProtocol(f.typed, 'alpha', true);
+      expect(result).toMatchObject({ recreated: false, recreateRequired: true });
+      expect(result).not.toHaveProperty('recreateWarning');
+      expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each<ContainerStatus>(['exited', 'created', 'dead'])(
+    '%s with a mismatching label: recreated (without starting) after paper-global.yml',
+    async (status) => {
+      const f = fakes({ configured: ROUTER, status, labels: OFF });
+      const result = await setServerProxyProtocol(f.typed, 'alpha', true);
+      expect(result).toMatchObject({ recreated: true, recreateRequired: false });
+      expect(result).not.toHaveProperty('recreateWarning');
+      expect(f.deps.runtime.recreate).toHaveBeenCalledTimes(1);
+      expect(f.deps.runtime.recreate).toHaveBeenCalledWith('alpha');
+      expect(f.deps.setPaperGlobalProxyProtocol.mock.invocationCallOrder[0]).toBeLessThan(
+        f.deps.runtime.recreate.mock.invocationCallOrder[0]!
+      );
+    }
+  );
+
+  it('treats empty labels as unknown, i.e. a mismatch, even when turning it off', async () => {
+    const f = fakes({ status: 'exited', labels: {} });
+    expect(await setServerProxyProtocol(f.typed, 'alpha', false)).toMatchObject({ recreated: true, recreateRequired: false });
+    expect(f.deps.runtime.recreate).toHaveBeenCalledTimes(1);
+
+    const running = fakes({ status: 'running', labels: {} });
+    expect(await setServerProxyProtocol(running.typed, 'alpha', false)).toMatchObject({
+      recreated: false,
+      recreateRequired: true,
+    });
+    expect(running.deps.runtime.recreate).not.toHaveBeenCalled();
+  });
+
+  it('labels that cannot be read count as unknown too', async () => {
+    const f = fakes({ status: 'exited' });
+    f.deps.router.getLabelsAsync.mockRejectedValueOnce(new Error('inspect failed'));
+    expect(await setServerProxyProtocol(f.typed, 'alpha', false)).toMatchObject({ recreated: true, recreateRequired: false });
+  });
+
+  const stoppedWarning = (reason: string) =>
+    `The stopped container of 'alpha' could not be recreated (${reason}). mcctl start alpha will apply the change, ` +
+    'but an auto-scale wake or docker start before that would start it with the old route';
+
+  it('a failed recreate is a warning, not an error', async () => {
+    const f = fakes({ configured: ROUTER, status: 'exited', labels: OFF });
+    f.deps.runtime.recreate.mockResolvedValueOnce({ success: false, error: 'compose exploded' });
+    const result = await setServerProxyProtocol(f.typed, 'alpha', true);
+    expect(result).toMatchObject({ recreated: false, recreateRequired: true, recreateWarning: stoppedWarning('compose exploded') });
+    expect(f.stored()!.routing.proxyProtocol).toBe(true);
+  });
+
+  it('a recreate that throws is a warning, not an error', async () => {
+    const f = fakes({ configured: ROUTER, status: 'exited', labels: OFF });
+    f.deps.runtime.recreate.mockRejectedValueOnce(new Error('docker timed out'));
+    const result = await setServerProxyProtocol(f.typed, 'alpha', true);
+    expect(result).toMatchObject({ recreated: false, recreateRequired: true, recreateWarning: stoppedWarning('docker timed out') });
+  });
+
+  it('a status query that throws is a warning, not an error, and nothing is recreated', async () => {
+    const f = fakes({ status: 'exited', labels: ON });
+    f.deps.runtime.getStatusAsync.mockRejectedValueOnce(new Error('Docker is not reachable'));
+    const result = await setServerProxyProtocol(f.typed, 'alpha', false);
+    expect(result).toMatchObject({
+      recreated: false,
+      recreateRequired: true,
+      recreateWarning:
+        "Could not check the container of 'alpha' (Docker is not reachable). If it is running, run " +
+        'mcctl stop alpha && mcctl start alpha; if it is stopped, mcctl start alpha will apply the change, ' +
+        'but an auto-scale wake or docker start before that would start it with the old route',
+    });
+    expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['type refusal', { doc: { ...base, type: 'FABRIC' }, configured: ROUTER }],
+    ['router guard', { running: 'itzg/mc-router:1.47.1' }],
+    ['paper_global_failed', { configured: ROUTER, paperError: new Error('EACCES') }],
+  ] as [string, FakeOpts][])('does not touch the container after a %s', async (_name, opts) => {
+    const f = fakes({ ...opts, status: 'exited', labels: OFF });
+    await expect(setServerProxyProtocol(f.typed, 'alpha', true)).rejects.toThrow();
+    expect(f.deps.runtime.getStatusAsync).not.toHaveBeenCalled();
+    expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
+  });
+});
+
 describe('setServerProxyProtocol with serverProxyProtocolDeps on a temp root', () => {
   it('renders the compose and writes paper-global.yml; turning it off renders the compose of before', async () => {
     const root = mkdtempSync(join(tmpdir(), 'mcctl-proxy-uc-'));
@@ -171,9 +305,15 @@ describe('setServerProxyProtocol with serverProxyProtocolDeps on a temp root', (
       const loaded = (await repo.load('alpha'))!;
       await repo.write(loaded.document, { expectedRevision: loaded.revision });
       const composeBefore = readFileSync(join(dir, 'docker-compose.yml'), 'utf-8');
-      const deps = serverProxyProtocolDeps(paths, repo, { inspectRouterAsync: async () => null });
+      const deps = serverProxyProtocolDeps(
+        paths,
+        repo,
+        { inspectRouterAsync: async () => null, getLabelsAsync: async () => ({}) },
+        { getStatusAsync: async () => 'not_created', recreate: async () => ({ success: false, error: 'must not be called' }) }
+      );
 
       const on = await setServerProxyProtocol(deps, 'alpha', true);
+      expect(on).toMatchObject({ recreated: false, recreateRequired: false });
       expect(on.paperGlobalPath).toBe(join(dir, 'data', 'config', 'paper-global.yml'));
       expect(readFileSync(on.paperGlobalPath, 'utf-8')).toBe('proxies:\n  proxy-protocol: true\n');
       expect(readFileSync(join(dir, 'docker-compose.yml'), 'utf-8')).toContain('mc-router.proxyProtocol: "true"');

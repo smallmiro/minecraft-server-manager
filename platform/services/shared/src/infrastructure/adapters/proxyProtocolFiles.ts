@@ -72,16 +72,19 @@ export async function readComposeRouterImage(composeFile: string): Promise<strin
 
 /**
  * The deps of setServerProxyProtocol for an mcctl root: the files above plus
- * the caller's spec repository and router status (e.g. DockerRouterStatusAdapter).
+ * the caller's spec repository, router status (e.g. DockerRouterStatusAdapter)
+ * and container runtime (e.g. DockerComposeRuntimeAdapter).
  */
 export function serverProxyProtocolDeps(
   paths: Paths,
   specRepo: IServerSpecRepository,
-  router: ServerProxyProtocolDeps['router']
+  router: ServerProxyProtocolDeps['router'],
+  runtime: ServerProxyProtocolDeps['runtime']
 ): ServerProxyProtocolDeps {
   return {
     specRepo,
     router,
+    runtime,
     readConfiguredRouterImage: () => readComposeRouterImage(paths.composeFile),
     paperGlobalPath: (server) => paperGlobalPath(paths, server),
     setPaperGlobalProxyProtocol,
