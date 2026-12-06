@@ -45,7 +45,7 @@ export const RUNTIME_QUERY_TIMEOUT_MS = 10_000;
  * RuntimeUnavailableError (#669). Past the
  * timeout the child is killed and the query rejects with RuntimeQueryTimeoutError.
  */
-async function query(args: string[], options: { strict?: boolean; timeoutMs?: number } = {}): Promise<string> {
+export async function query(args: string[], options: { strict?: boolean; timeoutMs?: number } = {}): Promise<string> {
   const timeout = options.timeoutMs ?? RUNTIME_QUERY_TIMEOUT_MS;
   try {
     const { stdout } = await execFilePromise('docker', args, {
