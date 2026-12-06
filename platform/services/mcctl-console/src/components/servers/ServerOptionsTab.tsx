@@ -144,7 +144,14 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
         result.recreateRequired ? (warning && warning !== base ? `${base} (${warning})` : base) : null
       );
 
-      if (shouldRestart && isRunning) {
+      if (shouldRestart && isRunning && result.recreateRequired) {
+        // A restart cannot apply the PROXY protocol change; it would leave Paper and the router out of sync
+        setSnackbar({
+          open: true,
+          message: `Settings saved. Restart skipped: the PROXY protocol change needs a container recreate (mcctl stop ${serverName} && mcctl start ${serverName}), which also applies the other changes.`,
+          severity: 'warning',
+        });
+      } else if (shouldRestart && isRunning) {
         try {
           await restartServer.mutateAsync(serverName);
           setSnackbar({
@@ -295,6 +302,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
       <RestartConfirmDialog
         open={restartDialogOpen}
         changedFields={restartChangedFields}
+        proxyProtocolChanged={changedFields.includes('proxyProtocol')}
         onSaveOnly={() => doSave(false)}
         onSaveAndRestart={() => doSave(true)}
         onCancel={() => setRestartDialogOpen(false)}

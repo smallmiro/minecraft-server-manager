@@ -120,4 +120,37 @@ describe('ServerOptionsTab PROXY protocol toggle', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
     expect(await screen.findByText('mc-router too old: run mcctl upgrade')).toBeInTheDocument();
   });
+
+  describe('Save & Restart with a PROXY protocol change on a running server', () => {
+    const restart = vi.fn();
+    const run = async (recreateRequired: boolean) => {
+      restart.mockResolvedValue({});
+      vi.mocked(mcctl.useRestartServer).mockReturnValue({ mutateAsync: restart, isPending: false } as any);
+      setup({ proxyProtocol: false, proxyProtocolSupported: true });
+      mutateAsync.mockResolvedValue({
+        success: true, config: { pvp: true }, restartRequired: true, changedFields: ['proxyProtocol', 'onlineMode'],
+        proxyProtocol: true, recreateRequired, message: RECREATE_MSG,
+      });
+      render(<ServerOptionsTab serverName="survival" isRunning />);
+      fireEvent.click(toggle());
+      fireEvent.click(screen.getByLabelText('Online Mode (Mojang Auth)'));
+      fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+      fireEvent.click(await screen.findByRole('button', { name: /Save & Restart/ }));
+      await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    };
+
+    it('recreateRequired: skips the restart, keeps the Alert, shows the skip snackbar', async () => {
+      await run(true);
+      expect(await screen.findByText(/Restart skipped/)).toBeInTheDocument();
+      expect(restart).not.toHaveBeenCalled();
+      expect(screen.getByText(RECREATE_MSG)).toBeInTheDocument();
+      expect(screen.queryByText(/Server is restarting/)).toBeNull();
+    });
+
+    it('recreateRequired false: still restarts', async () => {
+      await run(false);
+      await waitFor(() => expect(restart).toHaveBeenCalledWith('survival'));
+      expect(await screen.findByText(/Server is restarting/)).toBeInTheDocument();
+    });
+  });
 });
