@@ -13,7 +13,7 @@ import {
   withSidecarHostIp,
 } from '../../domain/services/tailscale.js';
 import type { McctlConfig } from '../../types/index.js';
-import type { IContainerRuntimePort } from '../ports/outbound/IContainerRuntimePort.js';
+import { RuntimeUnavailableError, type IContainerRuntimePort } from '../ports/outbound/IContainerRuntimePort.js';
 import type { IServerSpecRepository } from '../ports/outbound/IServerSpecRepository.js';
 import type { ITailscaleAgentPort, TailscaleStatus } from '../ports/outbound/ITailscaleAgentPort.js';
 import type { ITailscaleFilesPort } from '../ports/outbound/ITailscaleFilesPort.js';
@@ -189,8 +189,14 @@ async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<Tails
   const interval = deps.pollIntervalMs ?? 2_000;
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const status = await agent.status();
-    if (status.backendState === 'Running' && status.tailnetIPv4 && status.dnsName) return status;
+    let status: TailscaleStatus | undefined;
+    try {
+      status = await agent.status();
+    } catch (error) {
+      // the runtime may be slow or briefly gone while the sidecar (re)starts; RuntimeQueryTimeoutError is one too
+      if (!(error instanceof RuntimeUnavailableError)) throw error;
+    }
+    if (status?.backendState === 'Running' && status.tailnetIPv4 && status.dnsName) return status;
     if (Date.now() >= deadline) return loginFailed(agent, status, hasKey, startedAt);
     await new Promise((resolve) => setTimeout(resolve, interval));
   }
@@ -198,21 +204,25 @@ async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<Tails
 
 async function loginFailed(
   agent: ITailscaleAgentPort,
-  status: TailscaleStatus,
+  status: TailscaleStatus | undefined,
   hasKey: boolean,
   startedAt: Date
 ): Promise<never> {
   // ponytail: classified once at the deadline, so a rejected key also waits the full timeout
-  if (KEY_REJECTED.test(await agent.logs(200, startedAt))) {
+  const logs = await agent.logs(200, startedAt).catch((error: unknown) => {
+    if (error instanceof RuntimeUnavailableError) return '';
+    throw error;
+  });
+  if (KEY_REJECTED.test(logs)) {
     throw new TailscaleError('auth_key_invalid', 'Tailscale rejected the auth key (invalid or expired): create a new one');
   }
   if (!hasKey) {
     throw new TailscaleError('auth_key_required', 'The sidecar did not log in and no auth key is set: pass an auth key');
   }
-  const state = status.backendState ?? status.containerStatus;
+  const state = status ? (status.backendState ?? status.containerStatus) : 'unknown, the container runtime did not answer';
   throw new TailscaleError(
     'login_timeout',
-    `The sidecar did not reach Running (state: ${state})${status.authUrl ? `; log in at ${status.authUrl}` : ''}`
+    `The sidecar did not reach Running (state: ${state})${status?.authUrl ? `; log in at ${status.authUrl}` : ''}`
   );
 }
 

@@ -15,7 +15,11 @@ import {
 } from '../src/application/use-cases/TailscaleUseCases.js';
 import type { ITailscaleAgentPort, TailscaleStatus } from '../src/application/ports/outbound/ITailscaleAgentPort.js';
 import type { IServerSpecRepository } from '../src/application/ports/outbound/IServerSpecRepository.js';
-import type { WorkloadState } from '../src/application/ports/outbound/IContainerRuntimePort.js';
+import {
+  RuntimeQueryTimeoutError,
+  RuntimeUnavailableError,
+  type WorkloadState,
+} from '../src/application/ports/outbound/IContainerRuntimePort.js';
 import type { ServerSpecDocument } from '../src/domain/server-spec/ServerSpecDocument.js';
 import { TailscaleFilesAdapter } from '../src/infrastructure/adapters/TailscaleFilesAdapter.js';
 import { Paths } from '../src/utils/index.js';
@@ -42,15 +46,16 @@ const NOT_YET: TailscaleStatus = {
   online: false,
 };
 
-/** Agent whose status() walks through `statuses` (the last one repeats). */
+/** Agent whose status() walks through `statuses` (the last one repeats); an Error entry is thrown. */
 class FakeAgent implements ITailscaleAgentPort {
   calls: string[] = [];
   subnet: string | null = '172.28.0.0/16';
   /** Container log lines with when they were written. */
   log: Array<{ at: Date; line: string }> = [];
   logsSince: Array<Date | undefined> = [];
+  logsError?: Error;
   startError?: Error;
-  constructor(public statuses: TailscaleStatus[] = [RUNNING]) {}
+  constructor(public statuses: Array<TailscaleStatus | Error> = [RUNNING]) {}
   async start() {
     this.calls.push('start');
     if (this.startError) throw this.startError;
@@ -60,10 +65,13 @@ class FakeAgent implements ITailscaleAgentPort {
   }
   async status() {
     this.calls.push('status');
-    return this.statuses.length > 1 ? this.statuses.shift()! : this.statuses[0]!;
+    const next = this.statuses.length > 1 ? this.statuses.shift()! : this.statuses[0]!;
+    if (next instanceof Error) throw next;
+    return next;
   }
   async logs(_tail: number, since?: Date) {
     this.logsSince.push(since);
+    if (this.logsError) throw this.logsError;
     return this.log.filter((l) => !since || l.at >= since).map((l) => l.line).join('\n');
   }
   async networkSubnet(network: string) {
@@ -297,6 +305,30 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect((error as TailscaleError).code).toBe('login_timeout');
     expect(agent.logsSince).toHaveLength(1);
     expect(agent.logsSince[0]!.getTime()).toBeGreaterThanOrEqual(before - 1_000);
+  });
+
+  it('keeps polling through runtime timeouts and outages while the sidecar starts', async () => {
+    agent.statuses = [new RuntimeQueryTimeoutError('docker ps timed out'), new RuntimeUnavailableError('restarting'), RUNNING];
+    const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    expect(result.status).toEqual(RUNNING);
+  });
+
+  it('a runtime that never answers ends in login_timeout, or auth_key_required without a key', async () => {
+    agent.statuses = [new RuntimeUnavailableError('Cannot connect to the Docker daemon')];
+    agent.logsError = new RuntimeUnavailableError('Cannot connect to the Docker daemon');
+    const error = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY }).catch((e: unknown) => e);
+    expect((error as TailscaleError).code).toBe('login_timeout');
+
+    mkdirSync(join(root, 'tailscale', 'state'), { recursive: true });
+    writeFileSync(join(root, 'tailscale', 'state', 'tailscaled.state'), '{}');
+    writeFileSync(join(root, '.env'), 'HOST_IP=192.168.1.10\n');
+    const keyless = await new SetupTailscaleUseCase(deps()).execute({}).catch((e: unknown) => e);
+    expect((keyless as TailscaleError).code).toBe('auth_key_required');
+  });
+
+  it('other status errors still propagate', async () => {
+    agent.statuses = [new TypeError('bug')];
+    await expect(new SetupTailscaleUseCase(deps()).execute({ authKey: KEY })).rejects.toBeInstanceOf(TypeError);
   });
 
   it('a login timeout without a key says a key is needed', async () => {
