@@ -36,6 +36,12 @@ const GUIDANCE: Record<Exclude<RestartScope, 'none'>, Guidance> = {
     cli: 'mcctl playit stop && mcctl playit start',
     link: { href: '/routing', label: 'Open Routing' },
   },
+  tailscale: {
+    title: 'Tailscale sidecar',
+    text: 'Stop, then start the Tailscale sidecar so the container is recreated: Routing page → Tailscale → Stop/Start.',
+    cli: 'mcctl tailscale stop && mcctl tailscale start',
+    link: { href: '/routing', label: 'Open Routing' },
+  },
   api: {
     title: 'mcctl-api',
     text: 'The API reads these values at startup. Restart it from the CLI; it never restarts itself during save.',
@@ -52,7 +58,7 @@ const GUIDANCE: Record<Exclude<RestartScope, 'none'>, Guidance> = {
   },
 };
 
-const ORDER: Exclude<RestartScope, 'none'>[] = ['servers', 'router', 'playit', 'api', 'console', 'next-create'];
+const ORDER: Exclude<RestartScope, 'none'>[] = ['servers', 'router', 'playit', 'tailscale', 'api', 'console', 'next-create'];
 
 export interface RestartRequiredDialogProps {
   open: boolean;

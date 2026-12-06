@@ -520,6 +520,20 @@ export interface RouterDetail {
   routes: RouteInfo[];
 }
 
+export interface RouterTailscale {
+  running: boolean;
+  dnsName: string | null;
+  tailnetIPv4: string | null;
+  consoleUrl: string | null;
+  proxyProtocol: boolean;
+}
+
+export interface RouterPlayitSummary {
+  enabled: boolean;
+  agentRunning: boolean;
+  secretKeyConfigured: boolean;
+}
+
 export interface AvahiInfo {
   name: string;
   status: string;
@@ -529,6 +543,8 @@ export interface AvahiInfo {
 export interface RouterStatusResponse {
   router: RouterDetail;
   avahi?: AvahiInfo;
+  playit?: RouterPlayitSummary;
+  tailscale?: RouterTailscale;
 }
 
 export interface RouterActionResponse {
@@ -564,6 +580,60 @@ export interface PlayitAgentStatus {
 export interface PlayitActionResponse {
   success: boolean;
   message: string;
+}
+
+// ============================================================
+// Tailscale Types
+// ============================================================
+
+export interface TailscaleAgentInfo {
+  containerStatus: string;
+  backendState: string | null;
+  hostname: string | null;
+  dnsName: string | null;
+  tailnetIPv4: string | null;
+  certDomain: string | null;
+  serveConfigured: boolean;
+  online: boolean;
+  /** Admins only, while NeedsLogin */
+  authUrl?: string;
+}
+
+export interface TailscaleStatus {
+  configured: boolean;
+  hostname: string | null;
+  consoleUrl: string | null;
+  agent: TailscaleAgentInfo;
+}
+
+export interface TailscaleSetupRequest {
+  authKey?: string;
+  hostname?: string;
+  proxyProtocol?: boolean;
+  recreateRouter?: boolean;
+}
+
+export interface TailscaleSyncResult {
+  /** Agent status after the sync */
+  status: TailscaleAgentInfo;
+  consoleUrl: string;
+  hostIps: string[];
+  rerendered: string[];
+  failed: { server: string; reason: string }[];
+  recreateNeeded: string[];
+  warnings: string[];
+  // Added by the PROXY protocol work (#900); optional so the UI works either way
+  recreated?: string[];
+  routerRecreateNeeded?: boolean;
+  routerRecreated?: boolean;
+  /** PROXY wanted but waiting for an mc-router recreate */
+  proxyProtocolPending?: boolean;
+}
+
+export interface TailscaleSetupResult extends TailscaleSyncResult {
+  composeService: 'added' | 'present';
+  fixedIPv4: string | null;
+  proxyProtocol?: boolean;
 }
 
 // ============================================================
@@ -1161,6 +1231,12 @@ export interface IMcctlApiClient {
   getPlayitStatus(): Promise<PlayitAgentStatus>;
   startPlayit(): Promise<PlayitActionResponse>;
   stopPlayit(): Promise<PlayitActionResponse>;
+
+  // Tailscale operations
+  getTailscaleStatus(): Promise<TailscaleStatus>;
+  setupTailscale(request: TailscaleSetupRequest): Promise<TailscaleSetupResult>;
+  startTailscale(): Promise<TailscaleSyncResult>;
+  stopTailscale(): Promise<PlayitActionResponse>;
 
   // File management operations
   listFiles(serverName: string, path: string): Promise<FileListResponse>;
