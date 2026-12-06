@@ -142,13 +142,22 @@ export const ServerConfigSchema = Type.Object({
  * Request schema for updating server configuration
  * Same fields as ServerConfig (all optional for partial updates)
  */
-export const UpdateServerConfigRequestSchema = ServerConfigSchema;
+export const UpdateServerConfigRequestSchema = Type.Composite([
+  ServerConfigSchema,
+  Type.Object({
+    proxyProtocol: Type.Optional(Type.Boolean({
+      description: 'Send real player IPs to the server (PROXY protocol; PAPER/PURPUR/FOLIA only, needs mc-router >= 1.56.0 when enabling). Stored in server.yaml, not config.env. Applies after the container is recreated.',
+    })),
+  }),
+]);
 
 /**
  * Response schema for getting server configuration
  */
 export const ServerConfigResponseSchema = Type.Object({
   config: ServerConfigSchema,
+  proxyProtocol: Type.Optional(Type.Boolean({ description: 'server.yaml routing.proxyProtocol (false when absent); omitted when the spec cannot be read' })),
+  proxyProtocolSupported: Type.Optional(Type.Boolean({ description: 'Whether the server type supports PROXY protocol (PAPER, PURPUR, FOLIA)' })),
 });
 
 /**
@@ -159,6 +168,11 @@ export const UpdateServerConfigResponseSchema = Type.Object({
   config: ServerConfigSchema,
   restartRequired: Type.Boolean({ description: 'Whether server restart is needed to apply changes' }),
   changedFields: Type.Array(Type.String(), { description: 'List of fields that were changed' }),
+  proxyProtocol: Type.Optional(Type.Boolean({ description: 'Current PROXY protocol setting; present when the request set it' })),
+  recreateRequired: Type.Boolean({
+    description: 'True when the PROXY protocol change needs the container recreated: run `mcctl stop <server> && mcctl start <server>` (a restart does not apply it). Never done automatically.',
+  }),
+  message: Type.Optional(Type.String({ description: 'Hint for the user, e.g. how to recreate the container' })),
 });
 
 /**

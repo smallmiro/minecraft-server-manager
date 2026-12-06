@@ -9,6 +9,12 @@ import {
   WORLD_NAME_PATTERN,
   WorldAssignmentError,
   ServerSpecError,
+  ProxyProtocolError,
+  setServerProxyProtocol,
+  serverProxyProtocolDeps,
+  supportsProxyProtocol,
+  DockerRouterStatusAdapter,
+  Paths,
 } from '@minecraft-docker/shared';
 import { EnvValueError } from '@minecraft-docker/shared/utils';
 import { writeAuditLog } from '../../services/audit-log-service.js';
@@ -24,7 +30,7 @@ import { config } from '../../config/index.js';
 import { resolveInside } from '../../lib/safe-path.js';
 import { createConfigService } from '../../services/ConfigService.js';
 import { worldFailure } from '../../lib/world-use-case.js';
-import { serverSpecFailure } from '../../lib/server-spec.js';
+import { serverSpecFailure, serverSpecRepositories } from '../../lib/server-spec.js';
 import { sendRuntimeUnavailable } from '../../lib/runtime-unavailable.js';
 
 // ============================================================
@@ -92,8 +98,23 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       const serverConfig = configService.getConfig(name);
 
+      // PROXY protocol lives in server.yaml; a spec that cannot be read must not fail the GET
+      let proxy: { proxyProtocol: boolean; proxyProtocolSupported: boolean } | undefined;
+      try {
+        const loaded = await serverSpecRepositories.create(config.mcctlRoot).load(name);
+        if (loaded) {
+          proxy = {
+            proxyProtocol: loaded.document.routing.proxyProtocol === true,
+            proxyProtocolSupported: supportsProxyProtocol(loaded.document.type),
+          };
+        }
+      } catch (error) {
+        fastify.log.warn(error, 'Could not read server spec for proxyProtocol');
+      }
+
       return reply.send({
         config: serverConfig,
+        ...proxy,
       });
     } catch (error) {
       fastify.log.error(error, 'Failed to get server configuration');
@@ -110,7 +131,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
    */
   fastify.patch<UpdateConfigRoute>('/api/servers/:name/config', {
     schema: {
-      description: 'Update server configuration in config.env',
+      description: 'Update server configuration in config.env. `proxyProtocol` (PROXY protocol, real player IPs) is stored in server.yaml and applied first, so a refusal (400 unsupported type, 409 router too old) leaves nothing half-applied. It takes effect only after the container is recreated (`mcctl stop <server> && mcctl start <server>`; a restart does not apply it): the response has `recreateRequired: true` and nothing is recreated automatically.',
       tags: ['servers', 'config'],
       params: ServerNameParamsSchema,
       body: UpdateServerConfigRequestSchema,
@@ -120,6 +141,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         404: ErrorResponseSchema,
         409: ErrorResponseSchema,
         500: ErrorResponseSchema,
+        503: ErrorResponseSchema,
       },
     },
   }, async (request: FastifyRequest<UpdateConfigRoute>, reply: FastifyReply) => {
@@ -146,9 +168,28 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       // Read previous config for audit trail (before/after)
       const previousConfig = configService.getConfig(name);
 
+      // PROXY protocol first (server.yaml + paper-global.yml): a refusal leaves config.env untouched
+      let proxyChange: { before: boolean; after: boolean } | undefined;
+      const { proxyProtocol, ...configUpdates } = updates;
+      if (proxyProtocol !== undefined) {
+        const specRepo = serverSpecRepositories.create(config.mcctlRoot);
+        const current = await specRepo.load(name);
+        if (!current) {
+          return reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
+        }
+        const done = await setServerProxyProtocol(
+          serverProxyProtocolDeps(new Paths(config.mcctlRoot), specRepo, new DockerRouterStatusAdapter()),
+          name,
+          proxyProtocol
+        );
+        if (done.changed) {
+          proxyChange = { before: current.document.routing.proxyProtocol === true, after: proxyProtocol };
+        }
+      }
+
       // A new LEVEL must be a valid world name; an existing (legacy) value
       // sent back unchanged is kept (#649)
-      const { level } = updates;
+      const { level } = configUpdates;
       if (level !== undefined && level !== previousConfig.level && !WORLD_NAME_PATTERN.test(level)) {
         return reply.code(400).send({
           error: 'BadRequest',
@@ -167,7 +208,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         }
       }
 
-      const { level: _level, ...otherUpdates } = updates;
+      const { level: _level, ...otherUpdates } = configUpdates;
       const result = await configService.updateConfig(name, otherUpdates);
       if (levelChanged) {
         result.changedFields.unshift('level');
@@ -176,7 +217,12 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       // Build before/after diff for changed fields
       const changes: Record<string, { before: unknown; after: unknown }> = {};
-      for (const field of result.changedFields) {
+      if (proxyChange) {
+        result.changedFields.push('proxyProtocol');
+        changes['proxyProtocol'] = proxyChange;
+      }
+      const recreateRequired = proxyChange !== undefined;
+      for (const field of result.changedFields.filter((f) => f !== 'proxyProtocol')) {
         changes[field] = {
           before: previousConfig[field as keyof typeof previousConfig],
           after: result.config[field as keyof typeof result.config],
@@ -188,7 +234,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         actor: 'api:console',
         targetType: 'server',
         targetName: name,
-        details: { changedFields: result.changedFields, changes, restartRequired: result.restartRequired },
+        details: { changedFields: result.changedFields, changes, restartRequired: result.restartRequired, recreateRequired },
         status: 'success',
       });
 
@@ -203,6 +249,11 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         config: result.config,
         restartRequired: result.restartRequired,
         changedFields: result.changedFields,
+        recreateRequired,
+        ...(proxyProtocol !== undefined && { proxyProtocol }),
+        ...(recreateRequired && {
+          message: `PROXY protocol applies after the container is recreated: run 'mcctl stop ${name} && mcctl start ${name}' (a restart does not apply it).`,
+        }),
       });
     } catch (error) {
       await writeAuditLog({
@@ -217,10 +268,22 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (error instanceof EnvValueError) {
         return reply.code(400).send({ error: 'BadRequest', message: error.message });
       }
+      if (error instanceof ProxyProtocolError) {
+        const refused = error.code !== 'paper_global_failed';
+        return reply.code(refused ? 409 : 500).send({
+          error: refused ? 'Conflict' : 'InternalServerError',
+          message: error.message,
+        });
+      }
       if (error instanceof ServerSpecError) {
+        if (error.code === 'not_found') {
+          return reply.code(404).send({ error: 'NotFound', message: error.message });
+        }
         const failure = serverSpecFailure(error);
         return reply.code(failure.status).send(failure.body);
       }
+      const unavailable = sendRuntimeUnavailable(reply, error);
+      if (unavailable) return unavailable;
       fastify.log.error(error, 'Failed to update server configuration');
       return reply.code(500).send({
         error: 'InternalServerError',
