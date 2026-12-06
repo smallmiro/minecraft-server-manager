@@ -24,6 +24,8 @@ mcctl init [options]
 | `--no-telemetry` | `.mcctl.json`에 `"telemetry": false`를 기록해 콘솔 사용 분석 비활성화 |
 | `--playit-key <key>` | 이 `PLAYIT_SECRET_KEY`로 playit.gg 활성화 (묻지 않음) |
 | `--no-playit` | playit.gg를 켜지 않음 (묻지 않음) |
+| `--tailscale-key <key>` | 이 auth key로 Tailscale 사이드카를 설정 (묻지 않음) |
+| `--no-tailscale` | Tailscale 단계를 건너뜀 (묻지 않음) |
 | `--upgrade` | 대신 [`mcctl upgrade`](#mcctl-upgrade) 실행 |
 
 **예제:**
@@ -1004,7 +1006,7 @@ mcctl config <server> [key] [value] [options]
 
 #### 서버별 PROXY protocol
 
-`--proxy-protocol on`을 주면 mc-router가 PROXY protocol로 각 플레이어의 실제 IP를 서버에 전달합니다. 그러면 서버 로그, `mcctl ban ip`, `banned-ips.json`에 라우터 컨테이너 IP 대신 실제 주소가 기록됩니다. 서버별로 선택하는 기능이며 기본값은 꺼짐입니다. 켜지 않은 서버는 달라지지 않습니다.
+`--proxy-protocol on`을 주면 mc-router가 PROXY protocol로 각 플레이어의 실제 IP를 서버에 전달합니다. 그러면 서버 로그, `mcctl ban ip`, `banned-ips.json`에 라우터 컨테이너 IP 대신 실제 주소가 기록됩니다. 서버별로 선택하는 기능이며 기본값은 꺼짐입니다. 켜지 않은 서버는 달라지지 않습니다. 사이드카 쪽 설정은 [실제 플레이어 IP](../advanced/networking.ko.md#실제-플레이어-ip-proxy-protocol)에 있습니다.
 
 **요구 사항:**
 
@@ -2626,6 +2628,59 @@ mcctl playit <start|stop|status|setup|domain> [args]
 | `domain <server> --remove` | 서버의 playit.gg 도메인 제거 |
 
 인자 없이 `mcctl playit domain`을 실행하면 서버와 도메인을 묻습니다. 도메인 변경은 `mcctl stop <server> && mcctl start <server>` 후에 적용되며, 컨테이너 재시작으로는 적용되지 않습니다.
+
+---
+
+## Tailscale
+
+### mcctl tailscale
+
+tailnet 안에서 웹 콘솔을 HTTPS로 공개하는 Tailscale 사이드카를 실행합니다. tailnet에서 MagicDNS와 HTTPS Certificates가 켜져 있어야 하며, 태그가 붙은 auth key를 권장합니다. 자세한 가이드는 [Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)입니다.
+
+```bash
+mcctl tailscale <setup|start|stop|status> [options]
+```
+
+| 하위 명령 | 설명 |
+|-----------|------|
+| `setup [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | `tailscale` 서비스를 추가하고, 로그인하고, 콘솔을 공개하고, `HOST_IPS`와 서버 스펙을 동기화합니다. `--auth-key`가 없고 노드에 저장된 ID도 없으면 키를 묻고(입력은 가려짐), 터미널이 없으면 묻지 않고 실패합니다. 같은 값으로 다시 실행해도 바뀌는 것이 없습니다. PROXY protocol은 기본으로 켜집니다(`--no-proxy-protocol`로 끔) |
+| `start [--recreate-router]` | 사이드카를 시작하고 다시 동기화합니다(`setup` 이후). 라우터 단계는 `setup`과 같습니다 |
+| `stop` | 사이드카를 정지합니다 |
+| `status [--json]` | 컨테이너, 노드, tailnet IPv4, MagicDNS 이름, 콘솔 URL, serve, PROXY protocol |
+
+`setup`은 콘솔 URL, 노드 이름, tailnet IPv4를 출력한 뒤, tailnet 호스트명을 받으려면 `mcctl stop <server> && mcctl start <server>`가 필요한 실행 중 서버를 나열합니다. 서버를 재생성하지는 않습니다.
+
+PROXY protocol(기본): `setup`은 `.env`에 `ROUTER_RECEIVE_PROXY_PROTOCOL=true`와 `ROUTER_TRUSTED_PROXIES=<sidecar address>/32`를 써서 mc-router가 플레이어의 실제 주소를 보게 합니다. `minecraft-net`에서 사이드카의 고정 주소만 신뢰하며 서브넷 전체는 절대 신뢰하지 않습니다. 고정 주소가 없으면(네트워크에 설정된 서브넷이 없음) 켜기를 거부하고 경고합니다.
+
+라우터가 먼저, 사이드카가 나중: `serve.json`에는 실행 중인 mc-router가 `RECEIVE_PROXY_PROTOCOL=true`이고 `TRUSTED_PROXIES`에 사이드카 주소가 있을 때만 `ProxyProtocol: 2`가 들어갑니다. PROXY 헤더를 예상하지 않는 라우터에 사이드카가 헤더를 보내면 모든 플레이어 연결이 끊어지기 때문입니다. `setup`과 `start`는 매번 실행 중인 라우터 컨테이너를 읽어 `PROXY protocol: on`, `waiting for mc-router`, `off` 중 하나를 출력합니다. 실행 중인 라우터가 `.env`와 다르면 터미널에서 "Recreate mc-router now?"(기본 yes, 접속 중인 플레이어는 몇 초간 끊김)를 묻고, yes이면 라우터를 재생성하고 같은 실행에서 `ProxyProtocol`을 씁니다. 터미널이 없으면 `--recreate-router`일 때만 재생성하며(재생성이 실패해도 묻지 않음), 아니면 `docker compose up -d router`(mcctl 루트에서 실행)를 출력하므로 그 뒤에 `mcctl tailscale start`를 실행하세요. 정지된 라우터는 이 작업을 위해 시작하지 않으므로 먼저 시작해야 합니다. `--no-proxy-protocol`로 PROXY를 끌 때도 같습니다. `serve.json`에서 PROXY를 먼저 빼고 그다음 라우터를 재생성합니다.
+
+PROXY 지원 이전에 설치한 환경은 `docker-compose.yml`의 라우터 서비스에 `RECEIVE_PROXY_PROTOCOL`과 `TRUSTED_PROXIES`가 없습니다. 이때 `setup`은 `.env` 키를 유지하고 PROXY를 켜지 않으며 경고합니다. `mcctl upgrade`(두 항목을 기본 꺼짐으로 추가하고 기존 값은 건드리지 않음)를 실행한 뒤 `mcctl tailscale start`를 실행하세요.
+
+API는 `POST /api/tailscale/setup`과 `POST /api/tailscale/start`에서 같은 필드를 응답합니다. `proxyProtocol`(PROXY 활성), `proxyProtocolPending`(원하지만 라우터를 기다리는 중), `routerRecreateNeeded`, `routerRecreated`입니다. `start`는 `?recreateRouter=true`를 받습니다.
+
+실행 중이 아닌 서버는 `setup`과 `start`가 (시작하지 않고) 재생성하므로 mc-router와 auto-scale 깨우기가 tailnet 호스트명을 씁니다. 실행 중인 서버는 나열만 합니다.
+
+`mcctl tailscale status --json`의 출력:
+
+```json
+{
+  "setUp": true,
+  "container": "running",
+  "backendState": "Running",
+  "node": "mcctl",
+  "dnsName": "mcctl.tail1.ts.net",
+  "tailnetIPv4": "100.64.0.5",
+  "consoleUrl": "https://mcctl.tail1.ts.net",
+  "httpsCertificates": true,
+  "serveConfigured": true,
+  "proxyProtocol": false,
+  "online": true
+}
+```
+
+노드가 답할 수 없는 필드는 `null`입니다. `authUrl`은 `backendState`가 `NeedsLogin`일 때만 추가됩니다. `proxyProtocol`은 `.env`의 `ROUTER_RECEIVE_PROXY_PROTOCOL`(원하는 상태)을 읽으며, 실제로 PROXY가 활성인지는 `setup`과 `start`가 출력하고 반환합니다.
+
+`mcctl init`에는 선택적인 Tailscale 단계가 있습니다. `--tailscale-key <key>`는 그 키로 설정하고, `--no-tailscale`은 건너뜁니다. 터미널이 없고 두 플래그도 없으면 이 단계를 건너뜁니다. 설정이 실패해도 `init`은 실패하지 않으므로 `mcctl tailscale setup`을 다시 실행하세요.
 
 ---
 

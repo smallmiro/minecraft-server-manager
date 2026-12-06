@@ -8,7 +8,7 @@ CLI와 mcctl-api(웹 콘솔도 제공)가 감사 로그를 기록합니다. 예�
 
 - **서버**: 생성, 삭제, 시작, 중지, 재시작, 설정 및 호스트명 변경
 - **플레이어**: 화이트리스트, 차단/차단 해제, OP 부여/제거와 OP 레벨, 강제 퇴장
-- **월드, 모드 등**: 월드 변경과 지도 렌더링, 모드, playit.gg, 라우터 재시작, 플랫폼 설정, 파일 브라우저 작업, 백업 및 설정 스냅샷 일정
+- **월드, 모드 등**: 월드 변경과 지도 렌더링, 모드, playit.gg, Tailscale 사이드카 변경, 라우터 재시작, 플랫폼 설정, 파일 브라우저 작업, 백업 및 설정 스냅샷 일정
 - **감사 유지보수**: 로그 삭제 작업
 
 로그는 SQLite 데이터베이스 `<root>/data/audit.db`(기본값 `~/minecraft-servers/data/audit.db`)에 저장됩니다. 오래된 항목은 `mcctl audit purge`를 실행하거나 [자동 정리](#설정)를 켰을 때만 삭제됩니다.
@@ -48,6 +48,7 @@ mcctl audit list [옵션]
 | `mod.` | `add`, `remove` |
 | `playit.` | `start`, `stop` |
 | `router.` | `restart` |
+| `tailscale.` | `setup`, `start`, `stop` (mcctl-api가 기록하므로 웹 콘솔과 API 호출에서 남고, `mcctl tailscale`은 기록하지 않습니다) |
 | `platform.` | `settings.update` |
 | `file.` | `read`, `write`, `delete`, `mkdir`, `rename`, `upload`, `download` |
 | `backup.schedule.` | `create`, `update`, `delete`, `enable`, `disable`, `run` |

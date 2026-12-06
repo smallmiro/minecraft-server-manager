@@ -1006,7 +1006,7 @@ mcctl config <server> [key] [value] [options]
 
 #### PROXY protocol per server
 
-`--proxy-protocol on` makes mc-router pass each player's real IP to the server using PROXY protocol. Server logs, `mcctl ban ip` and `banned-ips.json` then see real addresses instead of the router's container IP. It is opt-in per server and off by default; servers without it are unchanged.
+`--proxy-protocol on` makes mc-router pass each player's real IP to the server using PROXY protocol. Server logs, `mcctl ban ip` and `banned-ips.json` then see real addresses instead of the router's container IP. It is opt-in per server and off by default; servers without it are unchanged. The sidecar side is in [Real Player IP Addresses](../advanced/networking.md#real-player-ip-addresses-proxy-protocol).
 
 **Requirements:**
 
@@ -2634,7 +2634,7 @@ Without arguments, `mcctl playit domain` asks for the server and the domain. A d
 
 ### mcctl tailscale
 
-Run a Tailscale sidecar that publishes the web console over HTTPS inside your tailnet. The tailnet needs MagicDNS and HTTPS Certificates enabled; a tagged auth key is recommended.
+Run a Tailscale sidecar that publishes the web console over HTTPS inside your tailnet. The tailnet needs MagicDNS and HTTPS Certificates enabled; a tagged auth key is recommended. See the guide [Tailscale Sidecar](../advanced/networking.md#tailscale-sidecar-recommended).
 
 ```bash
 mcctl tailscale <setup|start|stop|status> [options]

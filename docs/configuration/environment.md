@@ -52,7 +52,7 @@ These variables are set in `~/minecraft-servers/.env`. Only the keys listed in `
     # LAN IP + Tailscale IP
     HOST_IPS=192.168.1.100,100.64.0.5
     ```
-    See **[VPN Mesh Networks Guide](../advanced/networking.md#vpn-mesh-networks)** for detailed setup.
+    See **[VPN Mesh Networks Guide](../advanced/networking.md#vpn-mesh-networks)** for detailed setup. With the [Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended), `mcctl tailscale setup` adds the sidecar's tailnet IP to `HOST_IPS` for you.
 
 ### Default Server Settings
 
@@ -86,6 +86,22 @@ These variables are set in `~/minecraft-servers/.env`. Only the keys listed in `
 | `LOG_LEVEL` | mcctl-api log level | `info` | Manual |
 | `BETTER_AUTH_SECRET` | Signs console login sessions. Changing it signs everyone out | random | `mcctl console init` |
 | `BETTER_AUTH_BASE_URL` | Public URL of the console for auth callbacks | `http://localhost:<console port>` | Manual |
+
+### Remote Access (Tailscale)
+
+Used by the [Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended). `mcctl tailscale setup` writes them; Platform Settings shows them in the **Remote Access (Tailscale)** group.
+
+| Variable | Description | Default | mcctl |
+|----------|-------------|---------|-------|
+| `TAILSCALE_AUTH_KEY` | Auth key (`tskey-...`) for the first login of the sidecar. Setup needs it only until `tailscale/state` holds a node identity. A secret | - | `mcctl tailscale setup`, `mcctl init --tailscale-key` |
+| `TAILSCALE_HOSTNAME` | Tailnet name of the sidecar (one lowercase DNS label); the MagicDNS name is `<name>.<tailnet>.ts.net` | `mcctl` | `mcctl tailscale setup --hostname` |
+| `TAILSCALE_CONSOLE_URL` | `https://<MagicDNS name>` of the console on the tailnet. The console accepts sign-ins from exactly this origin | - | Written by `setup` and `start` |
+| `TAILSCALE_IPV4` | Fixed address of the sidecar on `minecraft-net`: the last usable address of the network's subnet (`172.28.255.254` for `172.28.0.0/16`). The compose service falls back to `172.28.255.254` when it is unset | - | Written by `setup` |
+| `ROUTER_RECEIVE_PROXY_PROTOCOL` | Lets mc-router read PROXY protocol headers (router `RECEIVE_PROXY_PROTOCOL`) | `false` | Written by `setup` |
+| `ROUTER_TRUSTED_PROXIES` | Addresses mc-router accepts PROXY headers from (router `TRUSTED_PROXIES`): `<TAILSCALE_IPV4>/32`, the sidecar only, never the subnet | empty | Written by `setup` |
+
+!!! note "The router reads its env when it starts"
+    A change to the two `ROUTER_*` keys applies only after mc-router is recreated: `mcctl tailscale start --recreate-router`, or `docker compose up -d router` in the mcctl root. The sidecar sends PROXY headers only once the running router accepts them. See [PROXY protocol](../advanced/networking.md#real-player-ip-addresses-proxy-protocol).
 
 ### mcctl-api Limits
 
@@ -128,10 +144,11 @@ Every key in `.env` has exactly one status, decided by which code actually reads
 | `BACKUP_GITHUB_TOKEN` (secret), `BACKUP_GITHUB_REPO`, `BACKUP_GITHUB_BRANCH` | CLI and mcctl-api backups (`GitWorldBackupAdapter` re-reads `.env` on every operation) | `none`: the next backup operation |
 | `BACKUP_AUTO_ON_STOP` | `mcctl stop <server>`, API/console stop | `none`: next stop |
 | `PLAYIT_SECRET_KEY` (secret) | compose `playit` service (`SECRET_KEY`) | `playit`: stop, then start playit |
+| `TAILSCALE_AUTH_KEY` (secret), `TAILSCALE_HOSTNAME` | compose `tailscale` service (`TS_AUTHKEY`, `TS_HOSTNAME`) | `tailscale`: stop, then start the sidecar (`mcctl tailscale stop && mcctl tailscale start`) so the container is recreated. `TAILSCALE_HOSTNAME` also rewrites `TAILSCALE_CONSOLE_URL` |
 | `LOG_LEVEL` | **mcctl-api only** (dotenv, cwd = MCCTL_ROOT) | `api` |
 | `BETTER_AUTH_SECRET` (secret, cannot be removed), `BETTER_AUTH_BASE_URL` | mcctl-console reads these two auth keys from `.env` at startup, and a non-empty value is used only when `ecosystem.config.cjs` no longer defines that key (while it does, the ecosystem value wins and a warning is logged if `.env` differs). `mcctl upgrade` moves them into `.env`. Changing the secret signs everyone out. Unset base URL = `http://localhost:<console port>` | `console`: `mcctl console service restart --console` |
 
-**Read-only keys:** `MINECRAFT_NETWORK` (`mcctl init` creates the network it names; to rename it, run `mcctl down`, `docker network create <name>`, edit `.env`, then `mcctl up`), `MINECRAFT_SUBNET` (used only when `mcctl init` creates the network; an existing network keeps its subnet) and `COMPOSE_PROJECT_NAME` (changing it orphans existing containers and networks; CLI only).
+**Read-only keys:** `TAILSCALE_CONSOLE_URL` (written by `mcctl tailscale setup` and `start`) and `TAILSCALE_IPV4` (written by `setup`; `start` only reads it), `ROUTER_RECEIVE_PROXY_PROTOCOL` and `ROUTER_TRUSTED_PROXIES` (written by `setup`; scope `router`: they apply when mc-router is recreated), `MINECRAFT_NETWORK` (`mcctl init` creates the network it names; to rename it, run `mcctl down`, `docker network create <name>`, edit `.env`, then `mcctl up`), `MINECRAFT_SUBNET` (used only when `mcctl init` creates the network; an existing network keeps its subnet) and `COMPOSE_PROJECT_NAME` (changing it orphans existing containers and networks; CLI only).
 
 **Runtime-managed (PM2):** `AUTH_MODE` (api) comes from `ecosystem.config.cjs`. Re-run `mcctl console init` to change it. Ecosystem files generated by earlier versions also inject `BETTER_AUTH_SECRET` and `BETTER_AUTH_BASE_URL`; while they are defined there, the ecosystem value wins over `.env` and Platform Settings shows them read-only. Run `mcctl upgrade` to move both into `.env` (the secret is kept, so sessions stay valid; a backup `ecosystem.config.cjs.bak-<timestamp>` is written), then `mcctl console service restart --console`.
 

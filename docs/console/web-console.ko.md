@@ -536,11 +536,13 @@ Options 탭 상단의 **Hostnames / Domains** 카드는 이 서버로의 연결 
 | **Security** | Online Mode (Mojang Auth), Enable Whitelist |
 | **Performance & JVM** | Memory, Aikar's Flags, View Distance |
 | **Auto-pause / Auto-stop** | Enable Auto-pause, Pause Timeout |
-| **System** | Timezone, Resource Pack URL, Enable RCON |
+| **System** | Timezone, Resource Pack URL, Enable RCON, PROXY protocol (real player IPs) |
 | **Remote Access** | Enable WebSocket Console, Enable SSH Console |
 | **Configuration Repositories** | `server.properties`와 Paper, Pufferfish, Purpur 설정용 Git 저장소 URL (시작 시 적용) |
 
 고급 필드의 예로는 Gameplay의 Hardcore, Allow Flight, Spawn Protection, Performance & JVM의 Simulation Distance, Initial Heap, Max Heap, JVM -XX Options, Auto-pause / Auto-stop의 Enable Auto-stop, System의 RCON Password, RCON Port, UID, GID가 있습니다.
+
+**PROXY protocol (real player IPs)**를 켜면 mc-router가 각 플레이어의 실제 주소를 이 서버에 전달해 IP 밴과 로그에 실제 주소가 남습니다([PROXY protocol](../advanced/networking.ko.md#실제-플레이어-ip-proxy-protocol) 참조). 모든 서버에 표시되지만 Paper, Purpur, Folia에서만 켤 수 있고 mc-router 1.56.0 이상이 필요합니다. 변경은 컨테이너를 재생성할 때 적용됩니다. 정지된 서버는 저장할 때 재생성되고, 실행 중인 서버는 페이지가 `mcctl stop <name> && mcctl start <name>`을 실행하라고 안내합니다(재시작으로는 적용되지 않으며, 이 변경에서는 **Save & Restart**가 건너뛰어집니다).
 
 Game Mode는 서버 이미지가 읽는 `MODE` 변수로 저장됩니다. 이전 버전으로 만든 서버에는 이미지가 무시하는 `GAMEMODE`가 들어 있습니다. 이 필드는 그 값을 보여 주고, 설정을 저장하면 값이 `MODE`로 옮겨져 다음 시작부터 게임 모드가 적용됩니다.
 
@@ -782,7 +784,7 @@ Routing 페이지는 플레이어가 mc-router를 거쳐 서버에 접속하는 
 
 ### 호스트명 해석
 
-**Hostname Resolver** 카드는 nip.io 호스트명에 쓰이는 호스트 IP 목록(대표 IP에는 **Primary** 표시), 복사 버튼이 붙은 nip.io 주소 예시, **mDNS (Avahi)** 상태를 보여줍니다. 로컬 네트워크에서 `.local` 호스트명이 해석되려면 Avahi가 실행 중이어야 합니다.
+**Hostname Resolver** 카드는 nip.io 호스트명에 쓰이는 호스트 IP 목록(대표 IP에는 **Primary** 표시), 복사 버튼이 붙은 nip.io 주소 예시, **mDNS (Avahi)** 상태를 보여줍니다. 로컬 네트워크에서 `.local` 호스트명이 해석되려면 Avahi가 실행 중이어야 합니다. [Tailscale을 설정](#원격-접속-tailscale)하면 **Tailscale** 블록에 사이드카가 `running`인지 `stopped`인지, tailnet IPv4, 복사 버튼이 붙은 HTTPS 콘솔 URL이 표시됩니다.
 
 ### mc-router 재시작
 
@@ -798,6 +800,17 @@ Routing 페이지는 플레이어가 mc-router를 거쳐 서버에 접속하는 
 - 외부 도메인이 없는 서버 목록
 
 playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩니다. 사용하려면 `PLAYIT_SECRET_KEY`를 설정하세요(예: `mcctl playit setup`).
+
+### 원격 접속 (Tailscale)
+
+**Remote Access (Tailscale)** 카드에서 [Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)를 관리합니다. 사이드카는 tailnet에 별도 노드로 참여하는 독립 컨테이너로, 콘솔을 HTTPS로, mc-router를 포트 `25565`로 공개합니다. 호스트의 tailscaled는 건드리지 않습니다. 카드는 누구나 볼 수 있고, 아래 버튼은 관리자용입니다. 다른 역할이 같은 호출을 하면 API가 거부합니다.
+
+- **Not configured** -- **Set up Tailscale**을 누르면 대화상자가 열립니다. tailnet 설정(MagicDNS와 HTTPS Certificates 켜기)과 auth key를 만드는 페이지로 가는 링크가 있습니다(태그가 붙은 키를 권장). 입력 항목은 **Auth key**(쓰기 전용, 한 번만 쓰이고 다시 표시되지 않음. 노드 ID가 이미 저장돼 있으면 비워 둘 수 있음), **Hostname**(tailnet 이름, 기본값 `mcctl`), **Enable PROXY protocol (real player IPs)**(기본 켜짐), **Recreate mc-router now (players are dropped for a few seconds)**(여기서는 기본 켜짐. API의 기본값은 꺼짐이고, CLI는 터미널에서 묻고(기본 yes) 터미널이 없으면 `--recreate-router`가 필요)입니다. 설정은 노드가 로그인할 때까지(최대 약 75초) 기다린 뒤 경고, 시작하지 않고 재생성한 서버, tailnet 호스트명을 받으려면 `mcctl stop <name> && mcctl start <name>`이 필요한 실행 중 서버를 알려 줍니다
+- **Configured** -- 표에 **Container**, **Backend State**, **Node**, **Tailnet IPv4**, **MagicDNS Name**, **Console URL**, **PROXY Protocol**이 표시됩니다(PROXY Protocol은 `ROUTER_RECEIVE_PROXY_PROTOCOL` 값이며 라우터가 이미 받아들이는지를 뜻하지는 않음). **Stop**(확인 후 실행: tailnet 플레이어의 연결이 끊기고 HTTPS 주소가 동작하지 않음)과 **Start**로 사이드카를 제어하며, **Tailnet Admin**은 Tailscale machines 페이지를 엽니다
+- **Backend State**가 `NeedsLogin` -- 노드가 로그인하지 않은 상태입니다. 경고에 유효한 auth key로 다시 설정하는 **Set up again**이 나오고, 노드가 로그인 링크를 알려 주면 관리자에게는 **open the login link** 링크도 나옵니다. auth key가 없으면 사이드카는 약 60초 뒤 로그인 대기를 포기하므로, 새 auth key를 쓰는 것이 확실한 방법입니다
+- **PROXY protocol 대기** -- PROXY를 원하지만 실행 중인 mc-router가 아직 받아들이지 않으면 결과에 그렇게 표시됩니다. **Recreate mc-router now**를 선택해 다시 설정하거나 `mcctl tailscale start --recreate-router`를 실행하세요. 오래된 설치는 먼저 `mcctl upgrade`가 필요합니다
+
+콘솔은 `https://<name>.<tailnet>.ts.net`(**Console URL**)에서 여세요. 이 주소에서는 `BETTER_AUTH_BASE_URL`을 바꾸지 않아도 로그인됩니다. [로그인 실패](#로그인-실패)를 참조하세요.
 
 ---
 
@@ -851,8 +864,8 @@ playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩�
 
 ![Platform Settings](../images/platform-settings.png)
 
-- **Bento 카드** -- 설정은 Network & Routing, Server Runtime, RCON, Backup, External Access, Console & Logging 카드로 그룹화됩니다. 각 필드는 타입별 입력(텍스트, 스위치, 선택, 숫자, IP 목록)과 필드 단위 검증을 제공합니다
-- **시크릿은 쓰기 전용** -- 시크릿 필드(`RCON_PASSWORD`, `BACKUP_GITHUB_TOKEN`, `PLAYIT_SECRET_KEY`, `BETTER_AUTH_SECRET`)는 **Configured** 또는 **Not configured**만 표시합니다. 입력란은 미리 채워지지 않으며, 값을 입력하면 변경된 필드로 표시됩니다
+- **Bento 카드** -- 설정은 Network & Routing, Server Runtime, RCON, Backup, External Access, Remote Access (Tailscale), Console & Logging 카드로 그룹화됩니다. 각 필드는 타입별 입력(텍스트, 스위치, 선택, 숫자, IP 목록)과 필드 단위 검증을 제공합니다
+- **시크릿은 쓰기 전용** -- 시크릿 필드(`RCON_PASSWORD`, `BACKUP_GITHUB_TOKEN`, `PLAYIT_SECRET_KEY`, `TAILSCALE_AUTH_KEY`, `BETTER_AUTH_SECRET`)는 **Configured** 또는 **Not configured**만 표시합니다. 입력란은 미리 채워지지 않으며, 값을 입력하면 변경된 필드로 표시됩니다
 - **콘솔 로그인 설정** -- **Console & Logging**에는 `BETTER_AUTH_SECRET`(콘솔 세션 시크릿, 바꾸면 모든 사용자가 로그아웃됨)과 `BETTER_AUTH_BASE_URL`(콘솔의 공개 URL, [로그인 실패](#로그인-실패) 참조)이 있습니다
 - **Runtime (PM2)** -- `ecosystem.config.cjs`의 `AUTH_MODE`와, 이전 버전 ecosystem 파일이 아직 주입하는 경우 `BETTER_AUTH_BASE_URL` / `BETTER_AUTH_SECRET`(configured 여부만)을 읽기 전용 카드로 보여줍니다. ecosystem에 정의돼 있는 동안은 `.env`보다 우선하며 여기서 바꿀 수 없습니다. `mcctl upgrade`를 실행하면 `.env`로 옮겨집니다
 - **Advanced Environment** -- 알 수 없는 키를 key/value 행으로 추가, 편집, 삭제합니다. 이 키는 이름이 `servers/global.env`에 있을 때만 서버에 전달됩니다
@@ -874,6 +887,7 @@ playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩�
 | Servers | 각 서버를 **stop 후 start** (Servers 페이지 또는 `mcctl stop <name> && mcctl start <name>`). **Restart는 `.env`를 다시 읽지 않습니다.** mc-router auto-scale은 기존 컨테이너를 이전 환경 그대로 깨우므로, start를 통한 재생성이 필요합니다 |
 | Router | `mcctl router start` (`restart`가 아님) |
 | playit | Routing 페이지에서 playit 에이전트를 stop 후 start하거나 `mcctl playit stop && mcctl playit start` |
+| Tailscale | Routing 페이지(**Remote Access (Tailscale)**)에서 사이드카를 stop 후 start하거나 `mcctl tailscale stop && mcctl tailscale start`로 컨테이너를 재생성 |
 | API | `mcctl console service restart --api`. mcctl-api가 사용하는 설정은 재시작 전까지 "restart pending" 칩이 표시됩니다 |
 | Console | `mcctl console service restart --console` (mcctl-api도 함께 재시작됩니다). 세션 시크릿을 바꾸지 않았다면 아무도 로그아웃되지 않습니다 |
 | Next create | 이 변경 이후 생성하는 서버에 적용됩니다. 기존 서버의 호스트명은 바뀌지 않습니다 |
@@ -887,6 +901,7 @@ playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩�
 | Network & Routing | `mcctl init --reconfigure` |
 | Backup | `mcctl backup init` |
 | External Access | `mcctl playit setup` |
+| Remote Access (Tailscale) | `mcctl tailscale setup` |
 | Runtime (PM2) | `mcctl console init` |
 
 ---
@@ -1023,7 +1038,7 @@ Console usage analytics is on (anonymous install ID and page paths, sent to Goog
    mcctl console user reset-password <email>
    ```
 
-3. **접속 주소 확인:** 콘솔은 `localhost`, 사설 LAN 주소(`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), Tailscale 주소(`100.64.0.0/10`), `.local` 이름, 그리고 `BETTER_AUTH_BASE_URL`의 URL(기본값 `http://localhost:<console port>`)에서 오는 로그인을 받습니다. 도메인 이름, `*.ts.net` 이름, HTTPS 리버스 프록시처럼 그 밖의 주소에서는 플랫폼 `.env`(또는 [Platform Settings](#플랫폼-설정-관리자))에서 `BETTER_AUTH_BASE_URL`을 그 URL로 설정하기 전까지 로그인이 실패합니다. 설정한 뒤 콘솔을 재시작하세요:
+3. **접속 주소 확인:** 콘솔은 `localhost`, 사설 LAN 주소(`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), Tailscale 주소(`100.64.0.0/10`), `.local` 이름, `BETTER_AUTH_BASE_URL`의 URL(기본값 `http://localhost:<console port>`), 그리고 `mcctl tailscale setup`이 기록하는 `TAILSCALE_CONSOLE_URL`의 정확한 HTTPS 주소에서 오는 로그인을 받습니다(`.env`에서 10초 안에 다시 읽으므로 콘솔을 재시작할 필요가 없습니다). `*.ts.net` 이름 전체를 신뢰하지는 않으며 그 주소 하나만 신뢰합니다. 도메인 이름, 다른 `*.ts.net` 이름, HTTPS 리버스 프록시처럼 그 밖의 주소에서는 플랫폼 `.env`(또는 [Platform Settings](#플랫폼-설정-관리자))에서 `BETTER_AUTH_BASE_URL`을 그 URL로 설정하기 전까지 로그인이 실패합니다. 설정한 뒤 콘솔을 재시작하세요:
    ```bash
    mcctl console service restart --console
    ```

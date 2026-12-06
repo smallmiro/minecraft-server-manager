@@ -52,7 +52,7 @@ mcctl config myserver --command-block # 커맨드 블록 활성화
     # LAN IP + Tailscale IP
     HOST_IPS=192.168.1.100,100.64.0.5
     ```
-    자세한 설정은 **[VPN Mesh 네트워크 가이드](../advanced/networking.ko.md#vpn-mesh-네트워크)**를 참조하세요.
+    자세한 설정은 **[VPN Mesh 네트워크 가이드](../advanced/networking.ko.md#vpn-mesh-네트워크)**를 참조하세요. [Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)를 쓰면 `mcctl tailscale setup`이 사이드카의 tailnet IP를 `HOST_IPS`에 추가합니다.
 
 ### 기본 서버 설정
 
@@ -86,6 +86,22 @@ mcctl config myserver --command-block # 커맨드 블록 활성화
 | `LOG_LEVEL` | mcctl-api 로그 레벨 | `info` | 수동 |
 | `BETTER_AUTH_SECRET` | 콘솔 로그인 세션 서명 키. 변경하면 모든 사용자가 로그아웃됩니다 | 무작위 | `mcctl console init` |
 | `BETTER_AUTH_BASE_URL` | 인증 콜백에 쓰는 콘솔 공개 URL | `http://localhost:<console port>` | 수동 |
+
+### 원격 접속 (Tailscale)
+
+[Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)가 사용하는 키입니다. `mcctl tailscale setup`이 기록하며, Platform Settings에서는 **Remote Access (Tailscale)** 그룹으로 표시됩니다.
+
+| 변수 | 설명 | 기본값 | mcctl |
+|------|------|--------|-------|
+| `TAILSCALE_AUTH_KEY` | 사이드카의 첫 로그인에 쓰는 auth key(`tskey-...`). `tailscale/state`에 노드 ID가 생기기 전까지만 setup에 필요합니다. 시크릿입니다 | - | `mcctl tailscale setup`, `mcctl init --tailscale-key` |
+| `TAILSCALE_HOSTNAME` | 사이드카의 tailnet 이름(소문자 DNS 레이블 하나). MagicDNS 이름은 `<name>.<tailnet>.ts.net`입니다 | `mcctl` | `mcctl tailscale setup --hostname` |
+| `TAILSCALE_CONSOLE_URL` | tailnet에서 콘솔의 `https://<MagicDNS 이름>`. 콘솔은 정확히 이 origin의 로그인을 허용합니다 | - | `setup`, `start`가 기록 |
+| `TAILSCALE_IPV4` | `minecraft-net`에서 사이드카의 고정 주소. 네트워크 서브넷의 마지막 사용 가능 주소입니다(`172.28.0.0/16`이면 `172.28.255.254`). 값이 없으면 compose 서비스는 `172.28.255.254`를 사용합니다 | - | `setup`이 기록 |
+| `ROUTER_RECEIVE_PROXY_PROTOCOL` | mc-router가 PROXY protocol 헤더를 읽도록 합니다(라우터의 `RECEIVE_PROXY_PROTOCOL`) | `false` | `setup`이 기록 |
+| `ROUTER_TRUSTED_PROXIES` | mc-router가 PROXY 헤더를 받아들이는 주소(라우터의 `TRUSTED_PROXIES`). `<TAILSCALE_IPV4>/32`로, 사이드카만 신뢰하며 서브넷 전체는 신뢰하지 않습니다 | 빈 값 | `setup`이 기록 |
+
+!!! note "라우터는 시작할 때 env를 읽습니다"
+    두 `ROUTER_*` 키의 변경은 mc-router를 재생성해야 적용됩니다. `mcctl tailscale start --recreate-router`를 쓰거나 mcctl 루트에서 `docker compose up -d router`를 실행하세요. 사이드카는 실행 중인 라우터가 PROXY 헤더를 받아들이게 된 뒤에야 헤더를 보냅니다. [PROXY protocol](../advanced/networking.ko.md#실제-플레이어-ip-proxy-protocol)을 참조하세요.
 
 ### mcctl-api 제한
 
@@ -128,10 +144,11 @@ mcctl-api는 시작할 때 `.env`에서 이 키들을 읽습니다. 변경은 `m
 | `BACKUP_GITHUB_TOKEN` (시크릿), `BACKUP_GITHUB_REPO`, `BACKUP_GITHUB_BRANCH` | CLI와 mcctl-api 백업 (`GitWorldBackupAdapter`가 작업마다 `.env`를 다시 읽음) | `none`: 다음 백업 작업 |
 | `BACKUP_AUTO_ON_STOP` | `mcctl stop <server>`, API·콘솔 정지 | `none`: 다음 정지 |
 | `PLAYIT_SECRET_KEY` (시크릿) | compose `playit` 서비스 (`SECRET_KEY`) | `playit`: playit를 stop 후 start |
+| `TAILSCALE_AUTH_KEY` (시크릿), `TAILSCALE_HOSTNAME` | compose `tailscale` 서비스 (`TS_AUTHKEY`, `TS_HOSTNAME`) | `tailscale`: 사이드카를 stop 후 start(`mcctl tailscale stop && mcctl tailscale start`)해 컨테이너를 재생성합니다. `TAILSCALE_HOSTNAME`은 `TAILSCALE_CONSOLE_URL`도 다시 씁니다 |
 | `LOG_LEVEL` | **mcctl-api 전용** (dotenv, cwd = MCCTL_ROOT) | `api` |
 | `BETTER_AUTH_SECRET` (시크릿, 삭제 불가), `BETTER_AUTH_BASE_URL` | mcctl-console은 시작 시 `.env`에서 이 두 인증 키를 읽으며, 비어 있지 않은 값은 `ecosystem.config.cjs`에 해당 키가 더 이상 없을 때만 사용됩니다(ecosystem에 있는 동안은 ecosystem 값이 우선하고, `.env`와 다르면 경고를 로그에 남깁니다). `mcctl upgrade`가 이 키들을 `.env`로 옮깁니다. 시크릿을 바꾸면 모든 사용자가 로그아웃됩니다. base URL 미설정 시 `http://localhost:<console port>` | `console`: `mcctl console service restart --console` |
 
-**읽기 전용 키:** `MINECRAFT_NETWORK` (`mcctl init`이 이 이름의 네트워크를 만듭니다. 이름을 바꾸려면 `mcctl down`, `docker network create <name>`, `.env` 수정, `mcctl up` 순서로 진행), `MINECRAFT_SUBNET` (`mcctl init`이 네트워크를 만들 때만 사용하며, 이미 있는 네트워크는 서브넷을 유지), `COMPOSE_PROJECT_NAME` (변경하면 기존 컨테이너와 네트워크가 고아가 되므로 CLI 전용).
+**읽기 전용 키:** `TAILSCALE_CONSOLE_URL`(`mcctl tailscale setup`과 `start`가 기록), `TAILSCALE_IPV4`(`setup`이 기록하며 `start`는 읽기만 함), `ROUTER_RECEIVE_PROXY_PROTOCOL`, `ROUTER_TRUSTED_PROXIES` (`setup`이 기록. 스코프 `router`: mc-router를 재생성할 때 적용), `MINECRAFT_NETWORK` (`mcctl init`이 이 이름의 네트워크를 만듭니다. 이름을 바꾸려면 `mcctl down`, `docker network create <name>`, `.env` 수정, `mcctl up` 순서로 진행), `MINECRAFT_SUBNET` (`mcctl init`이 네트워크를 만들 때만 사용하며, 이미 있는 네트워크는 서브넷을 유지), `COMPOSE_PROJECT_NAME` (변경하면 기존 컨테이너와 네트워크가 고아가 되므로 CLI 전용).
 
 **Runtime-managed (PM2):** `AUTH_MODE`(api)는 `ecosystem.config.cjs`에서 옵니다. 변경하려면 `mcctl console init`을 다시 실행하세요. 이전 버전에서 생성된 ecosystem 파일은 `BETTER_AUTH_SECRET`, `BETTER_AUTH_BASE_URL`도 주입하지만 ecosystem에 정의돼 있는 동안은 ecosystem 값이 `.env`보다 우선하고 Platform Settings에는 읽기 전용으로 표시됩니다. `mcctl upgrade`를 실행하면 두 키가 `.env`로 옮겨지고(시크릿은 그대로라 세션 유지, 백업 `ecosystem.config.cjs.bak-<타임스탬프>` 생성), 이후 `mcctl console service restart --console`로 적용합니다.
 

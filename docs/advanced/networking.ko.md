@@ -272,9 +272,89 @@ Tailscale이나 ZeroTier 같은 VPN mesh를 사용하면 어디서든 서버에 
 | 외부에서 홈 서버 접속 | 포트포워딩 없이 VPN으로 접속 |
 | 여러 위치에서 접속 | 다중 IP로 모든 네트워크 지원 |
 
-### Tailscale 설정
+### Tailscale 사이드카 (권장)
 
-[Tailscale](https://tailscale.com/)은 무료 VPN mesh 서비스입니다.
+mcctl은 Tailscale을 `mcctl-tailscale`이라는 컨테이너(플랫폼 `docker-compose.yml`의 `tailscale` 서비스, 이미지 `tailscale/tailscale`, userspace 네트워킹, `minecraft-net`에 연결)로 대신 실행할 수 있습니다. tailnet 안에 공개하는 것은 mc-router를 통한 Minecraft(포트 `25565`)와 HTTPS 웹 콘솔(포트 `443`) 두 가지뿐이며, 인터넷에는 아무것도 노출하지 않습니다.
+
+**호스트의 Tailscale은 건드리지 않습니다.** 호스트에서 이미 `tailscaled`가 실행 중이면 그대로 둡니다. 사이드카는 자기 이름과 IP를 가진 tailnet의 두 번째 독립 노드이므로 둘을 동시에 실행할 수 있습니다.
+
+| | 사이드카 (`mcctl tailscale`) | 호스트에 설치한 Tailscale |
+|---|---|---|
+| 설치 주체 | mcctl이 컨테이너로 | 사용자가 호스트에 |
+| 노드 | 두 번째 노드(기본 이름 `mcctl`) | 호스트 자체 |
+| 콘솔 | Tailscale 인증서를 쓰는 `https://<name>.<tailnet>.ts.net` | `http://<tailscale-ip>:5000` |
+| 실제 플레이어 IP | mcctl이 설정하는 PROXY protocol | mcctl이 설정하지 않음 |
+| 접근 범위 | mc-router(25565)와 콘솔(443)만 | 호스트의 모든 포트 |
+
+**tailnet 사전 조건**(Tailscale 관리 콘솔):
+
+- **MagicDNS**를 켭니다.
+- **HTTPS Certificates**를 켭니다.
+- 노드용 **auth key**를 *태그가 붙은* 키로 만듭니다(노드가 사용자가 아니라 태그에 속하게 됩니다). 키는 한 번만 쓰므로 reusable을 끈 키로 충분합니다.
+
+!!! note "Certificate Transparency"
+    HTTPS 인증서는 공개 인증 기관이 발급하므로 `<name>.<tailnet>.ts.net` 전체 이름이 공개 Certificate Transparency 로그에 나타납니다. 공개되어도 괜찮은 노드 이름을 고르세요.
+
+#### CLI로 설정
+
+```bash
+mcctl tailscale setup --auth-key tskey-auth-xxxxx --hostname mcctl
+```
+
+`--auth-key`가 없고 노드에 저장된 ID도 없으면 `setup`이 키를 묻습니다(입력은 가려집니다). `mcctl init`도 같은 단계를 제공합니다(`--tailscale-key <key>` 또는 `--no-tailscale`). `setup`은 `docker-compose.yml`에 `tailscale` 서비스를 추가하고(먼저 백업을 만듭니다), `tailscale/config/serve.json`을 쓰고, 사이드카를 시작해 로그인을 기다린 뒤 다음을 수행합니다.
+
+- `.env`에 `TAILSCALE_CONSOLE_URL`을 설정합니다(예: `https://mcctl.tail1.ts.net`).
+- 사이드카의 tailnet IP를 `HOST_IPS`에 추가합니다.
+- 라우터가 새 호스트명을 알도록 서버 파일을 다시 렌더링합니다.
+
+`mcctl tailscale status`로 확인합니다. 옵션과 JSON 출력은 [mcctl tailscale](../cli/commands.md#tailscale)에 있습니다.
+
+#### 웹 콘솔로 설정
+
+**Routing** 페이지의 **Remote Access (Tailscale)** 카드에서 사이드카 상태를 보고, 관리자는 같은 작업(설정, 시작, 정지)을 실행할 수 있습니다. [원격 접속 (Tailscale)](../console/web-console.md#원격-접속-tailscale)을 참조하세요. API 라우트는 [Tailscale](../api/endpoints.md#tailscale)에 있습니다.
+
+#### 로그인과 auth key
+
+- `TAILSCALE_AUTH_KEY`는 첫 로그인까지만 필요합니다. 이후 노드 ID는 `tailscale/state`(mcctl 루트 안, 디렉터리 권한 `0700`, 파일 소유자 root)에 저장됩니다. `setup`이 키를 `.env`에 저장하지만 노드가 올라온 뒤에는 쓰지 않으므로 지워도 됩니다.
+- `tailscale/state`는 **mcctl 백업에 포함되지 않습니다**. 삭제하면 사이드카가 **새 노드**(고유한 tailnet IP를 가진 새 노드)로 등록되므로 새 auth key가 필요합니다. 이전 노드는 Tailscale 관리 콘솔에서 제거하세요.
+- 대화형 로그인 링크(`authUrl`)는 노드가 `NeedsLogin` 상태일 때만, 관리자에게만 제공됩니다. 키가 없으면 사이드카가 약 1분 뒤 기다림을 포기하므로, 로그인은 새 auth key를 쓰는 방법이 확실합니다.
+
+#### 접속
+
+- **콘솔:** tailnet에 속한 기기에서 `TAILSCALE_CONSOLE_URL` 주소(`https://<name>.<tailnet>.ts.net`)를 엽니다. 콘솔은 정확히 이 주소에서의 로그인을 허용합니다. [웹 콘솔](../console/web-console.md)을 참조하세요.
+- **Minecraft:** `<server>.<tailnet-ip>.nip.io:25565`(예: `survival.100.64.0.5.nip.io:25565`). IP는 사이드카의 `tailnetIPv4`입니다.
+
+서버 컨테이너는 만들어질 때의 호스트명을 유지합니다. `setup`과 `start`는 실행 중이 아닌 서버를 (시작하지 않고) 재생성하지만 실행 중인 서버는 절대 재생성하지 않습니다. 대상 서버를 목록으로 보여 주므로, 플레이어가 끊겨도 되는 때에 서버마다 `mcctl stop <name> && mcctl start <name>`을 실행하세요.
+
+!!! note "엔드 투 엔드 검증은 하지 않았습니다"
+    여기에 적은 명령, 파일, API 동작은 코드와 일치합니다. 원격 tailnet 기기에서 사이드카를 거쳐 서버에 이르는 전체 경로는 tailnet 정책에 따라 달라지며 모든 환경에서 검증하지는 않았습니다.
+
+### 실제 플레이어 IP (PROXY protocol)
+
+사이드카 뒤에서는 실제 주소를 전달받지 않으면 mc-router가 사이드카를 클라이언트로 봅니다. PROXY protocol을 쓰면 사이드카가 플레이어의 tailnet 주소를 mc-router에 넘깁니다. `setup`은 기본적으로 이를 켭니다(`--no-proxy-protocol`로 끕니다).
+
+- **mc-router는 주소 하나만 신뢰합니다.** `ROUTER_TRUSTED_PROXIES`는 `<sidecar-ip>/32`이며 서브넷 전체가 아닙니다. 사이드카는 `minecraft-net` 서브넷의 마지막 사용 가능 주소(`TAILSCALE_IPV4`, 기본값 `172.28.255.254`)를 씁니다. `minecraft-net`에 설정된 서브넷이 있어야 하며, 없으면 `setup`이 PROXY 수신을 켜지 않고 경고합니다.
+- **라우터가 먼저입니다.** 사이드카는 실행 중인 라우터가 받아들인 뒤에만 PROXY v2(`serve.json`의 `ProxyProtocol: 2`)를 보냅니다. 예상하지 않는 라우터에 PROXY 헤더를 보내면 모든 연결이 끊어지기 때문입니다. 그때까지 결과는 `proxyProtocolPending`을 보고합니다(CLI: `waiting for mc-router`).
+- **라우터 재생성.** 실행 중인 라우터가 `.env`와 다르면(`routerRecreateNeeded`) `mcctl tailscale start --recreate-router`(API: `?recreateRouter=true`)가 라우터를 재생성하고 같은 실행에서 `serve.json`을 전환합니다. 접속 중인 플레이어는 몇 초간 끊깁니다.
+- **PROXY 지원 이전 설치.** `docker-compose.yml`의 라우터 서비스에 `RECEIVE_PROXY_PROTOCOL`과 `TRUSTED_PROXIES`가 없으면 먼저 `mcctl upgrade`(두 항목을 기본 꺼짐으로 추가)를 실행한 뒤 `mcctl tailscale start`를 실행합니다.
+
+#### 서버별 실제 IP
+
+mc-router는 PROXY protocol을 받는 서버에만 플레이어 주소를 전달하며, 서버도 이를 위해 설정되어야 합니다.
+
+```bash
+mcctl config survival --proxy-protocol on
+mcctl config survival --proxy-protocol off
+```
+
+웹 콘솔에서는 서버의 **Options** 탭(System 섹션)에 같은 토글이 있고, API는 `PATCH /api/servers/:name/config`의 `proxyProtocol`을 받습니다.
+
+- 지원 타입: Paper, Purpur, Folia이며 mc-router 1.56.0 이상이 필요합니다.
+- 정지된 서버는 시작하지 않고 재생성합니다. 실행 중인 서버는 `mcctl stop <name> && mcctl start <name>`이 필요합니다. 단순 재시작으로는 적용되지 않고, PROXY 헤더를 기대하는 서버는 일반 접속을 거부하므로 재시작할 수 있을 때만 전환하세요.
+
+### 호스트에 Tailscale 설치 (대안)
+
+호스트의 모든 포트를 tailnet에서 접근하게 하려면 호스트에 [Tailscale](https://tailscale.com/)을 직접 설치합니다. Minecraft와 콘솔만 쓴다면 위의 사이드카가 더 간단합니다.
 
 #### 1. Tailscale 설치
 

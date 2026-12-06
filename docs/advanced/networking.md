@@ -272,9 +272,89 @@ Using a VPN mesh like Tailscale or ZeroTier allows access to your server from an
 | Access home server remotely | VPN access without port forwarding |
 | Connect from multiple locations | Multiple IPs support all networks |
 
-### Tailscale Setup
+### Tailscale Sidecar (Recommended)
 
-[Tailscale](https://tailscale.com/) is a free VPN mesh service.
+mcctl can run Tailscale for you in a container named `mcctl-tailscale` (the `tailscale` service of the platform `docker-compose.yml`, image `tailscale/tailscale`, userspace networking, on `minecraft-net`). It publishes only two things inside your tailnet: Minecraft through mc-router (port `25565`) and the Web Console over HTTPS (port `443`). Nothing is exposed to the internet.
+
+**It does not touch Tailscale on the host.** If the host already runs `tailscaled`, that stays as it is. The sidecar is a second, separate node of your tailnet with its own name and IP, so both can run at the same time.
+
+| | Sidecar (`mcctl tailscale`) | Tailscale on the host |
+|---|---|---|
+| Installed by | mcctl, in a container | You, on the host |
+| Node | A second node (`mcctl` by default) | The host itself |
+| Console | `https://<name>.<tailnet>.ts.net` with a Tailscale certificate | `http://<tailscale-ip>:5000` |
+| Real player IPs | PROXY protocol, set up by mcctl | Not set up by mcctl |
+| Reaches | mc-router (25565) and the console (443) only | Every port of the host |
+
+**Prerequisites in the tailnet** (Tailscale admin console):
+
+- **MagicDNS** is enabled.
+- **HTTPS Certificates** are enabled.
+- An **auth key** for the node, created as a *tagged* key (the node then belongs to a tag, not to your user). A reusable-off key is enough, because the key is only used once.
+
+!!! note "Certificate Transparency"
+    HTTPS Certificates are issued by a public certificate authority, so the full `<name>.<tailnet>.ts.net` name appears in public Certificate Transparency logs. Pick a node name you are happy to see there.
+
+#### Set up from the CLI
+
+```bash
+mcctl tailscale setup --auth-key tskey-auth-xxxxx --hostname mcctl
+```
+
+Without `--auth-key`, `setup` asks for the key (masked) when the node has no saved identity. `mcctl init` offers the same step (`--tailscale-key <key>` or `--no-tailscale`). `setup` adds the `tailscale` service to `docker-compose.yml` (a backup is written first), writes `tailscale/config/serve.json`, starts the sidecar, waits for the login and then:
+
+- sets `TAILSCALE_CONSOLE_URL` in `.env` (for example `https://mcctl.tail1.ts.net`),
+- adds the sidecar's tailnet IP to `HOST_IPS`,
+- re-renders the server files so routers know the new hostname.
+
+Check it with `mcctl tailscale status`. The options and JSON output are in [mcctl tailscale](../cli/commands.md#tailscale).
+
+#### Set up from the Web Console
+
+On the **Routing** page, the **Remote Access (Tailscale)** card shows the sidecar state and has the same actions (set up, start, stop) for administrators; see [Remote Access (Tailscale)](../console/web-console.md#remote-access-tailscale). The API routes are in [Tailscale](../api/endpoints.md#tailscale).
+
+#### Sign-in and the auth key
+
+- `TAILSCALE_AUTH_KEY` is needed only until the first login. After that the node identity lives in `tailscale/state` (inside the mcctl root, directory mode `0700`, files owned by root). `setup` stores the key in `.env`; once the node is up it is not used again, so you can remove it.
+- `tailscale/state` is **not part of mcctl backups**. If you delete it, the sidecar registers as a **new node** (a new node with its own tailnet IP) and needs a new auth key. Remove the old node in the Tailscale admin console.
+- An interactive login link (`authUrl`) is reported only while the node is in the `NeedsLogin` state, and only to administrators. The sidecar gives up waiting after about a minute without a key, so a new auth key is the dependable way to log in.
+
+#### Connect
+
+- **Console:** open the `TAILSCALE_CONSOLE_URL` address (`https://<name>.<tailnet>.ts.net`) from a device in your tailnet. The console accepts sign-ins from that exact address; see [Web Console](../console/web-console.md).
+- **Minecraft:** `<server>.<tailnet-ip>.nip.io:25565`, for example `survival.100.64.0.5.nip.io:25565`, where the IP is the sidecar's `tailnetIPv4`.
+
+A server container keeps the hostnames it was created with. `setup` and `start` recreate servers that are not running (without starting them), but never a running one: the command lists them, and you run `mcctl stop <name> && mcctl start <name>` for each when players can be disconnected.
+
+!!! note "Not verified end to end"
+    The commands, files and API behavior here match the code. The complete path from a remote tailnet device to a server through the sidecar depends on your tailnet's policy and has not been verified on every setup.
+
+### Real Player IP Addresses (PROXY Protocol)
+
+Behind the sidecar, mc-router sees the sidecar as the client unless it receives the real address. With PROXY protocol, the sidecar passes the player's tailnet address to mc-router. `setup` turns it on by default (`--no-proxy-protocol` turns it off).
+
+- **mc-router trusts one address.** `ROUTER_TRUSTED_PROXIES` is `<sidecar-ip>/32`, never the subnet. The sidecar takes the last usable address of the `minecraft-net` subnet (`TAILSCALE_IPV4`, default `172.28.255.254`). `minecraft-net` needs a configured subnet; without one, `setup` does not enable PROXY receive and warns.
+- **The router comes first.** The sidecar sends PROXY v2 (`ProxyProtocol: 2` in `serve.json`) only once the running router accepts it, because a PROXY header sent to a router that does not expect it breaks every connection. Until then the result reports `proxyProtocolPending` (CLI: `waiting for mc-router`).
+- **Recreating the router.** When the live router differs from `.env` (`routerRecreateNeeded`), `mcctl tailscale start --recreate-router` (API: `?recreateRouter=true`) recreates it and switches `serve.json` in the same run. Connected players are dropped for a few seconds.
+- **Installs from before PROXY support.** A router service in `docker-compose.yml` without `RECEIVE_PROXY_PROTOCOL` and `TRUSTED_PROXIES` needs `mcctl upgrade` first (it adds both, off by default), then `mcctl tailscale start`.
+
+#### Per-server real IPs
+
+mc-router forwards the player address to the Minecraft server only for servers that accept PROXY protocol, and the server has to be configured for it:
+
+```bash
+mcctl config survival --proxy-protocol on
+mcctl config survival --proxy-protocol off
+```
+
+The Web Console has the same toggle in a server's **Options** tab (System section), and the API takes `proxyProtocol` on `PATCH /api/servers/:name/config`.
+
+- Supported types: Paper, Purpur and Folia, with mc-router 1.56.0 or later.
+- A stopped server is recreated without being started. A running server needs `mcctl stop <name> && mcctl start <name>`: a plain restart does not apply it, and a server that expects PROXY headers rejects normal connections, so only switch it while you can restart it.
+
+### Tailscale on the Host (Alternative)
+
+Install [Tailscale](https://tailscale.com/) on the host yourself if you want every host port reachable from your tailnet. The sidecar above is simpler for Minecraft and the console.
 
 #### 1. Install Tailscale
 

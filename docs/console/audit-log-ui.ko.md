@@ -35,13 +35,13 @@ Admin 역할이든 User 역할이든 로그인한 모든 사용자가 감사 로
 | 필터 | 설명 |
 |------|------|
 | **From** / **To** | 하루 단위 날짜 범위 (UTC) |
-| **Action** | 액션 하나: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다 |
+| **Action** | 액션 하나: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start, Tailscale Stop. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다 |
 | **Target type** | **All**, **Server**, **Player** |
 | **Status** | **All**, **Success**, **Failure** |
 | **Target Name** | 서버, 월드, 플레이어 등 대상의 정확한 이름 |
 | **Actor** | 기록된 그대로의 수행자, 예: `api:console`, `cli:local` |
 
-그 밖에 기록되는 액션(월드, 백업과 백업 스케줄, 설정 스냅샷, 모드, 파일, playit.gg, mc-router)은 **Action** 목록에 없습니다. **Target Name**이나 **Actor**로 찾거나 [`mcctl audit list --action <action>`](../cli/audit-log.md#mcctl-audit-list)을 사용하세요.
+그 밖에 기록되는 액션(월드, 백업과 백업 스케줄, 설정 스냅샷, 모드, 파일)은 **Action** 목록에 없습니다. **Target Name**이나 **Actor**로 찾거나 [`mcctl audit list --action <action>`](../cli/audit-log.md#mcctl-audit-list)을 사용하세요.
 
 웹 콘솔에서 한 플레이어 작업은 서버를 대상으로, 플레이어 이름을 세부 정보로 기록합니다. CLI는 플레이어를 대상으로 기록합니다. 따라서 **Player** 대상 유형에는 CLI에서 한 플레이어 작업만 표시됩니다.
 
@@ -91,11 +91,11 @@ JSON 파일에는 `exportedAt`, `filters`, `total`, `logs` 배열이 들어 있�
 
 | 색상 | 액션 |
 |------|------|
-| 녹색 | Create, Whitelist Add, Unban |
+| 녹색 | Create, Whitelist Add, Unban, Tailscale Setup |
 | 빨간색 | Delete, Ban, Kick |
-| 파란색 | Start, Op |
-| 황색 | Stop, Whitelist Remove, Deop, Platform Settings |
-| 보라색 | Restart |
+| 파란색 | Start, Op, Playit Start, Tailscale Start |
+| 황색 | Stop, Whitelist Remove, Deop, Platform Settings, Playit Stop, Tailscale Stop |
+| 보라색 | Restart, Router Restart |
 | 회색 | Purge, 그리고 전용 레이블이 없는 모든 액션 (`world.create`처럼 이름으로 표시) |
 
 ## 오래된 로그 삭제

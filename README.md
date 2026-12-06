@@ -147,7 +147,18 @@ New servers have the whitelist off. Turn it on before you share the address: `mc
 
 See [External Access Guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/external-access/) for detailed setup instructions.
 
-**Option D: VPN Mesh (Remote Access)**
+**Option D: Tailscale Sidecar (Private Remote Access)**
+
+mcctl can run Tailscale in its own container, a second node of your tailnet that serves only mc-router and the Web Console over HTTPS. The host's own Tailscale is not touched. The tailnet needs MagicDNS and HTTPS Certificates, and you need a tagged auth key:
+
+```bash
+mcctl tailscale setup --auth-key tskey-auth-xxxxx
+mcctl tailscale status
+```
+
+See the [Tailscale Sidecar guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended). The `*.ts.net` name appears in public Certificate Transparency logs.
+
+**Option E: VPN Mesh on the Host (Remote Access)**
 
 For remote access without port forwarding, use [Tailscale](https://tailscale.com/) or [ZeroTier](https://zerotier.com/):
 

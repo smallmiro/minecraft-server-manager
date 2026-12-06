@@ -8,7 +8,7 @@ The CLI and mcctl-api (which also serves the web console) write audit log entrie
 
 - **Servers**: create, delete, start, stop, restart, configuration and hostname changes
 - **Players**: whitelist, ban/unban, op/deop and OP level, kick
-- **Worlds, mods and more**: world changes and map renders, mods, playit.gg, router restart, platform settings, file browser actions, backup and config snapshot schedules
+- **Worlds, mods and more**: world changes and map renders, mods, playit.gg, Tailscale sidecar changes, router restart, platform settings, file browser actions, backup and config snapshot schedules
 - **Audit maintenance**: log purge operations
 
 Logs are stored in the SQLite database `<root>/data/audit.db` (default `~/minecraft-servers/data/audit.db`). Old entries are deleted only by `mcctl audit purge` or when [automatic cleanup](#configuration) is enabled.
@@ -48,6 +48,7 @@ mcctl audit list [options]
 | `mod.` | `add`, `remove` |
 | `playit.` | `start`, `stop` |
 | `router.` | `restart` |
+| `tailscale.` | `setup`, `start`, `stop` (written by mcctl-api, so by the web console and API calls; `mcctl tailscale` writes none) |
 | `platform.` | `settings.update` |
 | `file.` | `read`, `write`, `delete`, `mkdir`, `rename`, `upload`, `download` |
 | `backup.schedule.` | `create`, `update`, `delete`, `enable`, `disable`, `run` |
