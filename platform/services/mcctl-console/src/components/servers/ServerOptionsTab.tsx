@@ -58,6 +58,20 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
   const [resetConfirmation, setResetConfirmation] = useState('');
   const [restartDialogOpen, setRestartDialogOpen] = useState(false);
 
+  // Shown after a save that needs a container recreate (not a restart)
+  const [recreateMessage, setRecreateMessage] = useState<string | null>(null);
+
+  // Unknown support (field omitted) hides the toggle
+  const proxySupported = configData?.proxyProtocolSupported;
+  const fieldState = {
+    proxyProtocol: {
+      hidden: proxySupported === undefined,
+      disabled: proxySupported === false,
+      disabledReason:
+        proxySupported === false ? 'Supported only for Paper, Purpur and Folia servers.' : undefined,
+    },
+  };
+
   // Snackbar state
   const [snackbar, setSnackbar] = useState<SnackbarState>({
     open: false,
@@ -68,8 +82,12 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
   // Initialize form data from API
   useEffect(() => {
     if (configData?.config) {
-      setFormData(configData.config);
-      setOriginalData(configData.config);
+      const merged: ServerConfig =
+        configData.proxyProtocol === undefined
+          ? configData.config
+          : { ...configData.config, proxyProtocol: configData.proxyProtocol };
+      setFormData(merged);
+      setOriginalData(merged);
     }
   }, [configData]);
 
@@ -109,13 +127,18 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
   // Handle save (called after optional restart dialog)
   const doSave = useCallback(async (shouldRestart: boolean) => {
     try {
-      const result = await updateConfig.mutateAsync({
-        serverName,
-        config: formData as UpdateServerConfigRequest,
-      });
+      // proxyProtocol is sent only when changed
+      const body: UpdateServerConfigRequest = { ...formData };
+      if (formData.proxyProtocol === originalData.proxyProtocol) delete body.proxyProtocol;
 
-      setOriginalData(result.config);
-      setFormData(result.config);
+      const result = await updateConfig.mutateAsync({ serverName, config: body });
+
+      const saved: ServerConfig = { ...result.config };
+      const proxy = result.proxyProtocol ?? formData.proxyProtocol;
+      if (proxy !== undefined) saved.proxyProtocol = proxy;
+      setOriginalData(saved);
+      setFormData(saved);
+      setRecreateMessage(result.recreateRequired ? (result.message ?? 'PROXY protocol applies after the container is recreated.') : null);
 
       if (shouldRestart && isRunning) {
         try {
@@ -132,6 +155,8 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
             severity: 'error',
           });
         }
+      } else if (result.recreateRequired) {
+        setSnackbar({ open: true, message: 'Settings saved. See the recreate notice above.', severity: 'warning' });
       } else {
         setSnackbar({
           open: true,
@@ -150,7 +175,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
     } finally {
       setRestartDialogOpen(false);
     }
-  }, [formData, serverName, isRunning, updateConfig, restartServer]);
+  }, [formData, originalData, serverName, isRunning, updateConfig, restartServer]);
 
   // Handle save button click
   const handleSave = useCallback(() => {
@@ -195,6 +220,16 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
       {/* Hostname / Domain Section */}
       <HostnameSection serverName={serverName} />
 
+      {recreateMessage && (
+        <Alert severity="warning" sx={{ mb: 3 }} onClose={() => setRecreateMessage(null)}>
+          <Typography variant="body2" fontWeight={600}>{recreateMessage}</Typography>
+          <Typography variant="body2">
+            Until the container is recreated, a restart or an auto-scale wake starts the server with the new
+            setting behind the old router route, and players cannot join. Recreate it right away.
+          </Typography>
+        </Alert>
+      )}
+
       {/* Settings Sections (6 cards) */}
       {sectionConfigs.map((section) => (
         <SettingsSection
@@ -202,6 +237,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
           section={section}
           values={formData}
           onChange={handleChange}
+          fieldState={fieldState}
         />
       ))}
 

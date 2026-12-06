@@ -312,6 +312,9 @@ export type GameMode = 'survival' | 'creative' | 'adventure' | 'spectator';
 export type LevelType = 'default' | 'flat' | 'largeBiomes' | 'amplified' | 'buffet';
 
 export interface ServerConfig {
+  /** Router-level setting (not in config.env); merged in by the settings UI */
+  proxyProtocol?: boolean;
+
   // ── Gameplay ──
   difficulty?: Difficulty;
   gameMode?: GameMode;

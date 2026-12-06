@@ -371,6 +371,14 @@ export const systemEssentialFields: FieldConfig[] = [
     helperText: 'Remote server console access',
     restartRequired: true,
   },
+  {
+    key: 'proxyProtocol',
+    label: 'PROXY protocol (real player IPs)',
+    type: 'boolean',
+    helperText:
+      'Lets the server see real player IPs (IP bans, logs). Needs mc-router 1.56+ and a container recreate to apply: mcctl stop <name> && mcctl start <name> (a restart does not apply it).',
+    columns: 12,
+  },
 ];
 
 // ── Remote Access: Essential ──

@@ -1,0 +1,90 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ServerOptionsTab } from './ServerOptionsTab';
+import * as mcctl from '@/hooks/useMcctl';
+
+vi.mock('@/hooks/useMcctl');
+vi.mock('./HostnameSection', () => ({ HostnameSection: () => null }));
+
+const RECREATE_MSG =
+  "PROXY protocol applies after the container is recreated: run 'mcctl stop survival && mcctl start survival' (a restart does not apply it).";
+
+describe('ServerOptionsTab PROXY protocol toggle', () => {
+  const mutateAsync = vi.fn();
+
+  const setup = (data: Record<string, unknown>) => {
+    vi.mocked(mcctl.useServerConfig).mockReturnValue({
+      data: { config: { pvp: true }, ...data },
+      isLoading: false,
+    } as any);
+  };
+
+  const toggle = () => screen.getByRole('checkbox', { name: /PROXY protocol \(real player IPs\)/ });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(mcctl.useUpdateServerConfig).mockReturnValue({ mutateAsync, isPending: false } as any);
+    vi.mocked(mcctl.useResetWorld).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as any);
+    vi.mocked(mcctl.useRestartServer).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as any);
+    mutateAsync.mockResolvedValue({ success: true, config: { pvp: true }, restartRequired: false, changedFields: [] });
+  });
+
+  it('renders the toggle with the current value and always-visible helper', () => {
+    setup({ proxyProtocol: true, proxyProtocolSupported: true });
+    render(<ServerOptionsTab serverName="survival" isRunning />);
+    expect(toggle()).toBeChecked();
+    expect(toggle()).not.toBeDisabled();
+    expect(screen.getByText(/mc-router 1\.56\+/)).toBeInTheDocument();
+    expect(screen.getByText(/restart does not apply/i)).toBeInTheDocument();
+  });
+
+  it('is disabled with the reason as accessible description when unsupported', () => {
+    setup({ proxyProtocol: false, proxyProtocolSupported: false });
+    render(<ServerOptionsTab serverName="survival" isRunning />);
+    expect(toggle()).toBeDisabled();
+    expect(screen.getByText('Supported only for Paper, Purpur and Folia servers.')).toBeInTheDocument();
+    expect(toggle()).toHaveAccessibleDescription(/Supported only for Paper, Purpur and Folia servers\./);
+  });
+
+  it('is hidden when the spec is unknown', () => {
+    setup({});
+    render(<ServerOptionsTab serverName="survival" isRunning />);
+    expect(screen.queryByRole('checkbox', { name: /PROXY protocol/ })).toBeNull();
+  });
+
+  it('sends proxyProtocol only when changed', async () => {
+    setup({ proxyProtocol: false, proxyProtocolSupported: true });
+    render(<ServerOptionsTab serverName="survival" isRunning />);
+    fireEvent.click(screen.getByLabelText('Enable PvP')); // unrelated change
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync.mock.calls[0][0].config).not.toHaveProperty('proxyProtocol');
+  });
+
+  it('sends proxyProtocol and shows the recreate note without restart offer', async () => {
+    setup({ proxyProtocol: false, proxyProtocolSupported: true });
+    mutateAsync.mockResolvedValue({
+      success: true, config: { pvp: true }, restartRequired: false, changedFields: ['proxyProtocol'],
+      recreateRequired: true, proxyProtocol: true, message: RECREATE_MSG,
+    });
+    render(<ServerOptionsTab serverName="survival" isRunning />);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    expect(mutateAsync.mock.calls[0][0].config.proxyProtocol).toBe(true);
+    expect(await screen.findByText(RECREATE_MSG)).toBeInTheDocument();
+    expect(screen.getByText(/players cannot join/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Restart Required/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Save & Restart/ })).toBeNull();
+    expect(toggle()).toBeChecked();
+  });
+
+  it('shows the API error message (409)', async () => {
+    setup({ proxyProtocol: false, proxyProtocolSupported: true });
+    mutateAsync.mockRejectedValue(new Error('mc-router too old: run mcctl upgrade'));
+    render(<ServerOptionsTab serverName="survival" isRunning />);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    expect(await screen.findByText('mc-router too old: run mcctl upgrade')).toBeInTheDocument();
+  });
+});
