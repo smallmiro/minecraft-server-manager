@@ -1023,7 +1023,7 @@ Console usage analytics is on (anonymous install ID and page paths, sent to Goog
    mcctl console user reset-password <email>
    ```
 
-3. **Check the Address You Sign In From:** The console accepts sign-ins from `localhost`, private LAN addresses (`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), `.local` names, and the URL in `BETTER_AUTH_BASE_URL` (default `http://localhost:<console port>`). From any other address, such as a Tailscale `100.x` address, a domain name, or an HTTPS reverse proxy, sign-in fails until `BETTER_AUTH_BASE_URL` is set to that URL in the platform `.env` (or in [Platform Settings](#platform-settings-admin)). Then restart the console:
+3. **Check the Address You Sign In From:** The console accepts sign-ins from `localhost`, private LAN addresses (`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), Tailscale addresses (`100.64.0.0/10`), `.local` names, and the URL in `BETTER_AUTH_BASE_URL` (default `http://localhost:<console port>`). From any other address, such as a domain name, a `*.ts.net` name, or an HTTPS reverse proxy, sign-in fails until `BETTER_AUTH_BASE_URL` is set to that URL in the platform `.env` (or in [Platform Settings](#platform-settings-admin)). Then restart the console:
    ```bash
    mcctl console service restart --console
    ```

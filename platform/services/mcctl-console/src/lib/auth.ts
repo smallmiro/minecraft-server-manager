@@ -14,7 +14,7 @@ const isHttps = baseURL.startsWith('https://');
  * Check if an origin is from a private/local network.
  * Allows sign-out and other auth operations from LAN IP addresses.
  */
-function isPrivateOrigin(origin: string): boolean {
+export function isPrivateOrigin(origin: string): boolean {
   try {
     const url = new URL(origin);
     const hostname = url.hostname;
@@ -25,6 +25,8 @@ function isPrivateOrigin(origin: string): boolean {
       hostname.startsWith('192.168.') ||
       hostname.startsWith('10.') ||
       /^172\.(1[6-9]|2\d|3[01])\./.test(hostname) ||
+      // Tailscale CGNAT 100.64.0.0/10 (not *.ts.net: Funnel can publish public pages there)
+      /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$/.test(hostname) ||
       hostname.endsWith('.local')
     );
   } catch {

@@ -8,7 +8,7 @@ vi.mock('better-sqlite3', () => {
     prepare: vi.fn().mockReturnValue({
       run: vi.fn(),
       get: vi.fn(),
-      all: vi.fn(),
+      all: vi.fn().mockReturnValue([]),
     }),
     exec: vi.fn(),
     close: vi.fn(),
