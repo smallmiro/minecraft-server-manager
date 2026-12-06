@@ -65,6 +65,7 @@ vi.mock('../src/services/audit-log-service.js', () => ({
 
 // PROXY protocol (#901): spec load and the shared use case are faked
 const proxy = vi.hoisted(() => ({ load: vi.fn(), setServerProxyProtocol: vi.fn() }));
+const fakeRuntime = { getStatusAsync: vi.fn(), recreate: vi.fn() };
 
 // Mock @minecraft-docker/shared module
 vi.mock('@minecraft-docker/shared', async (importOriginal) => {
@@ -174,7 +175,7 @@ GID=1000
 `;
 
   beforeAll(async () => {
-    app = await buildApp({ logger: false, container: { worldManagementUseCase: () => worldUseCase as never } });
+    app = await buildApp({ logger: false, container: { worldManagementUseCase: () => worldUseCase as never, containerRuntime: () => fakeRuntime as never } });
   });
 
   afterAll(async () => {
@@ -204,7 +205,7 @@ GID=1000
     }));
     worldUseCase.planWorldReset.mockResolvedValue({ world: 'world' });
     proxy.load.mockResolvedValue(specOf('PAPER', true));
-    proxy.setServerProxyProtocol.mockResolvedValue({ changed: true, enabled: true, recreateRequired: true });
+    proxy.setServerProxyProtocol.mockResolvedValue({ changed: true, enabled: true, recreated: false, recreateRequired: true });
   });
 
   const specOf = (type: string, proxyProtocol?: boolean) => ({
@@ -238,8 +239,8 @@ GID=1000
       const res = await patch({ proxyProtocol: true });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
-      expect(proxy.setServerProxyProtocol).toHaveBeenCalledWith(expect.anything(), 'testserver', true);
-      expect(body).toMatchObject({ recreateRequired: true, proxyProtocol: true });
+      expect(proxy.setServerProxyProtocol).toHaveBeenCalledWith(expect.objectContaining({ runtime: fakeRuntime }), 'testserver', true);
+      expect(body).toMatchObject({ recreateRequired: true, recreated: false, proxyProtocol: true });
       expect(body.changedFields).toContain('proxyProtocol');
       expect(body.message).toContain('mcctl stop testserver && mcctl start testserver');
       expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({
@@ -248,10 +249,38 @@ GID=1000
       }));
     });
 
+    it('PATCH reports a stopped container recreated automatically', async () => {
+      proxy.setServerProxyProtocol.mockResolvedValue({ changed: true, enabled: true, recreated: true, recreateRequired: false });
+      const body = JSON.parse((await patch({ proxyProtocol: true })).body);
+      expect(body).toMatchObject({ recreated: true, recreateRequired: false });
+      expect(body.message).toBe('The stopped container was recreated with the new PROXY protocol setting; it applies on its next start.');
+      expect(body.recreateWarning).toBeUndefined();
+      expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        details: expect.objectContaining({ recreated: true, recreateRequired: false }),
+      }));
+    });
+
+    it('PATCH uses the recreate warning as the message', async () => {
+      proxy.setServerProxyProtocol.mockResolvedValue({
+        changed: true, enabled: true, recreated: false, recreateRequired: true, recreateWarning: 'recreate failed: boom',
+      });
+      const body = JSON.parse((await patch({ proxyProtocol: true })).body);
+      expect(body).toMatchObject({ recreated: false, recreateRequired: true, recreateWarning: 'recreate failed: boom', message: 'recreate failed: boom' });
+    });
+
+    it('PATCH with an already matching container needs nothing', async () => {
+      proxy.setServerProxyProtocol.mockResolvedValue({ changed: false, enabled: true, recreated: false, recreateRequired: false });
+      const body = JSON.parse((await patch({ proxyProtocol: true })).body);
+      expect(body).toMatchObject({ recreated: false, recreateRequired: false });
+      expect(body.message).toBeUndefined();
+      expect(body.changedFields).not.toContain('proxyProtocol');
+    });
+
     it('PATCH without proxyProtocol does not touch it', async () => {
       const res = await patch({ motd: 'x' });
       expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
-      expect(JSON.parse(res.body)).toMatchObject({ recreateRequired: false });
+      expect(JSON.parse(res.body)).toMatchObject({ recreateRequired: false, recreated: false });
+      expect(JSON.parse(res.body).message).toBeUndefined();
     });
 
     it('PATCH on for FABRIC is 400 with the type message', async () => {

@@ -170,8 +170,10 @@ export const UpdateServerConfigResponseSchema = Type.Object({
   changedFields: Type.Array(Type.String(), { description: 'List of fields that were changed' }),
   proxyProtocol: Type.Optional(Type.Boolean({ description: 'Current PROXY protocol setting; present when the request set it' })),
   recreateRequired: Type.Boolean({
-    description: 'True when the PROXY protocol change needs the container recreated: run `mcctl stop <server> && mcctl start <server>` (a restart does not apply it). Never done automatically.',
+    description: 'True when the user still has to recreate the container (running server, or a stopped one whose automatic recreate failed): `mcctl stop <server> && mcctl start <server>` (a restart does not apply it).',
   }),
+  recreated: Type.Boolean({ description: 'True when a stopped container was recreated automatically with the new PROXY protocol setting' }),
+  recreateWarning: Type.Optional(Type.String({ description: 'Why the automatic recreate of the stopped container failed' })),
   message: Type.Optional(Type.String({ description: 'Hint for the user, e.g. how to recreate the container' })),
 });
 

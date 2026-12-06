@@ -131,7 +131,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
    */
   fastify.patch<UpdateConfigRoute>('/api/servers/:name/config', {
     schema: {
-      description: 'Update server configuration in config.env. `proxyProtocol` (PROXY protocol, real player IPs) is stored in server.yaml and applied first, so a refusal (400 unsupported type, 409 router too old) leaves nothing half-applied. It takes effect only after the container is recreated (`mcctl stop <server> && mcctl start <server>`; a restart does not apply it): the response has `recreateRequired: true` and nothing is recreated automatically.',
+      description: 'Update server configuration in config.env. `proxyProtocol` (PROXY protocol, real player IPs) is stored in server.yaml and applied first, so a refusal (400 unsupported type, 409 router too old) leaves nothing half-applied. It takes effect only when the container is recreated (a restart does not apply it). A stopped container is recreated automatically (`recreated: true`; failure gives `recreateWarning`). A running one is left alone: the response has `recreateRequired: true` and the user must run `mcctl stop <server> && mcctl start <server>`.',
       tags: ['servers', 'config'],
       params: ServerNameParamsSchema,
       body: UpdateServerConfigRequestSchema,
@@ -170,6 +170,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       // PROXY protocol first (server.yaml + paper-global.yml): a refusal leaves config.env untouched
       let proxyChange: { before: boolean; after: boolean } | undefined;
+      let recreate = { recreated: false, recreateRequired: false, recreateWarning: undefined as string | undefined };
       const { proxyProtocol, ...configUpdates } = updates;
       if (proxyProtocol !== undefined) {
         const specRepo = serverSpecRepositories.create(config.mcctlRoot);
@@ -178,10 +179,11 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
           return reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
         }
         const done = await setServerProxyProtocol(
-          serverProxyProtocolDeps(new Paths(config.mcctlRoot), specRepo, new DockerRouterStatusAdapter()),
+          serverProxyProtocolDeps(new Paths(config.mcctlRoot), specRepo, new DockerRouterStatusAdapter(), fastify.container.containerRuntime()),
           name,
           proxyProtocol
         );
+        recreate = { recreated: done.recreated, recreateRequired: done.recreateRequired, recreateWarning: done.recreateWarning };
         if (done.changed) {
           proxyChange = { before: current.document.routing.proxyProtocol === true, after: proxyProtocol };
         }
@@ -221,7 +223,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         result.changedFields.push('proxyProtocol');
         changes['proxyProtocol'] = proxyChange;
       }
-      const recreateRequired = proxyChange !== undefined;
+      const { recreated, recreateRequired, recreateWarning } = recreate;
       for (const field of result.changedFields.filter((f) => f !== 'proxyProtocol')) {
         changes[field] = {
           before: previousConfig[field as keyof typeof previousConfig],
@@ -234,7 +236,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         actor: 'api:console',
         targetType: 'server',
         targetName: name,
-        details: { changedFields: result.changedFields, changes, restartRequired: result.restartRequired, recreateRequired },
+        details: { changedFields: result.changedFields, changes, restartRequired: result.restartRequired, recreateRequired, recreated },
         status: 'success',
       });
 
@@ -250,9 +252,14 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         restartRequired: result.restartRequired,
         changedFields: result.changedFields,
         recreateRequired,
+        recreated,
+        ...(recreateWarning && { recreateWarning }),
         ...(proxyProtocol !== undefined && { proxyProtocol }),
         ...(recreateRequired && {
-          message: `PROXY protocol applies after the container is recreated: run 'mcctl stop ${name} && mcctl start ${name}' (a restart does not apply it).`,
+          message: recreateWarning ?? `PROXY protocol applies after the container is recreated: run 'mcctl stop ${name} && mcctl start ${name}' (a restart does not apply it).`,
+        }),
+        ...(recreated && {
+          message: 'The stopped container was recreated with the new PROXY protocol setting; it applies on its next start.',
         }),
       });
     } catch (error) {
