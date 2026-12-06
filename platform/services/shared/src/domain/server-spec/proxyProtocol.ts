@@ -5,6 +5,9 @@ import { ServerTypeEnum } from '../value-objects/ServerType.js';
  * server whose route carries `mc-router.proxyProtocol: "true"`. Pure.
  */
 
+/** mc-router per-route PROXY protocol label (mc-router 1.56.0+), rendered from routing.proxyProtocol. */
+export const PROXY_PROTOCOL_LABEL = 'mc-router.proxyProtocol';
+
 /** Server types that read PROXY protocol headers (paper-global.yml `proxies.proxy-protocol`). */
 export const PROXY_PROTOCOL_SERVER_TYPES: readonly ServerTypeEnum[] = [
   ServerTypeEnum.PAPER,

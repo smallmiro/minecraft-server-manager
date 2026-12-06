@@ -3,6 +3,7 @@ import yaml from 'js-yaml';
 import { applyEnvChanges, parseEnvDocument } from '../../../utils/env-file.js';
 import { ServerSpecError, routerHosts, type ServerSpecDocument } from '../../../domain/server-spec/ServerSpecDocument.js';
 import { serverMemoryLimitMb } from '../../../domain/server-spec/serverMemoryLimit.js';
+import { PROXY_PROTOCOL_LABEL } from '../../../domain/server-spec/proxyProtocol.js';
 import { serverLabelsOf } from '../workloadNames.js';
 
 /**
@@ -28,8 +29,7 @@ export interface ServerSpecRenderer {
   render(doc: ServerSpecDocument, ctx: RenderContext): RenderedFile[];
 }
 
-/** mc-router per-route PROXY protocol label (mc-router 1.56.0+), rendered from routing.proxyProtocol (#901). */
-export const PROXY_PROTOCOL_LABEL = 'mc-router.proxyProtocol';
+export { PROXY_PROTOCOL_LABEL };
 /** itzg env that makes the image's own status probes speak PROXY protocol (#901). */
 export const USES_PROXY_PROTOCOL = 'USES_PROXY_PROTOCOL';
 
