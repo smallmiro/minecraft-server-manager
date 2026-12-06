@@ -35,7 +35,7 @@ import {
   useStopTailscale,
   type TailscaleError,
 } from '@/hooks/useTailscale';
-import type { TailscaleSyncResult } from '@/ports/api/IMcctlApiClient';
+import type { TailscaleSetupResult } from '@/ports/api/IMcctlApiClient';
 
 const cellLabelSx = { fontWeight: 500, color: 'text.secondary', border: 0, width: '40%', py: 1 } as const;
 const cellValueSx = { border: 0, py: 1 } as const;
@@ -86,25 +86,39 @@ function Mono({ value }: { value: string | null | undefined }) {
   );
 }
 
-function SetupDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (r: TailscaleSyncResult) => void }) {
+function SetupDialog({
+  open,
+  onClose,
+  onDone,
+  currentHostname,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: (r: TailscaleSetupResult) => void;
+  currentHostname?: string | null;
+}) {
   const setup = useSetupTailscale();
   const [authKey, setAuthKey] = useState('');
-  const [hostname, setHostname] = useState('mcctl');
+  // null = untouched: shown as the current hostname (else mcctl) and left out of the request
+  const [editedHostname, setHostname] = useState<string | null>(null);
+  const hostname = editedHostname ?? (currentHostname || 'mcctl');
   const [proxyProtocol, setProxyProtocol] = useState(true);
   const [recreateRouter, setRecreateRouter] = useState(true);
 
   const close = () => {
     setAuthKey('');
+    setHostname(null);
     setup.reset();
     onClose();
   };
 
   const submit = () => {
     setup.mutate(
-      { authKey: authKey.trim() || undefined, hostname: hostname.trim() || undefined, proxyProtocol, recreateRouter },
+      { authKey: authKey.trim() || undefined, hostname: editedHostname?.trim() || undefined, proxyProtocol, recreateRouter },
       {
         onSuccess: (result) => {
           setAuthKey('');
+          setHostname(null);
           onDone(result);
           onClose();
         },
@@ -190,7 +204,7 @@ function SetupDialog({ open, onClose, onDone }: { open: boolean; onClose: () => 
   );
 }
 
-function ResultAlerts({ result, onDismiss }: { result: TailscaleSyncResult; onDismiss: () => void }) {
+function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onDismiss: () => void }) {
   const recreated = result.recreated ?? [];
   const links = (names: string[]) =>
     names.map((n, i) => (
@@ -242,7 +256,7 @@ export function TailscaleSection({
   const stop = useStopTailscale();
   const [setupOpen, setSetupOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
-  const [result, setResult] = useState<TailscaleSyncResult | null>(null);
+  const [result, setResult] = useState<TailscaleSetupResult | null>(null);
 
   if (error) {
     return (
@@ -294,7 +308,7 @@ export function TailscaleSection({
               Set up Tailscale
             </Button>
           )}
-          <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} />
+          <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />
         </CardContent>
       </Card>
     );
@@ -414,7 +428,7 @@ export function TailscaleSection({
           </Table>
         </Box>
       </CardContent>
-      {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} />}
+      {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />}
       <Dialog open={stopOpen} onClose={() => setStopOpen(false)} aria-labelledby="ts-stop-title">
         <DialogTitle id="ts-stop-title">Stop Tailscale?</DialogTitle>
         <DialogContent>

@@ -66,9 +66,17 @@ describe('TailscaleSection', () => {
       fireEvent.change(screen.getByLabelText('Auth key'), { target: { value: ' tskey-auth-x ' } });
       fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
       expect(setupMutate).toHaveBeenCalledWith(
-        { authKey: 'tskey-auth-x', hostname: 'mcctl', proxyProtocol: true, recreateRouter: true },
+        { authKey: 'tskey-auth-x', hostname: undefined, proxyProtocol: true, recreateRouter: true },
         expect.any(Object)
       );
+    });
+
+    it('sends the hostname only when the user changed it', () => {
+      render(<TailscaleSection isAdmin />);
+      fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+      fireEvent.change(screen.getByLabelText('Hostname'), { target: { value: 'newname' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
+      expect(setupMutate).toHaveBeenCalledWith(expect.objectContaining({ hostname: 'newname' }), expect.any(Object));
     });
 
     it('non-admin sees no setup control', () => {
@@ -131,6 +139,15 @@ describe('TailscaleSection', () => {
       expect(screen.getByText(/needs to log in/)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'open the login link' })).toHaveAttribute('href', 'https://login.tailscale.com/a/abc');
       expect(screen.getByRole('button', { name: 'Set up again' })).toBeInTheDocument();
+    });
+
+    it('set up again starts from the current hostname and does not resend it unchanged', () => {
+      mockStatus({ ...needs, hostname: 'myhost' });
+      render(<TailscaleSection isAdmin />);
+      fireEvent.click(screen.getByRole('button', { name: 'Set up again' }));
+      expect(screen.getByLabelText('Hostname')).toHaveValue('myhost');
+      fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
+      expect(setupMutate).toHaveBeenCalledWith(expect.objectContaining({ hostname: undefined }), expect.any(Object));
     });
 
     it('non-admin sees the warning without link or button', () => {
