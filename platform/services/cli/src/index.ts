@@ -164,7 +164,7 @@ ${colors.cyan('Commands:')}
 
 ${colors.cyan('Config Shortcuts:')}
   --cheats, --no-cheats      Enable/disable cheats (ALLOW_CHEATS)
-  --proxy-protocol on|off    Forward real player IPs (Paper/Purpur/Folia only; needs mc-router 1.56+; recreate to apply)
+  --proxy-protocol on|off    Forward real player IPs (Paper/Purpur/Folia only; needs mc-router 1.56+; a running server must be recreated to apply)
   --pvp, --no-pvp            Enable/disable PvP
   --command-block            Enable/disable command blocks
 

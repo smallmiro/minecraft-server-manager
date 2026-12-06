@@ -140,7 +140,7 @@ export class Container {
   /** Concrete type: `mcctl migrate spec --force` also uses importServer(). */
   /** Deps of setServerProxyProtocol (#901) */
   get serverProxyProtocolDeps(): ReturnType<typeof serverProxyProtocolDeps> {
-    return serverProxyProtocolDeps(this.paths, this.serverSpecRepository, new DockerRouterStatusAdapter());
+    return serverProxyProtocolDeps(this.paths, this.serverSpecRepository, new DockerRouterStatusAdapter(), this.containerRuntime);
   }
 
   get serverSpecRepository(): FileServerSpecRepository {

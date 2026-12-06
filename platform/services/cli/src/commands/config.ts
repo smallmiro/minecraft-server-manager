@@ -245,7 +245,7 @@ async function locationChangeAllowed(paths: Paths, options: ConfigCommandOptions
   }
 }
 
-/** `config <server> --proxy-protocol on|off` (#901): writes the spec and paper-global.yml, never recreates. */
+/** `config <server> --proxy-protocol on|off` (#901): writes the spec and paper-global.yml; a stopped container is recreated by the use case, a running one is left alone. */
 async function setProxyProtocol(paths: Paths, options: ConfigCommandOptions): Promise<number> {
   const server = options.serverName!;
   const flag = typeof options.proxyProtocol === 'string' ? options.proxyProtocol.toLowerCase() : '';
@@ -262,7 +262,9 @@ async function setProxyProtocol(paths: Paths, options: ConfigCommandOptions): Pr
         server,
         proxyProtocol: result.enabled,
         changed: result.changed,
+        recreated: result.recreated,
         recreateRequired: result.recreateRequired,
+        ...(result.recreateWarning ? { recreateWarning: result.recreateWarning } : {}),
         paperGlobalPath: result.paperGlobalPath,
       }));
       return 0;
@@ -271,12 +273,18 @@ async function setProxyProtocol(paths: Paths, options: ConfigCommandOptions): Pr
     console.log(colors.green(result.changed
       ? `✓ PROXY protocol ${state} for ${server}`
       : `✓ PROXY protocol already ${state} for ${server}`));
-    log.info(`Apply with: mcctl stop ${server} && mcctl start ${server} (restart does not apply; container must be recreated)`);
-    if (result.enabled) {
-      log.warn(
-        'Until the container is recreated, a restart or an auto-scale wake starts the server with the new setting ' +
-        'behind the old router route, and players cannot join. Recreate it right away.'
-      );
+    if (result.recreated) {
+      log.info('✓ Stopped container recreated with the new setting; it applies on the next start (including an auto-scale wake)');
+    }
+    if (result.recreateWarning) log.warn(result.recreateWarning);
+    if (result.recreateRequired) {
+      log.info(`Apply with: mcctl stop ${server} && mcctl start ${server} (restart does not apply; container must be recreated)`);
+      if (result.enabled) {
+        log.warn(
+          'Until the container is recreated, a restart or an auto-scale wake starts the server with the new setting ' +
+          'behind the old router route, and players cannot join. Recreate it right away.'
+        );
+      }
     }
     return 0;
   } catch (error) {

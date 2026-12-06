@@ -18,9 +18,11 @@ vi.mock('../../../src/infrastructure/index.js', () => ({
 import { ProxyProtocolError, ServerSpecError } from '@minecraft-docker/shared';
 import { configCommand } from '../../../src/commands/config.js';
 
-const ok = (enabled: boolean, changed = true) => ({
-  server: 'alpha', enabled, changed, paperGlobalPath: '/x/paper-global.yml', recreateRequired: true,
+const ok = (enabled: boolean, changed = true, extra: Record<string, unknown> = {}) => ({
+  server: 'alpha', enabled, changed, paperGlobalPath: '/x/paper-global.yml',
+  recreated: false, recreateRequired: false, ...extra,
 });
+const RECREATE_NOTE = 'mcctl stop alpha && mcctl start alpha (restart does not apply; container must be recreated)';
 
 describe('mcctl config --proxy-protocol (#901)', () => {
   let root: string;
@@ -46,38 +48,63 @@ describe('mcctl config --proxy-protocol (#901)', () => {
   const run = (proxyProtocol: string | boolean | undefined, json = false) =>
     configCommand({ root, serverName: 'alpha', proxyProtocol, json });
 
-  it('on: enables, warns, prints the recreate note, never recreates', async () => {
-    setProxy.mockResolvedValue(ok(true));
+  it('running (recreateRequired), on: recreate note and auto-scale warning, never calls the runtime', async () => {
+    setProxy.mockResolvedValue(ok(true, true, { recreateRequired: true }));
     expect(await run('on')).toBe(0);
     expect(setProxy).toHaveBeenCalledWith({ fake: true }, 'alpha', true);
     expect(text()).toContain('PROXY protocol on for alpha');
-    expect(text()).toContain('mcctl stop alpha && mcctl start alpha (restart does not apply; container must be recreated)');
+    expect(text()).toContain(RECREATE_NOTE);
     expect(text()).toMatch(/auto-scale/i);
     for (const fn of Object.values(runtime)) expect(fn).not.toHaveBeenCalled();
   });
 
-  it('off (case-insensitive): disables, recreate note but no join warning', async () => {
-    setProxy.mockResolvedValue(ok(false));
+  it('running, off (case-insensitive): recreate note but no join warning', async () => {
+    setProxy.mockResolvedValue(ok(false, true, { recreateRequired: true }));
     expect(await run('OFF')).toBe(0);
     expect(setProxy).toHaveBeenCalledWith({ fake: true }, 'alpha', false);
     expect(text()).toContain('PROXY protocol off for alpha');
-    expect(text()).toContain('container must be recreated');
-    expect(text()).not.toMatch(/auto-scale/i);
+    expect(text()).toContain(RECREATE_NOTE);
+    expect(text()).not.toMatch(/auto-scale wake starts/i);
   });
 
-  it('already on: says so and still prints the recreate note', async () => {
+  it('recreated: confirms, no Apply-with note, no join warning', async () => {
+    setProxy.mockResolvedValue(ok(true, true, { recreated: true }));
+    expect(await run('on')).toBe(0);
+    expect(text()).toContain(
+      'Stopped container recreated with the new setting; it applies on the next start (including an auto-scale wake)');
+    expect(text()).not.toContain('Apply with');
+    expect(text()).not.toContain('players cannot join');
+  });
+
+  it('recreateWarning: printed, exit 0, recreate note kept when still required', async () => {
+    setProxy.mockResolvedValue(ok(true, true, { recreateRequired: true, recreateWarning: 'compose failed: boom' }));
+    expect(await run('on')).toBe(0);
+    expect(text()).toContain('compose failed: boom');
+    expect(text()).toContain(RECREATE_NOTE);
+  });
+
+  it('neither (no container / already matching): no recreate note', async () => {
     setProxy.mockResolvedValue(ok(true, false));
     expect(await run('on')).toBe(0);
     expect(text()).toContain('already on');
-    expect(text()).toContain('container must be recreated');
+    expect(text()).not.toContain('Apply with');
+    expect(text()).not.toContain('recreated');
+    expect(text()).not.toMatch(/auto-scale/i);
   });
 
   it('--json prints the result', async () => {
-    setProxy.mockResolvedValue(ok(true));
+    setProxy.mockResolvedValue(ok(true, true, { recreated: true }));
     expect(await run('on', true)).toBe(0);
     expect(JSON.parse(out[0]!)).toEqual({
-      server: 'alpha', proxyProtocol: true, changed: true, recreateRequired: true, paperGlobalPath: '/x/paper-global.yml',
+      server: 'alpha', proxyProtocol: true, changed: true, recreated: true, recreateRequired: false,
+      paperGlobalPath: '/x/paper-global.yml',
     });
+  });
+
+  it('--json includes recreateWarning when present', async () => {
+    setProxy.mockResolvedValue(ok(true, true, { recreateRequired: true, recreateWarning: 'boom' }));
+    expect(await run('on', true)).toBe(0);
+    expect(JSON.parse(out[0]!)).toMatchObject({ recreated: false, recreateRequired: true, recreateWarning: 'boom' });
   });
 
   it.each(['maybe', true, ''])('rejects %j and names on/off', async (v) => {
