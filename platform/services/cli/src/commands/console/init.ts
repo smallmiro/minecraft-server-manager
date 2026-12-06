@@ -434,10 +434,10 @@ async function cleanupExistingConfig(
  * 6. Prompt for API access mode
  * 7. Generate API key if needed, prompt for allowed IPs if needed,
  *    confirm open mode
- * 8. Cleanup existing config if reinitializing, after inputs are validated
- * 9. Console only: create the admin user in data/mcctl.db
+ * 8. Install service packages into .services/ if needed
+ * 9. Cleanup existing config if reinitializing, after inputs and packages are ready
+ * 10. Console only: create the admin user in data/mcctl.db
  *    (--force replaces an existing user with the same email)
- * 10. Install service packages into .services/ if needed
  * 11. Generate ecosystem.config.cjs
  * 12. Save configuration
  */
@@ -741,47 +741,7 @@ export async function consoleInitCommand(
       }
     }
 
-    // Resolve and validate all inputs before stopping services or replacing their config.
-    if (reinitializing) await cleanupExistingConfig(paths, configManager, prompt);
-
-    // Console-specific setup: admin user in Better Auth SQLite DB
-    if (installConsole) {
-      spinner.start('Creating admin user...');
-
-      const dbPath = join(paths.root, 'data', 'mcctl.db');
-      const consoleDb = new ConsoleDatabase(dbPath);
-
-      try {
-        consoleDb.ensureSchema();
-
-        const existingUser = consoleDb.findUserByEmail(adminEmail);
-
-        if (existingUser && !options.force) {
-          spinner.stop('');
-          log.error(`User '${adminEmail}' already exists`);
-          console.log('  To overwrite, use: mcctl console init --force');
-          consoleDb.close();
-          return 1;
-        }
-
-        if (existingUser && options.force) {
-          consoleDb.deleteUser(existingUser.id);
-        }
-
-        consoleDb.createUser({
-          email: adminEmail,
-          name: adminName,
-          password,
-          role: 'admin',
-        });
-
-        spinner.stop('Admin user created');
-      } finally {
-        consoleDb.close();
-      }
-    }
-
-    // Step 10: Install service packages if needed (production mode)
+    // Install packages first so an npm failure can be retried without replacing an admin account.
     if (installApi) {
       spinner.start('Checking mcctl-api installation...');
 
@@ -806,6 +766,45 @@ export async function consoleInitCommand(
         return 1;
       }
       spinner.stop('mcctl-console ready');
+    }
+
+    // Resolve and validate all inputs before stopping services or replacing their config.
+    if (reinitializing) await cleanupExistingConfig(paths, configManager, prompt);
+
+    // Console-specific setup: admin user in Better Auth SQLite DB
+    if (installConsole) {
+      spinner.start('Creating admin user...');
+
+      const dbPath = join(paths.root, 'data', 'mcctl.db');
+      const consoleDb = new ConsoleDatabase(dbPath);
+
+      try {
+        consoleDb.ensureSchema();
+
+        const existingUser = consoleDb.findUserByEmail(adminEmail);
+
+        if (existingUser && !options.force) {
+          spinner.stop('');
+          log.error(`User '${adminEmail}' already exists`);
+          console.log('  To overwrite, use: mcctl console init --force');
+          return 1;
+        }
+
+        if (existingUser && options.force) {
+          consoleDb.deleteUser(existingUser.id);
+        }
+
+        consoleDb.createUser({
+          email: adminEmail,
+          name: adminName,
+          password,
+          role: 'admin',
+        });
+
+        spinner.stop('Admin user created');
+      } finally {
+        consoleDb.close();
+      }
     }
 
     // Use service selection from earlier
@@ -856,6 +855,7 @@ export async function consoleInitCommand(
     spinner.start('Saving configuration...');
 
     const config = await configManager.create({
+      consoleEnabled: installConsole,
       accessMode,
       apiKey,
       allowedIps,

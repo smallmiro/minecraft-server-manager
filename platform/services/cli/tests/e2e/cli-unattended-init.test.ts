@@ -82,12 +82,48 @@ describe('unattended console init', () => {
     }
   });
 
+  it('retries after a failed package install without requiring --force', () => {
+    const args = [...consoleInit, ...adminArgs, '--password-stdin', '--access-mode', 'internal'];
+    const entry = join(root, '.services/node_modules/@minecraft-docker/mcctl-api/dist/index.js');
+    rmSync(entry);
+    writeFileSync(join(root, '.services/package.json'), '{}');
+    writeFileSync(join(root, 'bin/npm'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+
+    const failed = run(args, 'ValidPass9\n');
+    expect(failed.status).toBe(1);
+    expect(failed.output).toContain('Failed to install mcctl-api');
+    writeFileSync(entry, '');
+
+    const retried = run(args, 'ValidPass9\n');
+    expect(retried.status, retried.output).toBe(0);
+    expect(existsSync(join(root, '.mcctl-admin.yml'))).toBe(true);
+  });
+
+  it('preserves an existing admin with the same email when --force is absent', () => {
+    const dbPath = join(root, 'data/mcctl.db');
+    const db = new ConsoleDatabase(dbPath);
+    db.ensureSchema();
+    const existing = db.createUser({ name: 'Existing', email: 'admin@example.com', password: 'Original9', role: 'admin' });
+    db.close();
+
+    const result = run([...consoleInit, ...adminArgs, '--password-stdin', '--access-mode', 'internal'], 'Different9\n');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('already exists');
+    const after = new ConsoleDatabase(dbPath);
+    try {
+      expect(after.verifyPassword(existing.id, 'Original9')).toBe(true);
+    } finally {
+      after.close();
+    }
+  });
+
   it.each(['ip-whitelist', 'api-key-ip', 'api-key', 'open'])('installs only the API in %s mode', async (mode) => {
     const ips = ['127.0.0.1', '10.0.0.0/8'];
     const flags = mode === 'open' ? ['--yes'] : mode === 'api-key' ? [] : ['--allowed-ips', ips.join(', ')];
     const result = run([...consoleInit, '--services', 'api', '--access-mode', mode, ...flags]);
     expect(result.status).toBe(0);
     const config = await new AdminConfigManager(root).load();
+    expect(config?.console.enabled).toBe(false);
     expect(config?.api.access_mode).toBe(mode);
     expect(config?.api.allowed_ips).toEqual(flags.includes('--allowed-ips') ? ips : []);
     expect(Boolean(config?.api.api_key)).toBe(mode.includes('api-key'));
