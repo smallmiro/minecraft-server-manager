@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import { AuditActionEnum, TailscaleError, type TailscaleErrorCode } from '@minecraft-docker/shared';
+import { AuditActionEnum, RuntimeUnavailableError, TailscaleError, type TailscaleErrorCode } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { sendRuntimeUnavailable } from '../lib/runtime-unavailable.js';
 import {
@@ -87,7 +87,13 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
 
   /** Audit the failure, then map it to a status the console can show. */
   async function fail(request: FastifyRequest, reply: FastifyReply, action: AuditActionEnum, details: Record<string, unknown>, error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    // Only a TailscaleError message is ours to record; other errors may carry runtime output
+    const message =
+      error instanceof TailscaleError
+        ? error.message
+        : error instanceof RuntimeUnavailableError
+          ? 'The container runtime is not answering'
+          : 'Tailscale request failed';
     await audit(request, action, details, message);
     // Log the class and code only: nothing derived from the request body reaches the log.
     fastify.log.error({ errName: (error as Error)?.name, code: (error as TailscaleError)?.code }, `tailscale ${action} failed`);
