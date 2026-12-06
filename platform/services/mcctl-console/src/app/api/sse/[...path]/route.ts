@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { EXISTING_SERVER_NAME_PATTERN } from '@minecraft-docker/shared/naming';
-import { requireAuth, AuthError } from '@/lib/auth-utils';
+import { requireAuth, requireServerPermission, AuthError } from '@/lib/auth-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,14 +15,20 @@ const STREAMS = new Set(['router/status/stream', 'router/logs/stream', 'servers-
 /** Per-server streams: servers/<name>/<stream>. */
 const SERVER_STREAMS = new Set(['logs', 'status']);
 
+interface StreamTarget {
+  path: string;
+  /** Set for per-server streams. */
+  server?: string;
+}
+
 /**
- * Map the catch-all segments to an allowed mcctl-api stream path, or null.
+ * Map the catch-all segments to an allowed mcctl-api stream, or null.
  * Segments are compared one by one, so a segment carrying a '/' never matches.
  */
-function resolveStreamPath(path: string[]): string | null {
+function resolveStream(path: string[]): StreamTarget | null {
   if (path.some((segment) => segment.includes('/'))) return null;
   const joined = path.join('/');
-  if (STREAMS.has(joined)) return joined;
+  if (STREAMS.has(joined)) return { path: joined };
 
   const [root, server, stream] = path;
   if (
@@ -31,7 +37,7 @@ function resolveStreamPath(path: string[]): string | null {
     SERVER_STREAMS.has(stream) &&
     EXISTING_SERVER_NAME_PATTERN.test(server)
   ) {
-    return joined;
+    return { path: joined, server };
   }
   return null;
 }
@@ -126,21 +132,26 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { path: string[] } }
 ) {
-  const path = resolveStreamPath(params.path);
-  if (!path) {
+  const stream = resolveStream(params.path);
+  if (!stream) {
     return NextResponse.json({ error: 'NotFound', message: 'Unknown stream' }, { status: 404 });
   }
 
-  // Router logs contain player names and IPs: never stream without a session
+  // Router logs contain player names and IPs: never stream without a session.
+  // Per-server streams need the same view permission as GET /api/servers/:name.
+  let session: Awaited<ReturnType<typeof requireAuth>>;
   try {
-    await requireAuth(await headers());
+    const requestHeaders = await headers();
+    session = stream.server
+      ? await requireServerPermission(requestHeaders, stream.server, 'view')
+      : await requireAuth(requestHeaders);
   } catch (error) {
     const authResponse = authErrorResponse(error);
     if (authResponse) return authResponse;
     throw error;
   }
 
-  const targetUrl = buildTargetUrl(request, path);
+  const targetUrl = buildTargetUrl(request, stream.path);
 
   // Get API key
   const apiKey = process.env.MCCTL_API_KEY || '';
@@ -155,6 +166,8 @@ export async function GET(
     const response = await fetch(targetUrl, {
       headers: {
         'X-API-Key': apiKey,
+        'X-User': session.user.name || session.user.email,
+        'X-Role': session.user.role || 'user',
       },
       signal: upstream.signal,
     });
@@ -172,9 +185,7 @@ export async function GET(
       return new Response('Invalid SSE response', { status: 500 });
     }
 
-    const stream = createProxyStream(response, upstream);
-
-    return new Response(stream, {
+    return new Response(createProxyStream(response, upstream), {
       headers: {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
