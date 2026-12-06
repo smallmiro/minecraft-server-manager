@@ -197,6 +197,7 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
     const content = readFileSync(path, 'utf-8');
     const lines = content.split(/\r?\n/).map((l) => l.trim());
     if (lines.some((l) => /^\/?tailscale\/?$/.test(l))) return;
-    appendFileSync(path, `${content === '' || content.endsWith('\n') ? '' : '\n'}tailscale/\n`);
+    const eol = content.includes('\r\n') ? '\r\n' : '\n';
+    appendFileSync(path, `${content === '' || content.endsWith('\n') ? '' : eol}tailscale/${eol}`);
   }
 }

@@ -227,6 +227,13 @@ describe('TailscaleFilesAdapter (#898)', () => {
     expect(readFileSync(join(root, '.gitignore'), 'utf-8')).toBe('servers/*\n');
   });
 
+  it('appends to a CRLF .gitignore with CRLF', () => {
+    writeFileSync(composePath(), TEMPLATE_LIKE);
+    writeFileSync(join(root, '.gitignore'), 'servers/*\r\n.env');
+    files().ensureFiles({ fixedAddress: false, proxyProtocol: false });
+    expect(readFileSync(join(root, '.gitignore'), 'utf-8')).toBe('servers/*\r\n.env\r\ntailscale/\r\n');
+  });
+
   it('creates no .gitignore when the root has none', () => {
     writeFileSync(composePath(), TEMPLATE_LIKE);
     files().ensureFiles({ fixedAddress: false, proxyProtocol: false });
