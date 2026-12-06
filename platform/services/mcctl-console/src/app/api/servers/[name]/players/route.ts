@@ -3,8 +3,8 @@
  * GET /api/servers/:name/players
  *
  * Returns the unified online+offline player roster. With ?follow=true it
- * proxies the mcctl-api SSE stream instead (auth checked before opening the
- * stream, unlike the generic /api/sse/[...path] proxy).
+ * proxies the mcctl-api SSE stream instead (server view permission checked
+ * before opening the stream).
  */
 
 import { NextRequest, NextResponse } from 'next/server';

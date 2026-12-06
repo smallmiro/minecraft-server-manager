@@ -234,6 +234,11 @@ export {
   parsePlayerSessionEvent,
   parseDockerLogTimestamp,
   type PlayerSessionEvent,
+  // Tailscale sidecar rules (#898)
+  DEFAULT_TAILSCALE_HOSTNAME,
+  tailscaleSetupIssues,
+  lastUsableIPv4,
+  withSidecarHostIp,
   // mc-router log lines (#769)
   parseRouterLogLine,
   type RouterLogEvent,

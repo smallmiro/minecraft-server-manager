@@ -1,0 +1,9 @@
+{
+  "TCP": {
+    "25565": { "TCPForward": "mc-router:25565" },
+    "443": { "HTTPS": true }
+  },
+  "Web": {
+    "mcctl.tail1234.ts.net:443": { "Handlers": { "/": { "Proxy": "http://host.docker.internal:5000" } } }
+  }
+}

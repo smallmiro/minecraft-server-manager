@@ -14,7 +14,7 @@ export function containerNameOf(server: ServerName | string): string {
   return `mc-${valueOf(server)}`;
 }
 
-/** Docker labels mcctl puts on its workloads (#674): role `server` | `router` | `playit`, and the server name. */
+/** Docker labels mcctl puts on its workloads (#674): role `server` | `router` | `playit` | `tailscale` (#898), and the server name. */
 export const ROLE_LABEL = 'io.mcctl.role';
 export const SERVER_LABEL = 'io.mcctl.server';
 

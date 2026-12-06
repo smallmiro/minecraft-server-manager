@@ -1,0 +1,29 @@
+{
+  "Version": "1.106.4-t0123456789-gabcdef012",
+  "TUN": false,
+  "BackendState": "Running",
+  "HaveNodeKey": true,
+  "AuthURL": "",
+  "TailscaleIPs": ["100.101.102.103", "fd7a:115c:a1e0::1234:5678"],
+  "Self": {
+    "ID": "nABCDEF1CNTRL",
+    "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000000",
+    "HostName": "mcctl",
+    "DNSName": "mcctl.tail1234.ts.net.",
+    "OS": "linux",
+    "UserID": 123456789,
+    "TailscaleIPs": ["100.101.102.103", "fd7a:115c:a1e0::1234:5678"],
+    "Online": true,
+    "Tags": ["tag:mcctl"]
+  },
+  "Health": [],
+  "MagicDNSSuffix": "tail1234.ts.net",
+  "CurrentTailnet": {
+    "Name": "example.github",
+    "MagicDNSSuffix": "tail1234.ts.net",
+    "MagicDNSEnabled": true
+  },
+  "CertDomains": ["mcctl.tail1234.ts.net"],
+  "Peer": {},
+  "User": {}
+}

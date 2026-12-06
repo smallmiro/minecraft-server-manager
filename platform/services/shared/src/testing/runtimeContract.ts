@@ -55,6 +55,8 @@ const HOST: WorkloadFixture[] = [
   { name: 'postgres-mc-1', status: 'running', project: 'billing', service: 'db' }, // name merely contains mc-
   { name: 'mc-scratch', status: 'running' }, // docker run --name mc-scratch: no compose, no label
   { name: 'mc-agent', status: 'running', role: 'playit', project: CONTRACT_PROJECT, service: 'mc-agent' },
+  // the Tailscale sidecar (#898): never a server, never in listStates
+  { name: 'mc-tailscale', status: 'running', role: 'tailscale', project: CONTRACT_PROJECT, service: 'mc-tailscale' },
 ];
 
 const alpha = ServerName.fromExisting('alpha');

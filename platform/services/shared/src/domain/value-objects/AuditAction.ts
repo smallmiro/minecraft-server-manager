@@ -44,6 +44,11 @@ export enum AuditActionEnum {
   PLAYIT_START = 'playit.start',
   PLAYIT_STOP = 'playit.stop',
 
+  // Tailscale sidecar (#898)
+  TAILSCALE_SETUP = 'tailscale.setup',
+  TAILSCALE_START = 'tailscale.start',
+  TAILSCALE_STOP = 'tailscale.stop',
+
   // mc-router
   ROUTER_RESTART = 'router.restart',
 

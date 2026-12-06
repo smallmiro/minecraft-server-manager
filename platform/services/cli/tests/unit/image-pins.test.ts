@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
-import { McVersion, DEFAULT_SERVER_IMAGE } from '@minecraft-docker/shared';
+import { McVersion, DEFAULT_SERVER_IMAGE, TAILSCALE_IMAGE } from '@minecraft-docker/shared';
 import { PLAYIT_IMAGE } from '../../src/commands/playit.js';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
@@ -40,6 +40,8 @@ describe('image-pins.json', () => {
       ...composeImages(join(TEMPLATES, 'docker-compose.yml')),
       ...composeImages(join(TEMPLATES, 'servers', '_template', 'docker-compose.yml')),
       PLAYIT_IMAGE,
+      // added to docker-compose.yml by tailscale setup, not in the template (#898)
+      TAILSCALE_IMAGE,
       bluemapFrom[1]!,
     ]);
     expect(

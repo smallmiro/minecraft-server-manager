@@ -28,6 +28,7 @@ const ALLOWED: Record<string, string> = {
   'cli/src/commands/init.ts': 'writes the platform docker-compose.yml, .env and the servers/_template copy',
   'cli/src/commands/upgrade.ts': 'patches the platform docker-compose.yml and the servers/_template copy',
   'cli/src/commands/playit.ts': 'adds the playit service to the platform docker-compose.yml; domains go through the ServerSpec',
+  'shared/src/infrastructure/adapters/TailscaleFilesAdapter.ts': 'adds the tailscale service to the platform docker-compose.yml; writes tailscale/ and .gitignore',
   'cli/src/commands/migrate.ts': 'copies world directories; config changes go through the ServerSpec',
   'cli/src/commands/server-backup.ts': 'reads config.env / docker-compose.yml into the backup; writes the manifest',
   'mcctl-api/src/services/PlayerFileService.ts': 'reads config.env; writes the player JSON files; ENABLE_WHITELIST goes through the ServerSpec',
