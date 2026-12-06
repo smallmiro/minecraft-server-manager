@@ -220,6 +220,23 @@ describe('TailscaleSection', () => {
     });
   });
 
+  it('renders duplicate warning texts without key collisions', () => {
+    mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: null });
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setupMutate.mockImplementation((_req, opts) =>
+      opts.onSuccess({
+        status: {}, consoleUrl: 'https://x', hostIps: [], rerendered: [], failed: [],
+        recreateNeeded: [], warnings: ['same', 'same'], composeService: 'added', fixedIPv4: null,
+      })
+    );
+    render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
+    expect(screen.getAllByText('same')).toHaveLength(2);
+    expect(spy).not.toHaveBeenCalledWith(expect.stringContaining('same key'), expect.anything(), expect.anything());
+    spy.mockRestore();
+  });
+
   it('explains PROXY protocol waiting for a router recreate', () => {
     mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: null });
     setupMutate.mockImplementation((_req, opts) =>

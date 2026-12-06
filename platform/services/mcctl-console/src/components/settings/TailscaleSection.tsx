@@ -218,8 +218,8 @@ function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onD
       <Alert severity="success" onClose={onDismiss}>
         Tailscale is set up.
       </Alert>
-      {result.warnings.map((w) => (
-        <Alert severity="warning" key={w}>
+      {result.warnings.map((w, i) => (
+        <Alert severity="warning" key={i}>
           {w}
         </Alert>
       ))}
