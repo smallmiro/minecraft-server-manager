@@ -53,6 +53,21 @@ function actorOf(request: FastifyRequest): string {
 }
 
 const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  // ponytail: in-process only (one API instance); a second API process would need a lock file
+  let busy = false;
+  /** Setup, start and stop edit the same files and compose service: one at a time. */
+  async function exclusive(reply: FastifyReply, run: () => Promise<FastifyReply>): Promise<FastifyReply> {
+    if (busy) {
+      return reply.code(409).send({ error: 'busy', message: 'Another Tailscale operation is running; try again when it finishes' });
+    }
+    busy = true;
+    try {
+      return await run();
+    } finally {
+      busy = false;
+    }
+  }
+
   /** Audit details never carry the auth key. */
   const audit = (
     request: FastifyRequest,
@@ -121,7 +136,7 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       body: TailscaleSetupRequestSchema,
       response: { 200: TailscaleSetupResponseSchema, ...errorResponses },
     },
-  }, async (request, reply) => {
+  }, (request, reply) => exclusive(reply, async () => {
     const { authKey, hostname } = request.body;
     const details = { authKeyProvided: Boolean(authKey), hostname: hostname ?? null };
     try {
@@ -135,7 +150,7 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     } catch (error) {
       return fail(request, reply, AuditActionEnum.TAILSCALE_SETUP, details, error);
     }
-  });
+  }));
 
   fastify.post('/api/tailscale/start', {
     preValidation: requireAdmin,
@@ -144,7 +159,7 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       tags: ['tailscale'],
       response: { 200: TailscaleStartResponseSchema, ...errorResponses },
     },
-  }, async (request, reply) => {
+  }, (request, reply) => exclusive(reply, async () => {
     try {
       const result = await fastify.container.startTailscaleUseCase().execute();
       await audit(request, AuditActionEnum.TAILSCALE_START, { consoleUrl: result.consoleUrl, recreateNeeded: result.recreateNeeded });
@@ -152,7 +167,7 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     } catch (error) {
       return fail(request, reply, AuditActionEnum.TAILSCALE_START, {}, error);
     }
-  });
+  }));
 
   fastify.post('/api/tailscale/stop', {
     preValidation: requireAdmin,
@@ -161,7 +176,7 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       tags: ['tailscale'],
       response: { 200: TailscaleStopResponseSchema, ...errorResponses },
     },
-  }, async (request, reply) => {
+  }, (request, reply) => exclusive(reply, async () => {
     try {
       await fastify.container.stopTailscaleUseCase().execute();
       await audit(request, AuditActionEnum.TAILSCALE_STOP, null);
@@ -169,7 +184,7 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     } catch (error) {
       return fail(request, reply, AuditActionEnum.TAILSCALE_STOP, {}, error);
     }
-  });
+  }));
 };
 
 export default fp(tailscalePlugin, { name: 'tailscale-routes', fastify: '5.x' });

@@ -225,6 +225,33 @@ describe('Tailscale routes (#902)', () => {
     });
   });
 
+  describe('overlapping requests', () => {
+    it('answers 409 busy while another setup/start/stop runs, then frees the guard', async () => {
+      let release!: () => void;
+      start.mockImplementation(() => new Promise((resolve) => { release = () => resolve(sync); }));
+      const first = post('/api/tailscale/start', ADMIN);
+      await vi.waitFor(() => expect(start).toHaveBeenCalled());
+      for (const url of ['/api/tailscale/setup', '/api/tailscale/start', '/api/tailscale/stop']) {
+        const res = await post(url, ADMIN, {});
+        expect(res.statusCode).toBe(409);
+        expect(res.json()).toMatchObject({ error: 'busy' });
+        expect(res.json().message).toBeTruthy();
+      }
+      expect(setup).not.toHaveBeenCalled();
+      expect(stop).not.toHaveBeenCalled();
+      release();
+      expect((await first).statusCode).toBe(200);
+      start.mockResolvedValue(sync);
+      expect((await post('/api/tailscale/start', ADMIN)).statusCode).toBe(200);
+    });
+
+    it('frees the guard after a failure', async () => {
+      start.mockRejectedValueOnce(new TailscaleError('start_failed', 'x'));
+      expect((await post('/api/tailscale/start', ADMIN)).statusCode).toBe(502);
+      expect((await post('/api/tailscale/start', ADMIN)).statusCode).toBe(200);
+    });
+  });
+
   describe('error mapping', () => {
     const table: Array<[TailscaleErrorCode, number]> = [
       ['invalid_input', 400],
