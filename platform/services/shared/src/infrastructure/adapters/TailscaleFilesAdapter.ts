@@ -150,6 +150,7 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
     return new Config(this.paths).updateEnv(updates);
   }
 
+  // mcctl creates tailscale/state as the user before the first start; only the files inside become root-owned (PoC #897)
   hasNodeState(): boolean {
     return existsSync(join(this.dir, 'state', 'tailscaled.state'));
   }
