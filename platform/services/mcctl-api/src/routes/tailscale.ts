@@ -184,6 +184,9 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     },
   }, (request, reply) => exclusive(reply, async () => {
     try {
+      if (fastify.container.tailscaleFiles().loadConfig()?.tailscaleEnabled !== true) {
+        throw new TailscaleError('not_set_up', 'Tailscale is not set up: run tailscale setup first');
+      }
       await fastify.container.stopTailscaleUseCase().execute();
       await audit(request, AuditActionEnum.TAILSCALE_STOP, null);
       return reply.send({ success: true, message: 'tailscale sidecar stopped' });

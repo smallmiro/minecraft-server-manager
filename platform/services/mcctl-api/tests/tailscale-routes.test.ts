@@ -217,6 +217,17 @@ describe('Tailscale routes (#902)', () => {
       expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({ action: 'tailscale.start', status: 'success', actor: 'api:alice' }));
     });
 
+    it('stop answers 409 not_set_up before touching compose when setup has not run', async () => {
+      files.loadConfig.mockReturnValue(null);
+      const res = await post('/api/tailscale/stop', ADMIN);
+      expect(res.statusCode).toBe(409);
+      expect(res.json().message).toBeTruthy();
+      expect(stop).not.toHaveBeenCalled();
+      expect(writeAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'tailscale.stop', status: 'failure' })
+      );
+    });
+
     it('stop returns success and audits', async () => {
       const res = await post('/api/tailscale/stop', ADMIN);
       expect(res.statusCode).toBe(200);
@@ -279,6 +290,16 @@ describe('Tailscale routes (#902)', () => {
       expect(res.statusCode).toBe(503);
       expect(res.json().message).toBeTruthy();
       expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({ action: 'tailscale.stop', status: 'failure' }));
+    });
+
+    it('audits only a generic message for errors that are not TailscaleError', async () => {
+      setup.mockRejectedValue(new Error(`compose said ${SENTINEL}`));
+      const res = await post('/api/tailscale/setup', ADMIN, {});
+      expect(res.statusCode).toBe(500);
+      const entry = vi.mocked(writeAuditLog).mock.calls[0][0];
+      expect(entry.status).toBe('failure');
+      expect(entry.errorMessage).toBe(res.json().message);
+      expect(JSON.stringify(entry)).not.toContain(SENTINEL);
     });
 
     it('an unexpected error -> 500 with a generic message', async () => {
