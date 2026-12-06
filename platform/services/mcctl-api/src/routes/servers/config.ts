@@ -11,11 +11,8 @@ import {
   ServerSpecError,
   ProxyProtocolError,
   setServerProxyProtocol,
-  serverProxyProtocolDeps,
   supportsProxyProtocol,
   proxyProtocolTypeMessage,
-  DockerRouterStatusAdapter,
-  Paths,
 } from '@minecraft-docker/shared';
 import { EnvValueError } from '@minecraft-docker/shared/utils';
 import { writeAuditLog } from '../../services/audit-log-service.js';
@@ -182,10 +179,10 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         });
       }
 
-      const specRepo = serverSpecRepositories.create(config.mcctlRoot);
+      const proxyDeps = fastify.container.serverProxyProtocolDeps();
       let before: boolean | undefined;
       if (proxyProtocol !== undefined) {
-        const current = await specRepo.load(name);
+        const current = await proxyDeps.specRepo.load(name);
         if (!current) {
           return reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
         }
@@ -203,11 +200,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       let proxyChange: { before: boolean; after: boolean } | undefined;
       let recreate = { recreated: false, recreateRequired: false, recreateWarning: undefined as string | undefined };
       if (proxyProtocol !== undefined) {
-        const done = await setServerProxyProtocol(
-          serverProxyProtocolDeps(new Paths(config.mcctlRoot), specRepo, new DockerRouterStatusAdapter(), fastify.container.containerRuntime()),
-          name,
-          proxyProtocol
-        );
+        const done = await setServerProxyProtocol(proxyDeps, name, proxyProtocol);
         recreate = { recreated: done.recreated, recreateRequired: done.recreateRequired, recreateWarning: done.recreateWarning };
         if (done.changed) {
           proxyChange = { before: before === true, after: proxyProtocol };

@@ -66,6 +66,7 @@ vi.mock('../src/services/audit-log-service.js', () => ({
 // PROXY protocol (#901): spec load and the shared use case are faked
 const proxy = vi.hoisted(() => ({ load: vi.fn(), setServerProxyProtocol: vi.fn() }));
 const fakeRuntime = { getStatusAsync: vi.fn(), recreate: vi.fn() };
+const proxyDeps = { specRepo: { load: proxy.load }, runtime: fakeRuntime };
 
 // Mock @minecraft-docker/shared module
 vi.mock('@minecraft-docker/shared', async (importOriginal) => {
@@ -175,7 +176,7 @@ GID=1000
 `;
 
   beforeAll(async () => {
-    app = await buildApp({ logger: false, container: { worldManagementUseCase: () => worldUseCase as never, containerRuntime: () => fakeRuntime as never } });
+    app = await buildApp({ logger: false, container: { worldManagementUseCase: () => worldUseCase as never, containerRuntime: () => fakeRuntime as never, serverProxyProtocolDeps: () => proxyDeps as never } });
   });
 
   afterAll(async () => {
@@ -239,7 +240,7 @@ GID=1000
       const res = await patch({ proxyProtocol: true });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
-      expect(proxy.setServerProxyProtocol).toHaveBeenCalledWith(expect.objectContaining({ runtime: fakeRuntime }), 'testserver', true);
+      expect(proxy.setServerProxyProtocol).toHaveBeenCalledWith(proxyDeps, 'testserver', true);
       expect(body).toMatchObject({ recreateRequired: true, recreated: false, proxyProtocol: true });
       expect(body.changedFields).toContain('proxyProtocol');
       expect(body.message).toContain('mcctl stop testserver && mcctl start testserver');
