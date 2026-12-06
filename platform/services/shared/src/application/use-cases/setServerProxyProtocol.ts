@@ -101,7 +101,9 @@ async function syncContainer(
 
   let reason: string;
   try {
-    const result = await deps.runtime.recreate(server);
+    // ifNotRunning: the runtime re-reads the status, so a server woken since the check above keeps its players
+    const result = await deps.runtime.recreate(server, { ifNotRunning: true });
+    if (result.success && result.skipped === 'running') return { recreated: false, recreateRequired: true };
     if (result.success) return { recreated: true, recreateRequired: false };
     reason = result.error ?? result.stderr ?? 'unknown error';
   } catch (error) {
