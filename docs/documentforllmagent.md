@@ -2061,7 +2061,7 @@ useRecentActivity(limit)        // Dashboard Recent Activity
 | `MCCTL_ROOT` | Platform root directory | `~/minecraft-servers` |
 | `DO_NOT_TRACK` | `1` or `true` turns off the anonymous usage analytics (as does `"telemetry": false` in `.mcctl.json`) | - |
 
-Sign-in is accepted from `localhost`, `127.0.0.1`, `::1`, private addresses (`10.x`, `172.16-31.x`, `192.168.x`), `.local` names, `BETTER_AUTH_BASE_URL` and `NEXT_PUBLIC_APP_URL`. From any other origin (a Tailscale `100.x` address, a domain, an HTTPS reverse proxy), set `BETTER_AUTH_BASE_URL` to that URL in `.env` and run `mcctl console service restart --console`.
+Sign-in is accepted from `localhost`, `127.0.0.1`, `::1`, private addresses (`10.x`, `172.16-31.x`, `192.168.x`), Tailscale addresses (`100.64.0.0/10`), `.local` names, `BETTER_AUTH_BASE_URL` and `NEXT_PUBLIC_APP_URL`. From any other origin (a domain, an HTTPS reverse proxy, a `*.ts.net` name), set `BETTER_AUTH_BASE_URL` to that URL in `.env` and run `mcctl console service restart --console`.
 
 ---
 
@@ -2758,7 +2758,7 @@ If the error mentions an unreadable world assignment, fix the `LEVEL` line in th
 
 - Verify user: `mcctl console user list`
 - Reset password: `mcctl console user reset-password admin@example.com`
-- Signing in from an origin other than `localhost`, a private LAN address or a `.local` name (a Tailscale `100.x` address, a domain, an HTTPS reverse proxy) fails until `BETTER_AUTH_BASE_URL=<that URL>` is set in `~/minecraft-servers/.env`; then `mcctl console service restart --console`. If `ecosystem.config.cjs` still defines `BETTER_AUTH_*`, run `mcctl upgrade` first (until then the ecosystem value wins)
+- Signing in from an origin other than `localhost`, a private LAN address, a Tailscale `100.64.0.0/10` address or a `.local` name (a domain, an HTTPS reverse proxy, a `*.ts.net` name) fails until `BETTER_AUTH_BASE_URL=<that URL>` is set in `~/minecraft-servers/.env`; then `mcctl console service restart --console`. If `ecosystem.config.cjs` still defines `BETTER_AUTH_*`, run `mcctl upgrade` first (until then the ecosystem value wins)
 - View logs: `mcctl console service logs -f`
 
 #### PM2 process keeps restarting
