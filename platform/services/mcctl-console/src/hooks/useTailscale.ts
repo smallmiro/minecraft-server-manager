@@ -13,15 +13,16 @@ export type TailscaleError = Error & { statusCode?: number; code?: string };
 
 const STATUS_KEY = ['tailscale-status'];
 
+/** Poll fast only while the container runs but the node is not online yet (login pending, starting). */
+export function tailscalePollInterval(d?: TailscaleStatus): number {
+  return d?.configured && d.agent?.containerStatus === 'running' && !d.agent.online ? 5000 : 30000;
+}
+
 export function useTailscaleStatus() {
   return useQuery<TailscaleStatus, TailscaleError>({
     queryKey: STATUS_KEY,
     queryFn: () => apiFetch<TailscaleStatus>('/api/tailscale/status'),
-    // Poll faster while the node is still coming up (login pending, starting)
-    refetchInterval: (query) => {
-      const d = query.state.data;
-      return d?.configured && !d.agent?.online ? 5000 : 30000;
-    },
+    refetchInterval: (query) => tailscalePollInterval(query.state.data),
   });
 }
 

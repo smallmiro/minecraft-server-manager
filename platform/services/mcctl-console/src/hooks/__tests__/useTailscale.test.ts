@@ -3,7 +3,7 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
-import { useTailscaleStatus, useSetupTailscale, useStartTailscale, useStopTailscale } from '../useTailscale';
+import { tailscalePollInterval, useTailscaleStatus, useSetupTailscale, useStartTailscale, useStopTailscale } from '../useTailscale';
 import * as useApi from '../useApi';
 
 vi.mock('../useApi', () => ({ apiFetch: vi.fn() }));
@@ -62,5 +62,18 @@ describe('useTailscale hooks', () => {
       await result.current.mutateAsync().catch(() => undefined);
     });
     await waitFor(() => expect((result.current.error as { statusCode?: number }).statusCode).toBe(409));
+  });
+
+  describe('tailscalePollInterval', () => {
+    const st = (configured: boolean, containerStatus: string, online: boolean) =>
+      ({ configured, hostname: null, consoleUrl: null, agent: { containerStatus, online } }) as never;
+
+    it('is 5s only while configured, running and not online', () => {
+      expect(tailscalePollInterval(st(true, 'running', false))).toBe(5000);
+      expect(tailscalePollInterval(st(true, 'running', true))).toBe(30000);
+      expect(tailscalePollInterval(st(true, 'exited', false))).toBe(30000);
+      expect(tailscalePollInterval(st(false, 'running', false))).toBe(30000);
+      expect(tailscalePollInterval(undefined)).toBe(30000);
+    });
   });
 });
