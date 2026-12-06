@@ -1023,7 +1023,7 @@ Console usage analytics is on (anonymous install ID and page paths, sent to Goog
    mcctl console user reset-password <email>
    ```
 
-3. **접속 주소 확인:** 콘솔은 `localhost`, 사설 LAN 주소(`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), `.local` 이름, 그리고 `BETTER_AUTH_BASE_URL`의 URL(기본값 `http://localhost:<console port>`)에서 오는 로그인을 받습니다. Tailscale `100.x` 주소, 도메인 이름, HTTPS 리버스 프록시처럼 그 밖의 주소에서는 플랫폼 `.env`(또는 [Platform Settings](#플랫폼-설정-관리자))에서 `BETTER_AUTH_BASE_URL`을 그 URL로 설정하기 전까지 로그인이 실패합니다. 설정한 뒤 콘솔을 재시작하세요:
+3. **접속 주소 확인:** 콘솔은 `localhost`, 사설 LAN 주소(`10.x`, `172.16.x`-`172.31.x`, `192.168.x`), Tailscale 주소(`100.64.0.0/10`), `.local` 이름, 그리고 `BETTER_AUTH_BASE_URL`의 URL(기본값 `http://localhost:<console port>`)에서 오는 로그인을 받습니다. 도메인 이름, `*.ts.net` 이름, HTTPS 리버스 프록시처럼 그 밖의 주소에서는 플랫폼 `.env`(또는 [Platform Settings](#플랫폼-설정-관리자))에서 `BETTER_AUTH_BASE_URL`을 그 URL로 설정하기 전까지 로그인이 실패합니다. 설정한 뒤 콘솔을 재시작하세요:
    ```bash
    mcctl console service restart --console
    ```
