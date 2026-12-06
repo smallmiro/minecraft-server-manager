@@ -28,6 +28,8 @@ import {
   CreateServerUseCase,
   DeleteServerUseCase,
   DockerComposeRuntimeAdapter,
+  DockerPlayitAgentAdapter,
+  DockerTailscaleAgentAdapter,
   DockerRuntimeEnvironmentAdapter,
   DockerServerConsoleAdapter,
   FileServerSpecRepository,
@@ -42,11 +44,15 @@ import {
   PrismarineWorldDataReader,
   RconCliAdapter,
   ServerRepository,
+  SetupTailscaleUseCase,
   SqliteAuditLogRepository,
   SqliteBackupScheduleRepository,
   SqliteConfigSnapshotRepository,
   SqliteConfigSnapshotScheduleRepository,
   SqlitePlayerSessionRepository,
+  StartTailscaleUseCase,
+  StopTailscaleUseCase,
+  TailscaleFilesAdapter,
   WorldInfoUseCase,
   WorldManagementUseCase,
   WorldRepository,
@@ -62,8 +68,11 @@ import {
   type IGetServerSummariesUseCase,
   type IMapRenderer,
   type IPlayerManagementUseCase,
+  type IPlayitAgentPort,
   type IPlayerSessionUseCase,
   type IServerConsolePort,
+  type ITailscaleAgentPort,
+  type ITailscaleFilesPort,
   type IWorldAssignmentPort,
   type IWorldBackupPort,
   type IWorldInfoUseCase,
@@ -113,6 +122,14 @@ export interface ApiContainer {
   playerSessionUseCase(): IPlayerSessionUseCase;
   /** One per app, on top of playerSessionUseCase. */
   playerManagementUseCase(): IPlayerManagementUseCase;
+  /** playit.gg agent, started with the current `.env` (childProcessEnv). */
+  playitAgent(): IPlayitAgentPort;
+  /** Tailscale sidecar (#902), started with the current `.env` (childProcessEnv). */
+  tailscaleAgent(): ITailscaleAgentPort;
+  tailscaleFiles(): ITailscaleFilesPort;
+  setupTailscaleUseCase(): Pick<SetupTailscaleUseCase, 'execute'>;
+  startTailscaleUseCase(): Pick<StartTailscaleUseCase, 'execute'>;
+  stopTailscaleUseCase(): Pick<StopTailscaleUseCase, 'execute'>;
   userRepository(): Pick<YamlUserRepository, 'findByUsername' | 'verifyPassword'>;
 }
 
@@ -132,6 +149,19 @@ export function createApiContainer(): ApiContainer & { close(): void } {
       env: () => childProcessEnv(),
       ...(startTimeoutMs !== undefined ? { startTimeoutMs } : {}),
     });
+
+  const tailscaleAgent = () => new DockerTailscaleAgentAdapter({ root: root(), env: () => childProcessEnv() });
+  const tailscaleDeps = () => {
+    const paths = new Paths(root());
+    const runtime = runtimeAt(paths.root);
+    return {
+      agent: tailscaleAgent(),
+      files: new TailscaleFilesAdapter(paths),
+      specs: new FileServerSpecRepository(paths, undefined, runtime),
+      runtime,
+      detectHostIps: () => resolveHostIpsAsync(paths),
+    };
+  };
 
   const serverSummaries = once(() => {
     const paths = new Paths(root());
@@ -259,6 +289,12 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     auditLogRepository: auditLogRepository.get,
     playerSessionUseCase: playerSessionUseCase.get,
     playerManagementUseCase: playerManagementUseCase.get,
+    playitAgent: () => new DockerPlayitAgentAdapter({ root: root(), env: () => childProcessEnv() }),
+    tailscaleAgent,
+    tailscaleFiles: () => new TailscaleFilesAdapter(new Paths(root())),
+    setupTailscaleUseCase: () => new SetupTailscaleUseCase(tailscaleDeps()),
+    startTailscaleUseCase: () => new StartTailscaleUseCase(tailscaleDeps()),
+    stopTailscaleUseCase: () => new StopTailscaleUseCase({ agent: tailscaleAgent() }),
     userRepository: () => new YamlUserRepository(join(root(), 'users.yaml')),
   };
 

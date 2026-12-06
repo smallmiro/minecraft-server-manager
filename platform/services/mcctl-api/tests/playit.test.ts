@@ -14,8 +14,6 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => ({
 
   // Playit-specific mocks
   getPlayitAgentStatus: vi.fn(),
-  startPlayitAgent: vi.fn(),
-  stopPlayitAgent: vi.fn(),
   getServerPlayitDomain: vi.fn(),
 
   // Audit log enum
@@ -43,11 +41,13 @@ vi.mock('../src/services/audit-log-service.js', () => ({
   writeAuditLog: vi.fn().mockResolvedValue(undefined),
 }));
 
+const agent = { start: vi.fn(), stop: vi.fn() };
+
 describe('Playit Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
-    app = await buildApp({ logger: false });
+    app = await buildApp({ logger: false, container: { playitAgent: () => agent } });
     await app.ready();
   });
 
@@ -196,9 +196,8 @@ describe('Playit Routes', () => {
 
   describe('POST /api/playit/start', () => {
     it('should start playit agent successfully', async () => {
-      const { startPlayitAgent } = await import('@minecraft-docker/shared');
 
-      vi.mocked(startPlayitAgent).mockResolvedValue({ success: true });
+      agent.start.mockResolvedValue({ success: true });
 
       const response = await app.inject({
         method: 'POST',
@@ -212,13 +211,12 @@ describe('Playit Routes', () => {
         success: true,
         message: 'playit-agent started',
       });
-      expect(startPlayitAgent).toHaveBeenCalledOnce();
+      expect(agent.start).toHaveBeenCalledOnce();
     });
 
     it('should handle start failure', async () => {
-      const { startPlayitAgent } = await import('@minecraft-docker/shared');
 
-      vi.mocked(startPlayitAgent).mockResolvedValue({ success: false, error: 'compose failed' });
+      agent.start.mockResolvedValue({ success: false, error: 'compose failed' });
 
       const response = await app.inject({
         method: 'POST',
@@ -233,9 +231,8 @@ describe('Playit Routes', () => {
     });
 
     it('should handle errors gracefully', async () => {
-      const { startPlayitAgent } = await import('@minecraft-docker/shared');
 
-      vi.mocked(startPlayitAgent).mockRejectedValue(new Error('Docker not available'));
+      agent.start.mockRejectedValue(new Error('Docker not available'));
 
       const response = await app.inject({
         method: 'POST',
@@ -250,9 +247,8 @@ describe('Playit Routes', () => {
 
   describe('POST /api/playit/stop', () => {
     it('should stop playit agent successfully', async () => {
-      const { stopPlayitAgent } = await import('@minecraft-docker/shared');
 
-      vi.mocked(stopPlayitAgent).mockResolvedValue(true);
+      agent.stop.mockResolvedValue(true);
 
       const response = await app.inject({
         method: 'POST',
@@ -266,13 +262,12 @@ describe('Playit Routes', () => {
         success: true,
         message: 'playit-agent stopped',
       });
-      expect(stopPlayitAgent).toHaveBeenCalledOnce();
+      expect(agent.stop).toHaveBeenCalledOnce();
     });
 
     it('should handle stop failure', async () => {
-      const { stopPlayitAgent } = await import('@minecraft-docker/shared');
 
-      vi.mocked(stopPlayitAgent).mockResolvedValue(false);
+      agent.stop.mockResolvedValue(false);
 
       const response = await app.inject({
         method: 'POST',
@@ -287,9 +282,8 @@ describe('Playit Routes', () => {
     });
 
     it('should handle errors gracefully', async () => {
-      const { stopPlayitAgent } = await import('@minecraft-docker/shared');
 
-      vi.mocked(stopPlayitAgent).mockRejectedValue(new Error('Docker not available'));
+      agent.stop.mockRejectedValue(new Error('Docker not available'));
 
       const response = await app.inject({
         method: 'POST',
