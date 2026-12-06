@@ -6,7 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { EXISTING_SERVER_NAME_PATTERN } from '@minecraft-docker/shared/naming';
-import { requireAuth, requireServerPermission, AuthError, apiUserHeader } from '@/lib/auth-utils';
+import { requireAuth, requireServerPermission, AuthError } from '@/lib/auth-utils';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
