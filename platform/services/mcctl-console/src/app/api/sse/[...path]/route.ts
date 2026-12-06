@@ -5,17 +5,44 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
+import { EXISTING_SERVER_NAME_PATTERN } from '@minecraft-docker/shared/naming';
 import { requireAuth, AuthError } from '@/lib/auth-utils';
 
 export const dynamic = 'force-dynamic';
+
+/** Stream endpoints the console hooks open, as mcctl-api paths under /api/. */
+const STREAMS = new Set(['router/status/stream', 'router/logs/stream', 'servers-status']);
+/** Per-server streams: servers/<name>/<stream>. */
+const SERVER_STREAMS = new Set(['logs', 'status']);
+
+/**
+ * Map the catch-all segments to an allowed mcctl-api stream path, or null.
+ * Segments are compared one by one, so a segment carrying a '/' never matches.
+ */
+function resolveStreamPath(path: string[]): string | null {
+  if (path.some((segment) => segment.includes('/'))) return null;
+  const joined = path.join('/');
+  if (STREAMS.has(joined)) return joined;
+
+  const [root, server, stream] = path;
+  if (
+    path.length === 3 &&
+    root === 'servers' &&
+    SERVER_STREAMS.has(stream) &&
+    EXISTING_SERVER_NAME_PATTERN.test(server)
+  ) {
+    return joined;
+  }
+  return null;
+}
 
 /**
  * Build the mcctl-api URL: keep the client's query string (tail, interval, ...)
  * and always force follow=true.
  */
-function buildTargetUrl(request: NextRequest, path: string[]): string {
+function buildTargetUrl(request: NextRequest, path: string): string {
   const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
-  const target = new URL(`${apiUrl}/api/${path.join('/')}`);
+  const target = new URL(`${apiUrl}/api/${path}`);
   request.nextUrl.searchParams.forEach((value, key) => {
     if (key !== 'follow') target.searchParams.append(key, value);
   });
@@ -99,7 +126,10 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { path: string[] } }
 ) {
-  const { path } = params;
+  const path = resolveStreamPath(params.path);
+  if (!path) {
+    return NextResponse.json({ error: 'NotFound', message: 'Unknown stream' }, { status: 404 });
+  }
 
   // Router logs contain player names and IPs: never stream without a session
   try {
@@ -166,7 +196,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { path: string[] } }
 ) {
-  const { path } = params;
+  const path = params.path.join('/');
 
   try {
     await requireAuth(await headers());
