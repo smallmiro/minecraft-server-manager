@@ -130,6 +130,14 @@ describe('mcctl tailscale', () => {
     expect(prompts.password).not.toHaveBeenCalled();
   });
 
+  it('setup reports a plain error with exit 1 instead of throwing', async () => {
+    setupImpl = async () => {
+      throw new Error('EACCES: permission denied');
+    };
+    expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a' })).toBe(1);
+    expect(out).toContain('EACCES');
+  });
+
   it('stop stops the sidecar', async () => {
     expect(await tailscaleCommand({ root, subCommand: 'stop' })).toBe(0);
     expect(agent.stop).toHaveBeenCalled();

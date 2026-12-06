@@ -91,6 +91,15 @@ describe('init command - Tailscale step', () => {
     expect(errors.join('\n')).toContain('did not reach Running');
   });
 
+  it('a plain error in setup (EACCES, docker failure) does not crash init', async () => {
+    setup.mockRejectedValueOnce(new Error('EACCES: permission denied, open .env'));
+    const errors: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...a) => void errors.push(a.join(' ')));
+    expect(await initCommand({ ...base, tailscaleKey: 'tskey-auth-abc' })).toBe(0);
+    expect(errors.join('\n')).toContain('EACCES');
+    expect(errors.join('\n')).toContain('mcctl tailscale setup');
+  });
+
   it('--skip-docker defers setup', async () => {
     expect(await initCommand({ ...base, skipDocker: true, tailscaleKey: 'tskey-auth-abc' })).toBe(0);
     expect(setup).not.toHaveBeenCalled();

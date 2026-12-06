@@ -8,7 +8,6 @@ import {
   StartTailscaleUseCase,
   StopTailscaleUseCase,
   TailscaleError,
-  RuntimeUnavailableError,
   FileServerSpecRepository,
   DockerComposeRuntimeAdapter,
   resolveHostIpsAsync,
@@ -70,16 +69,13 @@ function printSync(result: TailscaleSyncResult): void {
   console.log('');
 }
 
-/** Print a use case failure; false when it is not one the command knows. */
+/** Print a failure and return the exit code 1; every error ends here so init never crashes on one. */
 function reportError(error: unknown): number {
-  if (error instanceof TailscaleError || error instanceof RuntimeUnavailableError) {
-    log.error(error.message);
-    if (error instanceof TailscaleError && error.code === 'not_set_up') {
-      console.log(`Run: ${colors.cyan('mcctl tailscale setup')}`);
-    }
-    return 1;
+  log.error(error instanceof Error ? error.message : String(error));
+  if (error instanceof TailscaleError && error.code === 'not_set_up') {
+    console.log(`Run: ${colors.cyan('mcctl tailscale setup')}`);
   }
-  throw error;
+  return 1;
 }
 
 /**
@@ -201,10 +197,6 @@ export async function tailscaleCommand(options: TailscaleCommandOptions): Promis
         return 1;
     }
   } catch (error) {
-    if (error instanceof Error && !(error instanceof TailscaleError) && !(error instanceof RuntimeUnavailableError)) {
-      log.error(error.message);
-      return 1;
-    }
     return reportError(error);
   }
 }
