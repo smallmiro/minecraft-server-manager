@@ -34,6 +34,7 @@ import {
   consoleRemoveCommand,
   auditCommand,
   playitCommand,
+  tailscaleCommand,
   upgradeCommand,
   backupScheduleCommand,
   configSnapshotListCommand,
@@ -142,6 +143,8 @@ ${colors.cyan('Commands:')}
     --reconfigure             Reconfigure existing platform
     --playit-key <key>        Enable playit.gg with SECRET_KEY
     --no-playit               Explicitly disable playit.gg
+    --tailscale-key <key>     Set up the Tailscale sidecar with this auth key
+    --no-tailscale            Skip the Tailscale step
     --host-ip <ip>[,<ip>...]  Set host IPv4 addresses for server routing
     --no-telemetry            Disable console usage analytics
   ${colors.bold('up')}                         Start all infrastructure (router + servers)
@@ -310,6 +313,17 @@ ${colors.cyan('playit.gg Management:')}
   ${colors.bold('playit stop')}                 Stop playit-agent container
   ${colors.bold('playit status')} [--json]      Show agent status and tunnel info
   ${colors.bold('playit setup')}                Configure PLAYIT_SECRET_KEY
+  ${colors.bold('playit domain')} <server> <domain>  Set a server's playit.gg domain (--remove to clear)
+
+${colors.cyan('Tailscale Management:')}
+  ${colors.bold('tailscale setup')} [--auth-key <key>] [--hostname <name>]
+                              Add the sidecar, log in, publish the console over HTTPS.
+                              Prompts for the key when none is saved. Needs MagicDNS and
+                              HTTPS Certificates enabled in the tailnet. Running servers
+                              are listed for recreate, never recreated automatically.
+  ${colors.bold('tailscale start')}             Start the sidecar and re-sync .env and server specs
+  ${colors.bold('tailscale stop')}              Stop the sidecar
+  ${colors.bold('tailscale status')} [--json]   Container, node, IPv4, console URL, serve, PROXY protocol
 
 ${colors.cyan('Console Management:')}
   ${colors.bold('console init')} [options]       Initialize console service (create admin user)
@@ -454,6 +468,8 @@ async function main(): Promise<void> {
           noTelemetry: flags['no-telemetry'] === true,
           playitKey: stringFlag('playit-key', flags['playit-key']),
           noPlayit: flags['no-playit'] === true,
+          tailscaleKey: stringFlag('tailscale-key', flags['tailscale-key']),
+          noTailscale: flags['no-tailscale'] === true,
         });
         break;
 
@@ -960,6 +976,17 @@ async function main(): Promise<void> {
           json: flags['json'] === true,
           domainArgs: positional,
           remove: flags['remove'] === true,
+        });
+        break;
+      }
+
+      case 'tailscale': {
+        exitCode = await tailscaleCommand({
+          root: rootDir,
+          subCommand: subCommand as 'setup' | 'start' | 'stop' | 'status' | undefined,
+          json: flags['json'] === true,
+          authKey: stringFlag('auth-key', flags['auth-key']),
+          hostname: stringFlag('hostname', flags['hostname']),
         });
         break;
       }

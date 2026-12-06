@@ -24,6 +24,8 @@ mcctl init [options]
 | `--no-telemetry` | Disable console usage analytics by writing `"telemetry": false` to `.mcctl.json` |
 | `--playit-key <key>` | Enable playit.gg with this `PLAYIT_SECRET_KEY` (no question) |
 | `--no-playit` | Do not enable playit.gg (no question) |
+| `--tailscale-key <key>` | Set up the Tailscale sidecar with this auth key (no question) |
+| `--no-tailscale` | Skip the Tailscale step (no question) |
 | `--upgrade` | Run [`mcctl upgrade`](#mcctl-upgrade) instead |
 
 **Example:**
@@ -2588,6 +2590,49 @@ mcctl playit <start|stop|status|setup|domain> [args]
 | `domain <server> --remove` | Remove a server's playit.gg domain |
 
 Without arguments, `mcctl playit domain` asks for the server and the domain. A domain change takes effect after `mcctl stop <server> && mcctl start <server>`; restarting the container does not apply it.
+
+---
+
+## Tailscale
+
+### mcctl tailscale
+
+Run a Tailscale sidecar that publishes the web console over HTTPS inside your tailnet. The tailnet needs MagicDNS and HTTPS Certificates enabled; a tagged auth key is recommended.
+
+```bash
+mcctl tailscale <setup|start|stop|status> [options]
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `setup [--auth-key <key>] [--hostname <name>]` | Add the `tailscale` service, log in, publish the console and sync `HOST_IPS` and the server specs. Without `--auth-key` it asks for one (masked) when the node has no saved identity; without a terminal it fails instead of asking. Running it again with the same values changes nothing |
+| `start` | Start the sidecar and sync again (after `setup`) |
+| `stop` | Stop the sidecar |
+| `status [--json]` | Container, node, tailnet IPv4, MagicDNS name, console URL, serve and PROXY protocol |
+
+`setup` prints the console URL, the node name and the tailnet IPv4, then lists the running servers that need `mcctl stop <server> && mcctl start <server>` to get their tailnet hostname. It never recreates them.
+
+`mcctl tailscale status --json` prints:
+
+```json
+{
+  "setUp": true,
+  "container": "running",
+  "backendState": "Running",
+  "node": "mcctl",
+  "dnsName": "mcctl.tail1.ts.net",
+  "tailnetIPv4": "100.64.0.5",
+  "consoleUrl": "https://mcctl.tail1.ts.net",
+  "httpsCertificates": true,
+  "serveConfigured": true,
+  "proxyProtocol": false,
+  "online": true
+}
+```
+
+Fields the node cannot answer are `null`. `authUrl` is added only while `backendState` is `NeedsLogin`. `proxyProtocol` reads `ROUTER_RECEIVE_PROXY_PROTOCOL` in `.env`.
+
+`mcctl init` has an optional Tailscale step: `--tailscale-key <key>` sets it up with that key, `--no-tailscale` skips it. Without a terminal and without either flag the step is skipped. A failed setup does not fail `init`; run `mcctl tailscale setup` again.
 
 ---
 
