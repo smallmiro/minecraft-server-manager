@@ -7,10 +7,12 @@ import {
   ErrorResponseSchema,
   TailscaleSetupRequestSchema,
   TailscaleSetupResponseSchema,
+  TailscaleStartRequestSchema,
   TailscaleStartResponseSchema,
   TailscaleStatusResponseSchema,
   TailscaleStopResponseSchema,
   type TailscaleSetupRequest,
+  type TailscaleStartRequest,
 } from '../schemas/tailscale.js';
 
 const STATUS_BY_CODE: Record<TailscaleErrorCode, number> = {
@@ -154,6 +156,8 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         recreated: result.recreated,
         routerRecreateNeeded: result.routerRecreateNeeded,
         routerRecreated: result.routerRecreated,
+        proxyProtocol: result.proxyProtocol,
+        proxyProtocolPending: result.proxyProtocolPending,
       });
       return reply.send(result);
     } catch (error) {
@@ -161,20 +165,31 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     }
   }));
 
-  fastify.post('/api/tailscale/start', {
+  fastify.post<{ Querystring: TailscaleStartRequest }>('/api/tailscale/start', {
     preValidation: requireAdmin,
     schema: {
-      description: 'Start the Tailscale sidecar and sync hosts (admin only)',
+      description: 'Start the Tailscale sidecar and sync hosts; optionally recreate mc-router (admin only)',
       tags: ['tailscale'],
+      // a query option, so a client that posts no body keeps working
+      querystring: TailscaleStartRequestSchema,
       response: { 200: TailscaleStartResponseSchema, ...errorResponses },
     },
   }, (request, reply) => exclusive(reply, async () => {
+    const recreateRouter = request.query.recreateRouter ?? false;
     try {
-      const result = await fastify.container.startTailscaleUseCase().execute();
-      await audit(request, AuditActionEnum.TAILSCALE_START, { consoleUrl: result.consoleUrl, recreateNeeded: result.recreateNeeded });
+      const result = await fastify.container.startTailscaleUseCase().execute({ recreateRouter });
+      await audit(request, AuditActionEnum.TAILSCALE_START, {
+        recreateRouter,
+        consoleUrl: result.consoleUrl,
+        recreateNeeded: result.recreateNeeded,
+        routerRecreateNeeded: result.routerRecreateNeeded,
+        routerRecreated: result.routerRecreated,
+        proxyProtocol: result.proxyProtocol,
+        proxyProtocolPending: result.proxyProtocolPending,
+      });
       return reply.send(result);
     } catch (error) {
-      return fail(request, reply, AuditActionEnum.TAILSCALE_START, {}, error);
+      return fail(request, reply, AuditActionEnum.TAILSCALE_START, { recreateRouter }, error);
     }
   }));
 
