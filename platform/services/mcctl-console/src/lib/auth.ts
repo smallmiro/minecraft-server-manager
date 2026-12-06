@@ -3,7 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin } from 'better-auth/plugins';
 import { db } from './db';
 import * as schema from './schema';
-import { applyPlatformAuthEnv } from './platform-env';
+import { applyPlatformAuthEnv, platformEnvValue } from './platform-env';
 
 applyPlatformAuthEnv();
 
@@ -32,6 +32,53 @@ export function isPrivateOrigin(origin: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The exact https origin of the Tailscale sidecar console address, or undefined.
+ * Never a *.ts.net wildcard: any tailnet can publish public pages there with Funnel.
+ */
+export function tailscaleConsoleOrigin(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' ? url.origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const CONSOLE_URL_TTL_MS = 10_000;
+let consoleUrlCache: { at: number; origin: string | undefined } | undefined;
+
+/** The Tailscale console origin, re-read from env/.env at most every 10 s (auth runs on every request). */
+function cachedTailscaleOrigin(): string | undefined {
+  const now = Date.now();
+  if (!consoleUrlCache || now - consoleUrlCache.at >= CONSOLE_URL_TTL_MS) {
+    consoleUrlCache = { at: now, origin: tailscaleConsoleOrigin(platformEnvValue('TAILSCALE_CONSOLE_URL')) };
+  }
+  return consoleUrlCache.origin;
+}
+
+/**
+ * Trusted origins, evaluated per request so a changed TAILSCALE_CONSOLE_URL in
+ * .env applies within 10 s, without a console restart (platformEnvValue reads .env on demand;
+ * the key is deliberately not copied into process.env at startup).
+ */
+export function getTrustedOrigins(request?: Request): (string | null | undefined)[] {
+  const origins: (string | null | undefined)[] = [
+    'http://localhost:5000',
+    'http://localhost:3000',
+    baseURL,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ];
+  // Also trust the origin from the current request if it's from a private network
+  const origin = request?.headers.get('origin');
+  if (origin) {
+    if (isPrivateOrigin(origin)) origins.push(origin);
+    origins.push(cachedTailscaleOrigin());
+  }
+  return origins;
 }
 
 /**
@@ -80,24 +127,7 @@ export const auth = betterAuth({
       adminRole: 'admin',
     }),
   ],
-  trustedOrigins: (request) => {
-    const origins: (string | null | undefined)[] = [
-      'http://localhost:5000',
-      'http://localhost:3000',
-      baseURL,
-      process.env.NEXT_PUBLIC_APP_URL,
-    ];
-
-    // Also trust the origin from the current request if it's from a private network
-    if (request) {
-      const origin = request.headers.get('origin');
-      if (origin && isPrivateOrigin(origin)) {
-        origins.push(origin);
-      }
-    }
-
-    return origins;
-  },
+  trustedOrigins: (request) => getTrustedOrigins(request),
 });
 
 export type Auth = typeof auth;

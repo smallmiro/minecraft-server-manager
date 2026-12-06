@@ -8,12 +8,13 @@ import CellTowerIcon from '@mui/icons-material/CellTower';
 import DnsIcon from '@mui/icons-material/Dns';
 import { BentoPanelHeader } from '@/components/bento';
 import { CopyButton } from '@/components/common';
-import type { AvahiInfo, RouterResolver } from '@/ports/api/IMcctlApiClient';
+import type { AvahiInfo, RouterResolver, RouterTailscale } from '@/ports/api/IMcctlApiClient';
 import type { StatusColor } from './hostnameType';
 
 interface RouterResolverCardProps {
   resolver?: RouterResolver;
   avahi?: AvahiInfo;
+  tailscale?: RouterTailscale;
   /** Server used in the nip.io example; a generic placeholder is shown when omitted. */
   serverName?: string;
 }
@@ -33,7 +34,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function RouterResolverCard({ resolver, avahi, serverName }: RouterResolverCardProps) {
+export function RouterResolverCard({ resolver, avahi, tailscale, serverName }: RouterResolverCardProps) {
   const hostIp = resolver?.hostIp;
   const hostIps = resolver?.hostIps ?? [];
   const nipExample = hostIp ? `${serverName ?? '<server>'}.${hostIp}.nip.io` : undefined;
@@ -79,6 +80,35 @@ export function RouterResolverCard({ resolver, avahi, serverName }: RouterResolv
               </Typography>
             )}
           </Box>
+
+          {tailscale && (
+            <Box>
+              <SectionLabel>Tailscale</SectionLabel>
+              <Stack spacing={0.5} aria-label="Tailscale summary">
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Chip
+                    label={tailscale.running ? 'running' : 'stopped'}
+                    size="small"
+                    color={tailscale.running ? 'success' : 'default'}
+                    variant="outlined"
+                  />
+                  {tailscale.tailnetIPv4 && (
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                      {tailscale.tailnetIPv4}
+                    </Typography>
+                  )}
+                </Stack>
+                {tailscale.consoleUrl && (
+                  <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-word' }}>
+                      {tailscale.consoleUrl}
+                    </Typography>
+                    <CopyButton text={tailscale.consoleUrl} />
+                  </Box>
+                )}
+              </Stack>
+            </Box>
+          )}
 
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>

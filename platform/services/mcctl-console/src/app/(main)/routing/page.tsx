@@ -22,7 +22,7 @@ import {
   RoutingFlowDiagram,
   extractServerName,
 } from '@/components/routing';
-import { PlayitSection } from '@/components/settings';
+import { PlayitSection, TailscaleSection } from '@/components/settings';
 import { useRestartRouter, useRouterStatus } from '@/hooks/useMcctl';
 import { useSession } from '@/lib/auth-client';
 import { usePlayitStatus } from '@/hooks/usePlayit';
@@ -196,6 +196,7 @@ export default function RoutingPage() {
             <RouterResolverCard
               resolver={router.resolver}
               avahi={data.avahi}
+              tailscale={data.tailscale}
               serverName={firstRoute ? extractServerName(firstRoute.target) : undefined}
             />
           </BentoPanel>
@@ -205,6 +206,13 @@ export default function RoutingPage() {
             sx={{ ...embeddedCardSx, gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
           >
             <PlayitSection />
+          </BentoPanel>
+          <BentoPanel
+            role="region"
+            aria-label="Tailscale remote access"
+            sx={{ ...embeddedCardSx, gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
+          >
+            <TailscaleSection isAdmin={isAdmin} proxyProtocol={data.tailscale?.proxyProtocol} />
           </BentoPanel>
         </BentoGrid>
       ) : (

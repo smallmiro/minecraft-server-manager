@@ -20,7 +20,7 @@ export type SettingStatus = 'supported' | 'readonly' | 'shadowed' | 'legacy' | '
 
 export type SettingSource = 'platform-env' | 'shadowed' | 'legacy' | 'pm2-ecosystem' | 'unknown';
 
-export type RestartScope = 'none' | 'next-create' | 'router' | 'servers' | 'playit' | 'api' | 'console';
+export type RestartScope = 'none' | 'next-create' | 'router' | 'servers' | 'playit' | 'tailscale' | 'api' | 'console';
 
 export interface PlatformSetting {
   key: string;
