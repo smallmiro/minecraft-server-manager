@@ -579,15 +579,15 @@ export interface TailscaleAgentInfo {
   certDomain: string | null;
   serveConfigured: boolean;
   online: boolean;
-  /** Admins only */
-  authUrl?: string | null;
+  /** Admins only, while NeedsLogin */
+  authUrl?: string;
 }
 
 export interface TailscaleStatus {
   configured: boolean;
   hostname: string | null;
   consoleUrl: string | null;
-  agent: TailscaleAgentInfo | null;
+  agent: TailscaleAgentInfo;
 }
 
 export interface TailscaleSetupRequest {
@@ -598,8 +598,9 @@ export interface TailscaleSetupRequest {
 }
 
 export interface TailscaleSyncResult {
-  status: string;
-  consoleUrl: string | null;
+  /** Agent status after the sync */
+  status: TailscaleAgentInfo;
+  consoleUrl: string;
   hostIps: string[];
   rerendered: string[];
   failed: { server: string; reason: string }[];
@@ -609,11 +610,13 @@ export interface TailscaleSyncResult {
   recreated?: string[];
   routerRecreateNeeded?: boolean;
   routerRecreated?: boolean;
+  /** PROXY wanted but waiting for an mc-router recreate */
+  proxyProtocolPending?: boolean;
 }
 
 export interface TailscaleSetupResult extends TailscaleSyncResult {
-  composeService?: string;
-  fixedIPv4?: string | null;
+  composeService: 'added' | 'present';
+  fixedIPv4: string | null;
   proxyProtocol?: boolean;
 }
 

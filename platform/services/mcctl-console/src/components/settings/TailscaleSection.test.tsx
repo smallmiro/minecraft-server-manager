@@ -52,7 +52,7 @@ describe('TailscaleSection', () => {
   });
 
   describe('not configured', () => {
-    beforeEach(() => mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: null }));
+    beforeEach(() => mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: { containerStatus: 'not_created', backendState: null, hostname: null, dnsName: null, tailnetIPv4: null, certDomain: null, serveConfigured: false, online: false } }));
 
     it('admin opens the setup dialog with defaults and submits', () => {
       render(<TailscaleSection isAdmin />);
