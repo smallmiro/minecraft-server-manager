@@ -844,10 +844,12 @@ const PLAYIT_COMPOSE_TIMEOUT_MS = 120_000;
 
 /**
  * playit-agent container via docker compose with the playit profile.
- * `root` defaults to resolveMcctlRoot() at call time.
+ * `root` defaults to resolveMcctlRoot() at call time. `env` (default: inherited)
+ * is compose's environment: compose prefers it over `.env`, so mcctl-api passes
+ * childProcessEnv() (#898).
  */
 export class DockerPlayitAgentAdapter implements IPlayitAgentPort {
-  constructor(private readonly options: { root?: string } = {}) {}
+  constructor(private readonly options: { root?: string; env?: () => NodeJS.ProcessEnv } = {}) {}
 
   /**
    * Start playit-agent container
@@ -863,7 +865,7 @@ export class DockerPlayitAgentAdapter implements IPlayitAgentPort {
         'up',
         '-d',
         'playit',
-      ], { cwd: platformRoot, timeout: PLAYIT_COMPOSE_TIMEOUT_MS });
+      ], { cwd: platformRoot, timeout: PLAYIT_COMPOSE_TIMEOUT_MS, env: this.options.env?.() });
 
       if (result.code === 0) {
         return { success: true };
@@ -887,7 +889,7 @@ export class DockerPlayitAgentAdapter implements IPlayitAgentPort {
         'playit',
         'stop',
         'playit',
-      ], { cwd: platformRoot, timeout: PLAYIT_COMPOSE_TIMEOUT_MS });
+      ], { cwd: platformRoot, timeout: PLAYIT_COMPOSE_TIMEOUT_MS, env: this.options.env?.() });
 
       return result.code === 0;
     } catch {
