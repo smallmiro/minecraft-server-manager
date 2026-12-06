@@ -13,7 +13,7 @@ import {
   TailscaleError,
   type TailscaleDeps,
 } from '../src/application/use-cases/TailscaleUseCases.js';
-import type { ITailscaleAgentPort, TailscaleStatus } from '../src/application/ports/outbound/ITailscaleAgentPort.js';
+import type { ITailscaleAgentPort, RouterProxyEnv, TailscaleStatus } from '../src/application/ports/outbound/ITailscaleAgentPort.js';
 import type { IServerSpecRepository } from '../src/application/ports/outbound/IServerSpecRepository.js';
 import {
   RuntimeQueryTimeoutError,
@@ -25,7 +25,11 @@ import { TailscaleFilesAdapter } from '../src/infrastructure/adapters/TailscaleF
 import { Paths } from '../src/utils/index.js';
 
 const KEY = 'tskey-auth-k123-abcdef';
-const COMPOSE = 'services:\n  router:\n    image: itzg/mc-router:1.57.2\n';
+const ROUTER_ENV = '    environment:\n      RECEIVE_PROXY_PROTOCOL: "${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}"\n      TRUSTED_PROXIES: "${ROUTER_TRUSTED_PROXIES:-}"\n';
+const COMPOSE = `services:\n  router:\n    image: itzg/mc-router:1.57.2\n${ROUTER_ENV}`;
+/** An install from before #900: the router service passes no PROXY env. */
+const OLD_COMPOSE = 'services:\n  router:\n    image: itzg/mc-router:1.57.2\n';
+const ACCEPTING = { running: true, receive: true, trusted: ['172.28.255.254/32'] };
 
 const RUNNING: TailscaleStatus = {
   containerStatus: 'running',
@@ -55,6 +59,8 @@ class FakeAgent implements ITailscaleAgentPort {
   logsSince: Array<Date | undefined> = [];
   logsError?: Error;
   startError?: Error;
+  /** The live router: running without PROXY receive until recreated. */
+  router: RouterProxyEnv | null = { running: true, receive: false, trusted: [] };
   constructor(public statuses: Array<TailscaleStatus | Error> = [RUNNING]) {}
   async start() {
     this.calls.push('start');
@@ -73,6 +79,9 @@ class FakeAgent implements ITailscaleAgentPort {
     this.logsSince.push(since);
     if (this.logsError) throw this.logsError;
     return this.log.filter((l) => !since || l.at >= since).map((l) => l.line).join('\n');
+  }
+  async routerEnv() {
+    return this.router;
   }
   async networkSubnet(network: string) {
     this.calls.push(`subnet ${network}`);
@@ -126,6 +135,13 @@ function deps(): TailscaleDeps {
     },
     recreateRouter: async () => {
       routerRecreates++;
+      // compose up -d router: the container now carries the .env values
+      const trusted = envValue('ROUTER_TRUSTED_PROXIES') ?? '';
+      agent.router = {
+        running: true,
+        receive: envValue('ROUTER_RECEIVE_PROXY_PROTOCOL') === 'true',
+        trusted: trusted ? [trusted] : [],
+      };
     },
     detectHostIps: async () => detected,
     waitTimeoutMs: 50,
@@ -184,7 +200,9 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect(result).toMatchObject({
       composeService: 'added',
       fixedIPv4: '172.28.255.254',
-      proxyProtocol: true,
+      // serve.json waits for the router: PROXY is wanted, not rendered
+      proxyProtocol: false,
+      proxyProtocolPending: true,
       routerRecreateNeeded: true,
       routerRecreated: false,
       recreated: ['gamma'],
@@ -241,27 +259,78 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
   });
 
-  it('renders ProxyProtocol by default when the sidecar has a fixed address', async () => {
+  it('renders ProxyProtocol when the running router already accepts the sidecar address', async () => {
+    agent.router = ACCEPTING;
     const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
-    expect(result.proxyProtocol).toBe(true);
+    expect(result).toMatchObject({ proxyProtocol: true, proxyProtocolPending: false, routerRecreateNeeded: false });
     expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('"ProxyProtocol": 2');
+  });
+
+  it('a bare trusted address (no /32) counts too', async () => {
+    agent.router = { ...ACCEPTING, trusted: ['172.28.255.254'] };
+    expect((await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY })).proxyProtocol).toBe(true);
+  });
+
+  it('no ProxyProtocol while the router would reject it: receive off, a subnet only, stopped or missing', async () => {
+    for (const router of [
+      { running: true, receive: false, trusted: ['172.28.255.254/32'] },
+      { running: true, receive: true, trusted: ['172.28.0.0/16'] },
+      { running: false, receive: true, trusted: ['172.28.255.254/32'] },
+      null,
+    ]) {
+      agent.router = router;
+      agent.statuses = [RUNNING];
+      const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+      expect(result).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
+      expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
+    }
+  });
+
+  it('a stopped or missing router needs no recreate (nothing to drop, it reads .env when it starts)', async () => {
+    for (const router of [{ running: false, receive: false, trusted: [] }, null]) {
+      agent.router = router;
+      agent.statuses = [RUNNING];
+      expect((await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, recreateRouter: true })).routerRecreateNeeded).toBe(false);
+    }
+    expect(routerRecreates).toBe(0);
+  });
+
+  it('every later run reports routerRecreateNeeded from the live router, not from .env changes', async () => {
+    await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    agent.statuses = [RUNNING];
+    const again = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    expect(again).toMatchObject({ routerRecreateNeeded: true, proxyProtocolPending: true });
+  });
+
+  it('a compose router without the PROXY entries: no PROXY, .env keys kept, says to run mcctl upgrade', async () => {
+    writeFileSync(join(root, 'docker-compose.yml'), OLD_COMPOSE);
+    const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, recreateRouter: true });
+    expect(result).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true, routerRecreateNeeded: false, routerRecreated: false });
+    expect(result.warnings).toEqual([expect.stringMatching(/mcctl upgrade.*mcctl tailscale start/)]);
+    expect(envValue('ROUTER_RECEIVE_PROXY_PROTOCOL')).toBe('true');
+    expect(envValue('ROUTER_TRUSTED_PROXIES')).toBe('172.28.255.254/32');
+    expect(routerRecreates).toBe(0);
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
   });
 
   it('proxyProtocol false: no ProxyProtocol, no router keys, nothing to recreate', async () => {
     const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, proxyProtocol: false });
-    expect(result).toMatchObject({ proxyProtocol: false, routerRecreateNeeded: false, routerRecreated: false });
+    expect(result).toMatchObject({ proxyProtocol: false, proxyProtocolPending: false, routerRecreateNeeded: false, routerRecreated: false });
     expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
     expect(envValue('ROUTER_RECEIVE_PROXY_PROTOCOL')).toBeUndefined();
     expect(envValue('ROUTER_TRUSTED_PROXIES')).toBeUndefined();
   });
 
-  it('turning PROXY off after it was on switches the router keys off and asks for a recreate', async () => {
+  it('turning PROXY off after it was on drops ProxyProtocol first, switches the keys off and asks for a recreate', async () => {
+    agent.router = ACCEPTING;
     await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('ProxyProtocol');
     agent.statuses = [RUNNING];
     const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, proxyProtocol: false });
     expect(envValue('ROUTER_RECEIVE_PROXY_PROTOCOL')).toBe('false');
     expect(envValue('ROUTER_TRUSTED_PROXIES')).toBe('');
     expect(result.routerRecreateNeeded).toBe(true);
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
   });
 
   it('never trusts a subnet: refuses receive without a fixed address', async () => {
@@ -274,7 +343,9 @@ describe('SetupTailscaleUseCase (#898)', () => {
 
   it('recreateRouter: recreates the router once when its env changed, not when unchanged', async () => {
     const first = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, recreateRouter: true });
-    expect(first).toMatchObject({ routerRecreateNeeded: true, routerRecreated: true });
+    // the same run renders PROXY once the recreated router accepts the sidecar
+    expect(first).toMatchObject({ routerRecreateNeeded: true, routerRecreated: true, proxyProtocol: true, proxyProtocolPending: false });
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('"ProxyProtocol": 2');
     expect(routerRecreates).toBe(1);
     agent.statuses = [RUNNING];
     const again = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, recreateRouter: true });
@@ -294,8 +365,9 @@ describe('SetupTailscaleUseCase (#898)', () => {
         throw new Error('compose failed');
       },
     }).execute({ authKey: KEY, recreateRouter: true });
-    expect(result).toMatchObject({ routerRecreateNeeded: true, routerRecreated: false });
+    expect(result).toMatchObject({ routerRecreateNeeded: true, routerRecreated: false, proxyProtocol: false, proxyProtocolPending: true });
     expect(result.warnings).toEqual([expect.stringContaining('compose failed')]);
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
   });
 
   it('recreates only the servers that are not running; running ones stay listed', async () => {
@@ -453,7 +525,8 @@ describe('SetupTailscaleUseCase (#898)', () => {
 
 describe('StartTailscaleUseCase / StopTailscaleUseCase (#898)', () => {
   beforeEach(async () => {
-    await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, recreateRouter: true });
+    routerRecreates = 0;
     agent.calls = [];
   });
 
@@ -472,9 +545,26 @@ describe('StartTailscaleUseCase / StopTailscaleUseCase (#898)', () => {
     agent.statuses = [RUNNING];
     const result = await new StartTailscaleUseCase(deps()).execute();
     expect(envValue('ROUTER_TRUSTED_PROXIES')).toBe('172.28.255.253/32');
-    expect(result.routerRecreateNeeded).toBe(true);
+    // the live router still trusts the old address: serve.json stops sending PROXY until it is recreated
+    expect(result).toMatchObject({ routerRecreateNeeded: true, routerRecreated: false, proxyProtocol: false, proxyProtocolPending: true });
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
     agent.statuses = [RUNNING];
-    expect((await new StartTailscaleUseCase(deps()).execute()).routerRecreateNeeded).toBe(false);
+    expect((await new StartTailscaleUseCase(deps()).execute()).routerRecreateNeeded).toBe(true);
+    agent.statuses = [RUNNING];
+    const fixed = await new StartTailscaleUseCase(deps()).execute({ recreateRouter: true });
+    expect(fixed).toMatchObject({ routerRecreateNeeded: true, routerRecreated: true, proxyProtocol: true, proxyProtocolPending: false });
+    expect(routerRecreates).toBe(1);
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('"ProxyProtocol": 2');
+  });
+
+  it('start renders PROXY once the router was recreated by hand after setup', async () => {
+    agent.router = { running: true, receive: false, trusted: [] };
+    agent.statuses = [RUNNING];
+    expect(await new StartTailscaleUseCase(deps()).execute()).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
+    agent.router = ACCEPTING;
+    agent.statuses = [RUNNING];
+    expect(await new StartTailscaleUseCase(deps()).execute()).toMatchObject({ proxyProtocol: true, proxyProtocolPending: false, routerRecreateNeeded: false });
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('"ProxyProtocol": 2');
   });
 
   it('start leaves the router keys alone when PROXY receive is off', async () => {
@@ -483,7 +573,9 @@ describe('StartTailscaleUseCase / StopTailscaleUseCase (#898)', () => {
     agent.statuses = [RUNNING];
     const result = await new StartTailscaleUseCase(deps()).execute();
     expect(env()).toBe(before);
-    expect(result.routerRecreateNeeded).toBe(false);
+    // the live router still receives PROXY: switching it off needs a recreate, and serve.json drops PROXY first
+    expect(result).toMatchObject({ routerRecreateNeeded: true, proxyProtocol: false, proxyProtocolPending: false });
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
   });
 
   it('start with nothing changed writes nothing', async () => {
