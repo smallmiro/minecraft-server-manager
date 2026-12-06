@@ -13,6 +13,7 @@ import {
   setServerProxyProtocol,
   serverProxyProtocolDeps,
   supportsProxyProtocol,
+  proxyProtocolTypeMessage,
   DockerRouterStatusAdapter,
   Paths,
 } from '@minecraft-docker/shared';
@@ -131,7 +132,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
    */
   fastify.patch<UpdateConfigRoute>('/api/servers/:name/config', {
     schema: {
-      description: 'Update server configuration in config.env. `proxyProtocol` (PROXY protocol, real player IPs) is stored in server.yaml and applied first, so a refusal (400 unsupported type, 409 router too old) leaves nothing half-applied. It takes effect only when the container is recreated (a restart does not apply it). A stopped container is recreated automatically (`recreated: true`; failure gives `recreateWarning`). A running one is left alone: the response has `recreateRequired: true` and the user must run `mcctl stop <server> && mcctl start <server>`.',
+      description: 'Update server configuration in config.env. `proxyProtocol` (PROXY protocol, real player IPs) is stored in server.yaml and applied after the pure checks (400 bad level or unsupported type, 409 router too old) and before config.env, so those refusals leave nothing half-applied. A world assignment (`level`) refused after a PROXY change (409) is audited and its message reports the PROXY result. It takes effect only when the container is recreated (a restart does not apply it). A stopped container is recreated automatically (`recreated: true`; failure gives `recreateWarning`). A running one is left alone: the response has `recreateRequired: true` and the user must run `mcctl stop <server> && mcctl start <server>`.',
       tags: ['servers', 'config'],
       params: ServerNameParamsSchema,
       body: UpdateServerConfigRequestSchema,
@@ -168,26 +169,8 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       // Read previous config for audit trail (before/after)
       const previousConfig = configService.getConfig(name);
 
-      // PROXY protocol first (server.yaml + paper-global.yml): a refusal leaves config.env untouched
-      let proxyChange: { before: boolean; after: boolean } | undefined;
-      let recreate = { recreated: false, recreateRequired: false, recreateWarning: undefined as string | undefined };
+      // Every refusal without side effects comes before the first write (PROXY protocol, then LEVEL)
       const { proxyProtocol, ...configUpdates } = updates;
-      if (proxyProtocol !== undefined) {
-        const specRepo = serverSpecRepositories.create(config.mcctlRoot);
-        const current = await specRepo.load(name);
-        if (!current) {
-          return reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
-        }
-        const done = await setServerProxyProtocol(
-          serverProxyProtocolDeps(new Paths(config.mcctlRoot), specRepo, new DockerRouterStatusAdapter(), fastify.container.containerRuntime()),
-          name,
-          proxyProtocol
-        );
-        recreate = { recreated: done.recreated, recreateRequired: done.recreateRequired, recreateWarning: done.recreateWarning };
-        if (done.changed) {
-          proxyChange = { before: current.document.routing.proxyProtocol === true, after: proxyProtocol };
-        }
-      }
 
       // A new LEVEL must be a valid world name; an existing (legacy) value
       // sent back unchanged is kept (#649)
@@ -199,6 +182,38 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         });
       }
 
+      const specRepo = serverSpecRepositories.create(config.mcctlRoot);
+      let before: boolean | undefined;
+      if (proxyProtocol !== undefined) {
+        const current = await specRepo.load(name);
+        if (!current) {
+          return reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
+        }
+        const { type } = current.document;
+        if (proxyProtocol && !supportsProxyProtocol(type)) {
+          const message = proxyProtocolTypeMessage(type);
+          throw new ServerSpecError('invalid_spec', `Cannot enable PROXY protocol for '${name}': ${message}`, name, [
+            { path: 'routing.proxyProtocol', message },
+          ]);
+        }
+        before = current.document.routing.proxyProtocol === true;
+      }
+
+      // PROXY protocol (server.yaml + paper-global.yml): its own refusals (router too old) come before its first write
+      let proxyChange: { before: boolean; after: boolean } | undefined;
+      let recreate = { recreated: false, recreateRequired: false, recreateWarning: undefined as string | undefined };
+      if (proxyProtocol !== undefined) {
+        const done = await setServerProxyProtocol(
+          serverProxyProtocolDeps(new Paths(config.mcctlRoot), specRepo, new DockerRouterStatusAdapter(), fastify.container.containerRuntime()),
+          name,
+          proxyProtocol
+        );
+        recreate = { recreated: done.recreated, recreateRequired: done.recreateRequired, recreateWarning: done.recreateWarning };
+        if (done.changed) {
+          proxyChange = { before: before === true, after: proxyProtocol };
+        }
+      }
+
       // A changed LEVEL is a world assignment (#670): checked and written by
       // the assignment port (R1, R7, server must be stopped) before anything else
       const levelChanged = level !== undefined && level !== previousConfig.level;
@@ -206,6 +221,29 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         const assigned = await fastify.container.worldManagementUseCase().assignWorldByName(level, name, { requireExisting: false });
         if (!assigned.success) {
           const failure = worldFailure(assigned, 'Failed to change level');
+          if (proxyProtocol !== undefined) {
+            // PROXY is already written and cannot be rolled back: audit it and say so in the error
+            await writeAuditLog({
+              action: AuditActionEnum.SERVER_CONFIG_UPDATE,
+              actor: 'api:console',
+              targetType: 'server',
+              targetName: name,
+              details: {
+                changes: proxyChange ? { proxyProtocol: proxyChange } : {},
+                recreateRequired: recreate.recreateRequired,
+                recreated: recreate.recreated,
+                refused: failure.body.message,
+              },
+              status: 'failure',
+              errorMessage: failure.body.message,
+            });
+            const applied = recreate.recreated
+              ? 'the stopped container was recreated'
+              : recreate.recreateRequired
+                ? `the container must be recreated (mcctl stop ${name} && mcctl start ${name})`
+                : 'no recreate was needed';
+            failure.body.message += ` (PROXY protocol was already changed to ${proxyProtocol}: ${applied}; the other settings were not applied)`;
+          }
           return reply.code(failure.status).send(failure.body);
         }
       }

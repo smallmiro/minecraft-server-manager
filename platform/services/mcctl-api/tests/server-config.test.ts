@@ -284,11 +284,48 @@ GID=1000
     });
 
     it('PATCH on for FABRIC is 400 with the type message', async () => {
-      proxy.setServerProxyProtocol.mockRejectedValue(new ServerSpecError('invalid_spec', 'FABRIC has no PROXY protocol', 'testserver'));
+      proxy.load.mockResolvedValue(specOf('FABRIC'));
       const res = await patch({ proxyProtocol: true, motd: 'x' });
       expect(res.statusCode).toBe(400);
       expect(JSON.parse(res.body).message).toContain('FABRIC');
       expect(mockWriteFileSync).not.toHaveBeenCalled();
+    });
+
+    it('a refused level leaves PROXY untouched (400, nothing applied)', async () => {
+      const res = await patch({ proxyProtocol: true, level: 'bad name!' });
+      expect(res.statusCode).toBe(400);
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+    });
+
+    it('a refused env value leaves PROXY untouched (400, nothing applied)', async () => {
+      const res = await patch({ proxyProtocol: true, motd: 'a\nb' });
+      expect(res.statusCode).toBe(400);
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+    });
+
+    it('an unsupported type with a level is 400 before anything is applied', async () => {
+      proxy.load.mockResolvedValue(specOf('FABRIC'));
+      const res = await patch({ proxyProtocol: true, level: 'other' });
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toContain('FABRIC');
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+      expect(worldUseCase.assignWorldByName).not.toHaveBeenCalled();
+    });
+
+    it('a world refusal after a PROXY change is audited and reports the proxy result', async () => {
+      worldUseCase.assignWorldByName.mockResolvedValue({ success: false, errorCode: 'server_running', error: 'Server is running' });
+      const res = await patch({ proxyProtocol: true, level: 'other' });
+      expect(res.statusCode).toBe(409);
+      expect(JSON.parse(res.body).message).toContain('Server is running');
+      expect(JSON.parse(res.body).message).toContain('PROXY protocol was already changed');
+      expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        status: 'failure',
+        details: expect.objectContaining({
+          changes: { proxyProtocol: { before: true, after: true } },
+          recreateRequired: true,
+          recreated: false,
+        }),
+      }));
     });
 
     it('router too old is 409 and paper_global_failed is 500', async () => {
