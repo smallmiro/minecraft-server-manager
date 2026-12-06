@@ -159,6 +159,15 @@ describe('SSE Proxy Route', () => {
       expect(upstreamHeaders()).toMatchObject({ 'X-User': 'carol@example.com', 'X-Role': 'user' });
     });
 
+    it('sends the email when the name is not a valid header value', async () => {
+      requireAuthMock.mockResolvedValue({ user: { id: 'u4', name: '오준환', email: 'dave@example.com', role: 'user' } });
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
+
+      await GET(new NextRequest('http://localhost:5000/api/sse/servers-status'), { params: { path: ['servers-status'] } });
+
+      expect(upstreamHeaders()).toMatchObject({ 'X-User': 'dave@example.com' });
+    });
+
     it('checks view permission on the server for per-server streams', async () => {
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
 

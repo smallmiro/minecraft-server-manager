@@ -140,3 +140,17 @@ describe('auth-utils', () => {
     });
   });
 });
+
+describe('apiUserHeader', () => {
+  it('uses the name when it is printable ASCII', async () => {
+    const { apiUserHeader } = await import('./auth-utils');
+    expect(apiUserHeader({ name: 'bob', email: 'bob@example.com' })).toBe('bob');
+  });
+
+  it('falls back to the email for an empty or non-ASCII name', async () => {
+    const { apiUserHeader } = await import('./auth-utils');
+    expect(apiUserHeader({ name: '', email: 'carol@example.com' })).toBe('carol@example.com');
+    expect(apiUserHeader({ name: '오준환', email: 'dave@example.com' })).toBe('dave@example.com');
+    expect(apiUserHeader({ name: 'Zoë', email: 'zoe@example.com' })).toBe('zoe@example.com');
+  });
+});
