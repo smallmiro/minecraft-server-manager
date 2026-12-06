@@ -20,6 +20,8 @@ mcctl init [options]
 | `--skip-validation` | Skip the prerequisite checks (Node.js, Docker, Docker Compose, avahi) |
 | `--skip-docker` | Do not create the Docker network (`MINECRAFT_NETWORK`, default `minecraft-net`) |
 | `--reconfigure` | Change the settings of an initialized platform, such as the host IP address(es), timezone and RCON password |
+| `--host-ip <ip>[,<ip>...]` | Host IPv4 addresses for routing. Writes the first to `HOST_IP` and, for multiple addresses, the list to `HOST_IPS` |
+| `--no-telemetry` | Disable console usage analytics by writing `"telemetry": false` to `.mcctl.json` |
 | `--playit-key <key>` | Enable playit.gg with this `PLAYIT_SECRET_KEY` (no question) |
 | `--no-playit` | Do not enable playit.gg (no question) |
 | `--upgrade` | Run [`mcctl upgrade`](#mcctl-upgrade) instead |
@@ -32,6 +34,9 @@ mcctl init
 
 # Initialize in custom location
 mcctl --root /opt/minecraft init
+
+# Unattended initialization
+mcctl init --host-ip 192.168.0.10 --no-playit --no-telemetry
 ```
 
 **What it creates:**
@@ -804,6 +809,14 @@ mcctl console <name>
 ```
 
 The subcommands `mcctl console init`, `service`, `user`, `api` and `remove` manage the Management Console instead; see [Console CLI Commands](../console/cli-commands.md). `mcctl admin <subcommand>` is a deprecated alias for them. A server with one of these names is reached with `mcctl rcon <name>`. `mcctl console service enable` (new) registers PM2 to start at boot; see [Console CLI Commands](../console/cli-commands.md#mcctl-console-service-enable).
+
+For an unattended console install, pass `--services` and `--access-mode`. Supply the console admin password on the first line of stdin.
+
+```bash
+printf '%s\n' "$PW" | mcctl console init --services api,console \
+  --admin-email admin@example.com --admin-name Admin --password-stdin \
+  --access-mode internal
+```
 
 !!! note "Since v3.0.0: TCP RCON instead of `docker exec`"
     `mcctl console` connects to the server's RCON port over TCP (the container address, `RCON_PORT` and `RCON_PASSWORD`), like `mcctl rcon`. It used to run `docker exec -i mc-<name> rcon-cli`. The server must be running and its RCON port reachable from the host running `mcctl`. Type `exit` or `quit`, or press `Ctrl+C`/`Ctrl+D`, to leave. Piped input runs line by line (`printf 'list\n' | mcctl console myserver`). The session ends when the server closes the connection (for example after `stop`); a connection error exits with code 1.

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { existsSync, readFileSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { useTerminalInput } from '../../terminal-input.js';
 import { initCommand } from '../../../src/commands/init.js';
 import * as promptsModule from '@clack/prompts';
 import { execSync } from 'node:child_process';
@@ -21,6 +22,7 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => {
 vi.mock('node:child_process', () => ({ execFile: vi.fn(), execSync: vi.fn(), spawnSync: vi.fn() }));
 
 describe('init command (#825)', () => {
+  useTerminalInput();
   const root = join(process.cwd(), 'tests', `.tmp-825-test-${process.pid}`);
   let out: string[];
 

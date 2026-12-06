@@ -20,6 +20,8 @@ mcctl init [options]
 | `--skip-validation` | 사전 요구사항 확인(Node.js, Docker, Docker Compose, avahi) 건너뛰기 |
 | `--skip-docker` | Docker 네트워크(`MINECRAFT_NETWORK`, 기본값 `minecraft-net`)를 만들지 않음 |
 | `--reconfigure` | 이미 초기화된 플랫폼의 설정 변경 (호스트 IP 주소, 타임존, RCON 비밀번호 등) |
+| `--host-ip <ip>[,<ip>...]` | 라우팅에 사용할 IPv4 주소. 첫 주소는 `HOST_IP`에, 여러 개면 전체 목록은 `HOST_IPS`에 기록 |
+| `--no-telemetry` | `.mcctl.json`에 `"telemetry": false`를 기록해 콘솔 사용 분석 비활성화 |
 | `--playit-key <key>` | 이 `PLAYIT_SECRET_KEY`로 playit.gg 활성화 (묻지 않음) |
 | `--no-playit` | playit.gg를 켜지 않음 (묻지 않음) |
 | `--upgrade` | 대신 [`mcctl upgrade`](#mcctl-upgrade) 실행 |
@@ -32,6 +34,9 @@ mcctl init
 
 # 사용자 지정 위치에 초기화
 mcctl --root /opt/minecraft init
+
+# 무인 설치
+mcctl init --host-ip 192.168.0.10 --no-playit --no-telemetry
 ```
 
 **생성되는 구조:**
@@ -804,6 +809,14 @@ mcctl console <name>
 ```
 
 하위 명령 `mcctl console init`, `service`, `user`, `api`, `remove`는 관리 콘솔을 관리합니다. 자세한 내용은 [콘솔 CLI 명령어](../console/cli-commands.ko.md)에 있습니다. `mcctl admin <subcommand>`는 이 명령들의 deprecated 별칭입니다. 이름이 이 하위 명령과 같은 서버에는 `mcctl rcon <name>`으로 접속합니다. `mcctl console service enable`(신규)은 부팅 시 PM2가 시작되도록 등록합니다. [콘솔 CLI 명령어](../console/cli-commands.ko.md#mcctl-console-service-enable)를 참조하세요.
+
+터미널 없이 콘솔을 설치할 때는 `--services`와 `--access-mode`를 지정합니다. 콘솔 관리자 비밀번호는 표준 입력 첫 줄로 전달합니다.
+
+```bash
+printf '%s\n' "$PW" | mcctl console init --services api,console \
+  --admin-email admin@example.com --admin-name Admin --password-stdin \
+  --access-mode internal
+```
 
 !!! note "v3.0.0부터: `docker exec` 대신 TCP RCON"
     `mcctl console`은 `mcctl rcon`처럼 서버의 RCON 포트에 TCP로 연결합니다(컨테이너 주소, `RCON_PORT`, `RCON_PASSWORD`). 예전에는 `docker exec -i mc-<name> rcon-cli`를 실행했습니다. 서버가 실행 중이어야 하고, `mcctl`을 실행하는 호스트에서 RCON 포트에 닿아야 합니다. `exit`나 `quit`을 입력하거나 `Ctrl+C`/`Ctrl+D`를 누르면 끝납니다. 파이프 입력은 한 줄씩 실행합니다(`printf 'list\n' | mcctl console myserver`). 서버가 연결을 끊으면(예: `stop` 뒤) 세션이 끝나고, 연결 오류는 종료 코드 1로 끝납니다.

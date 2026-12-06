@@ -1,3 +1,4 @@
+import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { runNpm } from '../../infrastructure/npm.js';
@@ -8,6 +9,7 @@ import {
   colors,
   checkConsolePrerequisites,
   API_PM2_KILL_TIMEOUT_MS,
+  type TextPromptOptions,
 } from '@minecraft-docker/shared';
 import { toApiAuthEnv } from '../../lib/api-auth-env.js';
 import { readLegacyAuthSecret, ensureConsoleAuthSecret } from '../../lib/console-auth-secret.js';
@@ -150,10 +152,39 @@ export interface ConsoleInitOptions {
   force?: boolean;
   apiPort?: number;
   consolePort?: number;
+  services?: string;
+  adminEmail?: string;
+  adminName?: string;
+  passwordStdin?: boolean;
+  accessMode?: string;
+  allowedIps?: string;
+  yes?: boolean;
 }
 
 // Backward compatibility alias
 export type AdminInitOptions = ConsoleInitOptions;
+
+async function promptOnTerminal<T>(flag: string, ask: () => Promise<T>): Promise<T> {
+  if (!process.stdin.isTTY) throw new Error(`Supply ${flag} when stdin is not a terminal`);
+  return ask();
+}
+
+function choiceFromFlag<T extends string>(flag: string, value: string, choices: { value: T }[]): T {
+  const choice = choices.find(option => option.value === value);
+  if (!choice) throw new Error(`${flag} must be one of: ${choices.map(option => option.value).join(', ')}`);
+  return choice.value;
+}
+
+/** Read only the first line, including any surrounding spaces in the password. */
+async function readPasswordLine(): Promise<string> {
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity, terminal: false });
+  try {
+    for await (const line of lines) return line;
+    return '';
+  } finally {
+    lines.close();
+  }
+}
 
 /**
  * Minimum required Node.js version
@@ -398,12 +429,12 @@ async function cleanupExistingConfig(
  * 1. Check prerequisites (Node.js, Docker, Docker Compose, PM2)
  * 2. Check if already initialized
  * 3. If exists: prompt for reinitialize confirmation (unless --force)
- * 4. Cleanup existing config if reinitializing (stop services, delete config files)
- * 5. Prompt for services to install (mcctl-api, mcctl-console)
- * 6. Console only: prompt for admin email, name and password (no confirmation)
- * 7. Prompt for API access mode
- * 8. Generate API key if needed, prompt for allowed IPs if needed,
+ * 4. Prompt for services to install (mcctl-api, mcctl-console)
+ * 5. Console only: prompt for admin email, name and password (no confirmation)
+ * 6. Prompt for API access mode
+ * 7. Generate API key if needed, prompt for allowed IPs if needed,
  *    confirm open mode
+ * 8. Cleanup existing config if reinitializing, after inputs are validated
  * 9. Console only: create the admin user in data/mcctl.db
  *    (--force replaces an existing user with the same email)
  * 10. Install service packages into .services/ if needed
@@ -441,7 +472,12 @@ export async function consoleInitCommand(
   const configManager = new AdminConfigManager(options.root);
 
   // Check if already initialized
-  if (configManager.isInitialized()) {
+  const reinitializing = configManager.isInitialized();
+  if (reinitializing) {
+    if (!options.force && !process.stdin.isTTY) {
+      log.error('Supply --force to reinitialize an existing console without a terminal');
+      return 1;
+    }
     const existingConfig = await configManager.load();
 
     if (existingConfig && !options.force) {
@@ -475,10 +511,6 @@ export async function consoleInitCommand(
         throw error;
       }
     }
-
-    // Cleanup existing config (either --force or user confirmed)
-    await cleanupExistingConfig(paths, configManager, prompt);
-    console.log('');
   }
 
   try {
@@ -505,12 +537,14 @@ export async function consoleInitCommand(
       },
     ];
 
-    const selectedServices = await multiselect({
-      message: 'Select services to install:',
-      options: serviceOptions,
-      initialValues: ['api'], // API is selected by default
-      required: true,
-    });
+    const selectedServices = options.services === undefined
+      ? await promptOnTerminal('--services', () => multiselect({
+          message: 'Select services to install:',
+          options: serviceOptions,
+          initialValues: ['api'],
+          required: true,
+        }))
+      : options.services.split(',').map(value => choiceFromFlag('--services', value.trim(), serviceOptions));
 
     if (isCancel(selectedServices)) {
       return 0;
@@ -555,9 +589,20 @@ export async function consoleInitCommand(
     let adminName = '';
     let password = '';
 
+    // The same prompt validators check supplied values, including the line read from stdin.
+    const readInput = async (
+      flag: string, value: string | undefined, spec: TextPromptOptions,
+      ask = prompt.text.bind(prompt)
+    ): Promise<string> => {
+      if (value === undefined) return promptOnTerminal(flag, () => ask(spec));
+      const error = spec.validate?.(value);
+      if (error) throw new Error(`${flag}: ${error}`);
+      return value;
+    };
+
     if (installConsole) {
       // Step 2: Admin email (required for Console authentication via Better Auth)
-      adminEmail = await prompt.text({
+      adminEmail = await readInput('--admin-email', options.adminEmail, {
         message: 'Admin email?',
         placeholder: 'admin@example.com',
         validate: (value) => {
@@ -569,7 +614,7 @@ export async function consoleInitCommand(
       });
 
       // Step 3: Admin display name
-      adminName = await prompt.text({
+      adminName = await readInput('--admin-name', options.adminName, {
         message: 'Admin name?',
         placeholder: 'Administrator',
         initialValue: 'Administrator',
@@ -582,7 +627,8 @@ export async function consoleInitCommand(
       });
 
       // Step 4: Admin password
-      password = await prompt.password({
+      const passwordLine = options.passwordStdin ? await readPasswordLine() : undefined;
+      password = await readInput('--password-stdin', passwordLine, {
         message: 'Admin password?',
         validate: (value) => {
           if (!value || value.length < 8) {
@@ -600,7 +646,7 @@ export async function consoleInitCommand(
           }
           return undefined;
         },
-      });
+      }, prompt.password.bind(prompt));
     }
 
     // Default port configuration
@@ -612,7 +658,7 @@ export async function consoleInitCommand(
     const spinner = prompt.spinner();
 
     // Step 4: API access mode (required for both API and Console)
-    const accessMode = await prompt.select<ApiAccessMode>({
+    const accessPrompt = {
       message: 'API access mode?',
       options: [
         {
@@ -642,7 +688,10 @@ export async function consoleInitCommand(
         },
       ],
       initialValue: 'internal' as const,
-    });
+    };
+    const accessMode = options.accessMode === undefined
+      ? await promptOnTerminal('--access-mode', () => prompt.select<ApiAccessMode>(accessPrompt))
+      : choiceFromFlag('--access-mode', options.accessMode, accessPrompt.options);
 
     // Step 5: Generate API key if needed
     let apiKey: string | null = null;
@@ -655,7 +704,7 @@ export async function consoleInitCommand(
     // Step 6: Prompt for allowed IPs if needed
     let allowedIps: string[] = [];
     if (accessMode === 'ip-whitelist' || accessMode === 'api-key-ip') {
-      const ipsInput = await prompt.text({
+      const ipsInput = await readInput('--allowed-ips', options.allowedIps, {
         message: 'Allowed IPs (comma-separated)?',
         placeholder: '127.0.0.1, 192.168.1.0/24',
         validate: (value) => {
@@ -682,15 +731,18 @@ export async function consoleInitCommand(
       prompt.warn(
         'WARNING: Open mode has no authentication. Use only for local development!'
       );
-      const proceed = await prompt.confirm({
+      const proceed = options.yes || await promptOnTerminal('--yes', () => prompt.confirm({
         message: 'Are you sure you want to use open mode?',
         initialValue: false,
-      });
+      }));
       if (!proceed) {
         prompt.info('Cancelled. Please run again to choose a different mode.');
         return 0;
       }
     }
+
+    // Resolve and validate all inputs before stopping services or replacing their config.
+    if (reinitializing) await cleanupExistingConfig(paths, configManager, prompt);
 
     // Console-specific setup: admin user in Better Auth SQLite DB
     if (installConsole) {

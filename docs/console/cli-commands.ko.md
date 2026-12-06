@@ -42,6 +42,15 @@ mcctl console init [options]
 | `--force` | 재초기화 확인을 건너뛰고, 같은 이메일의 기존 관리자 사용자를 교체 (아래 '재초기화' 참조) |
 | `--api-port <port>` | API 서버 포트 (기본값: 5001) |
 | `--console-port <port>` | 콘솔 서버 포트 (기본값: 5000) |
+| `--services <list>` | 쉼표로 구분한 설치할 서비스 (`api`, `console` 또는 `api,console`) |
+| `--admin-email <email>` | 콘솔 관리자 이메일 |
+| `--admin-name <name>` | 콘솔 관리자 표시 이름 |
+| `--password-stdin` | 표준 입력의 첫 줄을 콘솔 관리자 비밀번호로 사용 |
+| `--access-mode <mode>` | `internal`, `api-key`, `ip-whitelist`, `api-key-ip`, `open` 중 하나 |
+| `--allowed-ips <list>` | `ip-whitelist`와 `api-key-ip`에서 허용할 IP 주소 또는 CIDR의 쉼표 구분 목록 |
+| `--yes` | `open` 모드의 인증 없는 API 접근에 동의 |
+
+터미널 없이 실행할 때는 `--services`와 `--access-mode`를 지정합니다. `console`을 선택하면 관리자 이메일, 이름, 표준 입력 비밀번호가 모두 필요합니다. IP 제한 모드에서는 `--allowed-ips`, `open` 모드에서는 `--yes`, 기존 콘솔 재초기화 시에는 `--force`가 필요합니다. 필수 입력이 빠지면 해당 옵션 이름을 출력하고 오류로 종료합니다.
 
 ### 대화형 흐름
 

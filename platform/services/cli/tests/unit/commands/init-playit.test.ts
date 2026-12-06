@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { existsSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { useTerminalInput } from '../../terminal-input.js';
 import { initCommand } from '../../../src/commands/init.js';
 import * as promptsModule from '@clack/prompts';
 import { Paths } from '@minecraft-docker/shared';
@@ -31,6 +32,7 @@ vi.mock('node:child_process', () => ({
 }));
 
 describe('init command - playit.gg setup', () => {
+  useTerminalInput();
   const testRoot = join(process.cwd(), 'tests', `.tmp-playit-test-${process.pid}`);
 
   beforeEach(() => {

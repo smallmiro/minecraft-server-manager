@@ -6,7 +6,7 @@ const isValue = (arg: string | undefined): arg is string =>
   !!arg && (!arg.startsWith('-') || /^-\d/.test(arg));
 
 /** Boolean-only flags (never take a value) */
-const BOOLEAN_ONLY_FLAGS = ['all', 'json', 'help', 'version', 'force', 'yes', 'delete-world', 'follow', 'detail', 'watch', 'offline', 'no-start', 'no-whitelist', 'enable-whitelist', 'list', 'dry-run', 'api', 'console', 'build', 'no-build', 'keep-config', 'check', 'reconfigure', 'no-playit', 'remove', 'non-interactive', 'upgrade', 'modrinth', 'curseforge', 'spiget', 'url'];
+const BOOLEAN_ONLY_FLAGS = ['all', 'json', 'help', 'version', 'force', 'yes', 'delete-world', 'follow', 'detail', 'watch', 'offline', 'no-start', 'no-whitelist', 'enable-whitelist', 'list', 'dry-run', 'api', 'console', 'build', 'no-build', 'keep-config', 'check', 'reconfigure', 'no-playit', 'no-telemetry', 'password-stdin', 'remove', 'non-interactive', 'upgrade', 'modrinth', 'curseforge', 'spiget', 'url'];
 
 /** `--version` is a boolean only before the command (`mcctl --version`); after it, it carries a value. */
 const isBooleanOnly = (key: string, hasCommand: boolean): boolean =>
@@ -17,6 +17,12 @@ export function intFlag(name: string, value: string | boolean | undefined): numb
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || !/^-?\d+$/.test(value)) throw new Error(`--${name} must be an integer`);
   return parseInt(value, 10);
+}
+
+/** A value-taking option must have an argument, even when another flag follows it. */
+export function stringFlag(name: string, value: string | boolean | undefined): string | undefined {
+  if (typeof value === 'boolean') throw new Error(`--${name} requires a value`);
+  return value;
 }
 
 /** Drop `--root <path>` / `--root=<path>`, for sub-parsers (Commander) that do not know it. */
