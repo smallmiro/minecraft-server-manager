@@ -193,4 +193,21 @@ describe('TailscaleSection', () => {
       expect(screen.getByText(/mc-router needs a recreate/)).toBeInTheDocument();
     });
   });
+
+  it('explains PROXY protocol waiting for a router recreate', () => {
+    mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: null });
+    setupMutate.mockImplementation((_req, opts) =>
+      opts.onSuccess({
+        status: {}, consoleUrl: 'https://x', hostIps: [], rerendered: [], failed: [],
+        recreateNeeded: [], warnings: [], composeService: 'added', fixedIPv4: null,
+        proxyProtocol: true, proxyProtocolPending: true,
+      })
+    );
+    render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
+    expect(screen.getByText(/PROXY protocol turns on after mc-router is recreated/)).toHaveTextContent(
+      "tick 'Recreate mc-router now' and run setup again, or run `mcctl tailscale start --recreate-router`."
+    );
+  });
 });

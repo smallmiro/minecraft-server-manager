@@ -236,6 +236,12 @@ function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onD
           Running servers need a recreate to get their Tailscale address: {links(result.recreateNeeded)}
         </Alert>
       )}
+      {result.proxyProtocolPending && (
+        <Alert severity="info">
+          PROXY protocol turns on after mc-router is recreated: tick &apos;Recreate mc-router now&apos; and run setup
+          again, or run `mcctl tailscale start --recreate-router`.
+        </Alert>
+      )}
       {result.routerRecreateNeeded && !result.routerRecreated && (
         <Alert severity="warning">mc-router needs a recreate to pick up the change (Routing page → Restart Router).</Alert>
       )}
