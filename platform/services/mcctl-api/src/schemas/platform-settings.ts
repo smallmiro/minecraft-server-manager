@@ -40,6 +40,7 @@ export const RestartScopeSchema = Type.Union([
   Type.Literal('router'),
   Type.Literal('servers'),
   Type.Literal('playit'),
+  Type.Literal('tailscale'),
   Type.Literal('api'),
   Type.Literal('console'),
 ]);

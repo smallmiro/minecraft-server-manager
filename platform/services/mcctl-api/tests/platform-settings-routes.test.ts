@@ -111,6 +111,33 @@ describe('Platform settings routes', () => {
     expect((await put({ revision: 'x', set: { HOST_IP: '1.1.1.1' }, remove: [] })).statusCode).toBe(404);
   });
 
+  it('Tailscale keys: the auth key is configured-only, readonly keys cannot be written (#902)', async () => {
+    writeFileSync(envPath, ENV + 'TAILSCALE_AUTH_KEY=tskey-auth-SENTINEL123\nTAILSCALE_HOSTNAME=mcctl\nTAILSCALE_CONSOLE_URL=https://mcctl.t.ts.net\n');
+    const res = await get();
+    expect(res.body).not.toContain('tskey-auth-SENTINEL123');
+    const settings = res.json().settings;
+    expect(settings.find((s: any) => s.key === 'TAILSCALE_AUTH_KEY')).toMatchObject({
+      secret: true, configured: true, group: 'Remote Access (Tailscale)', restartScope: 'tailscale', editable: true,
+    });
+    expect(settings.find((s: any) => s.key === 'TAILSCALE_AUTH_KEY')).not.toHaveProperty('value');
+    expect(settings.find((s: any) => s.key === 'TAILSCALE_HOSTNAME')).toMatchObject({ value: 'mcctl', restartScope: 'tailscale', description: expect.stringContaining('restart the Tailscale sidecar') });
+    for (const key of ['TAILSCALE_CONSOLE_URL', 'TAILSCALE_IPV4', 'ROUTER_RECEIVE_PROXY_PROTOCOL', 'ROUTER_TRUSTED_PROXIES']) {
+      expect(settings.find((s: any) => s.key === key)).toMatchObject({ status: 'readonly', editable: false });
+    }
+    const { revision } = res.json();
+    const before = readFileSync(envPath, 'utf8');
+    const bad = await put({
+      revision,
+      set: { TAILSCALE_CONSOLE_URL: 'https://evil', ROUTER_RECEIVE_PROXY_PROTOCOL: 'true', TAILSCALE_HOSTNAME: 'Bad_Name' },
+      remove: [],
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().errors.map((e: any) => e.key).sort()).toEqual([
+      'ROUTER_RECEIVE_PROXY_PROTOCOL', 'TAILSCALE_CONSOLE_URL', 'TAILSCALE_HOSTNAME',
+    ]);
+    expect(readFileSync(envPath, 'utf8')).toBe(before);
+  });
+
   it('is documented in swagger tags', async () => {
     const spec = (await app.inject({ method: 'GET', url: '/docs/json' })).json();
     expect(spec.paths['/api/platform-settings'].get.tags).toContain('platform-settings');

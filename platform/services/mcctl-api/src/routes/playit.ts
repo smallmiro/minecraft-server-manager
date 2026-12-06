@@ -2,8 +2,6 @@ import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
 import {
   getPlayitAgentStatus as getPlayitStatus,
-  startPlayitAgent as startAgent,
-  stopPlayitAgent as stopAgent,
   getServerPlayitDomain,
   getAllServersAsync,
   getServerInfoFromConfigAsync,
@@ -86,7 +84,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (_request, reply) => {
     try {
-      const result = await startAgent();
+      const result = await fastify.container.playitAgent().start();
 
       if (!result.success) {
         const errorMsg = result.error || 'Failed to start playit-agent';
@@ -155,7 +153,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (_request, reply) => {
     try {
-      const success = await stopAgent();
+      const success = await fastify.container.playitAgent().stop();
 
       if (!success) {
         await writeAuditLog({

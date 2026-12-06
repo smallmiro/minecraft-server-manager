@@ -20,12 +20,17 @@ import {
   type RouterStatusResponse,
 } from '../schemas/router.js';
 import { type PlayitSummary } from '../schemas/playit.js';
+import { type TailscaleSummary } from '../schemas/tailscale.js';
+import type { ApiContainer } from '../plugins/container.js';
 
 /**
  * Build the `{ router, avahi, playit }` payload shared by GET /api/router/status
  * and the status SSE stream, so both produce the identical shape.
  */
-export async function buildRouterStatusPayload(log: { warn: (obj: unknown, msg?: string) => void }): Promise<RouterStatusResponse> {
+export async function buildRouterStatusPayload(
+  log: { warn: (obj: unknown, msg?: string) => void },
+  container?: Pick<ApiContainer, 'tailscaleAgent' | 'tailscaleFiles'>
+): Promise<RouterStatusResponse> {
     const info = await getRouterDetailInfoAsync();
 
     const router: RouterDetail = {
@@ -71,7 +76,28 @@ export async function buildRouterStatusPayload(log: { warn: (obj: unknown, msg?:
       log.warn(error, 'Failed to get playit status for router endpoint');
     }
 
-  return { router, avahi, playit };
+    // Tailscale summary: only once setup has run; omitted when the lookup fails
+    let tailscale: TailscaleSummary | undefined;
+    if (container) {
+      try {
+        const files = container.tailscaleFiles();
+        if (files.loadConfig()?.tailscaleEnabled === true) {
+          const env = files.readEnv();
+          const agent = await container.tailscaleAgent().status();
+          tailscale = {
+            running: agent.containerStatus === 'running' && agent.backendState === 'Running',
+            dnsName: agent.dnsName,
+            tailnetIPv4: agent.tailnetIPv4,
+            consoleUrl: env.get('TAILSCALE_CONSOLE_URL') || null,
+            proxyProtocol: env.get('ROUTER_RECEIVE_PROXY_PROTOCOL') === 'true',
+          };
+        }
+      } catch (error) {
+        log.warn(error, 'Failed to get tailscale status for router endpoint');
+      }
+    }
+
+  return { router, avahi, playit, tailscale };
 }
 
 const ROUTER_CONTAINER = 'mc-router';
@@ -164,7 +190,7 @@ const routerPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     if (!poller) {
       poller = new RouterStatusPoller(
         interval,
-        () => buildRouterStatusPayload(fastify.log),
+        () => buildRouterStatusPayload(fastify.log, fastify.container),
         (error) => fastify.log.warn(error, 'Failed to poll router status for stream'),
         () => pollers.delete(interval)
       );
@@ -189,7 +215,7 @@ const routerPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (_request, reply) => {
     try {
-      return reply.send(await buildRouterStatusPayload(fastify.log));
+      return reply.send(await buildRouterStatusPayload(fastify.log, fastify.container));
     } catch (error) {
       fastify.log.error(error, 'Failed to get router status');
       return sendRuntimeUnavailable(reply, error) ?? reply.code(500).send({
