@@ -178,6 +178,51 @@ if ! installed build-essential || ! installed python3; then
     changes+=('Install build-essential and python3 for native Node modules.')
 fi
 
+# Record only installed replacements disclosed in this plan, including their architecture.
+allowed_removals=()
+docker_replacements=()
+if $need_docker; then
+    # Docker's apt packages replace the distribution engine, CLI and low-level runtimes.
+    # containerd.io provides containerd and runc, so their clients can usually stay.
+    check_dependents=()
+    for pkg in docker.io docker-cli docker-doc docker-compose docker-compose-v2 docker-buildx podman-docker containerd runc; do
+        if installed "$pkg"; then
+            docker_replacements+=("$pkg")
+            allowed_removals+=("$(dpkg-query -W -f='${Package}:${Architecture}' "$pkg")")
+            case $pkg in containerd|runc) ;; *) check_dependents+=("$pkg");; esac
+        fi
+    done
+    if ((${#docker_replacements[@]})); then
+        changes+=("Remove these installed packages during the Docker CE migration: ${docker_replacements[*]}.")
+        warnings+=('Replacing the Docker runtime can stop existing containers and interrupt workloads. Schedule downtime or choose a new distro.')
+    fi
+    if ((${#check_dependents[@]})); then
+        # Simulations read the installed package database without creating apt caches.
+        if preview=$(apt-get -s -o Dir::Log::Planner= -o Dir::Cache::pkgcache= -o Dir::Cache::srcpkgcache= -o APT::Get::AutomaticRemove=false remove "${check_dependents[@]}" 2>/dev/null); then
+            while read -r pkg; do
+                if [[ " ${docker_replacements[*]} " != *" $pkg "* ]]; then
+                    blockers+=("Removing the distro Docker packages would also remove $pkg. Migrate that dependent package manually or choose a new distro.")
+                fi
+            done < <(awk '$1 == "Remv" {print $2}' <<<"$preview")
+        else
+            blockers+=('Apt cannot resolve the existing Docker packages. Repair the distro package dependencies or choose a new distro.')
+        fi
+    fi
+fi
+if $need_node; then
+    # NodeSource bundles npm and replaces the distribution-specific Node libraries.
+    node_replacements=()
+    for pkg in npm nodejs-dev nodejs-doc nodejs-legacy libnode-dev libnode72 libnode108 libnode109 node-acorn; do
+        if installed "$pkg"; then
+            node_replacements+=("$pkg")
+            allowed_removals+=("$(dpkg-query -W -f='${Package}:${Architecture}' "$pkg")")
+        fi
+    done
+    if ((${#node_replacements[@]})); then
+        changes+=("Apt may remove these installed Node packages when switching to NodeSource: ${node_replacements[*]}.")
+    fi
+fi
+
 # Read package metadata without invoking npm or PM2, which create logs and user state.
 global_version() {
     local bin package
@@ -203,7 +248,7 @@ if [[ ! $pm2_version =~ ^[0-9]+\. ]] || (( ${pm2_version%%.*} < 6 )); then
     changes+=('Install PM2 globally.')
 fi
 
-# Report strings above are fixed messages. No paths or other untrusted input are interpolated.
+# Variable portions of report strings are Debian package names.
 json_array() {
     local item comma=
     printf '['
@@ -223,7 +268,7 @@ if ((${#changes[@]} == 0)); then exit 0; fi
 # The Windows installer streams this script via bash -s. Keep apt, dpkg and npm
 # away from the script stream and retain existing package configuration files.
 apply_changes() {
-    temp_dir=$(mktemp -d)
+    temp_dir=$(mktemp -d /tmp/mcctl-provision.XXXXXXXX)
     trap 'rm -rf -- "$temp_dir"' EXIT
     if $set_systemd || $set_default; then
         cat "$conf_input" > "$temp_dir/conf"
@@ -255,7 +300,7 @@ apply_changes() {
         apt-get update
         packages=()
         if $need_docker || $need_node; then
-            apt-get -o Dpkg::Options::=--force-confold install -y --no-install-recommends ca-certificates curl
+            apt-get -o Dpkg::Options::=--force-confold install -y --no-remove --no-install-recommends ca-certificates curl
             install -d -m 0755 /etc/apt/keyrings
         fi
         if $need_docker; then
@@ -266,6 +311,7 @@ apply_changes() {
                 echo "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.asc] $url $VERSION_CODENAME stable" > /etc/apt/sources.list.d/mcctl-docker.list
             fi
             packages+=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
+            for pkg in "${docker_replacements[@]}"; do packages+=("$pkg-"); done
         fi
         if $need_node; then
             if ! apt-cache madison nodejs | grep -F 'deb.nodesource.com/node_22.x' >/dev/null; then
@@ -283,7 +329,30 @@ apply_changes() {
         fi
         if $need_init; then packages+=(systemd systemd-sysv); fi
         if $need_build; then packages+=(build-essential python3); fi
-        apt-get -o Dpkg::Options::=--force-confold install -y --allow-downgrades --no-install-recommends "${packages[@]}"
+        removal_guard=(--no-remove)
+        if ((${#allowed_removals[@]})); then
+            # APT hook protocol v3 exposes the resolver's actual transaction under the apt lock.
+            # Abort before dpkg touches a package if a dependent or another architecture would be lost.
+            guard="$temp_dir/check-removals"
+            export MCCTL_ALLOWED_APT_REMOVALS=" ${allowed_removals[*]} "
+            cat >"$guard" <<'HOOK'
+#!/usr/bin/awk -f
+NR == 1 {
+    if ($0 != "VERSION 3") { print "Unsupported apt hook protocol" > "/dev/stderr"; failed=1 }
+    next
+}
+!actions { if ($0 == "") actions=1; next }
+$NF == "**REMOVE**" && !index(ENVIRON["MCCTL_ALLOWED_APT_REMOVALS"], " " $1 ":" $3 " ") {
+    print "Apt would remove unapproved package " $1 ":" $3 ". Migrate it manually or choose a new distro." > "/dev/stderr"
+    failed=1
+}
+END { if (!actions || failed) exit 1 }
+HOOK
+            chmod 0700 "$guard"
+            removal_guard=(-o "DPkg::Pre-Install-Pkgs::=$guard" -o "DPkg::Tools::Options::$guard::Version=3")
+        fi
+        apt-get -o Dpkg::Options::=--force-confold -o APT::Get::Purge=false -o APT::Get::AutomaticRemove=false \
+            "${removal_guard[@]}" install -y --allow-downgrades --no-install-recommends "${packages[@]}"
     fi
     if $need_docker && ! docker_ready; then echo 'Docker Engine or Compose version is unsupported.' >&2; exit 1; fi
     if $join_group; then usermod -aG docker "$user"; fi

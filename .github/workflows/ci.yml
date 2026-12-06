@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [new, existing, blockers]
+        scenario: [new, existing, blockers, migration]
     steps:
       - uses: actions/checkout@v4
       - run: platform/installers/windows/tests/provision.sh "${{ matrix.scenario }}"

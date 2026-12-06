@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run on the Docker host. All fixture writes and package installs run in a throwaway distro.
 set -euo pipefail
-case_name=${1:?Expected new, existing or blockers}
+case_name=${1:?Expected new, existing, blockers or migration}
 installer=$(cd "$(dirname "$0")/.." && pwd)
 container=$(docker run -d ubuntu:24.04 sleep infinity)
 trap 'docker rm -f "$container" >/dev/null' EXIT
@@ -9,7 +9,7 @@ docker cp "$installer/wsl" "$container:/test"
 run() { docker exec "$container" "$@"; }
 case "$case_name" in
     new) user=mcctl; flags=(--new-distro) ;;
-    existing|blockers) user=alex; flags=() ;;
+    existing|blockers|migration) user=alex; flags=() ;;
     *) exit 2 ;;
 esac
 version=3.1.1  # published fixture, independent of the version being developed
@@ -39,6 +39,47 @@ if [[ $case_name == blockers ]]; then
     check | jq -e '.blockers | any(test("WSL 1"))'
     run bash -c 'echo ID=arch > /etc/os-release'
     check | jq -e '.blockers | any(test("Ubuntu|Debian"))'
+    exit
+fi
+
+if [[ $case_name == migration ]]; then
+    run useradd -m alex
+    run apt-get -qq update
+    run env DEBIAN_FRONTEND=noninteractive apt-get -qq install -y --no-install-recommends docker.io containerd runc
+    run bash -c 'mkdir -p /var/lib/docker/volumes/example/_data && echo keep >/var/lib/docker/volumes/example/_data/world'
+    before=$(snapshot)
+    check | jq -e '.blockers == [] and ([.changes[]] | join(" ") | contains("docker.io") and contains("containerd") and contains("runc")) and (.warnings | any(test("interrupt|stop"; "i") and test("container"; "i")))'
+    [[ $before == "$(snapshot)" ]]
+
+    # Model a user's installed workload with real Debian package relationships.
+    run mkdir -p /tmp/dependent/DEBIAN
+    install_consumer() {
+        run bash -c 'printf "%s\n" "Package: mcctl-test-consumer" "Version: 1" "Architecture: all" "Maintainer: Test <test@example.org>" "$1" "Description: Installed workload" > /tmp/dependent/DEBIAN/control
+            dpkg-deb --build /tmp/dependent /tmp/consumer.deb && dpkg -i /tmp/consumer.deb' bash "$1"
+    }
+    install_consumer 'Depends: docker.io'
+    check | jq -e '.blockers | any(contains("mcctl-test-consumer"))'
+    if apply; then echo 'Provisioning removed a Docker-dependent workload' >&2; exit 1; fi
+    run dpkg-query -s mcctl-test-consumer | grep -Fx 'Status: install ok installed'
+    run dpkg -r mcctl-test-consumer
+
+    # This conflict only becomes visible once the official Docker repository is added.
+    install_consumer 'Conflicts: docker-ce'
+    if output=$(apply 2>&1); then echo 'Unexpected package removal accepted' >&2; exit 1; fi
+    if ! grep -F 'Apt would remove unapproved package mcctl-test-consumer' <<<"$output"; then
+        printf '%s\n' "$output" >&2
+        exit 1
+    fi
+    for pkg in mcctl-test-consumer docker.io containerd runc; do
+        run dpkg-query -s "$pkg" | grep -Fx 'Status: install ok installed'
+    done
+    run dpkg -r mcctl-test-consumer
+
+    apply
+    run dpkg-query -s docker-ce | grep -Fx 'Status: install ok installed'
+    run docker compose version --short
+    run grep -Fx keep /var/lib/docker/volumes/example/_data/world
+    check | jq -e '.blockers == [] and .changes == []'
     exit
 fi
 
