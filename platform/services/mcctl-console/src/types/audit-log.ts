@@ -20,7 +20,13 @@ export type AuditAction =
   | 'player.deop'
   | 'player.kick'
   | 'audit.purge'
-  | 'platform.settings.update';
+  | 'platform.settings.update'
+  | 'playit.start'
+  | 'playit.stop'
+  | 'router.restart'
+  | 'tailscale.setup'
+  | 'tailscale.start'
+  | 'tailscale.stop';
 
 /**
  * Audit log status
@@ -167,6 +173,12 @@ export const AUDIT_ACTION_COLORS: Record<string, 'success' | 'error' | 'info' | 
   'player.kick': 'error',
   'audit.purge': 'default',
   'platform.settings.update': 'warning',
+  'playit.start': 'info',
+  'playit.stop': 'warning',
+  'router.restart': 'secondary',
+  'tailscale.setup': 'success',
+  'tailscale.start': 'info',
+  'tailscale.stop': 'warning',
 };
 
 /**
@@ -187,6 +199,12 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'player.kick': 'Kick',
   'audit.purge': 'Purge',
   'platform.settings.update': 'Platform Settings',
+  'playit.start': 'Playit Start',
+  'playit.stop': 'Playit Stop',
+  'router.restart': 'Router Restart',
+  'tailscale.setup': 'Tailscale Setup',
+  'tailscale.start': 'Tailscale Start',
+  'tailscale.stop': 'Tailscale Stop',
 };
 
 /**
@@ -207,6 +225,12 @@ export const ALL_AUDIT_ACTIONS: AuditAction[] = [
   'player.kick',
   'audit.purge',
   'platform.settings.update',
+  'playit.start',
+  'playit.stop',
+  'router.restart',
+  'tailscale.setup',
+  'tailscale.start',
+  'tailscale.stop',
 ];
 
 /**
