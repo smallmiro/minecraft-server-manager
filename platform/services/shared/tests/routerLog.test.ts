@@ -18,6 +18,15 @@ describe('parseRouterLogLine', () => {
     });
   });
 
+  it('keeps the raw line, whose client= is the PROXY header address when mc-router trusts the sidecar (#900)', () => {
+    // The parser does not read client=: with RECEIVE_PROXY_PROTOCOL the router logs the player's
+    // real address there, instead of the sidecar's, and the console shows this raw line as is.
+    const line = CONNECT.replace('192.168.1.5:51234', '203.0.113.7:40001');
+    const event = parseRouterLogLine(line);
+    expect(event.raw).toBe(line);
+    expect(event.raw).toContain('client="203.0.113.7:40001"');
+  });
+
   it('leaves player out for a server list ping, which has an empty player field', () => {
     const line =
       'time="2026-10-24T01:02:04Z" level=info msg="Connecting to backend" backendHostPort="mc-survival:25565" ' +

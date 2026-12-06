@@ -45,6 +45,14 @@ export function checkTemplates(src, repoRoot) {
     if (String(env[key]) !== want) errors.push(`docker-compose.yml: router ${key} must be "${want}", got ${JSON.stringify(env[key])}`);
   }
 
+  // PROXY protocol receive (#900): off by default, driven by .env (ROUTER_*), no trusted proxy by default
+  for (const [key, want] of [
+    ['RECEIVE_PROXY_PROTOCOL', '${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}'],
+    ['TRUSTED_PROXIES', '${ROUTER_TRUSTED_PROXIES:-}'],
+  ]) {
+    if (String(env[key]) !== want) errors.push(`docker-compose.yml: router ${key} must be "${want}", got ${JSON.stringify(env[key])}`);
+  }
+
   // ecosystem.config.js: per-app env (evaluated, so comments are ignored)
   const mod = { exports: {} };
   vm.runInNewContext(read('ecosystem.config.js'), { module: mod, process: { env: {} } });

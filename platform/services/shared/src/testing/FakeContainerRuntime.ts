@@ -150,7 +150,11 @@ export class FakeContainerRuntime implements IContainerRuntimePort {
   }
 
   /** A running workload runs again; any other is created without starting (#671). */
-  async recreate(name: ServerName | string): Promise<RuntimeActionResult> {
+  async recreate(name: ServerName | string, options: { ifNotRunning?: boolean } = {}): Promise<RuntimeActionResult> {
+    if (options.ifNotRunning && !this.failure && this.workloads.get(workloadNameOf(name))?.status === 'running') {
+      this.calls.push({ method: 'recreate', name: workloadNameOf(name) });
+      return { success: true, skipped: 'running' };
+    }
     return this.act('recreate', name, (workload, container) => {
       if (workload) workload.status = workload.status === 'running' ? 'running' : 'created';
       else this.create(container, 'created');

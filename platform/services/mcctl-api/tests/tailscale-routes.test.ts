@@ -32,9 +32,18 @@ const sync = {
   rerendered: ['alpha'],
   failed: [],
   recreateNeeded: ['alpha'],
+  recreated: ['gamma'],
+  routerRecreateNeeded: true,
+  routerRecreated: false,
+  proxyProtocol: true,
+  proxyProtocolPending: false,
   warnings: [],
 };
-const setupResult = { ...sync, composeService: 'added', fixedIPv4: '172.28.255.254', proxyProtocol: false };
+const setupResult = {
+  ...sync,
+  composeService: 'added',
+  fixedIPv4: '172.28.255.254',
+};
 
 describe('Tailscale routes (#902)', () => {
   let app: FastifyInstance;
@@ -159,7 +168,7 @@ describe('Tailscale routes (#902)', () => {
       const res = await post('/api/tailscale/setup', ADMIN, { authKey: SENTINEL, hostname: 'mcctl' });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual(setupResult);
-      expect(setup).toHaveBeenCalledWith({ authKey: SENTINEL, hostname: 'mcctl' });
+      expect(setup).toHaveBeenCalledWith({ authKey: SENTINEL, hostname: 'mcctl', proxyProtocol: true, recreateRouter: false });
       expect(writeAuditLog).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'tailscale.setup',
@@ -173,7 +182,56 @@ describe('Tailscale routes (#902)', () => {
 
     it('works without authKey', async () => {
       expect((await post('/api/tailscale/setup', ADMIN, {})).statusCode).toBe(200);
-      expect(setup).toHaveBeenCalledWith({ authKey: undefined, hostname: undefined });
+      expect(setup).toHaveBeenCalledWith({ authKey: undefined, hostname: undefined, proxyProtocol: true, recreateRouter: false });
+    });
+
+    it('passes proxyProtocol and recreateRouter through, and answers the router fields (#900)', async () => {
+      setup.mockResolvedValue({ ...setupResult, proxyProtocol: false, routerRecreated: true });
+      const res = await post('/api/tailscale/setup', ADMIN, { proxyProtocol: false, recreateRouter: true });
+      expect(setup).toHaveBeenCalledWith({ authKey: undefined, hostname: undefined, proxyProtocol: false, recreateRouter: true });
+      expect(res.json()).toMatchObject({
+        proxyProtocol: false,
+        routerRecreateNeeded: true,
+        routerRecreated: true,
+        recreated: ['gamma'],
+      });
+      expect(vi.mocked(writeAuditLog).mock.calls[0][0].details).toMatchObject({
+        proxyProtocol: false,
+        recreateRouter: true,
+        routerRecreated: true,
+      });
+    });
+
+    it('400 on a non-boolean proxyProtocol or recreateRouter', async () => {
+      expect((await post('/api/tailscale/setup', ADMIN, { proxyProtocol: 'maybe' })).statusCode).toBe(400);
+      expect((await post('/api/tailscale/setup', ADMIN, { recreateRouter: 'now' })).statusCode).toBe(400);
+    });
+
+    it('start also answers recreated, the router and PROXY fields', async () => {
+      start.mockResolvedValue({ ...sync, proxyProtocol: false, proxyProtocolPending: true, routerRecreated: false });
+      const res = await post('/api/tailscale/start', ADMIN);
+      expect(res.json()).toMatchObject({
+        recreated: ['gamma'],
+        routerRecreateNeeded: true,
+        routerRecreated: false,
+        proxyProtocol: false,
+        proxyProtocolPending: true,
+      });
+    });
+
+    it('setup answers proxyProtocolPending', async () => {
+      setup.mockResolvedValue({ ...setupResult, proxyProtocol: false, proxyProtocolPending: true });
+      expect((await post('/api/tailscale/setup', ADMIN)).json()).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
+    });
+
+    it('start passes recreateRouter to the use case and audits it; a start without a body still works', async () => {
+      await app.inject({ method: 'POST', url: '/api/tailscale/start?recreateRouter=true', headers: ADMIN });
+      expect(start).toHaveBeenLastCalledWith({ recreateRouter: true });
+      expect(vi.mocked(writeAuditLog).mock.calls.at(-1)![0].details).toMatchObject({ recreateRouter: true, routerRecreated: false });
+      const bare = await app.inject({ method: 'POST', url: '/api/tailscale/start', headers: ADMIN });
+      expect(bare.statusCode).toBe(200);
+      expect(start).toHaveBeenLastCalledWith({ recreateRouter: false });
+      expect((await app.inject({ method: 'POST', url: '/api/tailscale/start?recreateRouter=now', headers: ADMIN })).statusCode).toBe(400);
     });
 
     it('falls back to api:console when X-User is absent', async () => {

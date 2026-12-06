@@ -214,4 +214,109 @@ describe('patchRouterCompose', () => {
       expect(services(bundled)['router']!['labels']).toEqual({ 'io.mcctl.role': 'router' });
     });
   });
+
+  describe('PROXY protocol router env (#900)', () => {
+    const ENV_TEMPLATE = TEMPLATE.replace(
+      '      IN_DOCKER: "true"\n',
+      '      IN_DOCKER: "true"\n      RECEIVE_PROXY_PROTOCOL: "${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}"\n      TRUSTED_PROXIES: "${ROUTER_TRUSTED_PROXIES:-}"\n',
+    );
+    const UP_TO_DATE = OLD.replaceAll('1.43.1', '1.47.1').replace('    ports:', '    group_add:\n      - "${DOCKER_GID:-999}"\n    ports:');
+    const environment = (content: string) =>
+      (yaml.load(content) as { services: { router: { environment: unknown } } }).services.router.environment;
+    const ADDED = ['router.environment.RECEIVE_PROXY_PROTOCOL added', 'router.environment.TRUSTED_PROXIES added'];
+
+    it('adds both keys to a map-style environment after its last entry, keeping the rest', () => {
+      const user = UP_TO_DATE.replace('      AUTO_SCALE_DOWN_AFTER: "10m"\n', '      AUTO_SCALE_DOWN_AFTER: "10m" # mine\n');
+      const r = patchRouterCompose(user, ENV_TEMPLATE);
+      expect(r.skipped).toBeUndefined();
+      expect(r.changes).toEqual(ADDED);
+      expect(environment(r.content)).toEqual({
+        IN_DOCKER: 'true',
+        AUTO_SCALE_DOWN_AFTER: '10m',
+        RECEIVE_PROXY_PROTOCOL: '${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}',
+        TRUSTED_PROXIES: '${ROUTER_TRUSTED_PROXIES:-}',
+      });
+      expect(r.content).toContain('AUTO_SCALE_DOWN_AFTER: "10m" # mine\n      RECEIVE_PROXY_PROTOCOL:');
+      expect(r.content).toContain('    ports:\n      - "25565:25565"');
+    });
+
+    it('adds list-style entries', () => {
+      const user = UP_TO_DATE.replace(
+        '      IN_DOCKER: "true"\n      AUTO_SCALE_DOWN_AFTER: "10m"\n',
+        '      - IN_DOCKER=true\n      - "AUTO_SCALE_DOWN_AFTER=10m"\n',
+      );
+      const r = patchRouterCompose(user, ENV_TEMPLATE);
+      expect(r.changes).toEqual(ADDED);
+      expect(environment(r.content)).toEqual([
+        'IN_DOCKER=true',
+        'AUTO_SCALE_DOWN_AFTER=10m',
+        'RECEIVE_PROXY_PROTOCOL=${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}',
+        'TRUSTED_PROXIES=${ROUTER_TRUSTED_PROXIES:-}',
+      ]);
+    });
+
+    it('never changes an existing value, in either style, and adds only the missing key', () => {
+      const map = UP_TO_DATE.replace('      IN_DOCKER: "true"\n', '      IN_DOCKER: "true"\n      TRUSTED_PROXIES: "10.0.0.0/8"\n');
+      const r = patchRouterCompose(map, ENV_TEMPLATE);
+      expect(r.changes).toEqual([ADDED[0]]);
+      expect((environment(r.content) as Record<string, string>)['TRUSTED_PROXIES']).toBe('10.0.0.0/8');
+
+      const list = UP_TO_DATE.replace(
+        '      IN_DOCKER: "true"\n      AUTO_SCALE_DOWN_AFTER: "10m"\n',
+        '      - RECEIVE_PROXY_PROTOCOL=true\n      - TRUSTED_PROXIES=\n',
+      );
+      const l = patchRouterCompose(list, ENV_TEMPLATE);
+      expect(l.changes).toEqual([]);
+      expect(l.content).toBe(list);
+    });
+
+    it('keeps CRLF and comments, is idempotent', () => {
+      const user = UP_TO_DATE.replace('      IN_DOCKER: "true"', '      # keep me\n      IN_DOCKER: "true"').replace(/\n/g, '\r\n');
+      const r = patchRouterCompose(user, ENV_TEMPLATE);
+      expect(r.changes).toEqual(ADDED);
+      expect(r.content.replace(/\r\n/g, '')).not.toContain('\n');
+      expect(r.content).toContain('# keep me');
+      expect(patchRouterCompose(r.content, ENV_TEMPLATE).changes).toEqual([]);
+    });
+
+    it('a trailing block scalar does not swallow or mis-indent the new entries', () => {
+      const user = UP_TO_DATE.replace(
+        '      AUTO_SCALE_DOWN_AFTER: "10m"\n',
+        '      AUTO_SCALE_DOWN_AFTER: "10m"\n      MOTD: |\n          line one\n          line two\n',
+      );
+      const r = patchRouterCompose(user, ENV_TEMPLATE);
+      expect(r.changes).toEqual(ADDED);
+      expect(r.content).toContain('          line two\n      RECEIVE_PROXY_PROTOCOL: ');
+      expect(environment(r.content)).toMatchObject({
+        MOTD: 'line one\nline two\n',
+        RECEIVE_PROXY_PROTOCOL: '${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}',
+        TRUSTED_PROXIES: '${ROUTER_TRUSTED_PROXIES:-}',
+      });
+    });
+
+    it('works with 4-space indentation', () => {
+      const user = UP_TO_DATE.replace(/^( +)/gm, (m) => m + m);
+      const r = patchRouterCompose(user, ENV_TEMPLATE);
+      expect(r.changes).toEqual(ADDED);
+      expect(r.content).toContain('            AUTO_SCALE_DOWN_AFTER: "10m"\n            RECEIVE_PROXY_PROTOCOL:');
+    });
+
+    it('leaves a router without a block-style environment alone', () => {
+      for (const env of ['', '    environment: &e\n      A: b\n', '    environment: {IN_DOCKER: "true"}\n']) {
+        const user = UP_TO_DATE.replace(/    environment:\n      IN_DOCKER: "true"\n      AUTO_SCALE_DOWN_AFTER: "10m"\n/, env);
+        const r = patchRouterCompose(user, ENV_TEMPLATE);
+        expect(r.changes.filter((c) => c.includes('environment'))).toEqual([]);
+      }
+    });
+
+    it('the bundled template carries both entries, off by default', () => {
+      const bundled = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../templates/docker-compose.yml'), 'utf-8');
+      const r = patchRouterCompose(UP_TO_DATE, bundled);
+      expect(r.changes).toEqual(expect.arrayContaining(ADDED));
+      expect(environment(bundled)).toMatchObject({
+        RECEIVE_PROXY_PROTOCOL: '${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}',
+        TRUSTED_PROXIES: '${ROUTER_TRUSTED_PROXIES:-}',
+      });
+    });
+  });
 });

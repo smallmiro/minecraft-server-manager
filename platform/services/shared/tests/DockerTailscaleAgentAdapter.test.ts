@@ -43,6 +43,12 @@ switch (args[0]) {
     if (!find(args[args.length - 1])) fail('Error: No such container: ' + args[args.length - 1]);
     process.stderr.write(state.logs || '');
     break;
+  case 'inspect': {
+    const c = find(args[args.length - 1]);
+    if (!c) fail('Error: No such object: ' + args[args.length - 1]);
+    process.stdout.write(JSON.stringify({ Image: 'itzg/mc-router', Env: c.env || [] }) + '\\n');
+    break;
+  }
   case 'network': {
     const net = (state.networks || {})[args[2]];
     if (net === undefined) fail('Error response from daemon: network ' + args[2] + ' not found');
@@ -86,6 +92,26 @@ const OTHERS = [
 ];
 
 beforeEach(() => scenario({}));
+
+describe('DockerTailscaleAgentAdapter.routerEnv (#900)', () => {
+  const router = (state: string, env: string[]) => ({ name: 'mc-router', state, role: 'router', env });
+
+  it('reads the running router env by its role label', async () => {
+    scenario({ containers: [SIDECAR, router('running', ['RECEIVE_PROXY_PROTOCOL=true', 'TRUSTED_PROXIES=172.28.255.254/32, 10.0.0.1'])] });
+    expect(await adapter.routerEnv()).toEqual({ running: true, receive: true, trusted: ['172.28.255.254/32', '10.0.0.1'] });
+    expect(calls().find((c) => c.args[0] === 'ps')?.args).toContain('label=io.mcctl.role=router');
+  });
+
+  it('a router without the keys receives nothing; a stopped one is not running', async () => {
+    scenario({ containers: [router('exited', ['IN_DOCKER=true'])] });
+    expect(await adapter.routerEnv()).toEqual({ running: false, receive: false, trusted: [] });
+  });
+
+  it('no router container: null', async () => {
+    scenario({ containers: [SIDECAR] });
+    expect(await adapter.routerEnv()).toBeNull();
+  });
+});
 
 describe('DockerTailscaleAgentAdapter.status (#898)', () => {
   it('running: parses tailscale status --json and the serve config', async () => {
@@ -161,6 +187,15 @@ describe('DockerTailscaleAgentAdapter start/stop (#898)', () => {
       { args: ['compose', '--profile', 'tailscale', 'up', '-d', 'tailscale'], cwd: ROOT, key: 'tskey-from-caller' },
       { args: ['compose', '--profile', 'tailscale', 'stop', 'tailscale'], cwd: ROOT, key: 'tskey-from-caller' },
     ]);
+  });
+
+  it("recreateRouter runs compose up -d router in the root with the caller's env (#900)", async () => {
+    await adapter.recreateRouter();
+    expect(calls()).toEqual([
+      { args: ['compose', '--profile', 'tailscale', 'up', '-d', 'router'], cwd: ROOT, key: 'tskey-from-caller' },
+    ]);
+    scenario({ composeFail: 'router: no such service' });
+    await expect(adapter.recreateRouter()).rejects.toThrow('router: no such service');
   });
 
   it('rejects with the compose output on failure', async () => {

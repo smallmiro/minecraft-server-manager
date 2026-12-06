@@ -182,6 +182,21 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
     return { composeService, fixedAddress };
   }
 
+  routerHasProxyEnv(): boolean {
+    try {
+      const doc = yaml.load(readFileSync(join(this.paths.root, 'docker-compose.yml'), 'utf-8')) as {
+        services?: { router?: { environment?: unknown } };
+      };
+      const environment = doc?.services?.router?.environment;
+      const keys = Array.isArray(environment)
+        ? environment.map((e) => String(e).split('=')[0])
+        : Object.keys((environment as object) ?? {});
+      return ['RECEIVE_PROXY_PROTOCOL', 'TRUSTED_PROXIES'].every((k) => keys.includes(k));
+    } catch {
+      return false;
+    }
+  }
+
   loadConfig(): McctlConfig | null {
     return new Config(this.paths).load();
   }

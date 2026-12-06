@@ -28,6 +28,17 @@ const edit = (file, fn) => (src) => writeFileSync(join(src, file), fn(readFileSy
 test('the real tree passes', () => assert.deepEqual(checkTemplates(realSrc, realRoot), []));
 test('pristine copy passes', () => assert.deepEqual(fixture(), []));
 
+test('router without the PROXY protocol env entries is rejected (#900)', () => {
+  const e = fixture(edit('docker-compose.yml', (s) => s.replace(/^\s*(RECEIVE_PROXY_PROTOCOL|TRUSTED_PROXIES):.*\n/gm, '')));
+  assert.ok(e.some((m) => m.includes('RECEIVE_PROXY_PROTOCOL')));
+  assert.ok(e.some((m) => m.includes('TRUSTED_PROXIES')));
+});
+
+test('PROXY receive on by default is rejected (#900)', () => {
+  const e = fixture(edit('docker-compose.yml', (s) => s.replace('ROUTER_RECEIVE_PROXY_PROTOCOL:-false', 'ROUTER_RECEIVE_PROXY_PROTOCOL:-true')));
+  assert.ok(e.some((m) => m.includes('RECEIVE_PROXY_PROTOCOL')));
+});
+
 test('swapped API/console ports are rejected', () => {
   const e = fixture(edit('ecosystem.config.js', (s) => s.replace('PORT: 5001', 'PORT: X').replace('PORT: 5000', 'PORT: 5001').replace('PORT: X', 'PORT: 5000')));
   assert.ok(e.some((m) => m.includes('mcctl-api PORT')));

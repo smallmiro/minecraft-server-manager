@@ -197,6 +197,19 @@ export function runtimeContract(label: string, makeRuntime: RuntimeFactory): voi
         expect(await stopped.getStatusAsync(alpha)).toBe('created');
       });
 
+      it('recreate with ifNotRunning skips a running workload and still creates a stopped one (#900)', async () => {
+        const running = one('running');
+        const skipped = await running.recreate(alpha, { ifNotRunning: true });
+        expect(skipped).toMatchObject({ success: true, skipped: 'running' });
+        expect(await running.getStatusAsync(alpha)).toBe('running');
+
+        const stopped = one('exited');
+        const done = await stopped.recreate(alpha, { ifNotRunning: true });
+        expect(done.success).toBe(true);
+        expect(done.skipped).toBeUndefined();
+        expect(await stopped.getStatusAsync(alpha)).toBe('created');
+      });
+
       it('remove deletes the workload; an absent workload is success', async () => {
         const runtime = one('running');
         expect((await runtime.remove(alpha)).success).toBe(true);
