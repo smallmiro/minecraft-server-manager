@@ -236,6 +236,18 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect(result.warnings).toEqual([expect.stringContaining('10.0.0.5')]);
   });
 
+  it('leaves HOST_IPS alone when no host address is known, rather than routing by the sidecar alone', async () => {
+    writeFileSync(join(root, '.env'), '');
+    detected = [];
+    const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    expect(envValue('HOST_IPS')).toBeUndefined();
+    expect(envValue('TAILSCALE_CONSOLE_URL')).toBe('https://mcctl.tail1234.ts.net');
+    expect(result.warnings).toEqual([expect.stringMatching(/not added.*HOST_IPS/)]);
+    expect(result.hostIps).toEqual([]);
+    expect(specs.writes).toEqual([]);
+    expect(result.recreateNeeded).toEqual([]);
+  });
+
   it('warns when HTTPS certificates are disabled in the tailnet', async () => {
     agent.statuses = [{ ...RUNNING, certDomain: null }];
     const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });

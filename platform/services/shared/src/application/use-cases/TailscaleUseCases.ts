@@ -217,8 +217,17 @@ async function syncTailscale(
     }
   }
   const config = files.loadConfig();
-  const hostIps = withSidecarHostIp(current, sidecarIp, config?.tailscaleNodeIp);
-  await updateChangedEnv(files, env, { TAILSCALE_CONSOLE_URL: consoleUrl, HOST_IPS: hostIps.join(',') });
+  // no known host address: HOST_IPS with only the sidecar would drop the LAN router hosts
+  const hostIps = current.length > 0 ? withSidecarHostIp(current, sidecarIp, config?.tailscaleNodeIp) : [];
+  if (hostIps.length === 0) {
+    warnings.push(
+      `No host address is known, so the sidecar address ${sidecarIp} was not added to HOST_IPS: set HOST_IPS (or HOST_IP) in .env and run setup again`
+    );
+  }
+  await updateChangedEnv(files, env, {
+    TAILSCALE_CONSOLE_URL: consoleUrl,
+    ...(hostIps.length > 0 ? { HOST_IPS: hostIps.join(',') } : {}),
+  });
 
   const patch: Partial<McctlConfig> = { ...configPatch, tailscaleNodeIp: sidecarIp };
   if (Object.entries(patch).some(([key, value]) => config?.[key as keyof McctlConfig] !== value)) {
@@ -228,6 +237,8 @@ async function syncTailscale(
   if (!status.certDomain) {
     warnings.push(`HTTPS certificates are disabled in this tailnet, so ${consoleUrl} will not load: enable HTTPS in the admin console`);
   }
+
+  if (hostIps.length === 0) return { status, consoleUrl, hostIps, rerendered: [], failed: [], recreateNeeded: [], warnings };
 
   const { updated, failed } = await rerenderServerSpecs(deps.specs);
   const states = await deps.runtime.listStates();
