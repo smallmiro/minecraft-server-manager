@@ -394,15 +394,24 @@ export interface ServerConfig {
 
 export interface ServerConfigResponse {
   config: ServerConfig;
+  /** Omitted when the server spec cannot be read (unknown) */
+  proxyProtocol?: boolean;
+  proxyProtocolSupported?: boolean;
 }
 
-export type UpdateServerConfigRequest = Partial<ServerConfig>;
+export type UpdateServerConfigRequest = Partial<ServerConfig> & {
+  /** Sent only when changed; applies after a container recreate */
+  proxyProtocol?: boolean;
+};
 
 export interface UpdateServerConfigResponse {
   success: boolean;
   config: ServerConfig;
   restartRequired: boolean;
   changedFields: string[];
+  recreateRequired?: boolean;
+  proxyProtocol?: boolean;
+  message?: string;
 }
 
 export interface WorldResetResponse {
