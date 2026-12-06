@@ -1,6 +1,6 @@
 /**
  * SSE Proxy Route
- * BFF layer for proxying SSE requests to mcctl-api
+ * BFF layer for the mcctl-api stream endpoints the console hooks open (GET only).
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -197,101 +197,4 @@ export async function GET(
     console.error('SSE proxy error:', error);
     return new Response('Failed to connect to SSE endpoint', { status: 500 });
   }
-}
-
-/**
- * POST /api/sse/[...path]
- * Proxy POST SSE requests to mcctl-api (for operations like server creation)
- */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { path: string[] } }
-) {
-  const path = params.path.join('/');
-
-  try {
-    await requireAuth(await headers());
-  } catch (error) {
-    const authResponse = authErrorResponse(error);
-    if (authResponse) return authResponse;
-    throw error;
-  }
-
-  // Build target URL with follow=true to enable SSE mode
-  const targetUrl = buildTargetUrl(request, path);
-
-  // Get API key
-  const apiKey = process.env.MCCTL_API_KEY || '';
-  if (!apiKey) {
-    return new Response('API key not configured', { status: 500 });
-  }
-
-  const upstream = linkAbort(request);
-
-  try {
-    // Read request body
-    const body = await request.text();
-
-    // Fetch SSE stream from mcctl-api
-    const response = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        'X-API-Key': apiKey,
-        'Content-Type': 'application/json',
-        'Accept': 'text/event-stream',
-      },
-      body,
-      signal: upstream.signal,
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      return new Response(
-        errorText || `Failed to connect to SSE endpoint: ${response.statusText}`,
-        { status: response.status }
-      );
-    }
-
-    // Check if response is SSE
-    const contentType = response.headers.get('content-type');
-    if (!contentType?.includes('text/event-stream')) {
-      // Not SSE, return as regular JSON
-      const responseText = await response.text();
-      return new Response(responseText, {
-        status: response.status,
-        headers: {
-          'Content-Type': response.headers.get('content-type') || 'application/json',
-        },
-      });
-    }
-
-    const stream = createProxyStream(response, upstream);
-
-    return new Response(stream, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache, no-transform',
-        'Connection': 'keep-alive',
-        'X-Accel-Buffering': 'no', // Disable nginx buffering
-      },
-    });
-  } catch (error) {
-    console.error('SSE proxy POST error:', error);
-    return new Response('Failed to connect to SSE endpoint', { status: 500 });
-  }
-}
-
-/**
- * OPTIONS /api/sse/[...path]
- * CORS preflight
- */
-export async function OPTIONS() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
 }
