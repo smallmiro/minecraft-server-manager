@@ -196,7 +196,7 @@ export default function RoutingPage() {
             <RouterResolverCard
               resolver={router.resolver}
               avahi={data.avahi}
-              tailscale={router.tailscale}
+              tailscale={data.tailscale}
               serverName={firstRoute ? extractServerName(firstRoute.target) : undefined}
             />
           </BentoPanel>
@@ -212,7 +212,7 @@ export default function RoutingPage() {
             aria-label="Tailscale remote access"
             sx={{ ...embeddedCardSx, gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
           >
-            <TailscaleSection isAdmin={isAdmin} proxyProtocol={router.tailscale?.proxyProtocol} />
+            <TailscaleSection isAdmin={isAdmin} proxyProtocol={data.tailscale?.proxyProtocol} />
           </BentoPanel>
         </BentoGrid>
       ) : (

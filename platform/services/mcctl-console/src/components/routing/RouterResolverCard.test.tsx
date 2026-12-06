@@ -80,7 +80,7 @@ describe('RouterResolverCard Tailscale summary', () => {
   it('shows console URL and sidecar IP', () => {
     render(
       <RouterResolverCard
-        tailscale={{ running: true, dnsName: 'm.t.ts.net', tailnetIPv4: '100.100.1.2', consoleUrl: 'https://m.t.ts.net' }}
+        tailscale={{ running: true, dnsName: 'm.t.ts.net', tailnetIPv4: '100.100.1.2', consoleUrl: 'https://m.t.ts.net', proxyProtocol: true }}
       />
     );
     expect(screen.getByText('100.100.1.2')).toBeInTheDocument();

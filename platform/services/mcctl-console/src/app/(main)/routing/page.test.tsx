@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import RoutingPage from './page';
 import { useRouterStatus, useRestartRouter } from '@/hooks/useMcctl';
 import { usePlayitStatus } from '@/hooks/usePlayit';
+import { useTailscaleStatus } from '@/hooks/useTailscale';
 
 // Mock the hooks
 vi.mock('@/hooks/useMcctl', () => ({
@@ -91,6 +92,11 @@ describe('RoutingPage', () => {
       },
     });
     vi.clearAllMocks();
+    vi.mocked(useTailscaleStatus).mockReturnValue({
+      data: { configured: false, hostname: null, consoleUrl: null, agent: null },
+      isLoading: false,
+      error: null,
+    } as any);
     vi.mocked(useRestartRouter).mockReturnValue({ mutate: mockRestart, isPending: false } as any);
   });
 
@@ -100,6 +106,26 @@ describe('RoutingPage', () => {
         <RoutingPage />
       </QueryClientProvider>
     );
+
+  it('reads the top-level tailscale summary of /api/router/status', () => {
+    vi.mocked(useRouterStatus).mockReturnValue({
+      data: {
+        ...mockRouterStatusData,
+        tailscale: { running: true, dnsName: 'm.t.ts.net', tailnetIPv4: '100.100.1.2', consoleUrl: 'https://m.t.ts.net', proxyProtocol: true },
+      },
+      isLoading: false,
+      error: null,
+    } as any);
+    vi.mocked(useTailscaleStatus).mockReturnValue({
+      data: { configured: true, hostname: 'mcctl', consoleUrl: 'https://m.t.ts.net', agent: { containerStatus: 'running', backendState: 'Running', hostname: 'mcctl', dnsName: 'm.t.ts.net', tailnetIPv4: '100.100.1.2', certDomain: null, serveConfigured: true, online: true } },
+      isLoading: false,
+      error: null,
+    } as any);
+    renderComponent();
+    expect(screen.getByLabelText('Tailscale summary')).toHaveTextContent('100.100.1.2');
+    expect(screen.getByText('PROXY Protocol')).toBeInTheDocument();
+    expect(screen.getByText('On')).toBeInTheDocument();
+  });
 
   it('renders one hero and matched loading panels', () => {
     vi.mocked(useRouterStatus).mockReturnValue({

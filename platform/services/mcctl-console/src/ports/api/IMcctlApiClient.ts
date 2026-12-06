@@ -501,7 +501,6 @@ export interface RouterDetail {
   image?: string;
   autoScale?: RouterAutoScale;
   resolver?: RouterResolver;
-  tailscale?: RouterTailscale;
   routes: RouteInfo[];
 }
 
@@ -510,7 +509,13 @@ export interface RouterTailscale {
   dnsName: string | null;
   tailnetIPv4: string | null;
   consoleUrl: string | null;
-  proxyProtocol?: boolean;
+  proxyProtocol: boolean;
+}
+
+export interface RouterPlayitSummary {
+  enabled: boolean;
+  agentRunning: boolean;
+  secretKeyConfigured: boolean;
 }
 
 export interface AvahiInfo {
@@ -522,6 +527,8 @@ export interface AvahiInfo {
 export interface RouterStatusResponse {
   router: RouterDetail;
   avahi?: AvahiInfo;
+  playit?: RouterPlayitSummary;
+  tailscale?: RouterTailscale;
 }
 
 export interface RouterActionResponse {
