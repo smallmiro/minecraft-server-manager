@@ -49,4 +49,40 @@ describe('auth', () => {
       expect(isPrivateOrigin(o)).toBe(false);
     });
   });
+
+  describe('Tailscale console origin', () => {
+    const req = (origin: string) => new Request('http://localhost:5000/api/auth/x', { headers: { origin } });
+
+    beforeEach(() => {
+      process.env.TAILSCALE_CONSOLE_URL = 'https://mcctl.tail1234.ts.net/some/path';
+    });
+
+    it('trusts exactly the configured origin', async () => {
+      const { getTrustedOrigins } = await import('./auth');
+      expect(getTrustedOrigins(req('https://mcctl.tail1234.ts.net'))).toContain('https://mcctl.tail1234.ts.net');
+    });
+
+    it.each([
+      'https://other.tail1234.ts.net',
+      'https://mcctl.tail9999.ts.net',
+      'https://evil.ts.net',
+      'http://mcctl.tail1234.ts.net',
+    ])('does not trust %s', async (o) => {
+      const { getTrustedOrigins } = await import('./auth');
+      expect(getTrustedOrigins(req(o))).not.toContain(o);
+    });
+
+    it('reads the value per request', async () => {
+      const { getTrustedOrigins } = await import('./auth');
+      process.env.TAILSCALE_CONSOLE_URL = 'https://new.tail1234.ts.net';
+      expect(getTrustedOrigins(req('https://new.tail1234.ts.net'))).toContain('https://new.tail1234.ts.net');
+    });
+
+    it('ignores non-https and invalid values', async () => {
+      const { tailscaleConsoleOrigin } = await import('./auth');
+      expect(tailscaleConsoleOrigin('http://x.ts.net')).toBeUndefined();
+      expect(tailscaleConsoleOrigin('not a url')).toBeUndefined();
+      expect(tailscaleConsoleOrigin(undefined)).toBeUndefined();
+    });
+  });
 });
