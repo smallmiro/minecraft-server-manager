@@ -138,6 +138,8 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
 
   ensureFiles(options: TailscaleFilesOptions): { composeService: TailscaleComposeServiceResult } {
     const composeService = ensureTailscaleService(this.paths.root, options);
+    // not an mcctl root, or one setup cannot patch: leave the rest unwritten
+    if (composeService === 'missing' || composeService === 'refused') return { composeService };
 
     const config = join(this.dir, 'config');
     mkdirSync(config, { recursive: true });

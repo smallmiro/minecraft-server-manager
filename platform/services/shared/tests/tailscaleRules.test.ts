@@ -78,3 +78,29 @@ describe('withSidecarHostIp (#898)', () => {
     expect(withSidecarHostIp(['100.64.0.9', '100.64.0.5'], '100.64.0.9', '100.64.0.5')).toEqual(['100.64.0.9']);
   });
 });
+
+describe('root exports (#898)', () => {
+  it('exposes the Tailscale port implementations, use cases and helpers', async () => {
+    const shared = await import('../src/index.js');
+    for (const name of [
+      'DockerTailscaleAgentAdapter',
+      'TailscaleFilesAdapter',
+      'TAILSCALE_IMAGE',
+      'ensureTailscaleService',
+      'renderTailscaleServeConfig',
+      'readConsolePort',
+      'SetupTailscaleUseCase',
+      'StartTailscaleUseCase',
+      'StopTailscaleUseCase',
+      'TailscaleError',
+      'tailscaleSetupIssues',
+      'lastUsableIPv4',
+      'withSidecarHostIp',
+      'DEFAULT_TAILSCALE_HOSTNAME',
+      'addComposeService',
+      'rerenderServerSpecs',
+    ]) {
+      expect(shared, name).toHaveProperty(name);
+    }
+  });
+});

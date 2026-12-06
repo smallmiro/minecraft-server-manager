@@ -22,3 +22,14 @@ export {
   type AutoBackupOnStopResult,
 } from './autoBackupOnStop.js';
 export { updateServerSpec, rerenderServerSpecs } from './updateServerSpec.js';
+export {
+  SetupTailscaleUseCase,
+  StartTailscaleUseCase,
+  StopTailscaleUseCase,
+  TailscaleError,
+  type TailscaleErrorCode,
+  type TailscaleDeps,
+  type TailscaleSetupInput,
+  type TailscaleSetupResult,
+  type TailscaleSyncResult,
+} from './TailscaleUseCases.js';

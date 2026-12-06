@@ -197,6 +197,15 @@ describe('TailscaleFilesAdapter (#898)', () => {
     expect(statSync(join(root, 'tailscale', 'state')).mode & 0o777).toBe(0o755);
   });
 
+  it('writes nothing else when the compose file is refused or missing', () => {
+    writeFileSync(join(root, '.gitignore'), 'servers/*\n');
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'missing' });
+    writeFileSync(composePath(), 'services: { router: { image: x } }\n');
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'refused' });
+    expect(existsSync(join(root, 'tailscale'))).toBe(false);
+    expect(readFileSync(join(root, '.gitignore'), 'utf-8')).toBe('servers/*\n');
+  });
+
   it('creates no .gitignore when the root has none', () => {
     writeFileSync(composePath(), TEMPLATE_LIKE);
     files().ensureFiles({ fixedAddress: false, proxyProtocol: false });

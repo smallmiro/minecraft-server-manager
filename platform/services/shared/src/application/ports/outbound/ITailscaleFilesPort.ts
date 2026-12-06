@@ -25,6 +25,7 @@ export interface ITailscaleFilesPort {
    * Add the compose service (with a .bak-<stamp> backup), write
    * `tailscale/config/serve.json` atomically, create `tailscale/state` (0700)
    * when missing and add `tailscale/` to an existing root `.gitignore`.
+   * 'refused' or 'missing' writes nothing.
    */
   ensureFiles(options: TailscaleFilesOptions): { composeService: TailscaleComposeServiceResult };
   /** `.mcctl.json`, null when missing or unreadable. */
