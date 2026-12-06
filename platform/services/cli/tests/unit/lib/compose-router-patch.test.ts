@@ -279,6 +279,21 @@ describe('patchRouterCompose', () => {
       expect(patchRouterCompose(r.content, ENV_TEMPLATE).changes).toEqual([]);
     });
 
+    it('a trailing block scalar does not swallow or mis-indent the new entries', () => {
+      const user = UP_TO_DATE.replace(
+        '      AUTO_SCALE_DOWN_AFTER: "10m"\n',
+        '      AUTO_SCALE_DOWN_AFTER: "10m"\n      MOTD: |\n          line one\n          line two\n',
+      );
+      const r = patchRouterCompose(user, ENV_TEMPLATE);
+      expect(r.changes).toEqual(ADDED);
+      expect(r.content).toContain('          line two\n      RECEIVE_PROXY_PROTOCOL: ');
+      expect(environment(r.content)).toMatchObject({
+        MOTD: 'line one\nline two\n',
+        RECEIVE_PROXY_PROTOCOL: '${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}',
+        TRUSTED_PROXIES: '${ROUTER_TRUSTED_PROXIES:-}',
+      });
+    });
+
     it('works with 4-space indentation', () => {
       const user = UP_TO_DATE.replace(/^( +)/gm, (m) => m + m);
       const r = patchRouterCompose(user, ENV_TEMPLATE);

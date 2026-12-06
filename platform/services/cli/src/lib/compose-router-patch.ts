@@ -160,13 +160,16 @@ function addRouterEnv(content: string, template: string): { content: string; add
   const at = lines.findIndex((l, i) => i > start && i < end && indentOf(l) === indent && /^\s+environment:\s*(#.*)?\r?$/.test(l));
   if (at < 0) return { content, added: [] };
   let last = at;
+  let first = -1;
   for (let i = at + 1; i < end; i++) {
     if (!meaningful(lines[i]!)) continue;
     if (indentOf(lines[i]!) <= indent) break;
-    last = i;
+    if (first < 0) first = i;
+    last = i; // deeper lines (a block scalar's text) belong to the entry above
   }
-  if (last === at) return { content, added: [] };
-  const pad = ' '.repeat(indentOf(lines[last]!));
+  if (first < 0) return { content, added: [] };
+  // the entries' own indent, not the last line's (which may be a block scalar's continuation)
+  const pad = ' '.repeat(indentOf(lines[first]!));
   const eol = content.includes('\r\n') ? '\r' : '';
   const value = (k: string) => String((wanted as Record<string, unknown>)[k]);
   const insert = missing.map((k) => (Array.isArray(userEnv) ? `${pad}- "${k}=${value(k)}"` : `${pad}${k}: "${value(k)}"`) + eol);
