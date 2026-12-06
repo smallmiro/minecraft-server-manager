@@ -2274,16 +2274,17 @@ Stops the `playit-agent` container. **Response:** `{"success": true, "message": 
 
 Routes for the [Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended) (a separate `tailscale` container that is its own tailnet node). `GET /api/tailscale/status` is open like the other status routes. The three `POST` routes answer `403` with `{"error": "Forbidden", "message": "Administrator role required"}` unless the request has `X-Role: admin` (checked before the body), and they run one at a time: while one is running, another gets `409` with `{"error": "busy", ...}` (checked per API process).
 
-**Errors** of the `POST` routes:
+**Errors** of the `POST` routes. The `error` field holds the HTTP name (`BadRequest`, `Conflict`, `BadGateway`, `GatewayTimeout`, `Forbidden`) and the cause is in `message`. The only literal code is `busy`, in `error` of the `409` that a concurrent request gets.
 
-| Status | When |
-|--------|------|
-| `400` | `invalid_input` (missing or malformed auth key, invalid hostname), `auth_key_invalid` (Tailscale rejected the key), `auth_key_required` (the node did not log in and no key is set) |
-| `403` | The request has no `X-Role: admin` |
-| `409` | `busy` (another Tailscale operation runs), `not_initialized` (no `docker-compose.yml` in the root), `not_set_up` (`start` or `stop` before `setup`), `compose_refused` (`docker-compose.yml` cannot be patched safely: add the service by hand) |
-| `502` | `start_failed`: the sidecar container could not be started |
-| `503` | The container runtime did not answer (with `Retry-After`) |
-| `504` | `login_timeout`: the sidecar did not reach `Running` in time (about 75 seconds) |
+| Status | `error` | Cases behind it |
+|--------|---------|-----------------|
+| `400` | `BadRequest` | An invalid auth key or hostname; Tailscale rejected the key (invalid or expired); the node did not log in and no key is set |
+| `403` | `Forbidden` | The request has no `X-Role: admin` |
+| `409` | `Conflict` | No `docker-compose.yml` in the root (run `mcctl init`); setup has not run (`start` or `stop` before `setup`); `docker-compose.yml` cannot be patched safely, so add the service by hand |
+| `409` | `busy` | Another Tailscale operation is running |
+| `502` | `BadGateway` | The sidecar container could not be started |
+| `503` | | The container runtime did not answer (with `Retry-After`) |
+| `504` | `GatewayTimeout` | The sidecar did not reach `Running` in time (about 75 seconds) |
 
 ### GET /api/tailscale/status
 
@@ -2382,13 +2383,13 @@ Each request writes a `tailscale.setup` audit entry.
 
 ### POST /api/tailscale/start
 
-Admin only. Starts the sidecar and syncs again, like `setup` without the file changes. **Query:** `recreateRouter=true` recreates mc-router when its live PROXY env differs from `.env` (default `false`). It is a query parameter, so a client that posts no body keeps working. **Response:** the same fields as `setup` without `composeService` and `fixedIPv4`. Each request writes a `tailscale.start` audit entry.
+Admin only. Starts the sidecar and syncs again, like `setup`, but it does not write the setup keys in `.env` (auth key, hostname, `TAILSCALE_IPV4`). It re-renders `serve.json` from the live router and updates `ROUTER_TRUSTED_PROXIES`, `TAILSCALE_CONSOLE_URL` and `HOST_IPS`. **Query:** `recreateRouter=true` recreates mc-router when its live PROXY env differs from `.env` (default `false`). It is a query parameter, so a client that posts no body keeps working. **Response:** the same fields as `setup` without `composeService` and `fixedIPv4`. Each request writes a `tailscale.start` audit entry.
 
 ---
 
 ### POST /api/tailscale/stop
 
-Admin only. Stops the sidecar. **Response:** `{"success": true, "message": "tailscale sidecar stopped"}`. `409` (`not_set_up`) when setup has not run. Each request writes a `tailscale.stop` audit entry.
+Admin only. Stops the sidecar. **Response:** `{"success": true, "message": "tailscale sidecar stopped"}`. `409` (`Conflict`) when setup has not run. Each request writes a `tailscale.stop` audit entry.
 
 A failed operation is audited too (not a `403` or a `busy` refusal), with the error message and without the auth key.
 

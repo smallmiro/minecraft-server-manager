@@ -311,7 +311,7 @@ Check it with `mcctl tailscale status`. The options and JSON output are in [mcct
 
 #### Set up from the Web Console
 
-On the **Routing** page, the **Tailscale** card shows the sidecar state and has the same actions (set up, start, stop) for administrators; see [Web Console](../console/web-console.md). The API routes are in [Tailscale](../api/endpoints.md#tailscale).
+On the **Routing** page, the **Remote Access (Tailscale)** card shows the sidecar state and has the same actions (set up, start, stop) for administrators; see [Remote Access (Tailscale)](../console/web-console.md#remote-access-tailscale). The API routes are in [Tailscale](../api/endpoints.md#tailscale).
 
 #### Sign-in and the auth key
 

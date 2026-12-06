@@ -2274,16 +2274,17 @@ kind 판정:
 
 [Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)(tailnet에 별도 노드로 참여하는 `tailscale` 컨테이너)를 위한 라우트입니다. `GET /api/tailscale/status`는 다른 상태 라우트처럼 누구나 호출할 수 있습니다. `POST` 라우트 3개는 요청에 `X-Role: admin`이 없으면 `{"error": "Forbidden", "message": "Administrator role required"}`와 함께 `403`으로 응답하며(본문 검증보다 먼저 확인), 한 번에 하나씩만 실행됩니다. 하나가 실행 중일 때 다른 요청은 `{"error": "busy", ...}`와 함께 `409`를 받습니다(API 프로세스별로 확인).
 
-`POST` 라우트의 **오류:**
+`POST` 라우트의 **오류:** `error` 필드에는 HTTP 이름(`BadRequest`, `Conflict`, `BadGateway`, `GatewayTimeout`, `Forbidden`)이 들어가고 원인은 `message`에 있습니다. 문자 그대로의 코드는 `busy`뿐이며, 동시에 들어온 요청이 받는 `409`의 `error` 값입니다.
 
-| 상태 | 경우 |
-|------|------|
-| `400` | `invalid_input`(auth key가 없거나 형식이 틀림, 잘못된 hostname), `auth_key_invalid`(Tailscale이 키를 거부), `auth_key_required`(노드가 로그인하지 못했는데 키도 없음) |
-| `403` | 요청에 `X-Role: admin`이 없음 |
-| `409` | `busy`(다른 Tailscale 작업이 실행 중), `not_initialized`(루트에 `docker-compose.yml`이 없음), `not_set_up`(`setup` 전에 `start`나 `stop`), `compose_refused`(`docker-compose.yml`을 안전하게 패치할 수 없음: 서비스를 직접 추가) |
-| `502` | `start_failed`: 사이드카 컨테이너를 시작하지 못함 |
-| `503` | 컨테이너 런타임이 응답하지 않음(`Retry-After` 포함) |
-| `504` | `login_timeout`: 사이드카가 제때(약 75초) `Running`에 도달하지 못함 |
+| 상태 | `error` | 해당하는 경우 |
+|------|---------|---------------|
+| `400` | `BadRequest` | auth key나 hostname이 잘못됨, Tailscale이 키를 거부함(유효하지 않거나 만료), 노드가 로그인하지 못했는데 키도 없음 |
+| `403` | `Forbidden` | 요청에 `X-Role: admin`이 없음 |
+| `409` | `Conflict` | 루트에 `docker-compose.yml`이 없음(`mcctl init` 실행), setup 전에 `start`나 `stop`을 호출함, `docker-compose.yml`을 안전하게 패치할 수 없어 서비스를 직접 추가해야 함 |
+| `409` | `busy` | 다른 Tailscale 작업이 실행 중 |
+| `502` | `BadGateway` | 사이드카 컨테이너를 시작하지 못함 |
+| `503` | | 컨테이너 런타임이 응답하지 않음(`Retry-After` 포함) |
+| `504` | `GatewayTimeout` | 사이드카가 제때(약 75초) `Running`에 도달하지 못함 |
 
 ### GET /api/tailscale/status
 
@@ -2382,13 +2383,13 @@ auth key는 절대 반환하지 않습니다. **오류:** `500`, `503`.
 
 ### POST /api/tailscale/start
 
-관리자 전용입니다. 사이드카를 시작하고 다시 동기화합니다. 파일을 바꾸지 않는 `setup`과 같습니다. **쿼리:** `recreateRouter=true`이면 실행 중인 mc-router의 PROXY env가 `.env`와 다를 때 mc-router를 재생성합니다(기본값 `false`). 쿼리 파라미터이므로 본문 없이 호출하는 클라이언트도 그대로 동작합니다. **응답:** `composeService`, `fixedIPv4`를 뺀 `setup`과 같은 필드. 요청마다 `tailscale.start` 감사 로그가 남습니다.
+관리자 전용입니다. 사이드카를 시작하고 다시 동기화합니다. `setup`과 같지만 `.env`의 setup 키(auth key, hostname, `TAILSCALE_IPV4`)는 쓰지 않습니다. 실행 중인 라우터에 맞춰 `serve.json`을 다시 렌더링하고 `ROUTER_TRUSTED_PROXIES`, `TAILSCALE_CONSOLE_URL`, `HOST_IPS`를 갱신합니다. **쿼리:** `recreateRouter=true`이면 실행 중인 mc-router의 PROXY env가 `.env`와 다를 때 mc-router를 재생성합니다(기본값 `false`). 쿼리 파라미터이므로 본문 없이 호출하는 클라이언트도 그대로 동작합니다. **응답:** `composeService`, `fixedIPv4`를 뺀 `setup`과 같은 필드. 요청마다 `tailscale.start` 감사 로그가 남습니다.
 
 ---
 
 ### POST /api/tailscale/stop
 
-관리자 전용입니다. 사이드카를 정지합니다. **응답:** `{"success": true, "message": "tailscale sidecar stopped"}`. setup을 실행하지 않았다면 `409`(`not_set_up`). 요청마다 `tailscale.stop` 감사 로그가 남습니다.
+관리자 전용입니다. 사이드카를 정지합니다. **응답:** `{"success": true, "message": "tailscale sidecar stopped"}`. setup을 실행하지 않았다면 `409`(`Conflict`). 요청마다 `tailscale.stop` 감사 로그가 남습니다.
 
 실패한 작업도(`403`과 `busy` 거부는 제외) 오류 메시지와 함께, auth key 없이 감사 로그에 남습니다.
 

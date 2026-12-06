@@ -311,7 +311,7 @@ mcctl tailscale setup --auth-key tskey-auth-xxxxx --hostname mcctl
 
 #### 웹 콘솔로 설정
 
-**Routing** 페이지의 **Tailscale** 카드에서 사이드카 상태를 보고, 관리자는 같은 작업(설정, 시작, 정지)을 실행할 수 있습니다. [웹 콘솔](../console/web-console.md)을 참조하세요. API 라우트는 [Tailscale](../api/endpoints.md#tailscale)에 있습니다.
+**Routing** 페이지의 **Remote Access (Tailscale)** 카드에서 사이드카 상태를 보고, 관리자는 같은 작업(설정, 시작, 정지)을 실행할 수 있습니다. [원격 접속 (Tailscale)](../console/web-console.md#원격-접속-tailscale)을 참조하세요. API 라우트는 [Tailscale](../api/endpoints.md#tailscale)에 있습니다.
 
 #### 로그인과 auth key
 
