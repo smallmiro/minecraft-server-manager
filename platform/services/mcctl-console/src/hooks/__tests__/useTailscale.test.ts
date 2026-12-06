@@ -46,8 +46,10 @@ describe('useTailscale hooks', () => {
   ] as const)('%s posts and invalidates status', async (name, hook) => {
     vi.mocked(useApi.apiFetch).mockResolvedValue({});
     const spy = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => hook(), { wrapper });
-    await act(() => result.current.mutateAsync());
+    const { result } = renderHook(() => hook() as ReturnType<typeof useStartTailscale>, { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
     expect(useApi.apiFetch).toHaveBeenCalledWith(`/api/tailscale/${name}`, { method: 'POST' });
     expect(spy).toHaveBeenCalledWith({ queryKey: ['tailscale-status'] });
   });

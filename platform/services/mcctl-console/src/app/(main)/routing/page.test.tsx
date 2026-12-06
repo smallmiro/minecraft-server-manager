@@ -33,6 +33,17 @@ vi.mock('@/hooks/usePlayit', () => ({
   useStopPlayit: vi.fn(() => ({ mutate: vi.fn(), isPending: false, isError: false, error: null })),
 }));
 
+vi.mock('@/hooks/useTailscale', () => ({
+  useTailscaleStatus: vi.fn(() => ({
+    data: { configured: false, hostname: null, consoleUrl: null, agent: null },
+    isLoading: false,
+    error: null,
+  })),
+  useSetupTailscale: vi.fn(() => ({ mutate: vi.fn(), isPending: false, error: null, reset: vi.fn() })),
+  useStartTailscale: vi.fn(() => ({ mutate: vi.fn(), isPending: false, error: null })),
+  useStopTailscale: vi.fn(() => ({ mutate: vi.fn(), isPending: false, error: null })),
+}));
+
 const mockRouterStatusData = {
   router: {
     name: 'mc-router',
