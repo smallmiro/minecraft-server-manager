@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { serverNameArg, legacyServerNameWarning } from './lib/legacy-server-name.js';
-import { parseArgs, intFlag, stripRootFlag } from './lib/parse-args.js';
+import { parseArgs, intFlag, stringFlag, stripRootFlag } from './lib/parse-args.js';
 import { Paths, log, colors, AuditActionEnum } from '@minecraft-docker/shared';
 import {
   initCommand,
@@ -77,8 +77,19 @@ async function handleConsoleCommand(
 ): Promise<number> {
   switch (subCommand) {
     case 'init':
+      if (flags['password'] !== undefined || typeof flags['password-stdin'] === 'string' || positional.length) {
+        log.error('Use --password-stdin and supply the admin password on stdin.');
+        return 1;
+      }
       return consoleInitCommand({
         root: rootDir,
+        services: stringFlag('services', flags['services']),
+        adminEmail: stringFlag('admin-email', flags['admin-email']),
+        adminName: stringFlag('admin-name', flags['admin-name']),
+        passwordStdin: flags['password-stdin'] === true,
+        accessMode: stringFlag('access-mode', flags['access-mode']),
+        allowedIps: stringFlag('allowed-ips', flags['allowed-ips']),
+        yes: flags['yes'] === true,
         force: flags['force'] === true,
         apiPort: flags['api-port'] ? parseInt(flags['api-port'] as string, 10) : undefined,
         consolePort: flags['console-port'] ? parseInt(flags['console-port'] as string, 10) : undefined,
@@ -131,6 +142,8 @@ ${colors.cyan('Commands:')}
     --reconfigure             Reconfigure existing platform
     --playit-key <key>        Enable playit.gg with SECRET_KEY
     --no-playit               Explicitly disable playit.gg
+    --host-ip <ip>[,<ip>...]  Set host IPv4 addresses for server routing
+    --no-telemetry            Disable console usage analytics
   ${colors.bold('up')}                         Start all infrastructure (router + servers)
   ${colors.bold('down')}                       Stop all infrastructure
   ${colors.bold('router')} <start|stop|restart>  Manage mc-router only
@@ -300,6 +313,13 @@ ${colors.cyan('playit.gg Management:')}
 
 ${colors.cyan('Console Management:')}
   ${colors.bold('console init')} [options]       Initialize console service (create admin user)
+    --services <list>            Comma-separated services: api, console
+    --admin-email <email>        Console admin email
+    --admin-name <name>          Console admin display name
+    --password-stdin             Read the console admin password from one line of stdin
+    --access-mode <mode>         internal, api-key, ip-whitelist, api-key-ip or open
+    --allowed-ips <list>         Comma-separated IPs or CIDRs for IP-based modes
+    --yes                        Confirm open API access
     --force                      Reinitialize (delete existing config)
     --api-port <port>            API server port (default: 5001)
     --console-port <port>        Console server port (default: 5000)
@@ -430,7 +450,9 @@ async function main(): Promise<void> {
           skipDocker: flags['skip-docker'] === true,
           reconfigure: flags['reconfigure'] === true,
           upgrade: flags['upgrade'] === true,
-          playitKey: flags['playit-key'] as string | undefined,
+          hostIp: stringFlag('host-ip', flags['host-ip']),
+          noTelemetry: flags['no-telemetry'] === true,
+          playitKey: stringFlag('playit-key', flags['playit-key']),
           noPlayit: flags['no-playit'] === true,
         });
         break;

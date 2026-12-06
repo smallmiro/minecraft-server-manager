@@ -1,4 +1,6 @@
 import { existsSync, mkdirSync, copyFileSync, readFileSync, readdirSync } from 'node:fs';
+import { stdinInput } from '../infrastructure/terminal-input.js';
+import { isIPv4 } from 'node:net';
 import { join, dirname } from 'node:path';
 import { ensureMinecraftNetwork, restartRouterService } from '../infrastructure/compose-project.js';
 import { randomUUID } from 'node:crypto';
@@ -30,7 +32,9 @@ export async function initCommand(options: {
   upgrade?: boolean;
   playitKey?: string;
   noPlayit?: boolean;
-}): Promise<number> {
+  hostIp?: string;
+  noTelemetry?: boolean;
+}, input = stdinInput): Promise<number> {
   // Route to upgrade command if --upgrade flag is set
   if (options.upgrade) {
     const { upgradeCommand } = await import('./upgrade.js');
@@ -80,6 +84,22 @@ export async function initCommand(options: {
     console.log(`    ${colors.dim(`rm -rf ${paths.root}`)}`);
     console.log('');
     return 0;
+  }
+
+  const hostIps = options.hostIp?.split(',').map(ip => ip.trim());
+  if (hostIps?.some(ip => !isIPv4(ip))) {
+    log.error('--host-ip requires a comma-separated list of IPv4 addresses');
+    return 1;
+  }
+  if (!input.isTerminal) {
+    if (!hostIps) {
+      log.error('Supply --host-ip when stdin is not a terminal');
+      return 1;
+    }
+    if (!options.playitKey && !options.noPlayit) {
+      log.error('Supply --no-playit or --playit-key when stdin is not a terminal');
+      return 1;
+    }
   }
 
   // Step 1: Validate prerequisites
@@ -159,72 +179,36 @@ export async function initCommand(options: {
   // Step 4: Configure host IP(s)
   console.log(colors.cyan('[4/6] Configuring host IP address(es)...'));
 
-  // Detect available network interfaces
-  const interfaces = getNetworkInterfaces();
-  if (interfaces.length > 0) {
-    console.log('');
-    console.log('  Detected network interfaces:');
-    for (const iface of interfaces.slice(0, 5)) {  // Show max 5
-      console.log(`    ${colors.cyan(iface.address)} (${iface.name})`);
+  let selectedIPs: string | null;
+  if (hostIps) {
+    selectedIPs = [...new Set(hostIps)].join(',');
+  } else {
+    // Detect available network interfaces
+    const interfaces = getNetworkInterfaces();
+    if (interfaces.length > 0) {
+      console.log('');
+      console.log('  Detected network interfaces:');
+      for (const iface of interfaces.slice(0, 5)) {  // Show max 5
+        console.log(`    ${colors.cyan(iface.address)} (${iface.name})`);
+      }
+      if (interfaces.length > 5) {
+        console.log(`    ... and ${interfaces.length - 5} more`);
+      }
+      console.log('');
     }
-    if (interfaces.length > 5) {
-      console.log(`    ... and ${interfaces.length - 5} more`);
-    }
-    console.log('');
+
+    selectedIPs = await selectHostIPs();
   }
 
-  const selectedIPs = await selectHostIPs();
-
-  if (selectedIPs === null) {
-    log.warn('IP selection cancelled. Using auto-detection.');
-    // Blank the template placeholder: an empty HOST_IP falls through to auto-detection
-    const envPath = join(paths.root, '.env');
-    if (existsSync(envPath)) {
-      atomicWriteFileSync(envPath, readFileSync(envPath, 'utf-8').replace(/^HOST_IP=.*$/m, 'HOST_IP='));
-    }
-  } else {
-    // Update .env file with selected IPs
-    const envPath = join(paths.root, '.env');
-    if (existsSync(envPath)) {
-      let envContent = readFileSync(envPath, 'utf-8');
-
-      // Determine if single IP or multiple IPs
-      const ipList = selectedIPs.split(',');
-      const primaryIP = ipList[0];
-
-      if (ipList.length === 1) {
-        // Single IP - use HOST_IP
-        envContent = envContent.replace(
-          /^HOST_IP=.*$/m,
-          `HOST_IP=${primaryIP}`
-        );
-        console.log(`  ✓ Set HOST_IP=${primaryIP}`);
-      } else {
-        // Multiple IPs - use HOST_IPS and set HOST_IP to first
-        envContent = envContent.replace(
-          /^HOST_IP=.*$/m,
-          `HOST_IP=${primaryIP}`
-        );
-
-        // Add or update HOST_IPS
-        if (envContent.includes('HOST_IPS=')) {
-          envContent = envContent.replace(
-            /^HOST_IPS=.*$/m,
-            `HOST_IPS=${selectedIPs}`
-          );
-        } else {
-          // Add HOST_IPS after HOST_IP line
-          envContent = envContent.replace(
-            /^(HOST_IP=.*)$/m,
-            `$1\nHOST_IPS=${selectedIPs}`
-          );
-        }
-        console.log(`  ✓ Set HOST_IP=${primaryIP}`);
-        console.log(`  ✓ Set HOST_IPS=${selectedIPs}`);
-      }
-
-      atomicWriteFileSync(envPath, envContent);
-    }
+  const addresses = selectedIPs?.split(',') ?? [];
+  const primaryIp = addresses[0];
+  if (!primaryIp) log.warn('IP selection cancelled. Using auto-detection.');
+  if (existsSync(paths.envFile)) {
+    const updates: Record<string, string> = { HOST_IP: primaryIp ?? '' };
+    if (addresses.length > 1) updates['HOST_IPS'] = addresses.join(',');
+    await config.updateEnv(updates);
+    if (primaryIp) console.log(`  ✓ Set HOST_IP=${primaryIp}`);
+    if (addresses.length > 1) console.log(`  ✓ Set HOST_IPS=${selectedIPs}`);
   }
   console.log('');
 
@@ -335,6 +319,7 @@ export async function initCommand(options: {
     avahiEnabled: true,
     playitEnabled,
     installId: randomUUID(),
+    ...(options.noTelemetry && { telemetry: false }),
   };
 
   config.save(mcctlConfig);

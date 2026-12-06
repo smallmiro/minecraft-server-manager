@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { runCli, runCliWithTimeout, isCliBuild } from './helpers.js';
 
@@ -26,21 +29,19 @@ describe('CLI Init Command', () => {
 
   describe('mcctl init (already initialized)', () => {
     it('should detect existing initialization', async () => {
-      // Run from project root where platform is already initialized
-      // Use timeout because init may wait for prompts if not initialized
-      const result = await runCliWithTimeout(['init'], 5000, {
-        cwd: process.cwd(),
-      });
+      const root = mkdtempSync(join(tmpdir(), 'mcctl-init-existing-'));
+      const compose = join(root, 'docker-compose.yml');
+      const original = 'services: {}\n';
+      try {
+        writeFileSync(compose, original);
+        const result = await runCliWithTimeout(['init', '--root', root], 10000);
 
-      // Should either:
-      // - Exit 0 with "already initialized" message
-      // - Timeout if waiting for prompts (not initialized)
-      if (result.exitCode === 124) {
-        // Timeout means it's waiting for prompts - platform not initialized
-        expect(result.exitCode).toBe(124);
-      } else {
-        // Should show message about existing setup
-        expect(result.stdout + result.stderr).toMatch(/already|initialized|reconfigure|Platform/i);
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout + result.stderr).toContain('already initialized');
+        expect(readFileSync(compose, 'utf8')).toBe(original);
+        expect(readdirSync(root)).toEqual(['docker-compose.yml']);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
       }
     });
   });

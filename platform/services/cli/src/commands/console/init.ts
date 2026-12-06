@@ -1,3 +1,4 @@
+import { stdinInput, type TerminalInput } from '../../infrastructure/terminal-input.js';
 import { join } from 'node:path';
 import { existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { runNpm } from '../../infrastructure/npm.js';
@@ -8,6 +9,7 @@ import {
   colors,
   checkConsolePrerequisites,
   API_PM2_KILL_TIMEOUT_MS,
+  type TextPromptOptions,
 } from '@minecraft-docker/shared';
 import { toApiAuthEnv } from '../../lib/api-auth-env.js';
 import { readLegacyAuthSecret, ensureConsoleAuthSecret } from '../../lib/console-auth-secret.js';
@@ -45,8 +47,12 @@ function getServicesDir(rootDir: string): string {
 
 function ensureServicesDir(rootDir: string): string {
   const servicesDir = getServicesDir(rootDir);
-  if (!existsSync(servicesDir)) {
-    mkdirSync(servicesDir, { recursive: true });
+  mkdirSync(servicesDir, { recursive: true });
+  const manifestPath = join(servicesDir, 'package.json');
+  if (!existsSync(manifestPath)) {
+    // npm init derives the invalid package name ".services" from the directory.
+    const manifest = { name: 'mcctl-services', private: true };
+    atomicWriteFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   }
   return servicesDir;
 }
@@ -68,15 +74,6 @@ function installMcctlApiIfNeeded(rootDir: string): { installed: boolean; error?:
 
   // Install into .services/ directory
   const installDir = ensureServicesDir(rootDir);
-
-  // Check if package.json exists, if not create it
-  const packageJsonPath = join(installDir, 'package.json');
-  if (!existsSync(packageJsonPath)) {
-    const initResult = runNpm(['init', '-y'], installDir);
-    if (initResult.status !== 0) {
-      return { installed: false, error: 'Failed to initialize package.json' };
-    }
-  }
 
   // Install mcctl-api
   const installResult = runNpm(['install', '@minecraft-docker/mcctl-api@latest'], installDir);
@@ -120,15 +117,6 @@ function installMcctlConsoleIfNeeded(rootDir: string): { installed: boolean; err
   // Install into .services/ directory
   const installDir = ensureServicesDir(rootDir);
 
-  // Check if package.json exists, if not create it
-  const packageJsonPath = join(installDir, 'package.json');
-  if (!existsSync(packageJsonPath)) {
-    const initResult = runNpm(['init', '-y'], installDir);
-    if (initResult.status !== 0) {
-      return { installed: false, error: 'Failed to initialize package.json' };
-    }
-  }
-
   // Install mcctl-console
   const installResult = runNpm(['install', '@minecraft-docker/mcctl-console@latest'], installDir);
 
@@ -150,10 +138,28 @@ export interface ConsoleInitOptions {
   force?: boolean;
   apiPort?: number;
   consolePort?: number;
+  services?: string;
+  adminEmail?: string;
+  adminName?: string;
+  passwordStdin?: boolean;
+  accessMode?: string;
+  allowedIps?: string;
+  yes?: boolean;
 }
 
 // Backward compatibility alias
 export type AdminInitOptions = ConsoleInitOptions;
+
+async function promptOnTerminal<T>(input: TerminalInput, flag: string, ask: () => Promise<T>): Promise<T> {
+  if (!input.isTerminal) throw new Error(`Supply ${flag} when stdin is not a terminal`);
+  return ask();
+}
+
+function choiceFromFlag<T extends string>(flag: string, value: string, choices: { value: T }[]): T {
+  const choice = choices.find(option => option.value === value);
+  if (!choice) throw new Error(`${flag} must be one of: ${choices.map(option => option.value).join(', ')}`);
+  return choice.value;
+}
 
 /**
  * Minimum required Node.js version
@@ -398,20 +404,21 @@ async function cleanupExistingConfig(
  * 1. Check prerequisites (Node.js, Docker, Docker Compose, PM2)
  * 2. Check if already initialized
  * 3. If exists: prompt for reinitialize confirmation (unless --force)
- * 4. Cleanup existing config if reinitializing (stop services, delete config files)
- * 5. Prompt for services to install (mcctl-api, mcctl-console)
- * 6. Console only: prompt for admin email, name and password (no confirmation)
- * 7. Prompt for API access mode
- * 8. Generate API key if needed, prompt for allowed IPs if needed,
+ * 4. Prompt for services to install (mcctl-api, mcctl-console)
+ * 5. Console only: prompt for admin email, name and password (no confirmation)
+ * 6. Prompt for API access mode
+ * 7. Generate API key if needed, prompt for allowed IPs if needed,
  *    confirm open mode
- * 9. Console only: create the admin user in data/mcctl.db
+ * 8. Install service packages into .services/ if needed
+ * 9. Cleanup existing config if reinitializing, after inputs and packages are ready
+ * 10. Console only: create the admin user in data/mcctl.db
  *    (--force replaces an existing user with the same email)
- * 10. Install service packages into .services/ if needed
  * 11. Generate ecosystem.config.cjs
  * 12. Save configuration
  */
 export async function consoleInitCommand(
-  options: ConsoleInitOptions
+  options: ConsoleInitOptions,
+  input = stdinInput
 ): Promise<number> {
   // Check all prerequisites (Node.js, Docker, Docker Compose, PM2)
   console.log(colors.cyan('Checking prerequisites...'));
@@ -441,7 +448,12 @@ export async function consoleInitCommand(
   const configManager = new AdminConfigManager(options.root);
 
   // Check if already initialized
-  if (configManager.isInitialized()) {
+  const reinitializing = configManager.isInitialized();
+  if (reinitializing) {
+    if (!options.force && !input.isTerminal) {
+      log.error('Supply --force to reinitialize an existing console without a terminal');
+      return 1;
+    }
     const existingConfig = await configManager.load();
 
     if (existingConfig && !options.force) {
@@ -475,10 +487,6 @@ export async function consoleInitCommand(
         throw error;
       }
     }
-
-    // Cleanup existing config (either --force or user confirmed)
-    await cleanupExistingConfig(paths, configManager, prompt);
-    console.log('');
   }
 
   try {
@@ -505,12 +513,14 @@ export async function consoleInitCommand(
       },
     ];
 
-    const selectedServices = await multiselect({
-      message: 'Select services to install:',
-      options: serviceOptions,
-      initialValues: ['api'], // API is selected by default
-      required: true,
-    });
+    const selectedServices = options.services === undefined
+      ? await promptOnTerminal(input, '--services', () => multiselect({
+          message: 'Select services to install:',
+          options: serviceOptions,
+          initialValues: ['api'],
+          required: true,
+        }))
+      : options.services.split(',').map(value => choiceFromFlag('--services', value.trim(), serviceOptions));
 
     if (isCancel(selectedServices)) {
       return 0;
@@ -555,34 +565,22 @@ export async function consoleInitCommand(
     let adminName = '';
     let password = '';
 
-    if (installConsole) {
-      // Step 2: Admin email (required for Console authentication via Better Auth)
-      adminEmail = await prompt.text({
-        message: 'Admin email?',
-        placeholder: 'admin@example.com',
-        validate: (value) => {
-          if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-            return 'Valid email address is required';
-          }
-          return undefined;
-        },
-      });
+    // The same prompt validators check supplied values, including the line read from stdin.
+    const readInput = async (
+      flag: string, value: string | undefined, spec: TextPromptOptions,
+      ask = prompt.text.bind(prompt)
+    ): Promise<string> => {
+      if (value === undefined) return promptOnTerminal(input, flag, () => ask(spec));
+      const error = spec.validate?.(value);
+      if (error) throw new Error(`${flag}: ${error}`);
+      return value;
+    };
 
-      // Step 3: Admin display name
-      adminName = await prompt.text({
-        message: 'Admin name?',
-        placeholder: 'Administrator',
-        initialValue: 'Administrator',
-        validate: (value) => {
-          if (!value || value.trim().length === 0) {
-            return 'Name is required';
-          }
-          return undefined;
-        },
-      });
-
-      // Step 4: Admin password
-      password = await prompt.password({
+    // In unattended mode a pipe may stay open. Check the mode and its required flags before reading it.
+    const deferPassword = options.passwordStdin && !input.isTerminal;
+    const readAdminPassword = async (): Promise<string> => {
+      const passwordLine = options.passwordStdin ? await input.readLine() : undefined;
+      return readInput('--password-stdin', passwordLine, {
         message: 'Admin password?',
         validate: (value) => {
           if (!value || value.length < 8) {
@@ -600,7 +598,36 @@ export async function consoleInitCommand(
           }
           return undefined;
         },
+      }, prompt.password.bind(prompt));
+    };
+
+    if (installConsole) {
+      // Step 2: Admin email (required for Console authentication via Better Auth)
+      adminEmail = await readInput('--admin-email', options.adminEmail, {
+        message: 'Admin email?',
+        placeholder: 'admin@example.com',
+        validate: (value) => {
+          if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+            return 'Valid email address is required';
+          }
+          return undefined;
+        },
       });
+
+      // Step 3: Admin display name
+      adminName = await readInput('--admin-name', options.adminName, {
+        message: 'Admin name?',
+        placeholder: 'Administrator',
+        initialValue: 'Administrator',
+        validate: (value) => {
+          if (!value || value.trim().length === 0) {
+            return 'Name is required';
+          }
+          return undefined;
+        },
+      });
+
+      if (!deferPassword) password = await readAdminPassword();
     }
 
     // Default port configuration
@@ -612,7 +639,7 @@ export async function consoleInitCommand(
     const spinner = prompt.spinner();
 
     // Step 4: API access mode (required for both API and Console)
-    const accessMode = await prompt.select<ApiAccessMode>({
+    const accessPrompt = {
       message: 'API access mode?',
       options: [
         {
@@ -642,7 +669,10 @@ export async function consoleInitCommand(
         },
       ],
       initialValue: 'internal' as const,
-    });
+    };
+    const accessMode = options.accessMode === undefined
+      ? await promptOnTerminal(input, '--access-mode', () => prompt.select<ApiAccessMode>(accessPrompt))
+      : choiceFromFlag('--access-mode', options.accessMode, accessPrompt.options);
 
     // Step 5: Generate API key if needed
     let apiKey: string | null = null;
@@ -655,7 +685,7 @@ export async function consoleInitCommand(
     // Step 6: Prompt for allowed IPs if needed
     let allowedIps: string[] = [];
     if (accessMode === 'ip-whitelist' || accessMode === 'api-key-ip') {
-      const ipsInput = await prompt.text({
+      const ipsInput = await readInput('--allowed-ips', options.allowedIps, {
         message: 'Allowed IPs (comma-separated)?',
         placeholder: '127.0.0.1, 192.168.1.0/24',
         validate: (value) => {
@@ -682,54 +712,19 @@ export async function consoleInitCommand(
       prompt.warn(
         'WARNING: Open mode has no authentication. Use only for local development!'
       );
-      const proceed = await prompt.confirm({
+      const proceed = options.yes || await promptOnTerminal(input, '--yes', () => prompt.confirm({
         message: 'Are you sure you want to use open mode?',
         initialValue: false,
-      });
+      }));
       if (!proceed) {
         prompt.info('Cancelled. Please run again to choose a different mode.');
         return 0;
       }
     }
 
-    // Console-specific setup: admin user in Better Auth SQLite DB
-    if (installConsole) {
-      spinner.start('Creating admin user...');
+    if (installConsole && deferPassword) password = await readAdminPassword();
 
-      const dbPath = join(paths.root, 'data', 'mcctl.db');
-      const consoleDb = new ConsoleDatabase(dbPath);
-
-      try {
-        consoleDb.ensureSchema();
-
-        const existingUser = consoleDb.findUserByEmail(adminEmail);
-
-        if (existingUser && !options.force) {
-          spinner.stop('');
-          log.error(`User '${adminEmail}' already exists`);
-          console.log('  To overwrite, use: mcctl console init --force');
-          consoleDb.close();
-          return 1;
-        }
-
-        if (existingUser && options.force) {
-          consoleDb.deleteUser(existingUser.id);
-        }
-
-        consoleDb.createUser({
-          email: adminEmail,
-          name: adminName,
-          password,
-          role: 'admin',
-        });
-
-        spinner.stop('Admin user created');
-      } finally {
-        consoleDb.close();
-      }
-    }
-
-    // Step 10: Install service packages if needed (production mode)
+    // Install packages first so an npm failure can be retried without replacing an admin account.
     if (installApi) {
       spinner.start('Checking mcctl-api installation...');
 
@@ -754,6 +749,45 @@ export async function consoleInitCommand(
         return 1;
       }
       spinner.stop('mcctl-console ready');
+    }
+
+    // Resolve and validate all inputs before stopping services or replacing their config.
+    if (reinitializing) await cleanupExistingConfig(paths, configManager, prompt);
+
+    // Console-specific setup: admin user in Better Auth SQLite DB
+    if (installConsole) {
+      spinner.start('Creating admin user...');
+
+      const dbPath = join(paths.root, 'data', 'mcctl.db');
+      const consoleDb = new ConsoleDatabase(dbPath);
+
+      try {
+        consoleDb.ensureSchema();
+
+        const existingUser = consoleDb.findUserByEmail(adminEmail);
+
+        if (existingUser && !options.force) {
+          spinner.stop('');
+          log.error(`User '${adminEmail}' already exists`);
+          console.log('  To overwrite, use: mcctl console init --force');
+          return 1;
+        }
+
+        if (existingUser && options.force) {
+          consoleDb.deleteUser(existingUser.id);
+        }
+
+        consoleDb.createUser({
+          email: adminEmail,
+          name: adminName,
+          password,
+          role: 'admin',
+        });
+
+        spinner.stop('Admin user created');
+      } finally {
+        consoleDb.close();
+      }
     }
 
     // Use service selection from earlier
@@ -804,6 +838,7 @@ export async function consoleInitCommand(
     spinner.start('Saving configuration...');
 
     const config = await configManager.create({
+      consoleEnabled: installConsole,
       accessMode,
       apiKey,
       allowedIps,

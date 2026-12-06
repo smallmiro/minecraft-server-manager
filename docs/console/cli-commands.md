@@ -42,6 +42,15 @@ mcctl console init [options]
 | `--force` | Skip the reinitialize confirmation and replace an existing admin user with the same email (see Reinitializing below) |
 | `--api-port <port>` | API server port (default: 5001) |
 | `--console-port <port>` | Console server port (default: 5000) |
+| `--services <list>` | Comma-separated services to install (`api`, `console`, or `api,console`) |
+| `--admin-email <email>` | Console admin email |
+| `--admin-name <name>` | Console admin display name |
+| `--password-stdin` | Read the console admin password from the first line of stdin |
+| `--access-mode <mode>` | One of `internal`, `api-key`, `ip-whitelist`, `api-key-ip`, or `open` |
+| `--allowed-ips <list>` | Comma-separated IP addresses or CIDR ranges for `ip-whitelist` and `api-key-ip` |
+| `--yes` | Confirm unauthenticated API access in `open` mode |
+
+Without a terminal, supply `--services` and `--access-mode`. Selecting `console` also requires an admin email, name, and password on stdin. IP-based modes require `--allowed-ips`, open mode requires `--yes`, and reinitializing an existing console requires `--force`. Missing inputs produce a nonzero exit and a message naming the flag.
 
 ### Interactive Flow
 
