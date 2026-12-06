@@ -2,6 +2,7 @@ import { ServerName, EXISTING_SERVER_NAME_PATTERN } from '../value-objects/Serve
 import { WORLD_NAME_PATTERN, EXISTING_WORLD_NAME_PATTERN } from '../value-objects/WorldName.js';
 import { ServerType } from '../value-objects/ServerType.js';
 import { Memory } from '../value-objects/Memory.js';
+import { supportsProxyProtocol, proxyProtocolTypeMessage } from './proxyProtocol.js';
 import { ENV_KEY_RE, ENV_FILE_VALUE_RE, applyEnvChanges } from '../../utils/env-file.js';
 
 /**
@@ -44,6 +45,11 @@ export interface ServerSpecDocument extends ServerSpec {
     asleepMotd?: string;
     /** mc-router.auto-scale-loading-motd */
     loadingMotd?: string;
+    /**
+     * mc-router.proxyProtocol: the router sends the player's address (PROXY
+     * protocol v2). Only PAPER, PURPUR and FOLIA (#901); absent = off.
+     */
+    proxyProtocol?: boolean;
   };
   /** Every other config.env key, file order kept. */
   env: Record<string, string>;
@@ -133,7 +139,7 @@ export function validateHostname(value: string): string | undefined {
 
 const TOP_KEYS = ['specVersion', 'name', 'type', 'version', 'memory', 'image', 'world', 'routing', 'env'];
 const WORLD_KEYS = ['level', 'storage'];
-const ROUTING_KEYS = ['customHostnames', 'playitDomain', 'autoScale', 'asleepMotd', 'loadingMotd'];
+const ROUTING_KEYS = ['customHostnames', 'playitDomain', 'autoScale', 'asleepMotd', 'loadingMotd', 'proxyProtocol'];
 const AUTO_SCALE_KEYS = ['up', 'down'];
 
 const isMapping = (v: unknown): v is Record<string, unknown> =>
@@ -285,6 +291,11 @@ export function validateServerSpecDocument(value: unknown, rules: ServerSpecRule
     }
     str(routing, 'asleepMotd', 'routing.asleepMotd', false);
     str(routing, 'loadingMotd', 'routing.loadingMotd', false);
+    const proxy = routing['proxyProtocol'];
+    if (proxy !== undefined && typeof proxy !== 'boolean') add('routing.proxyProtocol', 'must be true or false');
+    else if (proxy === true && type !== undefined && !supportsProxyProtocol(type)) {
+      add('routing.proxyProtocol', proxyProtocolTypeMessage(type));
+    }
     unknownKeys(routing, ROUTING_KEYS, 'routing.');
   }
 

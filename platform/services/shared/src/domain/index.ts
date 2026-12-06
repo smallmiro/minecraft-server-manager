@@ -132,6 +132,14 @@ export {
 export { buildCreateSpec, DEFAULT_SERVER_IMAGE, type CreateSpecInput } from './server-spec/buildCreateSpec.js';
 export { setEnvKeys, type SpecEnvChanges } from './server-spec/setEnvKeys.js';
 export { serverMemoryLimitMb } from './server-spec/serverMemoryLimit.js';
+export {
+  PROXY_PROTOCOL_SERVER_TYPES,
+  MIN_PROXY_PROTOCOL_ROUTER_VERSION,
+  supportsProxyProtocol,
+  proxyProtocolTypeMessage,
+  proxyProtocolRouterProblem,
+  type ProxyProtocolRouterProblem,
+} from './server-spec/proxyProtocol.js';
 
 // Entities
 export {
