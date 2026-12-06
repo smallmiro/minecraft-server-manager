@@ -72,10 +72,19 @@ describe('auth', () => {
       expect(getTrustedOrigins(req(o))).not.toContain(o);
     });
 
-    it('reads the value per request', async () => {
-      const { getTrustedOrigins } = await import('./auth');
-      process.env.TAILSCALE_CONSOLE_URL = 'https://new.tail1234.ts.net';
-      expect(getTrustedOrigins(req('https://new.tail1234.ts.net'))).toContain('https://new.tail1234.ts.net');
+    it('caches the value for a short TTL, then picks up the change', async () => {
+      vi.useFakeTimers();
+      try {
+        const { getTrustedOrigins } = await import('./auth');
+        expect(getTrustedOrigins(req('https://new.tail1234.ts.net'))).not.toContain('https://new.tail1234.ts.net');
+        process.env.TAILSCALE_CONSOLE_URL = 'https://new.tail1234.ts.net';
+        // still the cached value inside the TTL
+        expect(getTrustedOrigins(req('https://new.tail1234.ts.net'))).not.toContain('https://new.tail1234.ts.net');
+        vi.advanceTimersByTime(11_000);
+        expect(getTrustedOrigins(req('https://new.tail1234.ts.net'))).toContain('https://new.tail1234.ts.net');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('ignores non-https and invalid values', async () => {

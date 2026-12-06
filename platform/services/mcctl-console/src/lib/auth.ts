@@ -48,9 +48,21 @@ export function tailscaleConsoleOrigin(value: string | undefined): string | unde
   }
 }
 
+const CONSOLE_URL_TTL_MS = 10_000;
+let consoleUrlCache: { at: number; origin: string | undefined } | undefined;
+
+/** The Tailscale console origin, re-read from env/.env at most every 10 s (auth runs on every request). */
+function cachedTailscaleOrigin(): string | undefined {
+  const now = Date.now();
+  if (!consoleUrlCache || now - consoleUrlCache.at >= CONSOLE_URL_TTL_MS) {
+    consoleUrlCache = { at: now, origin: tailscaleConsoleOrigin(platformEnvValue('TAILSCALE_CONSOLE_URL')) };
+  }
+  return consoleUrlCache.origin;
+}
+
 /**
  * Trusted origins, evaluated per request so a changed TAILSCALE_CONSOLE_URL in
- * .env applies without a console restart (platformEnvValue reads .env on demand;
+ * .env applies within 10 s, without a console restart (platformEnvValue reads .env on demand;
  * the key is deliberately not copied into process.env at startup).
  */
 export function getTrustedOrigins(request?: Request): (string | null | undefined)[] {
@@ -64,7 +76,7 @@ export function getTrustedOrigins(request?: Request): (string | null | undefined
   const origin = request?.headers.get('origin');
   if (origin) {
     if (isPrivateOrigin(origin)) origins.push(origin);
-    origins.push(tailscaleConsoleOrigin(platformEnvValue('TAILSCALE_CONSOLE_URL')));
+    origins.push(cachedTailscaleOrigin());
   }
   return origins;
 }
