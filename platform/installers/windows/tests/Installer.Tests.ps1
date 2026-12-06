@@ -253,3 +253,12 @@ Describe 'Guest readiness' {
         Get-LinuxDataRoot $ctx | Should -Be '/srv/world data'
     }
 }
+
+Describe 'Preflight on an installed console' {
+    It 'accepts the running console on its reported localhost URL' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0' }
+        $ctx.State.DistroId = '{installed}'
+        Mock Get-ServiceReport { [pscustomobject]@{ console = [pscustomobject]@{ status = 'online'; url = 'http://localhost:5000' } } }
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+    }
+}

@@ -37,7 +37,7 @@ function Test-ManagedListener($Context, $Port) {
         $Context.State.LinuxRoot = Get-LinuxDataRoot $Context
     }
     $status = Get-ServiceReport $Context
-    return $status.console.status -eq 'online' -and $status.console.port -eq $Port
+    return $status.console.status -eq 'online' -and $status.console.url -eq "http://localhost:$Port"
 }
 
 function Test-McctlHealth($Context) {
