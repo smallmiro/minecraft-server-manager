@@ -331,8 +331,9 @@ async function syncTailscale(
       continue;
     }
     // not running: recreated without starting, so no player is affected and a wake-up uses the new label
-    const result = await deps.runtime.recreate(name);
-    if (result.success) recreated.push(name);
+    const result = await deps.runtime.recreate(name, { ifNotRunning: true });
+    if (result.skipped === 'running') recreateNeeded.push(name);
+    else if (result.success) recreated.push(name);
     else warnings.push(`Could not recreate ${name} to refresh its router hosts: ${result.error ?? 'unknown error'}`);
   }
 

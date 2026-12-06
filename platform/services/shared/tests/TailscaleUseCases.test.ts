@@ -103,6 +103,7 @@ let detected: string[];
 let recreated: string[];
 let routerRecreates: number;
 let recreateFails: Set<string>;
+let racedRunning: Set<string>;
 
 const env = () => readFileSync(join(root, '.env'), 'utf-8');
 const envValue = (key: string) => new TailscaleFilesAdapter(new Paths(root)).readEnv().get(key);
@@ -115,8 +116,10 @@ function deps(): TailscaleDeps {
     specs,
     runtime: {
       listStates: async () => states,
-      recreate: async (name) => {
+      recreate: async (name, options) => {
         if (recreateFails.has(String(name))) return { success: false, error: 'boom' };
+        // the state changed since listStates: the adapter's own check wins
+        if (options?.ifNotRunning && racedRunning.has(String(name))) return { success: true, skipped: 'running' as const };
         recreated.push(String(name));
         return { success: true };
       },
@@ -155,6 +158,7 @@ beforeEach(() => {
   recreated = [];
   routerRecreates = 0;
   recreateFails = new Set();
+  racedRunning = new Set();
 });
 
 describe('SetupTailscaleUseCase (#898)', () => {
@@ -299,6 +303,13 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect(recreated).toEqual(['gamma']);
     expect(result.recreated).toEqual(['gamma']);
     expect(result.recreateNeeded).toEqual(['alpha']);
+  });
+
+  it('a server that started since the snapshot is skipped by the runtime and listed as recreateNeeded, not recreated', async () => {
+    racedRunning.add('gamma');
+    const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    expect(result.recreated).toEqual([]);
+    expect(result.recreateNeeded).toEqual(['alpha', 'gamma']);
   });
 
   it('a failed server recreate is a warning and not reported as recreated', async () => {

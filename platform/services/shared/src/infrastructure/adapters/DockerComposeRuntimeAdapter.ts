@@ -457,7 +457,7 @@ export class DockerComposeRuntimeAdapter implements IContainerRuntimePort {
    * only created (`--no-start`): mc-router auto-scale reads its labels and
    * wakes it, as before.
    */
-  async recreate(name: ServerName | string): Promise<RuntimeActionResult> {
+  async recreate(name: ServerName | string, options: { ifNotRunning?: boolean } = {}): Promise<RuntimeActionResult> {
     const container = workloadNameOf(name);
     let status: ContainerStatus;
     try {
@@ -465,6 +465,7 @@ export class DockerComposeRuntimeAdapter implements IContainerRuntimePort {
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     }
+    if (options.ifNotRunning && status === 'running') return { success: true, skipped: 'running' };
     const run = status === 'running' ? '-d' : '--no-start';
     return this.compose(['compose', 'up', run, '--force-recreate', '--no-deps', container], this.options.startTimeoutMs);
   }
