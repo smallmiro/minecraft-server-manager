@@ -1,0 +1,34 @@
+services:
+  mc-survival:
+    image: "itzg/minecraft-server:java25"
+    container_name: "mc-survival"
+    restart: "no"
+    stop_grace_period: "90s"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+    tty: true
+    stdin_open: true
+    env_file:
+      - "../global.env"
+      - "config.env"
+    environment:
+      EULA: "TRUE"
+    volumes:
+      - "./data:/data"
+      - "./logs:/data/logs"
+      - "../../worlds:/worlds:rw"
+      - "../../shared/plugins:/plugins:ro"
+    networks:
+      - "minecraft-net"
+    labels:
+      mc-router.host: "survival.local,survival.192.168.1.10.nip.io,mc.example.com"
+      mc-router.auto-scale-up: "true"
+      mc-router.auto-scale-down: "false"
+      mc-router.auto-scale-asleep-motd: "zzz"
+      mc-router.auto-scale-loading-motd: "§a§lServer is starting...§r\n§7Please wait!"
+      io.mcctl.server: "survival"
+      io.mcctl.role: "server"
+    mem_limit: "6g"

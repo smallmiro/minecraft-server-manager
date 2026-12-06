@@ -342,6 +342,53 @@ describe('compose edits', () => {
   });
 });
 
+describe('routing.proxyProtocol (#901)', () => {
+  const on = (doc: ServerSpecDocument): ServerSpecDocument => ({ ...doc, routing: { ...doc.routing, proxyProtocol: true } });
+
+  it('writes the field, the label and the environment, and loads it back without warnings', async () => {
+    templateServer('survival');
+    const doc = on(await migrate('survival'));
+    await repo.write(doc);
+    expect(read('survival', 'server.yaml')).toContain('proxyProtocol: true');
+    expect(read('survival', 'docker-compose.yml')).toContain('mc-router.proxyProtocol: "true"');
+    expect(read('survival', 'docker-compose.yml')).toContain('USES_PROXY_PROTOCOL: "true"');
+    expect(parseEnvDocument(read('survival', 'config.env')).values.has('USES_PROXY_PROTOCOL')).toBe(false);
+    const loaded = (await repo.load('survival'))!;
+    expect(loaded.document).toEqual(doc);
+    expect(loaded.warnings).toEqual([]);
+  });
+
+  it('imports again to the same document from its own output', async () => {
+    templateServer('survival');
+    const doc = on(await migrate('survival'));
+    await repo.write(doc);
+    rmSync(file('survival', 'server.yaml'));
+    const loaded = (await repo.load('survival'))!;
+    expect(loaded.document).toEqual(doc);
+    expect(loaded.warnings.join('\n')).not.toMatch(/USES_PROXY_PROTOCOL|protected/);
+  });
+
+  it('keeps the field when the compose image is edited by hand', async () => {
+    templateServer('survival');
+    await repo.write(on(await migrate('survival')));
+    writeFileSync(file('survival', 'docker-compose.yml'), read('survival', 'docker-compose.yml').replace('java25', 'java21'));
+    const loaded = (await repo.load('survival'))!;
+    expect(loaded.document.image).toBe('itzg/minecraft-server:java21');
+    expect(loaded.document.routing.proxyProtocol).toBe(true);
+    expect(loaded.warnings.join('\n')).not.toMatch(/protected/);
+  });
+
+  it('turning it off writes the files of before', async () => {
+    templateServer('survival');
+    const doc = await migrate('survival');
+    const before = ['server.yaml', 'config.env', 'docker-compose.yml'].map((f) => read('survival', f));
+    await repo.write(on(doc));
+    const { proxyProtocol: _, ...routing } = on(doc).routing;
+    await repo.write({ ...doc, routing });
+    expect(['server.yaml', 'config.env', 'docker-compose.yml'].map((f) => read('survival', f))).toEqual(before);
+  });
+});
+
 describe('guards', () => {
   it("refuses with 'compose_edited' when the compose no longer parses", async () => {
     templateServer('survival');

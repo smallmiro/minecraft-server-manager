@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import { Paths, parseEnvDocument } from '../src/utils/index.js';
 import {
@@ -230,6 +231,38 @@ describe('docker-compose.yml', () => {
     expect(svc['labels']!['mc-router.host']).toBe('survival.local,survival.$${HOST_IP}.nip.io');
     // A lone $ breaks `docker compose` for every server included from servers/compose.yml.
     expect(compose.content).not.toMatch(/(?<!\$)\$(?!\$)/);
+  });
+});
+
+describe('routing.proxyProtocol (#901)', () => {
+  const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/proxy-protocol');
+  const base = (proxyProtocol?: boolean) =>
+    spec({
+      routing: {
+        customHostnames: ['mc.example.com'],
+        autoScale: { up: true, down: false },
+        asleepMotd: 'zzz',
+        ...(proxyProtocol !== undefined && { proxyProtocol }),
+      },
+    });
+  const service = (doc: ServerSpecDocument) =>
+    (yaml.load(render(doc).compose.content) as { services: Record<string, Record<string, Record<string, string>>> })
+      .services['mc-survival']!;
+
+  it.each([undefined, false])('renders the bytes written before #901 when %s', (value) => {
+    const { compose, config } = render(base(value));
+    expect(compose.content).toBe(readFileSync(join(FIXTURES, 'compose-off.yml'), 'utf-8'));
+    expect(config.content).toBe(readFileSync(join(FIXTURES, 'config-off.env'), 'utf-8'));
+  });
+
+  it('adds the mc-router.proxyProtocol label and USES_PROXY_PROTOCOL in the compose environment when true', () => {
+    const svc = service(base(true));
+    expect(svc['labels']!['mc-router.proxyProtocol']).toBe('true');
+    expect(svc['environment']).toEqual({ EULA: 'TRUE', USES_PROXY_PROTOCOL: 'true' });
+  });
+
+  it('leaves config.env as it is when true', () => {
+    expect(render(base(true)).config.content).toBe(readFileSync(join(FIXTURES, 'config-off.env'), 'utf-8'));
   });
 });
 
