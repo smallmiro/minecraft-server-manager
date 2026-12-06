@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GET, POST, OPTIONS } from './route';
 import { NextRequest } from 'next/server';
 
-const { requireAuthMock, MockAuthError } = vi.hoisted(() => {
+const { requireAuthMock, requireServerPermissionMock, MockAuthError } = vi.hoisted(() => {
   class MockAuthError extends Error {
     constructor(
       message: string,
@@ -12,11 +12,12 @@ const { requireAuthMock, MockAuthError } = vi.hoisted(() => {
       this.name = 'AuthError';
     }
   }
-  return { requireAuthMock: vi.fn(), MockAuthError };
+  return { requireAuthMock: vi.fn(), requireServerPermissionMock: vi.fn(), MockAuthError };
 });
 
 vi.mock('@/lib/auth-utils', () => ({
   requireAuth: requireAuthMock,
+  requireServerPermission: requireServerPermissionMock,
   AuthError: MockAuthError,
 }));
 
@@ -26,6 +27,7 @@ vi.mock('next/headers', () => ({
 
 describe('SSE Proxy Route', () => {
   const originalEnv = process.env;
+  const session = { user: { id: 'u1', name: 'alice', email: 'alice@example.com', role: 'user' } };
 
   beforeEach(() => {
     process.env = {
@@ -37,7 +39,9 @@ describe('SSE Proxy Route', () => {
     // Mock global fetch
     global.fetch = vi.fn();
     requireAuthMock.mockReset();
-    requireAuthMock.mockResolvedValue({ user: { id: 'u1', role: 'user' } });
+    requireAuthMock.mockResolvedValue(session);
+    requireServerPermissionMock.mockReset();
+    requireServerPermissionMock.mockResolvedValue(session);
   });
 
   afterEach(() => {
@@ -126,6 +130,69 @@ describe('SSE Proxy Route', () => {
       const response = await GET(request, { params: { path } });
 
       expect(response.status).toBe(404);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('identity and server permission', () => {
+    const okStream = () => ({
+      ok: true,
+      headers: new Headers({ 'content-type': 'text/event-stream' }),
+      body: { getReader: vi.fn().mockReturnValue({ read: vi.fn().mockResolvedValue({ done: true }) }) },
+    });
+    const upstreamHeaders = () =>
+      (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].headers as Record<string, string>;
+
+    it.each([
+      [['router', 'status', 'stream']],
+      [['router', 'logs', 'stream']],
+      [['servers-status']],
+      [['servers', 'survival', 'logs']],
+      [['servers', 'survival', 'status']],
+    ])('sends the API key and the signed-in user for %j', async (path) => {
+      requireAuthMock.mockResolvedValue({ user: { id: 'u2', name: 'bob', email: 'bob@example.com', role: 'admin' } });
+      requireServerPermissionMock.mockResolvedValue({ user: { id: 'u2', name: 'bob', email: 'bob@example.com', role: 'admin' } });
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
+
+      await GET(new NextRequest('http://localhost:5000/api/sse/x'), { params: { path } });
+
+      expect(upstreamHeaders()).toEqual({ 'X-API-Key': 'test-api-key', 'X-User': 'bob', 'X-Role': 'admin' });
+    });
+
+    it('falls back to the email and the user role when name and role are empty', async () => {
+      requireAuthMock.mockResolvedValue({ user: { id: 'u3', name: '', email: 'carol@example.com', role: null } });
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
+
+      await GET(new NextRequest('http://localhost:5000/api/sse/servers-status'), { params: { path: ['servers-status'] } });
+
+      expect(upstreamHeaders()).toMatchObject({ 'X-User': 'carol@example.com', 'X-Role': 'user' });
+    });
+
+    it('checks view permission on the server for per-server streams', async () => {
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
+
+      await GET(new NextRequest('http://localhost:5000/api/sse/servers/survival/logs'), {
+        params: { path: ['servers', 'survival', 'logs'] },
+      });
+
+      expect(requireServerPermissionMock).toHaveBeenCalledTimes(1);
+      const [hdrs, server, permission] = requireServerPermissionMock.mock.calls[0];
+      expect(hdrs).toBeInstanceOf(Headers);
+      expect(server).toBe('survival');
+      expect(permission).toBe('view');
+    });
+
+    it.each([
+      [401, 'Unauthorized'],
+      [403, 'Forbidden: No access to this server'],
+    ])('returns %i for a per-server stream without contacting mcctl-api', async (status, message) => {
+      requireServerPermissionMock.mockRejectedValue(new MockAuthError(message, status));
+
+      const response = await GET(new NextRequest('http://localhost:5000/api/sse/servers/survival/status'), {
+        params: { path: ['servers', 'survival', 'status'] },
+      });
+
+      expect(response.status).toBe(status);
       expect(global.fetch).not.toHaveBeenCalled();
     });
   });
@@ -244,6 +311,8 @@ describe('SSE Proxy Route', () => {
         expect.objectContaining({
           headers: {
             'X-API-Key': 'test-api-key',
+            'X-User': 'alice',
+            'X-Role': 'user',
           },
         })
       );
