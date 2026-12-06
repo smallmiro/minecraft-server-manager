@@ -1,0 +1,59 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from './useApi';
+import type {
+  PlayitActionResponse,
+  TailscaleSetupRequest,
+  TailscaleSetupResult,
+  TailscaleStatus,
+  TailscaleSyncResult,
+} from '@/ports/api/IMcctlApiClient';
+
+/** Errors from apiFetch carry `statusCode` (409 busy, 400 key, 504 login timeout) and `code`. */
+export type TailscaleError = Error & { statusCode?: number; code?: string };
+
+const STATUS_KEY = ['tailscale-status'];
+
+export function useTailscaleStatus() {
+  return useQuery<TailscaleStatus, TailscaleError>({
+    queryKey: STATUS_KEY,
+    queryFn: () => apiFetch<TailscaleStatus>('/api/tailscale/status'),
+    // Poll faster while the node is still coming up (login pending, starting)
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      return d?.configured && !d.agent?.online ? 5000 : 30000;
+    },
+  });
+}
+
+function useInvalidate() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: STATUS_KEY });
+    qc.invalidateQueries({ queryKey: ['router-status'] });
+  };
+}
+
+export function useSetupTailscale() {
+  const invalidate = useInvalidate();
+  return useMutation<TailscaleSetupResult, TailscaleError, TailscaleSetupRequest>({
+    mutationFn: (req) =>
+      apiFetch<TailscaleSetupResult>('/api/tailscale/setup', { method: 'POST', body: JSON.stringify(req) }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useStartTailscale() {
+  const invalidate = useInvalidate();
+  return useMutation<TailscaleSyncResult, TailscaleError, void>({
+    mutationFn: () => apiFetch<TailscaleSyncResult>('/api/tailscale/start', { method: 'POST' }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useStopTailscale() {
+  const invalidate = useInvalidate();
+  return useMutation<PlayitActionResponse, TailscaleError, void>({
+    mutationFn: () => apiFetch<PlayitActionResponse>('/api/tailscale/stop', { method: 'POST' }),
+    onSuccess: invalidate,
+  });
+}
