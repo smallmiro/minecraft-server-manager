@@ -18,8 +18,30 @@ function Test-ConsoleHttp {
     } catch { return $false }
 }
 
+function Get-ServiceReport($Context) {
+    $result = Invoke-Linux $Context @('mcctl','console','service','status','--json') -AllowFailure
+    try { return $result.Output | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+}
+
+function Test-Router($Context) {
+    $result = Invoke-Linux $Context @('docker','ps','--filter','label=io.mcctl.role=router',
+        '--filter','publish=25565/tcp','--format','{{.Names}}') -User root -AllowFailure
+    return $result.ExitCode -eq 0 -and ($result.Output -split '\r?\n') -contains 'mc-router' -and (Test-DistroPort $Context 25565)
+}
+
+function Test-ManagedListener($Context, $Port) {
+    if ($Port -eq 25565) { return Test-Router $Context }
+    if (!$Context.State.DistroId) {
+        $Context.State.LinuxUser = Get-DefaultLinuxUser $Context
+        if ($Context.State.LinuxUser -eq 'root') { return $false }
+        $Context.State.LinuxRoot = Get-LinuxDataRoot $Context
+    }
+    $status = Get-ServiceReport $Context
+    return $status.console.status -eq 'online' -and $status.console.port -eq $Port
+}
+
 function Test-McctlHealth($Context) {
-    return (Test-ConsoleHttp) -and (Test-DistroPort $Context 25565)
+    return (Test-ConsoleHttp) -and (Test-Router $Context) -and (Get-ServiceReport $Context).healthy -eq $true
 }
 
 function Test-McctlServices($Context) {
@@ -29,21 +51,37 @@ function Test-McctlServices($Context) {
         (Invoke-Linux $Context @('systemctl', 'is-enabled', '--quiet', $unit) -User root -AllowFailure).ExitCode -eq 0
 }
 
+function Assert-UnattendedCli($Context) {
+    $help = Invoke-Linux $Context @('mcctl','--help')
+    if ($help -notmatch '--host-ip' -or $help -notmatch '--password-stdin' -or $help -notmatch '--no-telemetry') {
+        throw 'The installed CLI lacks unattended init support. Rerun with -McctlSpec pointing to a release or WSL tarball containing #888.'
+    }
+}
+
+function Test-InitFiles($Context, $DataRoot, [string[]]$Files) {
+    foreach ($file in $Files) {
+        $result = Invoke-Linux $Context @('test', '-s', "$DataRoot/$file") -AllowFailure
+        if ($result.ExitCode -ne 0) { return $false }
+    }
+    return $true
+}
+
 function Install-McctlServices($Context) {
     $account = Invoke-Linux $Context @('getent', 'passwd', $Context.State.LinuxUser)
     $userHome = ($account -split ':')[5]
     if (!$userHome -or !$userHome.StartsWith('/')) { throw 'Could not resolve the mcctl Linux home directory.' }
     if (!$Context.State.ExistingInstall) {
-        if ($Context.State.Completed -notcontains 'Platform init') {
+        $dataRoot = $Context.State.LinuxRoot
+        if (!$dataRoot) { $dataRoot = "$userHome/minecraft-servers" }
+        Assert-UnattendedCli $Context
+        if (!(Test-InitFiles $Context $dataRoot @('docker-compose.yml','.mcctl.json'))) {
             $init = @('mcctl', 'init', '--host-ip', $Context.State.HostIp)
             if ($Context.PlayitKey) { $init += @('--playit-key', $Context.PlayitKey) }
             else { $init += '--no-playit' }
             if ($Context.State.NoTelemetry) { $init += '--no-telemetry' }
             Invoke-Linux $Context $init | Out-Null
-            $Context.State.Completed += 'Platform init'
-            Save-InstallState $Context
         }
-        if ($Context.State.Completed -notcontains 'Console init') {
+        if (!(Test-InitFiles $Context $dataRoot @('.mcctl-admin.yml','ecosystem.config.cjs'))) {
             if (!$Context.State.AdminEmail -or !$Context.State.AdminName) { throw 'Supply -AdminEmail and -AdminName for console init.' }
             if (!$Context.Password) { $Context.Password = Read-SecretLine 'Console admin password' }
             if (!$Context.Password) { throw 'A console admin password is required on stdin or at the prompt.' }
@@ -51,8 +89,6 @@ function Install-McctlServices($Context) {
                 '--admin-name',$Context.State.AdminName,'--access-mode','internal','--password-stdin')
             Invoke-Linux $Context $console -InputLine $Context.Password | Out-Null
             $Context.Password = $null
-            $Context.State.Completed += 'Console init'
-            Save-InstallState $Context
         }
     }
     Invoke-Linux $Context @('mcctl','router','start') | Out-Null

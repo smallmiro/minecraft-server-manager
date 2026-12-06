@@ -95,9 +95,10 @@ function ConvertTo-NativeArgument([string]$Value) {
     return '"' + (($Value -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
 }
 
-function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [switch]$AllowFailure) {
+function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [switch]$AllowFailure,
+    [string]$Executable = (Join-Path $env:SystemRoot 'System32/wsl.exe')) {
     $info = New-Object Diagnostics.ProcessStartInfo
-    $info.FileName = 'wsl.exe'
+    $info.FileName = $Executable
     $info.Arguments = ($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
     $info.UseShellExecute = $false
     $info.RedirectStandardInput = $true
@@ -126,7 +127,7 @@ function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [swit
 }
 
 function Invoke-Linux($Context, [string[]]$Command, $User = $Context.State.LinuxUser, [string]$InputLine, [switch]$AllowFailure) {
-    $arguments = @('--distribution', $Context.State.Distro, '--user', $User, '--exec')
+    $arguments = @('--distribution', $Context.State.Distro, '--user', $User, '--cd', '~', '--exec')
     if ($Context.State.LinuxRoot -and $User -ne 'root') {
         $arguments += @('/usr/bin/env', ('MCCTL_ROOT=' + $Context.State.LinuxRoot))
     }

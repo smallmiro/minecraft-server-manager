@@ -8,12 +8,18 @@ function Find-Distribution($Name) {
     }
 }
 
+function Test-LocalAdminGroup([string[]]$GroupCsv) {
+    # WindowsIdentity.Groups omits deny-only SIDs from a UAC filtered token.
+    $groups = $GroupCsv | ConvertFrom-Csv -Header Name,Type,Sid,Attributes
+    return $null -ne ($groups | Where-Object Sid -eq 'S-1-5-32-544' | Select-Object -First 1)
+}
+
 function Test-WindowsHost($Context) {
     $os = Get-CimInstance Win32_OperatingSystem
     if ([int]$os.BuildNumber -lt 22621 -or $os.ProductType -ne 1) { throw 'Windows 11 22H2 (build 22621) or later is required.' }
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $admins = New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')
-    if ($identity.Groups -notcontains $admins) { throw 'Sign in as a member of the local Administrators group.' }
+    if (!(Test-LocalAdminGroup (& "$env:SystemRoot/System32/whoami.exe" /groups /fo csv /nh))) { throw 'Sign in as a member of the local Administrators group.' }
     if ((New-Object Security.Principal.WindowsPrincipal($identity)).IsInRole($admins)) {
         throw 'Start the installer from a normal (unelevated) session. It requests elevation when needed.'
     }
@@ -26,13 +32,15 @@ function Test-WindowsHost($Context) {
     if ($drive.AvailableFreeSpace -lt 8GB) { throw 'Free at least 8 GiB on the installer data drive.' }
     # Previously installed services can own these listeners during repair.
     foreach ($port in 25565,5000) {
-        if (!(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)) { continue }
+        $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
+        if (!$listeners.Count) { continue }
         $target = Find-Distribution $Context.State.Distro
-        if ($Context.State.Mode -eq 'existing' -and $target) {
-            # An eligible existing installation can already be running both services.
-            if (Test-DistroPort $Context $port) { continue }
+        if ($target -and ($Context.State.Mode -eq 'existing' -or $Context.State.DistroId -eq $target.Id)) {
+            $otherProcess = $listeners | Where-Object {
+                (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -notin 'wslrelay','wslhost'
+            }
+            if (!$otherProcess -and (Test-ManagedListener $Context $port)) { continue }
         }
-        if ($target -and $Context.State.DistroId -eq $target.Id -and (Test-DistroPort $Context $port)) { continue }
         throw "Port $port is in use on Windows. Free the port before installing."
     }
     if (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Docker/Docker/Docker Desktop.exe')) {

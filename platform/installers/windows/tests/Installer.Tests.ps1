@@ -67,7 +67,7 @@ Describe 'WSL feature and distro selection' {
         $ctx.State.Mode = 'existing'
         Mock Find-Distribution { [pscustomobject]@{ Id = '{user}'; Version = 2 } }
         Mock Get-DefaultLinuxUser { 'alex' }
-        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode = 1; Output = '' } }
+        Mock Get-LinuxDataRoot { '/srv/existing-mcctl' }
         Mock Get-ProvisionReport { [pscustomobject]@{ blockers = @('turn off integration'); warnings = @(); changes = @(); existingInstall = $false } }
         { Set-Distribution $ctx } | Should -Throw '*turn off integration*'
         $ctx.State.DistroId | Should -BeNullOrEmpty
@@ -77,7 +77,7 @@ Describe 'WSL feature and distro selection' {
         $ctx.State.Mode = 'existing'
         Mock Find-Distribution { [pscustomobject]@{ Id = '{user}'; Version = 2 } }
         Mock Get-DefaultLinuxUser { 'alex' }
-        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode = 1; Output = '' } }
+        Mock Get-LinuxDataRoot { '/srv/existing-mcctl' }
         Mock Get-ProvisionReport { [pscustomobject]@{ blockers = @(); warnings = @('shells close'); changes = @('install docker'); existingInstall = $true } }
         { Set-Distribution $ctx } | Should -Throw '*-Yes*'
         $ctx.State.Yes = $true
@@ -85,6 +85,7 @@ Describe 'WSL feature and distro selection' {
         $ctx.State.ExistingInstall | Should -BeTrue
         $ctx.State.DistroId | Should -Be '{user}'
         $ctx.State.LinuxUser | Should -Be 'alex'
+        $ctx.State.LinuxRoot | Should -Be '/srv/existing-mcctl'
     }
 
     It 'verifies the pinned download before wsl --import' {
@@ -103,6 +104,8 @@ Describe 'mcctl initialization' {
         }
         $ctx.State.LinuxUser = 'alex'
         $ctx.Password = 'private-password'
+        Mock Test-InitFiles { $false }
+        Mock Assert-UnattendedCli {}
         Mock Invoke-Linux { if ($Command[0] -eq 'getent') { 'alex:x:1000:1000::/home/alex:/bin/bash' } }
     }
 
@@ -118,6 +121,18 @@ Describe 'mcctl initialization' {
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl console service start --console' }
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl router start' }
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { $User -eq 'root' -and $Command -contains 'startup' -and $Command -contains '/home/alex' }
+    }
+
+    It 'skips console init when Linux completed before the Windows checkpoint' {
+        Mock Test-InitFiles { $true }
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'init' }
+    }
+
+    It 'retries initialization when the local checkpoint survives but guest files are absent' {
+        $ctx.State.Completed = @('Platform init', 'Console init')
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { $Command -contains '--password-stdin' }
     }
 
     It 'never initializes existing data even when services need repair' {
@@ -187,12 +202,54 @@ class ArgEcho {
     }
 }
 '@
-        $oldPath = $env:PATH
-        try {
-            $env:PATH = "$TestDrive;$oldPath"
-            $line = [string][char]0x263A + ' password'
-            $result = Invoke-Wsl @('admin "one"','C:\has space\') -InputLine $line
-            ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', $line)
-        } finally { $env:PATH = $oldPath }
+        $line = [string][char]0x263A + ' password'
+        $result = Invoke-Wsl @('admin "one"','C:\has space\') -InputLine $line -Executable $exe
+        ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', $line)
+    }
+}
+
+Describe 'Preflight access in a split-token Windows session' {
+    It 'recognizes the Administrators SID when UAC marks it deny-only' {
+        $groups = @('"BUILTIN\Administratoren","Alias","S-1-5-32-544","Nur zum Verweigern"')
+        Test-LocalAdminGroup $groups | Should -BeTrue
+    }
+    It 'rejects a standard user whose group name contains Administrators' {
+        Test-LocalAdminGroup @('"HOST\Administrators-Test","Group","S-1-5-21-1001","Enabled"') | Should -BeFalse
+    }
+}
+
+Describe 'Guest readiness' {
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
+        Mock Test-ConsoleHttp { $true }
+        Mock Test-DistroPort { $true }
+        Mock Invoke-Linux {
+            $output = if ($Command[0] -eq 'docker') { 'mc-router' } else { '{"healthy":false}' }
+            [pscustomobject]@{ ExitCode = 0; Output = $output }
+        }
+    }
+    It 'does not declare a healthy console when the API has stopped' {
+        Test-McctlHealth $ctx | Should -BeFalse
+    }
+    It 'verifies both the managed router and the console services' {
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = '{"healthy":true}' } } -ParameterFilter { $Command[0] -eq 'mcctl' }
+        Test-McctlHealth $ctx | Should -BeTrue
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = 'unrelated-service' } } -ParameterFilter { $Command[0] -eq 'docker' }
+        Test-McctlHealth $ctx | Should -BeFalse
+    }
+    It 'rejects a CLI that lacks unattended flags before creating platform data' {
+        Mock Invoke-Linux { 'mcctl init [--playit-key]' }
+        { Assert-UnattendedCli $ctx } | Should -Throw '*-McctlSpec*'
+    }
+    It 'discovers a custom root in the default Linux user login environment' {
+        Mock Invoke-Wsl {
+            if ($Arguments -contains 'getent') { return [pscustomobject]@{Output = 'alex:x:1000:1000::/home/alex:/bin/bash'} }
+            if ($Arguments -contains '/bin/bash' -and $Arguments -contains '-l') {
+                return [pscustomobject]@{Output = "welcome" + [char]10 + '/srv/world data'; ExitCode = 0}
+            }
+            throw 'Login environment was not consulted'
+        }
+        $ctx.State.LinuxUser = 'alex'
+        Get-LinuxDataRoot $ctx | Should -Be '/srv/world data'
     }
 }

@@ -2,6 +2,20 @@ function Get-DefaultLinuxUser($Context) {
     return (Invoke-Wsl @('-d', $Context.State.Distro, '--exec', 'id', '-un')).Output
 }
 
+function Get-LinuxDataRoot($Context) {
+    $argsPrefix = @('-d', $Context.State.Distro, '-u', $Context.State.LinuxUser, '--cd', '~', '--exec')
+    $account = (Invoke-Wsl ($argsPrefix + @('getent', 'passwd', $Context.State.LinuxUser))).Output
+    $shell = ($account -split ':')[6]
+    if (!$shell -or !$shell.StartsWith('/')) { throw 'Cannot resolve the default Linux login shell.' }
+    # Consult the normal login environment as the non-root owner. Resolve a relative
+    # MCCTL_ROOT against the same home directory used for subsequent commands.
+    $query = 'exec /bin/sh -c ''cd "$HOME" && exec realpath -m -- "${MCCTL_ROOT:-$HOME/minecraft-servers}"'''
+    $output = (Invoke-Wsl ($argsPrefix + @($shell, '-l', '-c', $query))).Output
+    $root = @($output -split [char]10)[-1]
+    if (!$root -or !$root.StartsWith('/')) { throw 'Cannot resolve the mcctl data root from the Linux login environment.' }
+    return $root
+}
+
 function Invoke-ProvisionScript($Context, [switch]$Check) {
     $command = @('/usr/bin/env')
     if ($Context.State.LinuxRoot) { $command += 'MCCTL_ROOT=' + $Context.State.LinuxRoot }
@@ -80,8 +94,8 @@ function Set-Distribution($Context) {
         if (!$target) { throw 'The selected WSL distribution does not exist.' }
         if ($target.Version -ne 2) { throw 'Choose a WSL 2 distribution.' }
         $Context.State.LinuxUser = Get-DefaultLinuxUser $Context
-        $configuredRoot = Invoke-Wsl @('-d', $Context.State.Distro, '--exec', 'printenv', 'MCCTL_ROOT') -AllowFailure
-        if ($configuredRoot.ExitCode -eq 0) { $Context.State.LinuxRoot = $configuredRoot.Output }
+        if ($Context.State.LinuxUser -eq 'root') { throw 'The default Linux user is root. Select a distribution owned by a non-root user.' }
+        $Context.State.LinuxRoot = Get-LinuxDataRoot $Context
         $report = Get-ProvisionReport $Context
         Assert-ProvisionEligible $report
         foreach ($warning in $report.warnings) { Write-Warning $warning }
@@ -106,6 +120,9 @@ function Test-Provisioned($Context) {
 function Install-Provision($Context) {
     Invoke-ProvisionScript $Context | Out-Null
     Invoke-Wsl @('--terminate', $Context.State.Distro) | Out-Null
+    # systemctl can queue this job as soon as systemd starts. A previously
+    # disabled installation also needs enabling after its first systemd boot.
+    Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0) { return }
         Start-Sleep -Seconds 2
