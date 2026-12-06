@@ -283,3 +283,15 @@ Describe 'Consent when repairing an existing distro' {
         $changed.State.Yes | Should -BeFalse
     }
 }
+
+Describe 'Failed package provisioning' {
+    It 'gives a recovery hint without logging child output or restarting the distro' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0' }
+        Mock Invoke-ProvisionScript { throw 'child output with private-test-token' }
+        Mock Invoke-Wsl { throw 'unexpected restart' }
+        $problem = try { Install-Provision $ctx } catch { $_.Exception.Message }
+        $problem | Should -Match 'provision.sh --check'
+        $problem | Should -Not -Match 'private-test-token'
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+}

@@ -130,7 +130,13 @@ function Install-Provision($Context) {
         Assert-ProvisionEligible $report
         Confirm-ProvisionPlan $Context $report $Context.ConfirmChanges
     }
-    Invoke-ProvisionScript $Context | Out-Null
+    try {
+        Invoke-ProvisionScript $Context | Out-Null
+    } catch {
+        throw ('Provisioning failed. Run provision.sh --check as root with the same user and mcctl spec, ' +
+            'then check apt and npm connectivity. If apt would remove other packages, migrate Docker manually ' +
+            'or choose a dedicated distro.')
+    }
     Invoke-Wsl @('--terminate', $Context.State.Distro) | Out-Null
     # systemctl can queue this job as soon as systemd starts. A previously
     # disabled installation also needs enabling after its first systemd boot.
