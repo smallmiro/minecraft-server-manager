@@ -49,6 +49,10 @@ import {
   ApplyHostnamesResponse,
   PlayitAgentStatus,
   PlayitActionResponse,
+  TailscaleStatus,
+  TailscaleSetupRequest,
+  TailscaleSetupResult,
+  TailscaleSyncResult,
   ModListResponse,
   AddModsResponse,
   RemoveModResponse,
@@ -680,6 +684,29 @@ export class McctlApiAdapter implements IMcctlApiClient {
     return this.fetch<PlayitActionResponse>('/api/playit/stop', {
       method: 'POST',
     });
+  }
+
+  // ============================================================
+  // Tailscale Operations
+  // ============================================================
+
+  async getTailscaleStatus(): Promise<TailscaleStatus> {
+    return this.fetch<TailscaleStatus>('/api/tailscale/status');
+  }
+
+  async setupTailscale(request: TailscaleSetupRequest): Promise<TailscaleSetupResult> {
+    return this.fetch<TailscaleSetupResult>('/api/tailscale/setup', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  }
+
+  async startTailscale(): Promise<TailscaleSyncResult> {
+    return this.fetch<TailscaleSyncResult>('/api/tailscale/start', { method: 'POST' });
+  }
+
+  async stopTailscale(): Promise<PlayitActionResponse> {
+    return this.fetch<PlayitActionResponse>('/api/tailscale/stop', { method: 'POST' });
   }
 
   // ============================================================
