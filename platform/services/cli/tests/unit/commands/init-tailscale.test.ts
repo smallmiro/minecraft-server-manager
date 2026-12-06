@@ -39,9 +39,10 @@ describe('init command - Tailscale step', () => {
     vi.mocked(promptsModule.isCancel).mockReturnValue(false);
     vi.mocked(execSync).mockReturnValue(Buffer.from(''));
     setup = vi.fn(async () => result);
-    tailscaleDeps.create = (() => ({ setup: { execute: setup } })) as never;
+    vi.spyOn(tailscaleDeps, 'create').mockImplementation((() => ({ setup: { execute: setup } })) as never);
   });
   afterEach(() => {
+    vi.mocked(tailscaleDeps.create).mockRestore();
     if (existsSync(testRoot)) rmSync(testRoot, { recursive: true, force: true });
   });
 

@@ -64,7 +64,7 @@ describe('mcctl tailscale', () => {
       setupCalls.push(input);
       return syncResult();
     };
-    tailscaleDeps.create = ((_paths: unknown) => ({
+    vi.spyOn(tailscaleDeps, 'create').mockImplementation(((_paths: unknown) => ({
       agent,
       files: {
         readEnv: () => env,
@@ -72,7 +72,7 @@ describe('mcctl tailscale', () => {
       },
       setup: { execute: (i: unknown) => setupImpl(i) },
       start: { execute: async () => syncResult() },
-    })) as never;
+    })) as never);
   });
 
   afterEach(() => {
