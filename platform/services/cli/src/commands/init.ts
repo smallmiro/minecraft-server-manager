@@ -71,6 +71,11 @@ export async function initCommand(options: {
   console.log(`  Data directory: ${colors.cyan(paths.root)}`);
   console.log('');
 
+  if (options.tailscaleKey && options.noTailscale) {
+    log.error('--tailscale-key and --no-tailscale contradict each other');
+    return 1;
+  }
+
   // Check if already initialized
   if (paths.isInitialized()) {
     if (options.reconfigure) {
