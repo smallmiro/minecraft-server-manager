@@ -28,6 +28,10 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         if ($state.DistroId -and ($name -ne $state.Distro -or $mode -ne $state.Mode)) {
             throw 'This installation already manages a different target distribution.'
         }
+        if ($name -ne $state.Distro -or $mode -ne $state.Mode) {
+            $state.Yes = $false
+            $state.LinuxRoot = ''
+        }
         $state.Mode = $mode
         $state.Distro = $name
     }
@@ -45,6 +49,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
     return @{
         State = $state; Directory = $Directory; InstallerRoot = $InstallerRoot
         Password = $null; PlayitKey = $Options.PlayitKey; RebootRequired = $false
+        ConfirmChanges = [bool]$Options.Yes; PlanShown = $false
     }
 }
 

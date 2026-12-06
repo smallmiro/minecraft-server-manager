@@ -83,6 +83,15 @@ function Test-Distribution($Context) {
     return $false
 }
 
+function Confirm-ProvisionPlan($Context, $Report, [bool]$Consent) {
+    foreach ($warning in $report.warnings) { Write-Warning $warning }
+    foreach ($change in $report.changes) { Write-Host "Planned: $change" }
+    Write-Warning 'Provisioning restarts this distribution and closes its running shells.'
+    if ($report.existingInstall) { Write-Host 'Existing mcctl data will be kept. Both init commands will be skipped.' }
+    if (!$Consent) { throw 'Review the listed changes, then rerun with -Yes to accept them.' }
+    $Context.PlanShown = $true
+}
+
 function Set-Distribution($Context) {
     if ($Context.State.Mode -eq 'new') {
         Import-McctlDistribution $Context
@@ -98,11 +107,7 @@ function Set-Distribution($Context) {
         $Context.State.LinuxRoot = Get-LinuxDataRoot $Context
         $report = Get-ProvisionReport $Context
         Assert-ProvisionEligible $report
-        foreach ($warning in $report.warnings) { Write-Warning $warning }
-        foreach ($change in $report.changes) { Write-Host "Planned: $change" }
-        Write-Warning 'Provisioning restarts this distribution and closes its running shells.'
-        if ($report.existingInstall) { Write-Host 'Existing mcctl data will be kept. Both init commands will be skipped.' }
-        if (!$Context.State.Yes) { throw 'Review the listed changes, then rerun with -Yes to accept them.' }
+        Confirm-ProvisionPlan $Context $report $Context.State.Yes
         $Context.State.ExistingInstall = $report.existingInstall
     }
     $Context.State.DistroId = $target.Id
@@ -118,6 +123,13 @@ function Test-Provisioned($Context) {
 }
 
 function Install-Provision($Context) {
+    # Repairs can introduce new changes (for example replacing the distro's
+    # Docker packages). An earlier installation's consent is scoped to that run.
+    if ($Context.State.Mode -eq 'existing' -and !$Context.PlanShown) {
+        $report = Get-ProvisionReport $Context
+        Assert-ProvisionEligible $report
+        Confirm-ProvisionPlan $Context $report $Context.ConfirmChanges
+    }
     Invoke-ProvisionScript $Context | Out-Null
     Invoke-Wsl @('--terminate', $Context.State.Distro) | Out-Null
     # systemctl can queue this job as soon as systemd starts. A previously

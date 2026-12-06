@@ -262,3 +262,24 @@ Describe 'Preflight on an installed console' {
         Test-ManagedListener $ctx 5000 | Should -BeTrue
     }
 }
+
+Describe 'Consent when repairing an existing distro' {
+    It 'shows a newly required package migration before changing a registered distro' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0'; UseExistingDistro = 'Debian' }
+        $ctx.State.DistroId = '{installed}'
+        $ctx.State.Yes = $true # consent from the original install
+        Mock Get-ProvisionReport { [pscustomobject]@{
+            blockers=@(); warnings=@('Docker will stop'); changes=@('Migrate docker.io'); existingInstall=$true
+        } }
+        Mock Invoke-ProvisionScript { throw 'apply started' }
+        { Install-Provision $ctx } | Should -Throw '*-Yes*'
+        Should -Invoke Invoke-ProvisionScript -Times 0
+    }
+
+    It 'clears consent if the user selects another target before importing' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0'; UseExistingDistro = 'Debian'; Yes = $true }
+        Save-InstallState $ctx
+        $changed = New-InstallContext $TestDrive $installer @{ UseExistingDistro = 'Ubuntu' }
+        $changed.State.Yes | Should -BeFalse
+    }
+}
