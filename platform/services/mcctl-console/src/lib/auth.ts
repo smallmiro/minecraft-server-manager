@@ -14,7 +14,7 @@ const isHttps = baseURL.startsWith('https://');
  * Check if an origin is from a private/local network.
  * Allows sign-out and other auth operations from LAN IP addresses.
  */
-function isPrivateOrigin(origin: string): boolean {
+export function isPrivateOrigin(origin: string): boolean {
   try {
     const url = new URL(origin);
     const hostname = url.hostname;
