@@ -163,6 +163,15 @@ describe('DockerTailscaleAgentAdapter start/stop (#898)', () => {
     ]);
   });
 
+  it("recreateRouter runs compose up -d router in the root with the caller's env (#900)", async () => {
+    await adapter.recreateRouter();
+    expect(calls()).toEqual([
+      { args: ['compose', '--profile', 'tailscale', 'up', '-d', 'router'], cwd: ROOT, key: 'tskey-from-caller' },
+    ]);
+    scenario({ composeFail: 'router: no such service' });
+    await expect(adapter.recreateRouter()).rejects.toThrow('router: no such service');
+  });
+
   it('rejects with the compose output on failure', async () => {
     scenario({ composeFail: 'no such service: tailscale' });
     await expect(adapter.start()).rejects.toThrow('no such service: tailscale');

@@ -37,6 +37,18 @@ export const TailscaleSetupRequestSchema = Type.Object({
     })
   ),
   hostname: Type.Optional(Type.String({ description: 'Tailnet hostname (DNS label). Default: .env TAILSCALE_HOSTNAME, else mcctl' })),
+  proxyProtocol: Type.Optional(
+    Type.Boolean({
+      default: true,
+      description: 'Send PROXY protocol v2 so mc-router sees real client addresses. Needs the sidecar fixed address.',
+    })
+  ),
+  recreateRouter: Type.Optional(
+    Type.Boolean({
+      default: false,
+      description: 'Recreate mc-router when its env changed (drops connected players for a few seconds).',
+    })
+  ),
 });
 
 const SyncFields = {
@@ -47,6 +59,10 @@ const SyncFields = {
   failed: Type.Array(Type.Object({ server: Type.String(), reason: Type.String() })),
   /** Running servers that must be recreated to pick up the new router hosts. */
   recreateNeeded: Type.Array(Type.String()),
+  /** Servers that were not running and were recreated (without starting). */
+  recreated: Type.Array(Type.String()),
+  /** The router env changed: mc-router must be recreated to apply it. */
+  routerRecreateNeeded: Type.Boolean(),
   warnings: Type.Array(Type.String()),
 };
 
@@ -57,6 +73,7 @@ export const TailscaleSetupResponseSchema = Type.Object({
   composeService: Type.Union([Type.Literal('added'), Type.Literal('present')]),
   fixedIPv4: Nullable(Type.String()),
   proxyProtocol: Type.Boolean(),
+  routerRecreated: Type.Boolean(),
 });
 
 export const TailscaleStopResponseSchema = Type.Object({

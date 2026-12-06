@@ -30,6 +30,11 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
     return this.compose(['stop', 'tailscale']);
   }
 
+  /** `docker compose up -d router` so a changed router env applies (#900); not part of the port. */
+  recreateRouter(): Promise<void> {
+    return this.compose(['up', '-d', 'router']);
+  }
+
   async status(): Promise<TailscaleStatus> {
     const container = await this.container();
     const status: TailscaleStatus = {
@@ -97,7 +102,7 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
       env: this.options.env?.(),
     });
     if (result.code !== 0) {
-      throw new Error(result.stderr || result.stdout || `docker compose ${args[0]} tailscale failed`);
+      throw new Error(result.stderr || result.stdout || `docker compose ${args.join(' ')} failed`);
     }
   }
 }

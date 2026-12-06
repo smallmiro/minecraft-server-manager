@@ -143,14 +143,17 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       response: { 200: TailscaleSetupResponseSchema, ...errorResponses },
     },
   }, (request, reply) => exclusive(reply, async () => {
-    const { authKey, hostname } = request.body;
-    const details = { authKeyProvided: Boolean(authKey), hostname: hostname ?? null };
+    const { authKey, hostname, proxyProtocol = true, recreateRouter = false } = request.body;
+    const details = { authKeyProvided: Boolean(authKey), hostname: hostname ?? null, proxyProtocol, recreateRouter };
     try {
-      const result = await fastify.container.setupTailscaleUseCase().execute({ authKey, hostname });
+      const result = await fastify.container.setupTailscaleUseCase().execute({ authKey, hostname, proxyProtocol, recreateRouter });
       await audit(request, AuditActionEnum.TAILSCALE_SETUP, {
         ...details,
         consoleUrl: result.consoleUrl,
         recreateNeeded: result.recreateNeeded,
+        recreated: result.recreated,
+        routerRecreateNeeded: result.routerRecreateNeeded,
+        routerRecreated: result.routerRecreated,
       });
       return reply.send(result);
     } catch (error) {
