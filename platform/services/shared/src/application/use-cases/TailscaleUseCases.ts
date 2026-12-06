@@ -95,17 +95,17 @@ export interface TailscaleSetupResult extends TailscaleSyncResult {
   routerRecreated: boolean;
 }
 
+const RECEIVE = 'ROUTER_RECEIVE_PROXY_PROTOCOL';
+const TRUSTED = 'ROUTER_TRUSTED_PROXIES';
+const isOn = (v: string | undefined) => ['true', '1'].includes((v ?? '').trim().toLowerCase());
+const ROUTER_KEYS = [RECEIVE, TRUSTED];
+
 /**
  * `tailscale up` (run by containerboot) prints the control server's refusal as
  * `backend error: <message>` (cmd/tailscale/cli/up.go), e.g. `backend error:
  * invalid key: API key does not exist`. The message text comes from the
  * control server, so match the key wording on that line only.
  */
-const RECEIVE = 'ROUTER_RECEIVE_PROXY_PROTOCOL';
-const TRUSTED = 'ROUTER_TRUSTED_PROXIES';
-const isOn = (v: string | undefined) => ['true', '1'].includes((v ?? '').trim().toLowerCase());
-const ROUTER_KEYS = [RECEIVE, TRUSTED];
-
 const KEY_REJECTED = /backend error:.*\b(?:invalid key|auth ?key)\b/i;
 
 export class SetupTailscaleUseCase {
