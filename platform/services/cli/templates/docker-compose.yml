@@ -66,6 +66,10 @@ services:
       DOCKER_TIMEOUT: "120s"
       AUTO_SCALE_ASLEEP_MOTD: "§e§lServer is sleeping§r\n§7Connect to wake up!"
       API_BINDING: ":8080"
+      # PROXY protocol from the Tailscale sidecar (mcctl tailscale setup). Off by default;
+      # mcctl writes both values to .env and trusts only the sidecar's fixed address (/32).
+      RECEIVE_PROXY_PROTOCOL: "${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}"
+      TRUSTED_PROXIES: "${ROUTER_TRUSTED_PROXIES:-}"
     ports:
       - "25565:25565"
       - "127.0.0.1:25580:8080"  # Management API (localhost only, for healthcheck)
