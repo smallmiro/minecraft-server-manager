@@ -94,6 +94,17 @@ describe('Tailscale routes (#902)', () => {
       expect(res.body).not.toContain(SENTINEL);
     });
 
+    it('strips authUrl unless the caller is admin', async () => {
+      status.mockResolvedValue({ ...agentStatus, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/secret' });
+      const anon = await app.inject({ method: 'GET', url: '/api/tailscale/status' });
+      expect(anon.json().agent).not.toHaveProperty('authUrl');
+      expect(anon.body).not.toContain('login.tailscale.com');
+      const user = await app.inject({ method: 'GET', url: '/api/tailscale/status', headers: { 'x-role': 'user' } });
+      expect(user.body).not.toContain('login.tailscale.com');
+      const admin = await app.inject({ method: 'GET', url: '/api/tailscale/status', headers: ADMIN });
+      expect(admin.json().agent.authUrl).toBe('https://login.tailscale.com/a/secret');
+    });
+
     it('reports configured:false and null env values when nothing is set up', async () => {
       files.loadConfig.mockReturnValue(null);
       files.readEnv.mockReturnValue(new Map());

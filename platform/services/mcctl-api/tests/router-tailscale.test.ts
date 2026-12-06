@@ -62,6 +62,12 @@ describe('router status tailscale summary (#902)', () => {
     });
   });
 
+  it('never carries authUrl', async () => {
+    status.mockResolvedValue({ ...agentStatus, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/secret' });
+    const res = await app.inject({ method: 'GET', url: '/api/router/status', headers: { 'x-role': 'admin' } });
+    expect(res.body).not.toContain('login.tailscale.com');
+  });
+
   it('proxyProtocol is false unless ROUTER_RECEIVE_PROXY_PROTOCOL is exactly true', async () => {
     files.readEnv.mockReturnValue(new Map([['ROUTER_RECEIVE_PROXY_PROTOCOL', 'yes']]));
     expect((await get()).tailscale).toMatchObject({ proxyProtocol: false, consoleUrl: null });

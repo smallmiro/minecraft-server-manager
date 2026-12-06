@@ -91,10 +91,12 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       tags: ['tailscale'],
       response: { 200: TailscaleStatusResponseSchema, 500: ErrorResponseSchema, 503: ErrorResponseSchema },
     },
-  }, async (_request, reply) => {
+  }, async (request, reply) => {
     try {
       const files = fastify.container.tailscaleFiles();
-      const agent = await fastify.container.tailscaleAgent().status();
+      const { authUrl, ...rest } = await fastify.container.tailscaleAgent().status();
+      // The login URL lets whoever holds it register the node: admins only
+      const agent = request.headers['x-role'] === 'admin' && authUrl ? { ...rest, authUrl } : rest;
       const env = files.readEnv();
       return reply.send({
         configured: files.loadConfig()?.tailscaleEnabled === true,
