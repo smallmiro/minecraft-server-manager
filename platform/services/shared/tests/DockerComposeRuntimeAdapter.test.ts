@@ -358,6 +358,24 @@ describe('DockerComposeRuntimeAdapter lifecycle', () => {
     }
   );
 
+  it('recreate with ifNotRunning reads the state itself and leaves a running container alone (#900)', async () => {
+    execFileCalls({ stdout: 'running\n' });
+    const result = await runtime.recreate(ServerName.create('alpha'), { ifNotRunning: true });
+    expect(result).toMatchObject({ success: true, skipped: 'running' });
+    expect(vi.mocked(execFile).mock.calls.map(([, args]) => (args as string[])[0])).toEqual(['inspect']);
+  });
+
+  it('recreate with ifNotRunning still creates a stopped container without starting it (#900)', async () => {
+    execFileCalls({ stdout: 'exited\n' }, {});
+    expect((await runtime.recreate(ServerName.create('alpha'), { ifNotRunning: true })).success).toBe(true);
+    expect(execFile).toHaveBeenCalledWith(
+      'docker',
+      ['compose', 'up', '--no-start', '--force-recreate', '--no-deps', 'mc-alpha'],
+      COMPOSE,
+      expect.any(Function)
+    );
+  });
+
   it('recreate fails, without touching the container, when its state cannot be read (#669)', async () => {
     execFileCalls(new Error('exit 1'), new Error('Cannot connect to the Docker daemon'));
     const result = await runtime.recreate(ServerName.create('alpha'));

@@ -7,6 +7,8 @@ export interface RuntimeActionResult {
   stdout?: string;
   stderr?: string;
   error?: string;
+  /** Set when an option made the call do nothing: 'running' = `ifNotRunning` and the workload runs. */
+  skipped?: 'running';
 }
 
 /**
@@ -103,8 +105,11 @@ export interface IContainerRuntimePort {
    * #671: recreate the workload from its definition so changed metadata (the
    * mc-router host labels) applies; a restart keeps the old labels. A running
    * workload runs again, any other is created without starting.
+   * `ifNotRunning` (#900): the runtime reads the status itself right before
+   * acting and, when the workload runs, does nothing and answers
+   * `{ success: true, skipped: 'running' }` instead of dropping its players.
    */
-  recreate(name: ServerName | string): Promise<RuntimeActionResult>;
+  recreate(name: ServerName | string, options?: { ifNotRunning?: boolean }): Promise<RuntimeActionResult>;
   /**
    * #735 (server delete): stop the workload and remove it. An absent workload
    * is success; a runtime that cannot be queried is a failure, not "absent".

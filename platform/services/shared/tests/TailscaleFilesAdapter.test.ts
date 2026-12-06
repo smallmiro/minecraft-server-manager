@@ -171,6 +171,19 @@ describe('readConsolePort (#898)', () => {
 describe('TailscaleFilesAdapter (#898)', () => {
   const files = () => new TailscaleFilesAdapter(new Paths(root));
 
+  it('routerHasProxyEnv: both PROXY entries in the router environment (map or list), nothing else counts (#900)', () => {
+    expect(files().routerHasProxyEnv()).toBe(false); // no compose file
+    writeFileSync(composePath(), TEMPLATE_LIKE);
+    expect(files().routerHasProxyEnv()).toBe(false);
+    const withEnv = (env: string) => TEMPLATE_LIKE.replace('    container_name: mc-router\n', `    container_name: mc-router\n    environment:\n${env}`);
+    writeFileSync(composePath(), withEnv('      RECEIVE_PROXY_PROTOCOL: "${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}"\n'));
+    expect(files().routerHasProxyEnv()).toBe(false); // only one of the two
+    writeFileSync(composePath(), withEnv('      RECEIVE_PROXY_PROTOCOL: "${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}"\n      TRUSTED_PROXIES: "${ROUTER_TRUSTED_PROXIES:-}"\n'));
+    expect(files().routerHasProxyEnv()).toBe(true);
+    writeFileSync(composePath(), withEnv('      - IN_DOCKER=true\n      - RECEIVE_PROXY_PROTOCOL=${ROUTER_RECEIVE_PROXY_PROTOCOL:-false}\n      - TRUSTED_PROXIES=${ROUTER_TRUSTED_PROXIES:-}\n'));
+    expect(files().routerHasProxyEnv()).toBe(true);
+  });
+
   it('ensureFiles writes the compose service, serve.json, a 0700 state dir and the .gitignore line', () => {
     writeFileSync(composePath(), TEMPLATE_LIKE);
     writeFileSync(join(root, '.gitignore'), 'servers/*\n.env');

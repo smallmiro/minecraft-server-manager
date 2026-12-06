@@ -154,8 +154,10 @@ export function createApiContainer(): ApiContainer & { close(): void } {
   const tailscaleDeps = () => {
     const paths = new Paths(root());
     const runtime = runtimeAt(paths.root);
+    const agent = tailscaleAgent();
     return {
-      agent: tailscaleAgent(),
+      agent,
+      recreateRouter: () => agent.recreateRouter(),
       files: new TailscaleFilesAdapter(paths),
       specs: new FileServerSpecRepository(paths, undefined, runtime),
       runtime,
