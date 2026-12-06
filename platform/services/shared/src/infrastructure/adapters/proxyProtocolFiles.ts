@@ -102,6 +102,7 @@ export function serverProxyProtocolDeps(
     runtime,
     readConfiguredRouterImage: () => readComposeRouterImage(paths.composeFile),
     paperGlobalPath: (server) => paperGlobalPath(paths, server),
-    setPaperGlobalProxyProtocol,
+    preparePaperGlobalProxyProtocol,
+    writePaperGlobal,
   };
 }

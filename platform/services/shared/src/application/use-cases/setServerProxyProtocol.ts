@@ -38,8 +38,10 @@ export interface ServerProxyProtocolDeps {
   readConfiguredRouterImage(): Promise<string | undefined>;
   /** Absolute path of the server's paper-global.yml. */
   paperGlobalPath(server: string): string;
-  /** Set proxies.proxy-protocol in that file; whether it changed. */
-  setPaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<boolean>;
+  /** That file's content with proxies.proxy-protocol set, undefined when unchanged; writes nothing, throws when it cannot be updated. */
+  preparePaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<string | undefined>;
+  /** Write that content to that file. */
+  writePaperGlobal(file: string, content: string): Promise<void>;
 }
 
 export interface ServerProxyProtocolResult {
@@ -119,9 +121,13 @@ async function syncContainer(
  * Enabling refuses a type without PROXY protocol (ServerSpecError
  * 'invalid_spec') and an mc-router older than 1.56.0 or of unknown version
  * (ProxyProtocolError), before writing anything: players could not connect
- * otherwise. Disabling is never refused. Then the spec goes through
- * updateServerSpec (off removes the field, so the compose renders as
- * before), then paper-global.yml is set.
+ * otherwise. Disabling is never refused. The new paper-global.yml is
+ * prepared next; a file that cannot be updated (does not parse, not a
+ * mapping) refuses the request (paper_global_failed) with nothing written.
+ * Then the spec goes through updateServerSpec (off removes the field, so the
+ * compose renders as before), then paper-global.yml is written; if that
+ * write fails the spec is rolled back (best effort) and paper_global_failed
+ * says whether the rollback worked.
  *
  * Then the container: none yet, or its label already matches, needs
  * nothing; a stopped one with the old label is recreated without starting,
@@ -173,34 +179,65 @@ export async function setServerProxyProtocol(
     }
   }
 
-  const specChanged = (loaded.document.routing.proxyProtocol === true) !== enabled;
-  if (specChanged) {
-    await updateServerSpec(deps.specRepo, server, (doc) => {
-      if (enabled) doc.routing.proxyProtocol = true;
-      else delete doc.routing.proxyProtocol;
-      return doc;
-    });
-  }
-
   const paperGlobalPath = deps.paperGlobalPath(server);
-  let paperChanged: boolean;
+  let paperContent: string | undefined;
   try {
-    paperChanged = await deps.setPaperGlobalProxyProtocol(paperGlobalPath, enabled);
+    paperContent = await deps.preparePaperGlobalProxyProtocol(paperGlobalPath, enabled);
   } catch (error) {
     throw new ProxyProtocolError(
       'paper_global_failed',
-      `servers/${server}/server.yaml now has routing.proxyProtocol: ${enabled}, but ${paperGlobalPath} was not updated ` +
-        `(${(error as Error).message}). Fix that and run the command again, or set proxies.proxy-protocol: ${enabled} ` +
-        'in that file by hand',
+      `Cannot ${enabled ? 'enable' : 'disable'} PROXY protocol for '${server}': ${reasonOf(error)}. Nothing was changed`,
       server,
       { cause: error }
     );
   }
 
+  const before = loaded.document.routing.proxyProtocol === true;
+  const setSpec = (on: boolean) =>
+    updateServerSpec(deps.specRepo, server, (doc) => {
+      if (on) doc.routing.proxyProtocol = true;
+      else delete doc.routing.proxyProtocol;
+      return doc;
+    });
+  const specChanged = before !== enabled;
+  if (specChanged) await setSpec(enabled);
+
+  if (paperContent !== undefined) {
+    try {
+      await deps.writePaperGlobal(paperGlobalPath, paperContent);
+    } catch (error) {
+      let rollbackFailed: string | undefined;
+      if (specChanged) {
+        try {
+          await setSpec(before);
+        } catch (rollbackError) {
+          rollbackFailed = reasonOf(rollbackError);
+        }
+        if (rollbackFailed === undefined) {
+          throw new ProxyProtocolError(
+            'paper_global_failed',
+            `${paperGlobalPath} could not be written (${reasonOf(error)}), so servers/${server}/server.yaml was restored ` +
+              `to routing.proxyProtocol: ${before} and nothing was changed. Fix that and run the command again`,
+            server,
+            { cause: error }
+          );
+        }
+      }
+      throw new ProxyProtocolError(
+        'paper_global_failed',
+        `servers/${server}/server.yaml now has routing.proxyProtocol: ${enabled}, but ${paperGlobalPath} was not updated ` +
+          `(${reasonOf(error)})${rollbackFailed ? ` and restoring server.yaml failed (${rollbackFailed})` : ''}. ` +
+          `Fix that and run the command again, or set proxies.proxy-protocol: ${enabled} in that file by hand`,
+        server,
+        { cause: error }
+      );
+    }
+  }
+
   return {
     server,
     enabled,
-    changed: specChanged || paperChanged,
+    changed: specChanged || paperContent !== undefined,
     paperGlobalPath,
     ...(await syncContainer(deps, server, enabled)),
   };

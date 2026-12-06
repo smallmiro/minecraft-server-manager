@@ -1,6 +1,7 @@
 /**
  * setServerProxyProtocol (#901): type rule, router version guard on enable,
- * spec through updateServerSpec, then paper-global.yml. Fakes, plus one
+ * paper-global.yml prepared first, spec through updateServerSpec, then
+ * paper-global.yml written (spec rolled back if that fails). Fakes, plus one
  * run on a temp root through the wiring cli and api use.
  */
 import { describe, it, expect, vi } from 'vitest';
@@ -34,7 +35,8 @@ type FakeOpts = {
   doc?: ServerSpecDocument | null;
   running?: string;
   configured?: string;
-  paperError?: Error;
+  prepareError?: Error;
+  writeError?: Error;
   status?: ContainerStatus;
   labels?: Record<string, string>;
 };
@@ -58,9 +60,12 @@ function fakes(opts: FakeOpts = {}) {
     },
     readConfiguredRouterImage: vi.fn(async () => opts.configured),
     paperGlobalPath: (server: string) => `/srv/mc/servers/${server}/data/config/paper-global.yml`,
-    setPaperGlobalProxyProtocol: vi.fn(async () => {
-      if (opts.paperError) throw opts.paperError;
-      return true;
+    preparePaperGlobalProxyProtocol: vi.fn(async (_file: string, enabled: boolean): Promise<string | undefined> => {
+      if (opts.prepareError) throw opts.prepareError;
+      return `proxy-protocol: ${enabled}\n`;
+    }),
+    writePaperGlobal: vi.fn(async (_file: string, _content: string) => {
+      if (opts.writeError) throw opts.writeError;
     }),
   };
   return { deps, typed: deps as unknown as ServerProxyProtocolDeps, stored: () => stored };
@@ -71,9 +76,13 @@ describe('setServerProxyProtocol: enable', () => {
     const f = fakes({ running: 'itzg/mc-router:1.57.2', configured: 'itzg/mc-router:1.57.2' });
     const result = await setServerProxyProtocol(f.typed, 'alpha', true);
     expect(f.stored()!.routing.proxyProtocol).toBe(true);
-    expect(f.deps.setPaperGlobalProxyProtocol).toHaveBeenCalledWith('/srv/mc/servers/alpha/data/config/paper-global.yml', true);
+    expect(f.deps.preparePaperGlobalProxyProtocol).toHaveBeenCalledWith('/srv/mc/servers/alpha/data/config/paper-global.yml', true);
+    expect(f.deps.writePaperGlobal).toHaveBeenCalledWith('/srv/mc/servers/alpha/data/config/paper-global.yml', 'proxy-protocol: true\n');
+    expect(f.deps.preparePaperGlobalProxyProtocol.mock.invocationCallOrder[0]).toBeLessThan(
+      f.deps.specRepo.write.mock.invocationCallOrder[0]!
+    );
     expect(f.deps.specRepo.write.mock.invocationCallOrder[0]).toBeLessThan(
-      f.deps.setPaperGlobalProxyProtocol.mock.invocationCallOrder[0]!
+      f.deps.writePaperGlobal.mock.invocationCallOrder[0]!
     );
     expect(result).toEqual({
       server: 'alpha',
@@ -97,7 +106,8 @@ describe('setServerProxyProtocol: enable', () => {
     });
     expect(f.deps.router.inspectRouterAsync).not.toHaveBeenCalled();
     expect(f.deps.specRepo.write).not.toHaveBeenCalled();
-    expect(f.deps.setPaperGlobalProxyProtocol).not.toHaveBeenCalled();
+    expect(f.deps.preparePaperGlobalProxyProtocol).not.toHaveBeenCalled();
+    expect(f.deps.writePaperGlobal).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -113,7 +123,8 @@ describe('setServerProxyProtocol: enable', () => {
         "otherwise players could not connect to 'alpha'"
     );
     expect(f.deps.specRepo.write).not.toHaveBeenCalled();
-    expect(f.deps.setPaperGlobalProxyProtocol).not.toHaveBeenCalled();
+    expect(f.deps.preparePaperGlobalProxyProtocol).not.toHaveBeenCalled();
+    expect(f.deps.writePaperGlobal).not.toHaveBeenCalled();
   });
 
   it('refuses when no router image is known', async () => {
@@ -126,25 +137,76 @@ describe('setServerProxyProtocol: enable', () => {
 
   it('does not write the spec again when it is already on, but still sets paper-global.yml', async () => {
     const f = fakes({ doc: { ...base, routing: { ...base.routing, proxyProtocol: true } }, configured: 'itzg/mc-router:latest' });
-    f.deps.setPaperGlobalProxyProtocol.mockResolvedValueOnce(false);
+    f.deps.preparePaperGlobalProxyProtocol.mockResolvedValueOnce(undefined);
     const result = await setServerProxyProtocol(f.typed, 'alpha', true);
     expect(f.deps.specRepo.write).not.toHaveBeenCalled();
-    expect(f.deps.setPaperGlobalProxyProtocol).toHaveBeenCalledWith(expect.any(String), true);
+    expect(f.deps.preparePaperGlobalProxyProtocol).toHaveBeenCalledWith(expect.any(String), true);
+    expect(f.deps.writePaperGlobal).not.toHaveBeenCalled();
     expect(result.changed).toBe(false);
   });
 
-  it('says the spec was written but paper-global.yml was not, and how to fix it', async () => {
-    const cause = new Error('EACCES: permission denied');
-    const f = fakes({ configured: 'itzg/mc-router:1.57.2', paperError: cause });
+  it('refuses a paper-global.yml that cannot be prepared before writing anything', async () => {
+    const cause = new Error('/srv/mc/servers/alpha/data/config/paper-global.yml does not parse (bad); fix or remove it');
+    const f = fakes({ configured: 'itzg/mc-router:1.57.2', prepareError: cause, status: 'exited' });
     const error = await setServerProxyProtocol(f.typed, 'alpha', true).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ProxyProtocolError);
     expect(error).toMatchObject({ code: 'paper_global_failed', server: 'alpha', cause });
     expect((error as Error).message).toBe(
+      `Cannot enable PROXY protocol for 'alpha': ${cause.message}. Nothing was changed`
+    );
+    expect(f.deps.specRepo.write).not.toHaveBeenCalled();
+    expect(f.deps.writePaperGlobal).not.toHaveBeenCalled();
+    expect(f.deps.runtime.recreate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, undefined],
+    [false, true],
+  ])('enabled %s: a paper-global.yml write failure rolls server.yaml back and says so', async (enabled, before) => {
+    const cause = new Error('EACCES: permission denied');
+    const doc = { ...base, routing: { ...base.routing, ...(before ? { proxyProtocol: true } : {}) } };
+    const f = fakes({ doc, configured: 'itzg/mc-router:1.57.2', writeError: cause });
+    const error = await setServerProxyProtocol(f.typed, 'alpha', enabled).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProxyProtocolError);
+    expect(error).toMatchObject({ code: 'paper_global_failed', server: 'alpha', cause });
+    expect((error as Error).message).toBe(
+      '/srv/mc/servers/alpha/data/config/paper-global.yml could not be written (EACCES: permission denied), ' +
+        `so servers/alpha/server.yaml was restored to routing.proxyProtocol: ${!enabled} and nothing was changed. ` +
+        'Fix that and run the command again'
+    );
+    expect(f.deps.specRepo.write).toHaveBeenCalledTimes(2);
+    expect(f.deps.specRepo.write.mock.calls[0]![0].routing.proxyProtocol).toBe(enabled ? true : undefined);
+    expect(f.stored()!.routing.proxyProtocol).toBe(before);
+  });
+
+  it('a failed rollback keeps the manual-fix guidance', async () => {
+    const cause = new Error('EACCES: permission denied');
+    const f = fakes({ configured: 'itzg/mc-router:1.57.2', writeError: cause });
+    f.deps.specRepo.write.mockImplementationOnce(async () => {}).mockRejectedValueOnce(new Error('disk full'));
+    const error = await setServerProxyProtocol(f.typed, 'alpha', true).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'paper_global_failed', server: 'alpha', cause });
+    expect((error as Error).message).toBe(
       "servers/alpha/server.yaml now has routing.proxyProtocol: true, but " +
-        '/srv/mc/servers/alpha/data/config/paper-global.yml was not updated (EACCES: permission denied). ' +
+        '/srv/mc/servers/alpha/data/config/paper-global.yml was not updated (EACCES: permission denied) ' +
+        'and restoring server.yaml failed (disk full). ' +
         'Fix that and run the command again, or set proxies.proxy-protocol: true in that file by hand'
     );
-    expect(f.stored()!.routing.proxyProtocol).toBe(true);
+    expect(f.deps.specRepo.write).toHaveBeenCalledTimes(2);
+  });
+
+  it('a write failure with server.yaml already on has nothing to roll back', async () => {
+    const f = fakes({
+      doc: { ...base, routing: { ...base.routing, proxyProtocol: true } },
+      configured: 'itzg/mc-router:1.57.2',
+      writeError: new Error('EACCES'),
+    });
+    const error = await setServerProxyProtocol(f.typed, 'alpha', true).catch((e: unknown) => e);
+    expect((error as Error).message).toBe(
+      "servers/alpha/server.yaml now has routing.proxyProtocol: true, but " +
+        '/srv/mc/servers/alpha/data/config/paper-global.yml was not updated (EACCES). ' +
+        'Fix that and run the command again, or set proxies.proxy-protocol: true in that file by hand'
+    );
+    expect(f.deps.specRepo.write).not.toHaveBeenCalled();
   });
 
   it('rejects not_found for an unknown server', async () => {
@@ -160,7 +222,7 @@ describe('setServerProxyProtocol: disable', () => {
     const result = await setServerProxyProtocol(f.typed, 'alpha', false);
     expect(f.stored()!.routing).not.toHaveProperty('proxyProtocol');
     expect(f.deps.readConfiguredRouterImage).not.toHaveBeenCalled();
-    expect(f.deps.setPaperGlobalProxyProtocol).toHaveBeenCalledWith(expect.any(String), false);
+    expect(f.deps.writePaperGlobal).toHaveBeenCalledWith(expect.any(String), 'proxy-protocol: false\n');
     expect(result).toMatchObject({ enabled: false, changed: true });
   });
 });
@@ -210,7 +272,7 @@ describe('setServerProxyProtocol: the container after the files are written', ()
       expect(result).not.toHaveProperty('recreateWarning');
       expect(f.deps.runtime.recreate).toHaveBeenCalledTimes(1);
       expect(f.deps.runtime.recreate).toHaveBeenCalledWith('alpha');
-      expect(f.deps.setPaperGlobalProxyProtocol.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(f.deps.writePaperGlobal.mock.invocationCallOrder[0]).toBeLessThan(
         f.deps.runtime.recreate.mock.invocationCallOrder[0]!
       );
     }
@@ -272,7 +334,8 @@ describe('setServerProxyProtocol: the container after the files are written', ()
   it.each([
     ['type refusal', { doc: { ...base, type: 'FABRIC' }, configured: ROUTER }],
     ['router guard', { running: 'itzg/mc-router:1.47.1' }],
-    ['paper_global_failed', { configured: ROUTER, paperError: new Error('EACCES') }],
+    ['paper-global.yml that cannot be prepared', { configured: ROUTER, prepareError: new Error('does not parse') }],
+    ['paper-global.yml write failure', { configured: ROUTER, writeError: new Error('EACCES') }],
   ] as [string, FakeOpts][])('does not touch the container after a %s', async (_name, opts) => {
     const f = fakes({ ...opts, status: 'exited', labels: OFF });
     await expect(setServerProxyProtocol(f.typed, 'alpha', true)).rejects.toThrow();
