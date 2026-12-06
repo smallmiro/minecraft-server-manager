@@ -327,6 +327,7 @@ export function TailscaleSection({
   const actionError = start.error || stop.error;
 
   const confirmStop = () => {
+    start.reset();
     stop.mutate(undefined, { onSettled: () => setStopOpen(false) });
   };
 
@@ -375,7 +376,10 @@ export function TailscaleSection({
                 size="small"
                 color="success"
                 startIcon={start.isPending ? <CircularProgress size={16} color="inherit" /> : <PlayArrowIcon />}
-                onClick={() => start.mutate()}
+                onClick={() => {
+                  stop.reset();
+                  start.mutate();
+                }}
                 disabled={pending}
                 sx={{ fontSize: 12 }}
               >
@@ -435,7 +439,7 @@ export function TailscaleSection({
         </Box>
       </CardContent>
       {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />}
-      <Dialog open={stopOpen} onClose={() => setStopOpen(false)} aria-labelledby="ts-stop-title">
+      <Dialog open={stopOpen} onClose={stop.isPending ? undefined : () => setStopOpen(false)} aria-labelledby="ts-stop-title">
         <DialogTitle id="ts-stop-title">Stop Tailscale?</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -444,7 +448,9 @@ export function TailscaleSection({
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setStopOpen(false)}>Cancel</Button>
+          <Button onClick={() => setStopOpen(false)} disabled={stop.isPending}>
+            Cancel
+          </Button>
           <Button color="error" variant="contained" onClick={confirmStop} disabled={stop.isPending}>
             Stop Tailscale
           </Button>

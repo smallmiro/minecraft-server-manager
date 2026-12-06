@@ -25,6 +25,8 @@ const configured = (over: object = {}) => ({
 const setupMutate = vi.fn();
 const startMutate = vi.fn();
 const stopMutate = vi.fn();
+const startReset = vi.fn();
+const stopReset = vi.fn();
 
 function mockStatus(data: unknown, extra: object = {}) {
   vi.mocked(hooks.useTailscaleStatus).mockReturnValue({ data, isLoading: false, error: null, ...extra } as never);
@@ -33,8 +35,8 @@ function mockStatus(data: unknown, extra: object = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(hooks.useSetupTailscale).mockReturnValue({ mutate: setupMutate, isPending: false, error: null, reset: vi.fn() } as never);
-  vi.mocked(hooks.useStartTailscale).mockReturnValue({ mutate: startMutate, isPending: false, error: null } as never);
-  vi.mocked(hooks.useStopTailscale).mockReturnValue({ mutate: stopMutate, isPending: false, error: null } as never);
+  vi.mocked(hooks.useStartTailscale).mockReturnValue({ mutate: startMutate, reset: startReset, isPending: false, error: null } as never);
+  vi.mocked(hooks.useStopTailscale).mockReturnValue({ mutate: stopMutate, reset: stopReset, isPending: false, error: null } as never);
 });
 
 describe('TailscaleSection', () => {
@@ -128,6 +130,30 @@ describe('TailscaleSection', () => {
     render(<TailscaleSection isAdmin />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(startMutate).toHaveBeenCalled();
+  });
+
+  it('starting clears the stop error and stopping clears the start error', () => {
+    mockStatus(configured({ containerStatus: 'exited', online: false }));
+    const { unmount } = render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(stopReset).toHaveBeenCalled();
+    unmount();
+    mockStatus(configured());
+    render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop Tailscale' }));
+    expect(startReset).toHaveBeenCalled();
+  });
+
+  it('cannot close the stop confirmation with Escape while stop is pending', async () => {
+    mockStatus(configured());
+    const { rerender } = render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    vi.mocked(hooks.useStopTailscale).mockReturnValue({ mutate: stopMutate, reset: stopReset, isPending: true, error: null } as never);
+    rerender(<TailscaleSection isAdmin />);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await new Promise((r) => setTimeout(r, 600)); // outlast the MUI exit transition
+    expect(screen.getByText('Stop Tailscale?')).toBeInTheDocument();
   });
 
   describe('NeedsLogin', () => {
