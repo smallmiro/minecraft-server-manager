@@ -4,6 +4,7 @@
  */
 import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import * as yaml from 'js-yaml';
 import { Config, type Paths } from '../../utils/index.js';
 import { atomicWriteFileSync } from '../../utils/atomic-write.js';
 import { parseEnvDocument } from '../../utils/env-file.js';
@@ -13,6 +14,7 @@ import type {
   ITailscaleFilesPort,
   TailscaleComposeServiceResult,
   TailscaleFilesOptions,
+  TailscaleFilesResult,
 } from '../../application/ports/outbound/ITailscaleFilesPort.js';
 
 /**
@@ -83,6 +85,22 @@ export function ensureTailscaleService(root: string, options: { fixedAddress: bo
   return 'added';
 }
 
+/** The compose file's tailscale service pins `${TAILSCALE_IPV4}` on a network (the address #900 trusts). */
+function composeServiceHasFixedAddress(root: string): boolean {
+  try {
+    const doc = yaml.load(readFileSync(join(root, 'docker-compose.yml'), 'utf-8')) as {
+      services?: { tailscale?: { networks?: unknown } };
+    };
+    const networks = doc?.services?.tailscale?.networks;
+    if (!networks || typeof networks !== 'object' || Array.isArray(networks)) return false;
+    return Object.values(networks).some(
+      (n) => typeof (n as { ipv4_address?: unknown })?.ipv4_address === 'string' && (n as { ipv4_address: string }).ipv4_address.includes('TAILSCALE_IPV4')
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * serve.json: TCP 25565 to mc-router (PROXY v2 when asked), HTTPS 443 to the
  * console on the host. containerboot fills in `${TS_CERT_DOMAIN}`.
@@ -136,16 +154,18 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
     return existsSync(join(this.dir, 'state', 'tailscaled.state'));
   }
 
-  ensureFiles(options: TailscaleFilesOptions): { composeService: TailscaleComposeServiceResult } {
+  ensureFiles(options: TailscaleFilesOptions): TailscaleFilesResult {
     const composeService = ensureTailscaleService(this.paths.root, options);
     // not an mcctl root, or one setup cannot patch: leave the rest unwritten
-    if (composeService === 'missing' || composeService === 'refused') return { composeService };
+    if (composeService === 'missing' || composeService === 'refused') return { composeService, fixedAddress: false };
+    // an existing service is never rewritten: it may predate the subnet
+    const fixedAddress = composeService === 'added' ? options.fixedAddress : composeServiceHasFixedAddress(this.paths.root);
 
     const config = join(this.dir, 'config');
     mkdirSync(config, { recursive: true });
     const serve = renderTailscaleServeConfig({
       consolePort: readConsolePort(this.paths.root),
-      proxyProtocol: options.proxyProtocol,
+      proxyProtocol: options.proxyProtocol && fixedAddress,
     });
     const servePath = join(config, 'serve.json');
     if (!existsSync(servePath) || readFileSync(servePath, 'utf-8') !== serve) atomicWriteFileSync(servePath, serve);
@@ -158,7 +178,7 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
     }
 
     this.ensureGitignore();
-    return { composeService };
+    return { composeService, fixedAddress };
   }
 
   loadConfig(): McctlConfig | null {

@@ -87,6 +87,7 @@ export type { ITailscaleAgentPort, TailscaleStatus } from './ITailscaleAgentPort
 export type {
   ITailscaleFilesPort,
   TailscaleFilesOptions,
+  TailscaleFilesResult,
   TailscaleComposeServiceResult,
 } from './ITailscaleFilesPort.js';
 export type { IHostnameRegistrarPort, HostnameRegistrarStatus, HostnameChangeResult } from './IHostnameRegistrarPort.js';

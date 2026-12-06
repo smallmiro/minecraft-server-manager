@@ -211,6 +211,19 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('"ProxyProtocol": 2');
   });
 
+  it('no PROXY when the existing compose service lacks the fixed address, and says to re-add it', async () => {
+    agent.subnet = null;
+    await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
+    const compose = readFileSync(join(root, 'docker-compose.yml'), 'utf-8');
+    agent.subnet = '172.28.0.0/16';
+    agent.statuses = [RUNNING];
+    const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY, proxyProtocol: true });
+    expect(result).toMatchObject({ composeService: 'present', fixedIPv4: null, proxyProtocol: false });
+    expect(result.warnings).toEqual([expect.stringMatching(/no fixed address.*re-add/)]);
+    expect(readFileSync(join(root, 'docker-compose.yml'), 'utf-8')).toBe(compose);
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
+  });
+
   it('refuses a compose it cannot patch, before writing .env', async () => {
     writeFileSync(join(root, 'docker-compose.yml'), 'services: { router: { image: x } }\n');
     const before = snapshot();

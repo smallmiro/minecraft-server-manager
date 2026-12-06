@@ -101,6 +101,7 @@ export type {
   TailscaleStatus,
   ITailscaleFilesPort,
   TailscaleFilesOptions,
+  TailscaleFilesResult,
   TailscaleComposeServiceResult,
   IHostnameRegistrarPort,
   HostnameRegistrarStatus,

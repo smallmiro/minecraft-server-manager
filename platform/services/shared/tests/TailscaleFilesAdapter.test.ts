@@ -174,7 +174,7 @@ describe('TailscaleFilesAdapter (#898)', () => {
   it('ensureFiles writes the compose service, serve.json, a 0700 state dir and the .gitignore line', () => {
     writeFileSync(composePath(), TEMPLATE_LIKE);
     writeFileSync(join(root, '.gitignore'), 'servers/*\n.env');
-    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'added' });
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'added', fixedAddress: true });
 
     const serve = JSON.parse(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8'));
     expect(serve.TCP['443']).toEqual({ HTTPS: true });
@@ -190,18 +190,39 @@ describe('TailscaleFilesAdapter (#898)', () => {
     const compose = readFileSync(composePath(), 'utf-8');
     const serve = readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8');
 
-    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: true })).toEqual({ composeService: 'present' });
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: true })).toEqual({ composeService: 'present', fixedAddress: true });
     expect(readFileSync(composePath(), 'utf-8')).toBe(compose);
     expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toBe(serve);
     expect(readFileSync(join(root, '.gitignore'), 'utf-8')).toBe('/tailscale/\n');
     expect(statSync(join(root, 'tailscale', 'state')).mode & 0o777).toBe(0o755);
   });
 
+  it('reports whether the compose service carries the fixed address; PROXY only with it', () => {
+    writeFileSync(composePath(), TEMPLATE_LIKE);
+    // added while minecraft-net had no subnet
+    ensureTailscaleService(root, { fixedAddress: false });
+    const compose = readFileSync(composePath(), 'utf-8');
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: true })).toEqual({
+      composeService: 'present',
+      fixedAddress: false,
+    });
+    expect(readFileSync(composePath(), 'utf-8')).toBe(compose);
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).not.toContain('ProxyProtocol');
+
+    writeFileSync(composePath(), TEMPLATE_LIKE);
+    ensureTailscaleService(root, { fixedAddress: true });
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: true })).toEqual({
+      composeService: 'present',
+      fixedAddress: true,
+    });
+    expect(readFileSync(join(root, 'tailscale', 'config', 'serve.json'), 'utf-8')).toContain('"ProxyProtocol": 2');
+  });
+
   it('writes nothing else when the compose file is refused or missing', () => {
     writeFileSync(join(root, '.gitignore'), 'servers/*\n');
-    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'missing' });
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'missing', fixedAddress: false });
     writeFileSync(composePath(), 'services: { router: { image: x } }\n');
-    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'refused' });
+    expect(files().ensureFiles({ fixedAddress: true, proxyProtocol: false })).toEqual({ composeService: 'refused', fixedAddress: false });
     expect(existsSync(join(root, 'tailscale'))).toBe(false);
     expect(readFileSync(join(root, '.gitignore'), 'utf-8')).toBe('servers/*\n');
   });

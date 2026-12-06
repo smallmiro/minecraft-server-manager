@@ -97,16 +97,18 @@ export class SetupTailscaleUseCase {
 
     const network = env.get('MINECRAFT_NETWORK') || 'minecraft-net';
     const subnet = await agent.networkSubnet(network);
-    const fixedIPv4 = subnet ? lastUsableIPv4(subnet) : null;
-    const proxyProtocol = Boolean(input.proxyProtocol) && fixedIPv4 !== null;
+    const subnetIPv4 = subnet ? lastUsableIPv4(subnet) : null;
     const warnings: string[] = [];
-    if (!fixedIPv4) {
+    if (!subnetIPv4) {
       warnings.push(
         `${network} has no configured IPv4 subnet, so the sidecar gets no fixed address and mc-router cannot be told to trust PROXY headers from it: PROXY receive cannot be enabled`
       );
     }
 
-    const { composeService } = files.ensureFiles({ fixedAddress: fixedIPv4 !== null, proxyProtocol });
+    const { composeService, fixedAddress } = files.ensureFiles({
+      fixedAddress: subnetIPv4 !== null,
+      proxyProtocol: Boolean(input.proxyProtocol),
+    });
     if (composeService === 'missing') {
       throw new TailscaleError('not_initialized', 'No docker-compose.yml in the mcctl root: run mcctl init first');
     }
@@ -117,10 +119,18 @@ export class SetupTailscaleUseCase {
       );
     }
 
+    const fixedIPv4 = fixedAddress ? subnetIPv4 : null;
+    const proxyProtocol = Boolean(input.proxyProtocol) && fixedIPv4 !== null;
+    if (subnetIPv4 && !fixedAddress) {
+      warnings.push(
+        'The tailscale service in docker-compose.yml has no fixed address (it was added while the network had no subnet), so PROXY cannot be enabled: remove the service and run setup again to re-add it'
+      );
+    }
+
     await updateChangedEnv(files, env, {
       ...(input.authKey ? { TAILSCALE_AUTH_KEY: input.authKey } : {}),
       TAILSCALE_HOSTNAME: hostname,
-      ...(fixedIPv4 ? { TAILSCALE_IPV4: fixedIPv4 } : {}),
+      ...(subnetIPv4 ? { TAILSCALE_IPV4: subnetIPv4 } : {}),
     });
 
     const status = await startAndWait(this.deps, Boolean(authKey));
