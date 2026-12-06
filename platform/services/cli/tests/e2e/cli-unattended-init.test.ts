@@ -82,6 +82,28 @@ describe('unattended console init', () => {
     }
   });
 
+  it.each([false, true])('prepares a valid private service manifest and preserves an existing one (%s)', (existing) => {
+    const services = join(root, '.services');
+    const manifest = join(services, 'package.json');
+    rmSync(services, { recursive: true });
+    const original = JSON.stringify({ name: 'my-services', private: true, description: 'keep me' });
+    if (existing) {
+      mkdirSync(services);
+      writeFileSync(manifest, original);
+    }
+    // A package manager can reject "npm init -y" in .services. Only simulate npm install.
+    writeFileSync(join(root, 'bin/npm'), '#!/bin/sh\n[ "$1" = install ] || exit 1\n[ -f package.json ] || exit 2\necho "$2" >> installs.log\n', { mode: 0o755 });
+    const args = [...consoleInit, ...adminArgs, '--password-stdin', '--access-mode', 'internal'];
+    const result = run(args, 'ValidPass9\n');
+    expect(result.status, result.output).toBe(0);
+    const content = readFileSync(manifest, 'utf8');
+    expect(JSON.parse(content)).toMatchObject({ name: expect.stringMatching(/^[a-z0-9][a-z0-9-]*$/), private: true });
+    if (existing) expect(content).toBe(original);
+    expect(readFileSync(join(services, 'installs.log'), 'utf8').trim().split('\n')).toEqual([
+      '@minecraft-docker/mcctl-api@latest', '@minecraft-docker/mcctl-console@latest',
+    ]);
+  });
+
   it('retries after a failed package install without requiring --force', () => {
     const args = [...consoleInit, ...adminArgs, '--password-stdin', '--access-mode', 'internal'];
     const entry = join(root, '.services/node_modules/@minecraft-docker/mcctl-api/dist/index.js');
@@ -141,7 +163,7 @@ describe('unattended console init', () => {
     [['--services', 'console', '--admin-email', 'admin@example.com'], '--admin-name'],
     [[...adminArgs, '--admin-name='], '--admin-name'],
     [adminArgs, '--password-stdin'],
-    [[...adminArgs, '--password-stdin'], '--password-stdin'],
+    [[...adminArgs, '--password-stdin', '--access-mode', 'internal'], '--password-stdin'],
     [['--services', 'api', '--access-mode', 'open'], '--yes'],
     [['--services', 'api', '--access-mode', 'ip-whitelist'], '--allowed-ips'],
     [['--services', 'api', '--access-mode', 'api-key-ip', '--allowed-ips', 'bad'], '--allowed-ips'],

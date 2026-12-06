@@ -47,8 +47,12 @@ function getServicesDir(rootDir: string): string {
 
 function ensureServicesDir(rootDir: string): string {
   const servicesDir = getServicesDir(rootDir);
-  if (!existsSync(servicesDir)) {
-    mkdirSync(servicesDir, { recursive: true });
+  mkdirSync(servicesDir, { recursive: true });
+  const manifestPath = join(servicesDir, 'package.json');
+  if (!existsSync(manifestPath)) {
+    // npm init derives the invalid package name ".services" from the directory.
+    const manifest = { name: 'mcctl-services', private: true };
+    atomicWriteFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   }
   return servicesDir;
 }
@@ -70,15 +74,6 @@ function installMcctlApiIfNeeded(rootDir: string): { installed: boolean; error?:
 
   // Install into .services/ directory
   const installDir = ensureServicesDir(rootDir);
-
-  // Check if package.json exists, if not create it
-  const packageJsonPath = join(installDir, 'package.json');
-  if (!existsSync(packageJsonPath)) {
-    const initResult = runNpm(['init', '-y'], installDir);
-    if (initResult.status !== 0) {
-      return { installed: false, error: 'Failed to initialize package.json' };
-    }
-  }
 
   // Install mcctl-api
   const installResult = runNpm(['install', '@minecraft-docker/mcctl-api@latest'], installDir);
@@ -121,15 +116,6 @@ function installMcctlConsoleIfNeeded(rootDir: string): { installed: boolean; err
 
   // Install into .services/ directory
   const installDir = ensureServicesDir(rootDir);
-
-  // Check if package.json exists, if not create it
-  const packageJsonPath = join(installDir, 'package.json');
-  if (!existsSync(packageJsonPath)) {
-    const initResult = runNpm(['init', '-y'], installDir);
-    if (initResult.status !== 0) {
-      return { installed: false, error: 'Failed to initialize package.json' };
-    }
-  }
 
   // Install mcctl-console
   const installResult = runNpm(['install', '@minecraft-docker/mcctl-console@latest'], installDir);
@@ -590,6 +576,31 @@ export async function consoleInitCommand(
       return value;
     };
 
+    // In unattended mode a pipe may stay open. Check the mode and its required flags before reading it.
+    const deferPassword = options.passwordStdin && !input.isTerminal;
+    const readAdminPassword = async (): Promise<string> => {
+      const passwordLine = options.passwordStdin ? await input.readLine() : undefined;
+      return readInput('--password-stdin', passwordLine, {
+        message: 'Admin password?',
+        validate: (value) => {
+          if (!value || value.length < 8) {
+            return 'Password must be at least 8 characters';
+          }
+          // Check for basic password strength
+          if (!/[A-Z]/.test(value)) {
+            return 'Password must contain at least one uppercase letter';
+          }
+          if (!/[a-z]/.test(value)) {
+            return 'Password must contain at least one lowercase letter';
+          }
+          if (!/[0-9]/.test(value)) {
+            return 'Password must contain at least one number';
+          }
+          return undefined;
+        },
+      }, prompt.password.bind(prompt));
+    };
+
     if (installConsole) {
       // Step 2: Admin email (required for Console authentication via Better Auth)
       adminEmail = await readInput('--admin-email', options.adminEmail, {
@@ -616,27 +627,7 @@ export async function consoleInitCommand(
         },
       });
 
-      // Step 4: Admin password
-      const passwordLine = options.passwordStdin ? await input.readLine() : undefined;
-      password = await readInput('--password-stdin', passwordLine, {
-        message: 'Admin password?',
-        validate: (value) => {
-          if (!value || value.length < 8) {
-            return 'Password must be at least 8 characters';
-          }
-          // Check for basic password strength
-          if (!/[A-Z]/.test(value)) {
-            return 'Password must contain at least one uppercase letter';
-          }
-          if (!/[a-z]/.test(value)) {
-            return 'Password must contain at least one lowercase letter';
-          }
-          if (!/[0-9]/.test(value)) {
-            return 'Password must contain at least one number';
-          }
-          return undefined;
-        },
-      }, prompt.password.bind(prompt));
+      if (!deferPassword) password = await readAdminPassword();
     }
 
     // Default port configuration
@@ -730,6 +721,8 @@ export async function consoleInitCommand(
         return 0;
       }
     }
+
+    if (installConsole && deferPassword) password = await readAdminPassword();
 
     // Install packages first so an npm failure can be retried without replacing an admin account.
     if (installApi) {
