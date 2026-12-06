@@ -76,6 +76,60 @@ describe('SSE Proxy Route', () => {
     });
   });
 
+  describe('stream allowlist', () => {
+    const okStream = () => ({
+      ok: true,
+      headers: new Headers({ 'content-type': 'text/event-stream' }),
+      body: { getReader: vi.fn().mockReturnValue({ read: vi.fn().mockResolvedValue({ done: true }) }) },
+    });
+
+    it.each([
+      [['router', 'status', 'stream'], '/api/router/status/stream'],
+      [['router', 'logs', 'stream'], '/api/router/logs/stream'],
+      [['servers-status'], '/api/servers-status'],
+      [['servers', 'survival', 'logs'], '/api/servers/survival/logs'],
+      [['servers', 'survival', 'status'], '/api/servers/survival/status'],
+      [['servers', 'Old_Server-1', 'logs'], '/api/servers/Old_Server-1/logs'],
+    ])('forwards %j to mcctl-api %s', async (path, upstreamPath) => {
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
+
+      const request = new NextRequest(`http://localhost:5000/api/sse/${path.join('/')}`);
+      const response = await GET(request, { params: { path } });
+
+      expect(response.status).toBe(200);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      const url = new URL((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+      expect(url.pathname).toBe(upstreamPath);
+    });
+
+    it.each([
+      [['servers']],
+      [['servers', 'survival']],
+      [['servers', 'survival', 'exec']],
+      [['servers', 'survival', 'logs', 'extra']],
+      [['servers', 'survival', 'players']],
+      [['router', 'restart']],
+      [['router', 'status']],
+      [['audit-logs', 'stream']],
+      [['playit', 'start']],
+      [['servers', '..', 'logs']],
+      [['servers', '.', 'logs']],
+      [['servers', 'a/b', 'logs']],
+      [['servers', 'a%2Fb', 'logs']],
+      [['servers', '-survival', 'logs']],
+      [['router/status', 'stream']],
+      [['router', 'status/stream']],
+      [['..', 'router', 'status', 'stream']],
+      [[]],
+    ])('returns 404 for %j without contacting mcctl-api', async (path) => {
+      const request = new NextRequest('http://localhost:5000/api/sse/x');
+      const response = await GET(request, { params: { path } });
+
+      expect(response.status).toBe(404);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+  });
+
   describe('query string and disconnect handling', () => {
     const sseResponse = (reader: Record<string, unknown>) => ({
       ok: true,
