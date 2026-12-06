@@ -4,7 +4,7 @@ import { isIPv4 } from 'node:net';
 import { join, dirname } from 'node:path';
 import { ensureMinecraftNetwork, restartRouterService } from '../infrastructure/compose-project.js';
 import { randomUUID } from 'node:crypto';
-import { Paths, Config, log, colors, checkPlatformPrerequisites } from '@minecraft-docker/shared';
+import { Paths, Config, log, colors, checkPlatformPrerequisites, tailscaleSetupIssues, DEFAULT_TAILSCALE_HOSTNAME } from '@minecraft-docker/shared';
 import type { McctlConfig } from '@minecraft-docker/shared';
 import { selectHostIPs, getNetworkInterfaces } from '../lib/prompts/ip-select.js';
 import { multiselect, text, select, confirm, password, isCancel } from '@clack/prompts';
@@ -20,6 +20,7 @@ import {
 import { atomicWriteFileSync, parseEnvDocument } from '@minecraft-docker/shared/utils';
 import { rerenderServers } from '../lib/server-config.js';
 import { ensurePlayitService } from './playit.js';
+import { tailscaleDeps, runTailscaleSetup } from './tailscale.js';
 
 /**
  * Initialize the platform
@@ -32,6 +33,8 @@ export async function initCommand(options: {
   upgrade?: boolean;
   playitKey?: string;
   noPlayit?: boolean;
+  tailscaleKey?: string;
+  noTailscale?: boolean;
   hostIp?: string;
   noTelemetry?: boolean;
 }, input = stdinInput): Promise<number> {
@@ -90,6 +93,13 @@ export async function initCommand(options: {
   if (hostIps?.some(ip => !isIPv4(ip))) {
     log.error('--host-ip requires a comma-separated list of IPv4 addresses');
     return 1;
+  }
+  if (options.tailscaleKey) {
+    const issues = tailscaleSetupIssues({ authKey: options.tailscaleKey, hostname: DEFAULT_TAILSCALE_HOSTNAME, hasNodeState: false });
+    if (issues.length > 0) {
+      log.error(`--tailscale-key: ${issues.join('; ')}`);
+      return 1;
+    }
   }
   if (!input.isTerminal) {
     if (!hostIps) {
@@ -306,6 +316,22 @@ export async function initCommand(options: {
   }
   console.log('');
 
+  // Step 4.6: Tailscale (optional). The sidecar is set up after the Docker network exists (below).
+  let tailscaleKey: string | undefined;
+  if (options.tailscaleKey) {
+    tailscaleKey = options.tailscaleKey;
+  } else if (!options.noTailscale && input.isTerminal) {
+    console.log(colors.cyan('[4.6/6] Configuring Tailscale (optional)...'));
+    console.log('  Tailscale publishes the console over HTTPS inside your tailnet.');
+    const enable = await confirm({ message: 'Set up Tailscale?', initialValue: false });
+    if (!isCancel(enable) && enable) {
+      const key = await password({ message: 'Tailscale auth key (tskey-...)?', mask: '•' });
+      if (isCancel(key) || !String(key).trim()) log.warn('No auth key given. Skipping Tailscale.');
+      else tailscaleKey = String(key).trim();
+    }
+    console.log('');
+  }
+
   // Step 5: Create mcctl config
   console.log(colors.cyan('[5/6] Creating configuration...'));
 
@@ -341,6 +367,16 @@ export async function initCommand(options: {
       console.log(`  ✓ Created network: ${shownName}`);
     } else {
       log.warn('Failed to create Docker network (may already exist)');
+    }
+    console.log('');
+  }
+
+  if (tailscaleKey) {
+    console.log(colors.cyan('Setting up Tailscale...'));
+    if (options.skipDocker) {
+      log.warn('--skip-docker: Tailscale was not set up. Run: mcctl tailscale setup');
+    } else if ((await runTailscaleSetup(tailscaleDeps.create(paths), { authKey: tailscaleKey })) !== 0) {
+      log.warn('Tailscale setup failed. Fix the problem above and run: mcctl tailscale setup');
     }
     console.log('');
   }
