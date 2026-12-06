@@ -1,7 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import jsYaml from 'js-yaml';
-import { parseDocument } from 'yaml';
+import { isMap, parseDocument } from 'yaml';
 import type { Paths } from '../../utils/index.js';
 import { atomicWriteFile } from '../../utils/atomic-write.js';
 import type { IServerSpecRepository } from '../../application/ports/outbound/IServerSpecRepository.js';
@@ -28,8 +28,9 @@ const KEY = ['proxies', 'proxy-protocol'];
 /**
  * Set `proxies.proxy-protocol` in a paper-global.yml, keeping every other
  * line and comment. A missing file gets a minimal one for true (Paper fills
- * in the rest on start) and stays missing for false. Refuses a file that
- * does not parse. Returns whether the file changed.
+ * in the rest on start) and stays missing for false. A null or scalar
+ * `proxies` becomes a map. Refuses a file that does not parse or is not a
+ * mapping. Returns whether the file changed.
  */
 export async function setPaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<boolean> {
   const text = await readOptional(file);
@@ -43,7 +44,12 @@ export async function setPaperGlobalProxyProtocol(file: string, enabled: boolean
   if (doc.errors.length > 0) {
     throw new Error(`${file} does not parse (${doc.errors[0]!.message.split('\n')[0]}); fix or remove it`);
   }
+  if (doc.contents !== null && !isMap(doc.contents)) {
+    throw new Error(`${file} is not a YAML mapping; fix or remove it`);
+  }
   if (doc.getIn(KEY) === enabled) return false;
+  // `proxies:` with nothing under it (null) or a scalar: setIn needs a map there.
+  if (doc.has('proxies') && !isMap(doc.get('proxies'))) doc.set('proxies', doc.createNode({}));
   doc.setIn(KEY, enabled);
   await atomicWriteFile(file, doc.toString());
   return true;

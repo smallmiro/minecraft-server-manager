@@ -80,6 +80,32 @@ describe('setPaperGlobalProxyProtocol', () => {
     expect(await setPaperGlobalProxyProtocol(file, false)).toBe(false);
   });
 
+  it.each([
+    ['null', 'proxies:\n'],
+    ['scalar', 'proxies: 5\n'],
+  ])('replaces a %s proxies with a map, keeping the rest', async (_name, proxies) => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `# comment\n_version: 29\n${proxies}unsupported-settings:\n  allow-headless-pistons: false\n`);
+    expect(await setPaperGlobalProxyProtocol(file, true)).toBe(true);
+    expect(readFileSync(file, 'utf-8')).toBe(
+      '# comment\n_version: 29\nproxies:\n  proxy-protocol: true\nunsupported-settings:\n  allow-headless-pistons: false\n'
+    );
+  });
+
+  it('turns it off on a null proxies', async () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '_version: 29\nproxies:\n');
+    expect(await setPaperGlobalProxyProtocol(file, false)).toBe(true);
+    expect(readFileSync(file, 'utf-8')).toBe('_version: 29\nproxies:\n  proxy-protocol: false\n');
+  });
+
+  it('refuses a document that is not a mapping and leaves it as it is', async () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '- a\n- b\n');
+    await expect(setPaperGlobalProxyProtocol(file, true)).rejects.toThrow(/paper-global\.yml is not a YAML mapping/);
+    expect(readFileSync(file, 'utf-8')).toBe('- a\n- b\n');
+  });
+
   it('refuses a file that does not parse and leaves it as it is', async () => {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, 'proxies: [\n');
