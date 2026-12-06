@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { EXISTING_SERVER_NAME_PATTERN } from '@minecraft-docker/shared/naming';
-import { requireAuth, requireServerPermission, AuthError } from '@/lib/auth-utils';
+import { requireAuth, requireServerPermission, AuthError, apiUserHeader } from '@/lib/auth-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -166,7 +166,7 @@ export async function GET(
     const response = await fetch(targetUrl, {
       headers: {
         'X-API-Key': apiKey,
-        'X-User': session.user.name || session.user.email,
+        'X-User': apiUserHeader(session.user),
         'X-Role': session.user.role || 'user',
       },
       signal: upstream.signal,
