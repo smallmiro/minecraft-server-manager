@@ -328,3 +328,32 @@ describe('importDockerServer: compose', () => {
     expect(await imp('b')).toMatchObject({ status: 'refused', reason: expect.stringMatching(/mc-b/) });
   });
 });
+
+describe('importDockerServer: mc-router.proxyProtocol (#901)', () => {
+  const PROXY = (c: string) =>
+    c
+      .replace('      EULA: "TRUE"', '      EULA: "TRUE"\n      USES_PROXY_PROTOCOL: "true"')
+      .replace('      mc-router.auto-scale-up: "true"', '      mc-router.proxyProtocol: "true"\n      mc-router.auto-scale-up: "true"');
+
+  it('maps the label to routing.proxyProtocol and does not move USES_PROXY_PROTOCOL into env', async () => {
+    templateServer('survival', { compose: PROXY });
+    mkdirSync(join(root, 'worlds', 'survival'), { recursive: true });
+    const result = await imp('survival');
+    expect(result.status).toBe('imported');
+    if (result.status !== 'imported') return;
+    expect(result.document.routing.proxyProtocol).toBe(true);
+    expect(result.document.env).not.toHaveProperty('USES_PROXY_PROTOCOL');
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('drops the label with a warning for a type without PROXY protocol, moving the environment as before', async () => {
+    templateServer('survival', { compose: PROXY, config: setLine('TYPE', 'TYPE=FABRIC') });
+    mkdirSync(join(root, 'worlds', 'survival'), { recursive: true });
+    const result = await imp('survival');
+    expect(result.status).toBe('imported');
+    if (result.status !== 'imported') return;
+    expect(result.document.routing).not.toHaveProperty('proxyProtocol');
+    expect(result.document.env['USES_PROXY_PROTOCOL']).toBe('true');
+    expect(result.warnings.join('\n')).toMatch(/mc-router\.proxyProtocol.*PAPER, PURPUR and FOLIA.*FABRIC/);
+  });
+});

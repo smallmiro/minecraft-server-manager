@@ -11,6 +11,8 @@ import {
   AvahiHostnameRegistrarAdapter,
   resolveHostIps,
   DockerComposeRuntimeAdapter,
+  DockerRouterStatusAdapter,
+  serverProxyProtocolDeps,
   DocsAdapter,
   SqliteAuditLogRepository,
   SqliteBackupScheduleRepository,
@@ -133,6 +135,11 @@ export class Container {
       this._worldAssignmentPort = new ConfigEnvWorldAssignmentAdapter(this.paths, this.serverSpecRepository);
     }
     return this._worldAssignmentPort;
+  }
+
+  /** Deps of setServerProxyProtocol (#901) */
+  get serverProxyProtocolDeps(): ReturnType<typeof serverProxyProtocolDeps> {
+    return serverProxyProtocolDeps(this.paths, this.serverSpecRepository, new DockerRouterStatusAdapter(), this.containerRuntime);
   }
 
   /** Concrete type: `mcctl migrate spec --force` also uses importServer(). */

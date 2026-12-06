@@ -104,6 +104,7 @@ function dumpServerSpec(doc: ServerSpecDocument): string {
       autoScale: { up: r.autoScale.up, down: r.autoScale.down },
       ...(r.asleepMotd !== undefined && { asleepMotd: r.asleepMotd }),
       ...(r.loadingMotd !== undefined && { loadingMotd: r.loadingMotd }),
+      ...(r.proxyProtocol !== undefined && { proxyProtocol: r.proxyProtocol }),
     },
     env: { ...doc.env },
   };

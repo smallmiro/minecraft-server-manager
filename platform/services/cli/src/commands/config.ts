@@ -1,4 +1,4 @@
-import { Paths, log, colors } from '@minecraft-docker/shared';
+import { Paths, log, colors, setServerProxyProtocol } from '@minecraft-docker/shared';
 import { ShellExecutor } from '../lib/shell.js';
 import { writeServerConfig } from '../lib/server-config.js';
 import { getContainer } from '../infrastructure/index.js';
@@ -22,6 +22,8 @@ export interface ConfigCommandOptions {
   noPvp?: boolean;
   commandBlock?: boolean;
   noCommandBlock?: boolean;
+  /** `--proxy-protocol on|off` (#901); a bare flag arrives as `true` and is rejected. */
+  proxyProtocol?: string | boolean;
 }
 
 // Shortcut flag mappings
@@ -49,6 +51,7 @@ export async function configCommand(options: ConfigCommandOptions): Promise<numb
     log.error('Server name is required');
     log.info('Usage: mcctl config <server> [key] [value]');
     log.info('       mcctl config <server> --cheats');
+    log.info('       mcctl config <server> --proxy-protocol on|off');
     return 1;
   }
 
@@ -59,6 +62,10 @@ export async function configCommand(options: ConfigCommandOptions): Promise<numb
   if (config === null) {
     log.error(`Server '${options.serverName}' not found`);
     return 1;
+  }
+
+  if (options.proxyProtocol !== undefined) {
+    return setProxyProtocol(paths, options);
   }
 
   // Handle shortcut flags
@@ -235,5 +242,53 @@ async function locationChangeAllowed(paths: Paths, options: ConfigCommandOptions
   } catch (error) {
     log.error(error instanceof Error ? error.message : String(error));
     return false;
+  }
+}
+
+/** `config <server> --proxy-protocol on|off` (#901): writes the spec and paper-global.yml; a stopped container is recreated by the use case, a running one is left alone. */
+async function setProxyProtocol(paths: Paths, options: ConfigCommandOptions): Promise<number> {
+  const server = options.serverName!;
+  const flag = typeof options.proxyProtocol === 'string' ? options.proxyProtocol.toLowerCase() : '';
+  if (flag !== 'on' && flag !== 'off') {
+    log.error(`Invalid value for --proxy-protocol: allowed values are on, off`);
+    return 1;
+  }
+  const enabled = flag === 'on';
+
+  try {
+    const result = await setServerProxyProtocol(getContainer(options.root).serverProxyProtocolDeps, server, enabled);
+    if (options.json) {
+      console.log(JSON.stringify({
+        server,
+        proxyProtocol: result.enabled,
+        changed: result.changed,
+        recreated: result.recreated,
+        recreateRequired: result.recreateRequired,
+        ...(result.recreateWarning ? { recreateWarning: result.recreateWarning } : {}),
+        paperGlobalPath: result.paperGlobalPath,
+      }));
+      return 0;
+    }
+    const state = result.enabled ? 'on' : 'off';
+    console.log(colors.green(result.changed
+      ? `✓ PROXY protocol ${state} for ${server}`
+      : `✓ PROXY protocol already ${state} for ${server}`));
+    if (result.recreated) {
+      log.info('✓ Stopped container recreated with the new setting; it applies on the next start (including an auto-scale wake)');
+    }
+    if (result.recreateWarning) log.warn(result.recreateWarning);
+    if (result.recreateRequired) {
+      log.info(`Apply with: mcctl stop ${server} && mcctl start ${server} (restart does not apply; container must be recreated)`);
+      if (result.enabled) {
+        log.warn(
+          'Until the container is recreated, a restart or an auto-scale wake starts the server with the new setting ' +
+          'behind the old router route, and players cannot join. Recreate it right away.'
+        );
+      }
+    }
+    return 0;
+  } catch (error) {
+    log.error(error instanceof Error ? error.message : String(error));
+    return 1;
   }
 }

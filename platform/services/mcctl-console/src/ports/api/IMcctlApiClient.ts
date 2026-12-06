@@ -312,6 +312,9 @@ export type GameMode = 'survival' | 'creative' | 'adventure' | 'spectator';
 export type LevelType = 'default' | 'flat' | 'largeBiomes' | 'amplified' | 'buffet';
 
 export interface ServerConfig {
+  /** Router-level setting (not in config.env); merged in by the settings UI */
+  proxyProtocol?: boolean;
+
   // ── Gameplay ──
   difficulty?: Difficulty;
   gameMode?: GameMode;
@@ -394,15 +397,28 @@ export interface ServerConfig {
 
 export interface ServerConfigResponse {
   config: ServerConfig;
+  /** Omitted when the server spec cannot be read (unknown) */
+  proxyProtocol?: boolean;
+  proxyProtocolSupported?: boolean;
 }
 
-export type UpdateServerConfigRequest = Partial<ServerConfig>;
+export type UpdateServerConfigRequest = Partial<ServerConfig> & {
+  /** Sent only when changed; applies after a container recreate */
+  proxyProtocol?: boolean;
+};
 
 export interface UpdateServerConfigResponse {
   success: boolean;
   config: ServerConfig;
   restartRequired: boolean;
   changedFields: string[];
+  /** true only when the user still has to recreate the container */
+  recreateRequired?: boolean;
+  /** true when a stopped container was recreated automatically */
+  recreated?: boolean;
+  recreateWarning?: string;
+  proxyProtocol?: boolean;
+  message?: string;
 }
 
 export interface WorldResetResponse {

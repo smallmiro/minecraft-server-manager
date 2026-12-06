@@ -938,6 +938,7 @@ mcctl config <server> [key] [value] [options]
 | `--no-pvp` | Disable PvP |
 | `--command-block` | Enable command blocks |
 | `--no-command-block` | Disable command blocks |
+| `--proxy-protocol on\|off` | Turn PROXY protocol on or off for the server (Paper, Purpur and Folia only). Case-insensitive; any other value is an error. See [PROXY protocol](#proxy-protocol-per-server) |
 
 `--json` prints the values, or the change (`server`, `key`, `oldValue`, `newValue`), as JSON.
 
@@ -987,6 +988,12 @@ mcctl config <server> [key] [value] [options]
     mcctl config survival --command-block
     ```
 
+=== "PROXY Protocol"
+    ```bash
+    mcctl config survival --proxy-protocol on
+    mcctl config survival --proxy-protocol off
+    ```
+
 !!! note "Restart Required"
     Some configuration changes require a server restart to take effect.
 
@@ -995,6 +1002,36 @@ mcctl config <server> [key] [value] [options]
 
 !!! warning "Changing `LEVEL`"
     `LEVEL` is the world the server uses (see [World Assignment Rules](#world-assignment-rules)). `mcctl config <server> LEVEL <world>` is refused while the server is running and when another server uses `<world>`. The same applies to `EXTRA_ARGS` when the new value moves the world between `worlds/` and `servers/<server>/data` (`--universe`).
+
+
+#### PROXY protocol per server
+
+`--proxy-protocol on` makes mc-router pass each player's real IP to the server using PROXY protocol. Server logs, `mcctl ban ip` and `banned-ips.json` then see real addresses instead of the router's container IP. It is opt-in per server and off by default; servers without it are unchanged.
+
+**Requirements:**
+
+- The server `TYPE` is `PAPER`, `PURPUR` or `FOLIA`. Other types are refused with an error naming the supported types.
+- mc-router is 1.56.0 or newer, both the running router and the image in the platform `docker-compose.yml`. If it is older or cannot be determined, the command is refused with a message to run `mcctl upgrade` first.
+
+**What it changes:**
+
+| File | Change |
+|------|--------|
+| `servers/<server>/server.yaml` | `routing.proxyProtocol: true` (removed when turned off) |
+| The server's compose | Label `mc-router.proxyProtocol: "true"` and env `USES_PROXY_PROTOCOL: "true"`, so the container health check and autostop status checks also speak PROXY protocol |
+| `servers/<server>/data/config/paper-global.yml` | `proxies.proxy-protocol: true\|false`. Created minimal if missing when turning on; other settings and comments are preserved |
+
+**Applying the change:** the label and env apply only to a recreated container. `mcctl restart` does not apply them.
+
+- **Stopped server:** mcctl recreates the container automatically without starting it, so the next start (including an mc-router auto-scale wake) uses the new setting. Nothing else to do. If the automatic recreate fails, mcctl prints a warning and `mcctl start <server>` applies it.
+- **Running server:** mcctl does not touch it. Run `mcctl stop <server> && mcctl start <server>` right away.
+
+!!! warning "Recreate a running server right away"
+    Until you stop and start it, a restart or auto-scale wake would start Paper with the new setting behind the old router route, and players could not join.
+
+With `--json`, the output is `{ "server", "proxyProtocol", "changed", "recreated", "recreateRequired", "paperGlobalPath" }`, plus `"recreateWarning"` when the automatic recreate failed.
+
+The web console has the same setting as a toggle in the server's settings (System section). It is disabled for unsupported types.
 
 ---
 

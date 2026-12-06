@@ -167,6 +167,7 @@ ${colors.cyan('Commands:')}
 
 ${colors.cyan('Config Shortcuts:')}
   --cheats, --no-cheats      Enable/disable cheats (ALLOW_CHEATS)
+  --proxy-protocol on|off    Forward real player IPs (Paper/Purpur/Folia only; needs mc-router 1.56+; a running server must be recreated to apply)
   --pvp, --no-pvp            Enable/disable PvP
   --command-block            Enable/disable command blocks
 
@@ -413,6 +414,7 @@ ${colors.cyan('Examples:')}
   mcctl exec myserver list           # List online players
   mcctl config myserver              # View all config
   mcctl config myserver --cheats     # Enable cheats
+  mcctl config myserver --proxy-protocol on  # Real player IPs (then stop && start)
   mcctl config myserver MOTD "Welcome!"  # Set MOTD
   mcctl op myserver list             # List operators
   mcctl op myserver add Notch        # Add operator
@@ -673,6 +675,7 @@ async function main(): Promise<void> {
           noPvp: flags['no-pvp'] === true,
           commandBlock: flags['command-block'] === true,
           noCommandBlock: flags['no-command-block'] === true,
+          proxyProtocol: flags['proxy-protocol'],
         });
         break;
       }

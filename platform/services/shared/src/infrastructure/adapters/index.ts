@@ -83,3 +83,12 @@ export {
 export { ConfigEnvWorldAssignmentAdapter } from './ConfigEnvWorldAssignmentAdapter.js';
 export { FileServerSpecRepository } from './server-spec/FileServerSpecRepository.js';
 export type { ServerSpecImport } from './server-spec/importDockerServer.js';
+export { PROXY_PROTOCOL_LABEL, USES_PROXY_PROTOCOL } from './server-spec/DockerComposeRenderer.js';
+export {
+  paperGlobalPath,
+  setPaperGlobalProxyProtocol,
+  preparePaperGlobalProxyProtocol,
+  writePaperGlobal,
+  readComposeRouterImage,
+  serverProxyProtocolDeps,
+} from './proxyProtocolFiles.js';

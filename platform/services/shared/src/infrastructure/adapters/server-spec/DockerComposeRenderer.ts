@@ -3,6 +3,7 @@ import yaml from 'js-yaml';
 import { applyEnvChanges, parseEnvDocument } from '../../../utils/env-file.js';
 import { ServerSpecError, routerHosts, type ServerSpecDocument } from '../../../domain/server-spec/ServerSpecDocument.js';
 import { serverMemoryLimitMb } from '../../../domain/server-spec/serverMemoryLimit.js';
+import { PROXY_PROTOCOL_LABEL } from '../../../domain/server-spec/proxyProtocol.js';
 import { serverLabelsOf } from '../workloadNames.js';
 
 /**
@@ -27,6 +28,10 @@ export interface RenderedFile {
 export interface ServerSpecRenderer {
   render(doc: ServerSpecDocument, ctx: RenderContext): RenderedFile[];
 }
+
+export { PROXY_PROTOCOL_LABEL };
+/** itzg env that makes the image's own status probes speak PROXY protocol (#901). */
+export const USES_PROXY_PROTOCOL = 'USES_PROXY_PROTOCOL';
 
 const DUMP_OPTIONS: yaml.DumpOptions = { lineWidth: -1, noRefs: true, quotingType: '"' };
 const INCLUDE_HEADER = '# Server compose files, one entry per server (maintained by mcctl, ADR-0003)\n';
@@ -92,6 +97,7 @@ function renderCompose(doc: ServerSpecDocument, hostIps: string[], templateText:
     'mc-router.auto-scale-down': String(r.autoScale.down),
     ...(r.asleepMotd !== undefined && { 'mc-router.auto-scale-asleep-motd': composeLiteral(r.asleepMotd) }),
     ...(r.loadingMotd !== undefined && { 'mc-router.auto-scale-loading-motd': composeLiteral(r.loadingMotd) }),
+    ...(r.proxyProtocol === true && { [PROXY_PROTOCOL_LABEL]: 'true' }),
     ...serverLabelsOf(doc.name),
   };
   const limitMb = serverMemoryLimitMb(doc);
@@ -99,6 +105,14 @@ function renderCompose(doc: ServerSpecDocument, hostIps: string[], templateText:
     ...svc,
     container_name: `mc-${doc.name}`,
     image: composeLiteral(doc.image),
+    ...(r.proxyProtocol === true && {
+      // In the compose environment, not config.env, so it goes with the label (#901). The itzg
+      // image reads it for every probe of its own server: start-finalExec writes --use-proxy to
+      // /data/.mc-health.env for mc-health (the Docker healthcheck), and autopause/autostop pass
+      // --use-proxy to mc-monitor (scripts/auto/autopause-fcns.sh use_proxy). Checked in
+      // itzg/minecraft-server:java25; docs/itzg-reference/11-autopause-autostop.md lists it.
+      environment: { ...(svc['environment'] as Record<string, unknown>), [USES_PROXY_PROTOCOL]: 'true' },
+    }),
     labels,
     ...(limitMb !== undefined && { mem_limit: limitMb % 1024 === 0 ? `${limitMb / 1024}g` : `${limitMb}m` }),
   };

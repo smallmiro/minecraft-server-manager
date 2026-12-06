@@ -163,6 +163,13 @@ export {
   type ServerSpecIssue,
   type ServerSpecRules,
   type WorldStorage,
+  // PROXY protocol (#901)
+  PROXY_PROTOCOL_SERVER_TYPES,
+  MIN_PROXY_PROTOCOL_ROUTER_VERSION,
+  supportsProxyProtocol,
+  proxyProtocolTypeMessage,
+  proxyProtocolRouterProblem,
+  type ProxyProtocolRouterProblem,
   // Entities
   Server,
   ServerStatus,

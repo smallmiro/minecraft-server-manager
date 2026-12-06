@@ -1,5 +1,6 @@
 import yaml from 'js-yaml';
 import { composeMap } from './importDockerServer.js';
+import { USES_PROXY_PROTOCOL } from './DockerComposeRenderer.js';
 
 const isMapping = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -52,6 +53,11 @@ export function composeOutsideEdits(
     theirs['environment'] = environmentMoved
       ? Object.fromEntries([...environment].filter(([k]) => k === 'EULA'))
       : Object.fromEntries(environment);
+    // Rendered from routing.proxyProtocol (#901); without the field a hand-added one still counts.
+    const oursEnv = ours['environment'] as Record<string, unknown>;
+    if (USES_PROXY_PROTOCOL in oursEnv) {
+      (theirs['environment'] as Record<string, unknown>)[USES_PROXY_PROTOCOL] = oursEnv[USES_PROXY_PROTOCOL];
+    }
     if (Array.isArray(theirs['env_file'])) {
       theirs['env_file'] = theirs['env_file'].map((f: unknown) => (f === '../../.env' ? '../global.env' : f));
     }

@@ -63,6 +63,11 @@ vi.mock('../src/services/audit-log-service.js', () => ({
   writeAuditLog: vi.fn().mockResolvedValue(undefined),
 }));
 
+// PROXY protocol (#901): spec load and the shared use case are faked
+const proxy = vi.hoisted(() => ({ load: vi.fn(), setServerProxyProtocol: vi.fn() }));
+const fakeRuntime = { getStatusAsync: vi.fn(), recreate: vi.fn() };
+const proxyDeps = { specRepo: { load: proxy.load }, runtime: fakeRuntime };
+
 // Mock @minecraft-docker/shared module
 vi.mock('@minecraft-docker/shared', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@minecraft-docker/shared')>();
@@ -77,6 +82,7 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => {
     getContainerStatusAsync: vi.fn(),
     getContainerHealthAsync: vi.fn(),
     stopContainer: vi.fn(),
+    setServerProxyProtocol: proxy.setServerProxyProtocol,
   };
 });
 
@@ -87,6 +93,7 @@ vi.mock('../src/lib/server-spec.js', async (importOriginal) => {
   const { join } = await import('path');
   return {
     ...(await importOriginal<typeof import('../src/lib/server-spec.js')>()),
+    serverSpecRepositories: { create: () => ({ load: proxy.load }) },
     writeServerConfig: vi.fn(async (root: string, server: string, changes: { set?: Record<string, string>; remove?: string[] }) => {
       const file = join(root, 'servers', server, 'config.env');
       const content = fs.existsSync(file) ? String(fs.readFileSync(file, 'utf-8')) : '';
@@ -124,7 +131,9 @@ import {
   serverExistsAsync,
   getContainerStatusAsync,
   WorldAssignmentError,
+  ProxyProtocolError,
 } from '@minecraft-docker/shared';
+import { writeAuditLog } from '../src/services/audit-log-service.js';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'fs';
 import { atomicWriteFileSync } from '@minecraft-docker/shared/utils';
 
@@ -167,7 +176,7 @@ GID=1000
 `;
 
   beforeAll(async () => {
-    app = await buildApp({ logger: false, container: { worldManagementUseCase: () => worldUseCase as never } });
+    app = await buildApp({ logger: false, container: { worldManagementUseCase: () => worldUseCase as never, containerRuntime: () => fakeRuntime as never, serverProxyProtocolDeps: () => proxyDeps as never } });
   });
 
   afterAll(async () => {
@@ -196,6 +205,146 @@ GID=1000
       serverName,
     }));
     worldUseCase.planWorldReset.mockResolvedValue({ world: 'world' });
+    proxy.load.mockResolvedValue(specOf('PAPER', true));
+    proxy.setServerProxyProtocol.mockResolvedValue({ changed: true, enabled: true, recreated: false, recreateRequired: true });
+  });
+
+  const specOf = (type: string, proxyProtocol?: boolean) => ({
+    document: { type, routing: { customHostnames: [], ...(proxyProtocol !== undefined && { proxyProtocol }) } },
+  });
+
+  describe('PROXY protocol (#901)', () => {
+    beforeEach(() => {
+      mockedServerExists.mockReturnValue(true as never);
+    });
+    const patch = (payload: unknown) =>
+      app.inject({ method: 'PATCH', url: '/api/servers/testserver/config', payload: payload as object });
+
+    it('GET returns the setting and support for PAPER and FABRIC', async () => {
+      let res = await app.inject({ method: 'GET', url: '/api/servers/testserver/config' });
+      expect(JSON.parse(res.body)).toMatchObject({ proxyProtocol: true, proxyProtocolSupported: true });
+      proxy.load.mockResolvedValue(specOf('FABRIC'));
+      res = await app.inject({ method: 'GET', url: '/api/servers/testserver/config' });
+      expect(JSON.parse(res.body)).toMatchObject({ proxyProtocol: false, proxyProtocolSupported: false });
+    });
+
+    it('GET still works when the spec cannot be read', async () => {
+      proxy.load.mockRejectedValue(new Error('boom'));
+      const res = await app.inject({ method: 'GET', url: '/api/servers/testserver/config' });
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).proxyProtocol).toBeUndefined();
+    });
+
+    it('PATCH on calls the use case, requires a recreate and is audited', async () => {
+      proxy.load.mockResolvedValue(specOf('PAPER'));
+      const res = await patch({ proxyProtocol: true });
+      expect(res.statusCode).toBe(200);
+      const body = JSON.parse(res.body);
+      expect(proxy.setServerProxyProtocol).toHaveBeenCalledWith(proxyDeps, 'testserver', true);
+      expect(body).toMatchObject({ recreateRequired: true, recreated: false, proxyProtocol: true });
+      expect(body.changedFields).toContain('proxyProtocol');
+      expect(body.message).toContain('mcctl stop testserver && mcctl start testserver');
+      expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        status: 'success',
+        details: expect.objectContaining({ changes: { proxyProtocol: { before: false, after: true } } }),
+      }));
+    });
+
+    it('PATCH reports a stopped container recreated automatically', async () => {
+      proxy.setServerProxyProtocol.mockResolvedValue({ changed: true, enabled: true, recreated: true, recreateRequired: false });
+      const body = JSON.parse((await patch({ proxyProtocol: true })).body);
+      expect(body).toMatchObject({ recreated: true, recreateRequired: false });
+      expect(body.message).toBe('The stopped container was recreated with the new PROXY protocol setting; it applies on its next start.');
+      expect(body.recreateWarning).toBeUndefined();
+      expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        details: expect.objectContaining({ recreated: true, recreateRequired: false }),
+      }));
+    });
+
+    it('PATCH uses the recreate warning as the message', async () => {
+      proxy.setServerProxyProtocol.mockResolvedValue({
+        changed: true, enabled: true, recreated: false, recreateRequired: true, recreateWarning: 'recreate failed: boom',
+      });
+      const body = JSON.parse((await patch({ proxyProtocol: true })).body);
+      expect(body).toMatchObject({ recreated: false, recreateRequired: true, recreateWarning: 'recreate failed: boom', message: 'recreate failed: boom' });
+    });
+
+    it('PATCH with an already matching container needs nothing', async () => {
+      proxy.setServerProxyProtocol.mockResolvedValue({ changed: false, enabled: true, recreated: false, recreateRequired: false });
+      const body = JSON.parse((await patch({ proxyProtocol: true })).body);
+      expect(body).toMatchObject({ recreated: false, recreateRequired: false });
+      expect(body.message).toBeUndefined();
+      expect(body.changedFields).not.toContain('proxyProtocol');
+    });
+
+    it('PATCH without proxyProtocol does not touch it', async () => {
+      const res = await patch({ motd: 'x' });
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+      expect(JSON.parse(res.body)).toMatchObject({ recreateRequired: false, recreated: false });
+      expect(JSON.parse(res.body).message).toBeUndefined();
+    });
+
+    it('PATCH on for FABRIC is 400 with the type message', async () => {
+      proxy.load.mockResolvedValue(specOf('FABRIC'));
+      const res = await patch({ proxyProtocol: true, motd: 'x' });
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toContain('FABRIC');
+      expect(mockWriteFileSync).not.toHaveBeenCalled();
+    });
+
+    it('a refused level leaves PROXY untouched (400, nothing applied)', async () => {
+      const res = await patch({ proxyProtocol: true, level: 'bad name!' });
+      expect(res.statusCode).toBe(400);
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+    });
+
+    it('a refused env value leaves PROXY untouched (400, nothing applied)', async () => {
+      const res = await patch({ proxyProtocol: true, motd: 'a\nb' });
+      expect(res.statusCode).toBe(400);
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+    });
+
+    it('an unsupported type with a level is 400 before anything is applied', async () => {
+      proxy.load.mockResolvedValue(specOf('FABRIC'));
+      const res = await patch({ proxyProtocol: true, level: 'other' });
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toContain('FABRIC');
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+      expect(worldUseCase.assignWorldByName).not.toHaveBeenCalled();
+    });
+
+    it('a world refusal after a PROXY change is audited and reports the proxy result', async () => {
+      worldUseCase.assignWorldByName.mockResolvedValue({ success: false, errorCode: 'server_running', error: 'Server is running' });
+      const res = await patch({ proxyProtocol: true, level: 'other' });
+      expect(res.statusCode).toBe(409);
+      expect(JSON.parse(res.body).message).toContain('Server is running');
+      expect(JSON.parse(res.body).message).toContain('PROXY protocol was already changed');
+      expect(writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        status: 'failure',
+        details: expect.objectContaining({
+          changes: { proxyProtocol: { before: true, after: true } },
+          recreateRequired: true,
+          recreated: false,
+        }),
+      }));
+    });
+
+    it('router too old is 409 and paper_global_failed is 500', async () => {
+      proxy.setServerProxyProtocol.mockRejectedValue(new ProxyProtocolError('router_too_old', 'run mcctl upgrade first', 'testserver'));
+      let res = await patch({ proxyProtocol: true });
+      expect(res.statusCode).toBe(409);
+      expect(JSON.parse(res.body).message).toBe('run mcctl upgrade first');
+      proxy.setServerProxyProtocol.mockRejectedValue(new ProxyProtocolError('paper_global_failed', 'cannot write paper-global.yml', 'testserver'));
+      res = await patch({ proxyProtocol: true });
+      expect(res.statusCode).toBe(500);
+      expect(JSON.parse(res.body).message).toBe('cannot write paper-global.yml');
+    });
+
+    it('rejects a non-boolean proxyProtocol', async () => {
+      const res = await patch({ proxyProtocol: 'yes' });
+      expect(res.statusCode).toBe(400);
+      expect(proxy.setServerProxyProtocol).not.toHaveBeenCalled();
+    });
   });
 
   describe('GET /api/servers/:name/config', () => {

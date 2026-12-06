@@ -21,10 +21,17 @@ interface SettingsFieldProps {
   field: FieldConfig;
   value: unknown;
   onChange: (key: string, value: unknown) => void;
+  /** Disables the control; `disabledReason` is shown and linked via aria-describedby */
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
-export function SettingsField({ field, value, onChange }: SettingsFieldProps) {
+export function SettingsField({ field, value, onChange, disabled, disabledReason }: SettingsFieldProps) {
   const [showPassword, setShowPassword] = useState(false);
+
+  const reasonId = `${field.key}-reason`;
+  const helperId = `${field.key}-helper`;
+  const describedBy = [disabledReason && reasonId, field.helperText && helperId].filter(Boolean) as string[];
 
   const gridColumns = field.columns ?? 6;
 
@@ -37,13 +44,22 @@ export function SettingsField({ field, value, onChange }: SettingsFieldProps) {
               control={
                 <Switch
                   checked={value as boolean ?? false}
+                  disabled={disabled}
                   onChange={(e) => onChange(field.key, e.target.checked)}
+                  inputProps={{
+                    'aria-describedby': describedBy.length ? describedBy.join(' ') : undefined,
+                  }}
                 />
               }
               label={field.label}
             />
+            {disabledReason && (
+              <Typography id={reasonId} variant="caption" color="warning.main" sx={{ ml: 4, display: 'block' }}>
+                {disabledReason}
+              </Typography>
+            )}
             {field.helperText && (
-              <Typography variant="caption" color="text.secondary" sx={{ ml: 4, display: 'block' }}>
+              <Typography id={helperId} variant="caption" color="text.secondary" sx={{ ml: 4, display: 'block' }}>
                 {field.helperText}
               </Typography>
             )}

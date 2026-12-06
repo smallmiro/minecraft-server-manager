@@ -34,3 +34,10 @@ export {
   type TailscaleSetupResult,
   type TailscaleSyncResult,
 } from './TailscaleUseCases.js';
+export {
+  setServerProxyProtocol,
+  ProxyProtocolError,
+  type ProxyProtocolErrorCode,
+  type ServerProxyProtocolDeps,
+  type ServerProxyProtocolResult,
+} from './setServerProxyProtocol.js';

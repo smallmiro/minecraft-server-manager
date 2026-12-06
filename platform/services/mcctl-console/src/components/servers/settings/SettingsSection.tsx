@@ -17,9 +17,11 @@ interface SettingsSectionProps {
   section: SectionConfig;
   values: ServerConfig;
   onChange: (key: string, value: unknown) => void;
+  /** Per-field runtime state: hide a field, or disable it with a visible reason */
+  fieldState?: Record<string, { hidden?: boolean; disabled?: boolean; disabledReason?: string }>;
 }
 
-export function SettingsSection({ section, values, onChange }: SettingsSectionProps) {
+export function SettingsSection({ section, values, onChange, fieldState = {} }: SettingsSectionProps) {
   const [expanded, setExpanded] = useState(false);
 
   const Icon = section.icon;
@@ -42,12 +44,14 @@ export function SettingsSection({ section, values, onChange }: SettingsSectionPr
 
         {/* Essential Fields */}
         <Grid container spacing={2.5}>
-          {section.essentialFields.map((field) => (
+          {section.essentialFields.filter((f) => !fieldState[f.key]?.hidden).map((field) => (
             <SettingsField
               key={field.key}
               field={field}
               value={values[field.key]}
               onChange={onChange}
+              disabled={fieldState[field.key]?.disabled}
+              disabledReason={fieldState[field.key]?.disabledReason}
             />
           ))}
         </Grid>
@@ -84,12 +88,14 @@ export function SettingsSection({ section, values, onChange }: SettingsSectionPr
             <Collapse in={expanded} timeout={300}>
               <Box sx={{ pt: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
                 <Grid container spacing={2.5}>
-                  {section.advancedFields.map((field) => (
+                  {section.advancedFields.filter((f) => !fieldState[f.key]?.hidden).map((field) => (
                     <SettingsField
                       key={field.key}
                       field={field}
                       value={values[field.key]}
                       onChange={onChange}
+                      disabled={fieldState[field.key]?.disabled}
+                      disabledReason={fieldState[field.key]?.disabledReason}
                     />
                   ))}
                 </Grid>

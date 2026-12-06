@@ -15,6 +15,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 interface RestartConfirmDialogProps {
   open: boolean;
   changedFields: string[];
+  proxyProtocolChanged?: boolean;
   onSaveOnly: () => void;
   onSaveAndRestart: () => void;
   onCancel: () => void;
@@ -23,6 +24,7 @@ interface RestartConfirmDialogProps {
 export function RestartConfirmDialog({
   open,
   changedFields,
+  proxyProtocolChanged,
   onSaveOnly,
   onSaveAndRestart,
   onCancel,
@@ -51,6 +53,11 @@ export function RestartConfirmDialog({
             </ListItem>
           ))}
         </List>
+        {proxyProtocolChanged && (
+          <Typography variant="body2" color="warning.main">
+            The PROXY protocol change is applied only by a container recreate, so the restart will be skipped.
+          </Typography>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel} color="inherit">

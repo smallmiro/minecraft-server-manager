@@ -936,6 +936,7 @@ mcctl config <server> [key] [value] [options]
 | `--no-pvp` | PvP 비활성화 |
 | `--command-block` | 커맨드 블록 활성화 |
 | `--no-command-block` | 커맨드 블록 비활성화 |
+| `--proxy-protocol on\|off` | 서버의 PROXY protocol을 켜거나 끕니다 (Paper, Purpur, Folia만 지원). 대소문자를 구분하지 않으며 다른 값은 오류입니다. [서버별 PROXY protocol](#서버별-proxy-protocol) 참고 |
 
 `--json`을 주면 설정 값, 또는 변경 내용(`server`, `key`, `oldValue`, `newValue`)을 JSON으로 출력합니다.
 
@@ -985,6 +986,12 @@ mcctl config <server> [key] [value] [options]
     mcctl config survival --command-block
     ```
 
+=== "PROXY Protocol"
+    ```bash
+    mcctl config survival --proxy-protocol on
+    mcctl config survival --proxy-protocol off
+    ```
+
 !!! note "재시작 필요"
     일부 설정 변경은 적용을 위해 서버 재시작이 필요합니다.
 
@@ -993,6 +1000,36 @@ mcctl config <server> [key] [value] [options]
 
 !!! warning "`LEVEL` 변경"
     `LEVEL`은 서버가 사용하는 월드입니다([월드 할당 규칙](#world-assignment-rules) 참고). 서버가 실행 중이거나 다른 서버가 `<world>`를 사용 중이면 `mcctl config <server> LEVEL <world>`는 거부됩니다. 새 `EXTRA_ARGS` 값이 월드 위치를 `worlds/`와 `servers/<server>/data` 사이에서 바꾸는 경우(`--universe`)에도 같습니다.
+
+
+#### 서버별 PROXY protocol
+
+`--proxy-protocol on`을 주면 mc-router가 PROXY protocol로 각 플레이어의 실제 IP를 서버에 전달합니다. 그러면 서버 로그, `mcctl ban ip`, `banned-ips.json`에 라우터 컨테이너 IP 대신 실제 주소가 기록됩니다. 서버별로 선택하는 기능이며 기본값은 꺼짐입니다. 켜지 않은 서버는 달라지지 않습니다.
+
+**요구 사항:**
+
+- 서버 `TYPE`이 `PAPER`, `PURPUR`, `FOLIA`여야 합니다. 다른 타입은 지원하는 타입을 알려 주는 오류와 함께 거부됩니다.
+- mc-router가 1.56.0 이상이어야 합니다. 실행 중인 라우터와 플랫폼 `docker-compose.yml`의 이미지 모두 해당합니다. 더 낮거나 확인할 수 없으면 먼저 `mcctl upgrade`를 실행하라는 메시지와 함께 거부됩니다.
+
+**변경되는 내용:**
+
+| 파일 | 변경 |
+|------|--------|
+| `servers/<server>/server.yaml` | `routing.proxyProtocol: true` (끄면 삭제) |
+| 서버의 compose | 레이블 `mc-router.proxyProtocol: "true"`와 환경 변수 `USES_PROXY_PROTOCOL: "true"`. 컨테이너 헬스 체크와 autostop 상태 확인도 PROXY protocol을 사용하게 됩니다 |
+| `servers/<server>/data/config/paper-global.yml` | `proxies.proxy-protocol: true\|false`. 켤 때 파일이 없으면 최소 내용으로 생성하며, 다른 설정과 주석은 그대로 유지합니다 |
+
+**적용 방법:** 레이블과 환경 변수는 컨테이너를 다시 만들어야 적용됩니다. `mcctl restart`로는 적용되지 않습니다.
+
+- **중지된 서버:** mcctl이 시작하지 않고 컨테이너를 자동으로 다시 만들므로, 다음 시작(mc-router auto-scale 깨우기 포함)부터 새 설정이 쓰입니다. 따로 할 일은 없습니다. 자동 재생성이 실패하면 mcctl이 경고를 출력하며, `mcctl start <server>`로 적용할 수 있습니다.
+- **실행 중인 서버:** mcctl이 건드리지 않습니다. 바로 `mcctl stop <server> && mcctl start <server>`를 실행하세요.
+
+!!! warning "실행 중인 서버는 바로 다시 만드세요"
+    중지 후 시작하기 전에 재시작하거나 auto-scale로 깨우면, 이전 라우터 경로 뒤에서 Paper가 새 설정으로 시작되어 플레이어가 접속할 수 없습니다.
+
+`--json` 출력은 `{ "server", "proxyProtocol", "changed", "recreated", "recreateRequired", "paperGlobalPath" }`이며, 자동 재생성이 실패하면 `"recreateWarning"`이 추가됩니다.
+
+웹 콘솔에서도 서버 설정(System 섹션)의 토글로 같은 설정을 바꿀 수 있습니다. 지원하지 않는 타입에서는 비활성화됩니다.
 
 ---
 

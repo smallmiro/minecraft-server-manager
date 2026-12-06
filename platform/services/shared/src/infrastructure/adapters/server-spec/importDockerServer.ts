@@ -12,6 +12,8 @@ import {
 } from '../../../domain/server-spec/ServerSpecDocument.js';
 import { isInterpolated, readInheritedExtraArgs } from '../effectiveExtraArgs.js';
 import { universeLocation, withoutUniverse } from '../../../domain/server-spec/extraArgs.js';
+import { proxyProtocolTypeMessage, supportsProxyProtocol } from '../../../domain/server-spec/proxyProtocol.js';
+import { PROXY_PROTOCOL_LABEL, USES_PROXY_PROTOCOL } from './DockerComposeRenderer.js';
 
 export interface ImportContext {
   paths: Paths;
@@ -31,7 +33,10 @@ const ROUTER = {
   down: 'mc-router.auto-scale-down',
   asleep: 'mc-router.auto-scale-asleep-motd',
   loading: 'mc-router.auto-scale-loading-motd',
+  proxy: PROXY_PROTOCOL_LABEL,
 };
+
+const labelOn = (labels: Map<string, string | null>, key: string) => labels.get(key)?.trim().toLowerCase() === 'true';
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -228,6 +233,7 @@ async function readConfigEnv(
 /** Router labels to the routing fields (system hosts dropped, custom hosts kept). */
 function readRouting(
   name: string,
+  type: string,
   labels: Map<string, string | null>,
   playitDomain: string | undefined,
   hostIps: string[],
@@ -248,13 +254,19 @@ function readRouting(
     }
     if (!customHostnames.includes(host)) customHostnames.push(host);
   }
-  const flag = (key: string) => labels.get(key)?.trim().toLowerCase() === 'true';
+  const flag = (key: string) => labelOn(labels, key);
+  // A type without PROXY protocol drops the label, as before #901, but says so.
+  const proxyProtocol = flag(ROUTER.proxy) && supportsProxyProtocol(type);
+  if (flag(ROUTER.proxy) && !proxyProtocol) {
+    warnings.push(`label ${ROUTER.proxy} is dropped: ${proxyProtocolTypeMessage(type)}; the next write removes it`);
+  }
   return {
     customHostnames,
     ...(playitDomain !== undefined && { playitDomain }),
     autoScale: { up: flag(ROUTER.up), down: flag(ROUTER.down) },
     ...(labels.get(ROUTER.asleep) != null && { asleepMotd: labels.get(ROUTER.asleep)! }),
     ...(labels.get(ROUTER.loading) != null && { loadingMotd: labels.get(ROUTER.loading)! }),
+    ...(proxyProtocol && { proxyProtocol: true }),
   };
 }
 
@@ -281,9 +293,13 @@ async function build(name: string, { paths, hostIps }: ImportContext, warnings: 
 
   // Compose gives environment precedence over env_file: move it into env, report clashes.
   const configValues = parseEnvDocument(configText!).values;
+  // USES_PROXY_PROTOCOL is rendered from routing.proxyProtocol (#901): not moved when the label maps to it.
+  const proxyField =
+    labelOn(compose.labels, ROUTER.proxy) &&
+    supportsProxyProtocol(compose.environment.get('TYPE') ?? configValues.get('TYPE') ?? '');
   const environment = new Map<string, string>();
   for (const [key, raw] of compose.environment) {
-    if (key === 'EULA') continue;
+    if (key === 'EULA' || (proxyField && key === USES_PROXY_PROTOCOL)) continue;
     const value = composeLiteralValue(name, `environment ${key}`, raw);
     const old = configValues.get(key);
     warnings.push(
@@ -306,7 +322,7 @@ async function build(name: string, { paths, hostIps }: ImportContext, warnings: 
       ...(config.memory !== undefined && { memory: config.memory }),
       image: compose.image,
       world: config.world,
-      routing: readRouting(name, compose.labels, playitDomain, hostIps, warnings),
+      routing: readRouting(name, config.type, compose.labels, playitDomain, hostIps, warnings),
       env: config.env,
     },
     warnings
@@ -369,7 +385,7 @@ export function absorbCompose(
     return existingOnly({
       ...doc,
       image: compose.image,
-      routing: readRouting(doc.name, compose.labels, doc.routing.playitDomain, hostIps, warnings),
+      routing: readRouting(doc.name, doc.type, compose.labels, doc.routing.playitDomain, hostIps, warnings),
     });
   } catch (err) {
     throw undeterminedError(doc.name, err);

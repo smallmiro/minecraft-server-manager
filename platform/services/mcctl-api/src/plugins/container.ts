@@ -28,6 +28,7 @@ import {
   CreateServerUseCase,
   DeleteServerUseCase,
   DockerComposeRuntimeAdapter,
+  DockerRouterStatusAdapter,
   DockerPlayitAgentAdapter,
   DockerTailscaleAgentAdapter,
   DockerRuntimeEnvironmentAdapter,
@@ -59,6 +60,8 @@ import {
   WorldStatsUseCase,
   YamlUserRepository,
   resolveHostIpsAsync,
+  serverProxyProtocolDeps,
+  type ServerProxyProtocolDeps,
   type IBackupScheduleUseCase,
   type IConfigSnapshotRepository,
   type IConfigSnapshotScheduleUseCase,
@@ -81,6 +84,7 @@ import {
 } from '@minecraft-docker/shared';
 import { config, childProcessEnv } from '../config/index.js';
 import { resolveBlueMapDockerDir } from '../lib/docker-dir.js';
+import { serverSpecRepositories } from '../lib/server-spec.js';
 
 /** Request-specific values for the world use case's prompt adapter. */
 export interface WorldUseCaseOptions {
@@ -98,6 +102,8 @@ export interface ApiContainer {
   /** GET /api/servers?include=summary. One per app: its 10s TTL cache lives on it (#764). */
   serverSummariesUseCase(): IGetServerSummariesUseCase;
   containerRuntime(): IContainerRuntimePort;
+  /** PATCH /api/servers/:name/config `proxyProtocol` (#901): spec repository, router, runtime and file paths. */
+  serverProxyProtocolDeps(): ServerProxyProtocolDeps;
   /** RCON commands (`docker exec ... rcon-cli`, #875). */
   serverConsole(): IServerConsolePort;
   worldRepository(): IWorldRepository;
@@ -242,6 +248,13 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     },
     serverSummariesUseCase: serverSummaries.get,
     containerRuntime: () => runtimeAt(root()),
+    serverProxyProtocolDeps: () =>
+      serverProxyProtocolDeps(
+        new Paths(root()),
+        serverSpecRepositories.create(root()),
+        new DockerRouterStatusAdapter(),
+        runtimeAt(root())
+      ),
     serverConsole: () => new DockerServerConsoleAdapter(),
     worldRepository: () => new WorldRepository(new Paths()),
     worldAssignmentPort: () => new ConfigEnvWorldAssignmentAdapter(new Paths()),

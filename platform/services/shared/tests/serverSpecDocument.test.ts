@@ -132,6 +132,37 @@ describe('validateServerSpecDocument', () => {
     expect(paths(unwritable, 'existing')).toEqual([]);
   });
 
+  describe('routing.proxyProtocol (#901)', () => {
+    const withProxy = (type: string, value: unknown) => {
+      const v = doc({ type });
+      (v['routing'] as Record<string, unknown>)['proxyProtocol'] = value;
+      return v;
+    };
+
+    it.each(['PAPER', 'PURPUR', 'FOLIA', 'paper'])('accepts true for %s under both rules', (type) => {
+      expect(validateServerSpecDocument(withProxy(type, true), 'existing')).toEqual([]);
+      if (type === type.toUpperCase()) expect(validateServerSpecDocument(withProxy(type, true), 'create')).toEqual([]);
+    });
+
+    it.each(['create', 'existing'] as const)('refuses true for other types under %s rules, naming the supported types', (rules) => {
+      const issues = validateServerSpecDocument(withProxy('FABRIC', true), rules);
+      expect(issues).toEqual([
+        {
+          path: 'routing.proxyProtocol',
+          message: 'PROXY protocol is supported only for PAPER, PURPUR and FOLIA servers (type is FABRIC)',
+        },
+      ]);
+    });
+
+    it('accepts false for any type', () => {
+      expect(validateServerSpecDocument(withProxy('FABRIC', false), 'create')).toEqual([]);
+    });
+
+    it('must be a boolean', () => {
+      expect(paths(withProxy('PAPER', 'true'))).toEqual(['routing.proxyProtocol']);
+    });
+  });
+
   it('reports an unknown specVersion', () => {
     expect(paths(doc({ specVersion: 2 }))).toEqual(['specVersion']);
   });
