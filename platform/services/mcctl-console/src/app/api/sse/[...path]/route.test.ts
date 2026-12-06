@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { GET, POST, OPTIONS } from './route';
+import * as route from './route';
+import { GET } from './route';
 import { NextRequest } from 'next/server';
 
 const { requireAuthMock, requireServerPermissionMock, MockAuthError } = vi.hoisted(() => {
@@ -55,16 +56,6 @@ describe('SSE Proxy Route', () => {
 
       const request = new NextRequest('http://localhost:5000/api/sse/router/logs/stream');
       const response = await GET(request, { params: { path: ['router', 'logs', 'stream'] } });
-
-      expect(response.status).toBe(401);
-      expect(global.fetch).not.toHaveBeenCalled();
-    });
-
-    it('POST returns 401 without a session and never contacts mcctl-api', async () => {
-      requireAuthMock.mockRejectedValue(new MockAuthError('Unauthorized', 401));
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', { method: 'POST', body: '{}' });
-      const response = await POST(request, { params: { path: ['servers'] } });
 
       expect(response.status).toBe(401);
       expect(global.fetch).not.toHaveBeenCalled();
@@ -258,19 +249,6 @@ describe('SSE Proxy Route', () => {
       expect(upstreamSignal.aborted).toBe(true);
     });
 
-    it('POST cancels the upstream reader and aborts the fetch when the client cancels the stream', async () => {
-      const reader = { read: vi.fn(() => new Promise(() => {})), cancel: vi.fn().mockResolvedValue(undefined) };
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(sseResponse(reader));
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', { method: 'POST', body: '{}' });
-      const response = await POST(request, { params: { path: ['servers'] } });
-      const upstreamSignal = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].signal as AbortSignal;
-
-      await response.body!.cancel();
-
-      expect(reader.cancel).toHaveBeenCalledTimes(1);
-      expect(upstreamSignal.aborted).toBe(true);
-    });
   });
 
   describe('GET', () => {
@@ -469,179 +447,14 @@ describe('SSE Proxy Route', () => {
     });
   });
 
-  describe('POST', () => {
-    it('should return 500 if API key is not configured', async () => {
-      process.env.MCCTL_API_KEY = '';
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'test-server', type: 'PAPER' }),
-      });
-      const params = { path: ['servers'] };
-
-      const response = await POST(request, { params });
-
-      expect(response.status).toBe(500);
-      expect(await response.text()).toBe('API key not configured');
-    });
-
-    it('should build correct target URL with follow=true', async () => {
-      const mockReader = {
-        read: vi.fn().mockResolvedValue({ done: true, value: undefined }),
-      };
-
-      const mockResponse = {
-        ok: true,
-        headers: new Headers({ 'content-type': 'text/event-stream' }),
-        body: {
-          getReader: vi.fn().mockReturnValue(mockReader),
-        },
-      };
-
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'test-server', type: 'PAPER' }),
-      });
-      const params = { path: ['servers'] };
-
-      await POST(request, { params });
-
-      expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:5001/api/servers?follow=true',
-        expect.objectContaining({
-          method: 'POST',
-          headers: {
-            'X-API-Key': 'test-api-key',
-            'Content-Type': 'application/json',
-            'Accept': 'text/event-stream',
-          },
-        })
-      );
-    });
-
-    it('should return error if mcctl-api returns error', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 400,
-        statusText: 'Bad Request',
-        text: vi.fn().mockResolvedValue('Invalid server name'),
-      };
-
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'invalid', type: 'PAPER' }),
-      });
-      const params = { path: ['servers'] };
-
-      const response = await POST(request, { params });
-
-      expect(response.status).toBe(400);
-      expect(await response.text()).toBe('Invalid server name');
-    });
-
-    it('should return JSON response if not SSE', async () => {
-      const jsonResult = { name: 'test-server', success: true };
-      const mockResponse = {
-        ok: true,
-        status: 201,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        text: vi.fn().mockResolvedValue(JSON.stringify(jsonResult)),
-      };
-
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'test-server', type: 'PAPER' }),
-      });
-      const params = { path: ['servers'] };
-
-      const response = await POST(request, { params });
-
-      expect(response.status).toBe(201);
-      expect(response.headers.get('content-type')).toBe('application/json');
-      expect(await response.json()).toEqual(jsonResult);
-    });
-
-    it('should stream SSE data from mcctl-api', async () => {
-      const encoder = new TextEncoder();
-      const testData = 'data: {"type":"server-create","data":{"status":"creating"}}\n\n';
-
-      const mockReader = {
-        read: vi
-          .fn()
-          .mockResolvedValueOnce({
-            done: false,
-            value: encoder.encode(testData),
-          })
-          .mockResolvedValueOnce({
-            done: true,
-            value: undefined,
-          }),
-      };
-
-      const mockResponse = {
-        ok: true,
-        headers: new Headers({ 'content-type': 'text/event-stream' }),
-        body: {
-          getReader: vi.fn().mockReturnValue(mockReader),
-        },
-      };
-
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'test-server', type: 'PAPER' }),
-      });
-      const params = { path: ['servers'] };
-
-      const response = await POST(request, { params });
-
-      expect(response.status).toBe(200);
-      expect(response.headers.get('content-type')).toBe('text/event-stream');
-
-      // Read response stream
-      const reader = response.body?.getReader();
-      expect(reader).toBeDefined();
-
-      if (reader) {
-        const { value } = await reader.read();
-        const decoder = new TextDecoder();
-        const chunk = decoder.decode(value);
-
-        expect(chunk).toBe(testData);
-      }
-    });
-
-    it('should handle fetch errors', async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Network error'));
-
-      const request = new NextRequest('http://localhost:5000/api/sse/servers', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'test-server', type: 'PAPER' }),
-      });
-      const params = { path: ['servers'] };
-
-      const response = await POST(request, { params });
-
-      expect(response.status).toBe(500);
-      expect(await response.text()).toBe('Failed to connect to SSE endpoint');
-    });
-  });
-
-  describe('OPTIONS', () => {
-    it('should return CORS headers', async () => {
-      const response = await OPTIONS();
-
-      expect(response.status).toBe(204);
-      expect(response.headers.get('access-control-allow-origin')).toBe('*');
-      expect(response.headers.get('access-control-allow-methods')).toBe('GET, POST, OPTIONS');
-      expect(response.headers.get('access-control-allow-headers')).toBe('Content-Type');
+  describe('methods', () => {
+    it('exports only a GET handler', () => {
+      expect(route).toHaveProperty('GET');
+      expect(route).not.toHaveProperty('POST');
+      expect(route).not.toHaveProperty('OPTIONS');
+      expect(route).not.toHaveProperty('PUT');
+      expect(route).not.toHaveProperty('PATCH');
+      expect(route).not.toHaveProperty('DELETE');
     });
   });
 });
