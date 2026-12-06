@@ -4,7 +4,10 @@
  * Setup writes the platform files, starts the sidecar, waits for it to log in,
  * then syncs: TAILSCALE_CONSOLE_URL, the sidecar's tailnet IP in HOST_IPS and
  * a re-render of every server spec. Running servers whose router hosts lack
- * the new address are reported, never recreated here.
+ * the new address are reported, never recreated here; servers that are not
+ * running are recreated (without starting) so their labels are current (#900).
+ * With PROXY protocol the router gets RECEIVE_PROXY_PROTOCOL and trusts only
+ * the sidecar's fixed address (/32, never the subnet).
  */
 import {
   DEFAULT_TAILSCALE_HOSTNAME,
@@ -43,7 +46,9 @@ export interface TailscaleDeps {
   agent: ITailscaleAgentPort;
   files: ITailscaleFilesPort;
   specs: IServerSpecRepository;
-  runtime: Pick<IContainerRuntimePort, 'listStates'>;
+  runtime: Pick<IContainerRuntimePort, 'listStates' | 'recreate'>;
+  /** `docker compose up -d router` with the caller's env; child_process stays in the caller (#900). */
+  recreateRouter?: () => Promise<void>;
   /** Host addresses to keep in HOST_IPS when `.env` has neither HOST_IPS nor HOST_IP. */
   detectHostIps: () => Promise<string[]>;
   /** How long to wait for the sidecar to log in (default 75s; containerboot gives up after 60s). */
@@ -56,8 +61,10 @@ export interface TailscaleSetupInput {
   authKey?: string;
   /** Tailnet hostname (default: `.env` TAILSCALE_HOSTNAME, else `mcctl`). */
   hostname?: string;
-  /** Send PROXY protocol v2 to mc-router; only honoured with a fixed sidecar address. */
+  /** Send PROXY protocol v2 to mc-router (default true); only honoured with a fixed sidecar address. */
   proxyProtocol?: boolean;
+  /** Recreate mc-router when its env changed (default false: the caller reports `routerRecreateNeeded`). */
+  recreateRouter?: boolean;
 }
 
 export interface TailscaleSyncResult {
@@ -71,6 +78,10 @@ export interface TailscaleSyncResult {
   failed: Array<{ server: string; reason: string }>;
   /** Running servers whose router hosts lack the sidecar address: recreate them to apply. */
   recreateNeeded: string[];
+  /** Servers that were not running and were recreated (without starting) to pick up the new hosts. */
+  recreated: string[];
+  /** The router env changed: recreate mc-router to apply it (drops connected players briefly). */
+  routerRecreateNeeded: boolean;
   warnings: string[];
 }
 
@@ -78,8 +89,10 @@ export interface TailscaleSetupResult extends TailscaleSyncResult {
   composeService: 'added' | 'present';
   /** The sidecar's address on minecraft-net; null when the network has no subnet (no PROXY receive then). */
   fixedIPv4: string | null;
-  /** Whether serve.json sends PROXY protocol v2. */
+  /** Whether serve.json sends PROXY protocol v2 and the router receives it. */
   proxyProtocol: boolean;
+  /** mc-router was recreated by this run (needs `recreateRouter`). */
+  routerRecreated: boolean;
 }
 
 /**
@@ -88,6 +101,11 @@ export interface TailscaleSetupResult extends TailscaleSyncResult {
  * invalid key: API key does not exist`. The message text comes from the
  * control server, so match the key wording on that line only.
  */
+const RECEIVE = 'ROUTER_RECEIVE_PROXY_PROTOCOL';
+const TRUSTED = 'ROUTER_TRUSTED_PROXIES';
+const isOn = (v: string | undefined) => ['true', '1'].includes((v ?? '').trim().toLowerCase());
+const ROUTER_KEYS = [RECEIVE, TRUSTED];
+
 const KEY_REJECTED = /backend error:.*\b(?:invalid key|auth ?key)\b/i;
 
 export class SetupTailscaleUseCase {
@@ -111,9 +129,10 @@ export class SetupTailscaleUseCase {
       );
     }
 
+    const wantProxy = input.proxyProtocol ?? true;
     const { composeService, fixedAddress } = files.ensureFiles({
       fixedAddress: subnetIPv4 !== null,
-      proxyProtocol: Boolean(input.proxyProtocol),
+      proxyProtocol: wantProxy,
     });
     if (composeService === 'missing') {
       throw new TailscaleError('not_initialized', 'No docker-compose.yml in the mcctl root: run mcctl init first');
@@ -126,22 +145,39 @@ export class SetupTailscaleUseCase {
     }
 
     const fixedIPv4 = fixedAddress ? subnetIPv4 : null;
-    const proxyProtocol = Boolean(input.proxyProtocol) && fixedIPv4 !== null;
+    const proxyProtocol = wantProxy && fixedIPv4 !== null;
     if (subnetIPv4 && !fixedAddress) {
       warnings.push(
         'The tailscale service in docker-compose.yml has no fixed address (it was added while the network had no subnet), so PROXY cannot be enabled: remove the service and run setup again to re-add it'
       );
     }
 
-    await updateChangedEnv(files, env, {
+    const changed = await updateChangedEnv(files, env, {
       ...(input.authKey ? { TAILSCALE_AUTH_KEY: input.authKey } : {}),
       TAILSCALE_HOSTNAME: hostname,
       ...(subnetIPv4 ? { TAILSCALE_IPV4: subnetIPv4 } : {}),
+      // PROXY off after it was on: the router must stop expecting the header
+      ...(proxyProtocol
+        ? { [RECEIVE]: 'true', [TRUSTED]: `${fixedIPv4}/32` }
+        : isOn(env.get(RECEIVE))
+          ? { [RECEIVE]: 'false', [TRUSTED]: '' }
+          : {}),
     });
+    const routerRecreateNeeded = changed.some((key) => ROUTER_KEYS.includes(key));
 
     const status = await startAndWait(this.deps, Boolean(authKey));
-    const sync = await syncTailscale(this.deps, status, { tailscaleEnabled: true });
-    return { ...sync, warnings: [...warnings, ...sync.warnings], composeService, fixedIPv4, proxyProtocol };
+    const sync = await syncTailscale(this.deps, status, { tailscaleEnabled: true }, routerRecreateNeeded);
+    let routerRecreated = false;
+    if (input.recreateRouter && routerRecreateNeeded) {
+      try {
+        if (!this.deps.recreateRouter) throw new Error('this caller cannot recreate the router');
+        await this.deps.recreateRouter();
+        routerRecreated = true;
+      } catch (error) {
+        sync.warnings.push(`Could not recreate mc-router: ${(error as Error).message}`);
+      }
+    }
+    return { ...sync, warnings: [...warnings, ...sync.warnings], composeService, fixedIPv4, proxyProtocol, routerRecreated };
   }
 }
 
@@ -152,8 +188,13 @@ export class StartTailscaleUseCase {
     if (!this.deps.files.loadConfig()?.tailscaleEnabled) {
       throw new TailscaleError('not_set_up', 'Tailscale is not set up: run tailscale setup first');
     }
-    const hasKey = Boolean(this.deps.files.readEnv().get('TAILSCALE_AUTH_KEY'));
-    return syncTailscale(this.deps, await startAndWait(this.deps, hasKey), {});
+    const env = this.deps.files.readEnv();
+    // keep the trusted proxy equal to the address compose gives the sidecar (TAILSCALE_IPV4)
+    const ip = env.get('TAILSCALE_IPV4')?.trim();
+    const changed =
+      ip && isOn(env.get(RECEIVE)) ? await updateChangedEnv(this.deps.files, env, { [TRUSTED]: `${ip}/32` }) : [];
+    const hasKey = Boolean(env.get('TAILSCALE_AUTH_KEY'));
+    return syncTailscale(this.deps, await startAndWait(this.deps, hasKey), {}, changed.length > 0);
   }
 }
 
@@ -170,9 +211,10 @@ async function updateChangedEnv(
   files: ITailscaleFilesPort,
   env: Map<string, string>,
   wanted: Record<string, string>
-): Promise<void> {
+): Promise<string[]> {
   const changed = Object.fromEntries(Object.entries(wanted).filter(([key, value]) => env.get(key) !== value));
   if (Object.keys(changed).length > 0) await files.updateEnv(changed);
+  return Object.keys(changed);
 }
 
 async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<TailscaleStatus> {
@@ -229,7 +271,8 @@ async function loginFailed(
 async function syncTailscale(
   deps: TailscaleDeps,
   status: TailscaleStatus,
-  configPatch: Partial<McctlConfig>
+  configPatch: Partial<McctlConfig>,
+  routerRecreateNeeded = false
 ): Promise<TailscaleSyncResult> {
   const { files } = deps;
   const sidecarIp = status.tailnetIPv4!;
@@ -271,15 +314,27 @@ async function syncTailscale(
     warnings.push(`HTTPS certificates are disabled in this tailnet, so ${consoleUrl} will not load: enable HTTPS in the admin console`);
   }
 
-  if (hostIps.length === 0) return { status, consoleUrl, hostIps, rerendered: [], failed: [], recreateNeeded: [], warnings };
+  if (hostIps.length === 0) {
+    return { status, consoleUrl, hostIps, rerendered: [], failed: [], recreateNeeded: [], recreated: [], routerRecreateNeeded, warnings };
+  }
 
   const { updated, failed } = await rerenderServerSpecs(deps.specs);
   const states = await deps.runtime.listStates();
-  const recreateNeeded = updated.filter((name) => {
+  const recreateNeeded: string[] = [];
+  const recreated: string[] = [];
+  for (const name of updated) {
     // Docker runtime: server workloads are mc-<name>
     const state = states.get(`mc-${name}`);
-    return state?.status === 'running' && !state.hostname.split(',').includes(`${name}.${sidecarIp}.nip.io`);
-  });
+    if (!state || state.hostname.split(',').includes(`${name}.${sidecarIp}.nip.io`)) continue;
+    if (state.status === 'running') {
+      recreateNeeded.push(name);
+      continue;
+    }
+    // not running: recreated without starting, so no player is affected and a wake-up uses the new label
+    const result = await deps.runtime.recreate(name);
+    if (result.success) recreated.push(name);
+    else warnings.push(`Could not recreate ${name} to refresh its router hosts: ${result.error ?? 'unknown error'}`);
+  }
 
-  return { status, consoleUrl, hostIps, rerendered: updated, failed, recreateNeeded, warnings };
+  return { status, consoleUrl, hostIps, rerendered: updated, failed, recreateNeeded, recreated, routerRecreateNeeded, warnings };
 }
