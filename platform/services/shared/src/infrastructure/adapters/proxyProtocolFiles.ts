@@ -1,0 +1,69 @@
+import { mkdir, readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import jsYaml from 'js-yaml';
+import { parseDocument } from 'yaml';
+import type { Paths } from '../../utils/index.js';
+import { atomicWriteFile } from '../../utils/atomic-write.js';
+
+/** Files PROXY protocol touches outside the server spec (#901). */
+
+async function readOptional(file: string): Promise<string | undefined> {
+  try {
+    return await readFile(file, 'utf-8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw err;
+  }
+}
+
+/** `servers/<name>/data/config/paper-global.yml` (Paper, Purpur and Folia read it on start). */
+export function paperGlobalPath(paths: Paths, server: string): string {
+  return join(paths.servers, server, 'data', 'config', 'paper-global.yml');
+}
+
+const KEY = ['proxies', 'proxy-protocol'];
+
+/**
+ * Set `proxies.proxy-protocol` in a paper-global.yml, keeping every other
+ * line and comment. A missing file gets a minimal one for true (Paper fills
+ * in the rest on start) and stays missing for false. Refuses a file that
+ * does not parse. Returns whether the file changed.
+ */
+export async function setPaperGlobalProxyProtocol(file: string, enabled: boolean): Promise<boolean> {
+  const text = await readOptional(file);
+  if (text === undefined) {
+    if (!enabled) return false;
+    await mkdir(dirname(file), { recursive: true });
+    await atomicWriteFile(file, 'proxies:\n  proxy-protocol: true\n');
+    return true;
+  }
+  const doc = parseDocument(text);
+  if (doc.errors.length > 0) {
+    throw new Error(`${file} does not parse (${doc.errors[0]!.message.split('\n')[0]}); fix or remove it`);
+  }
+  if (doc.getIn(KEY) === enabled) return false;
+  doc.setIn(KEY, enabled);
+  await atomicWriteFile(file, doc.toString());
+  return true;
+}
+
+type ComposeServices = { services?: Record<string, { image?: unknown; container_name?: unknown } | null> } | null;
+
+/**
+ * The mc-router image the platform docker-compose.yml configures (the
+ * service with `container_name: mc-router`, else `router`), e.g.
+ * `itzg/mc-router:1.57.2`; undefined when the file is missing, does not
+ * parse or has no router image.
+ */
+export async function readComposeRouterImage(composeFile: string): Promise<string | undefined> {
+  const text = await readOptional(composeFile);
+  if (text === undefined) return undefined;
+  try {
+    const services = (jsYaml.load(text) as ComposeServices)?.services ?? {};
+    const router = Object.values(services).find((s) => s?.container_name === 'mc-router') ?? services['router'];
+    const image = router?.image;
+    return typeof image === 'string' && image.trim() !== '' ? image.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}

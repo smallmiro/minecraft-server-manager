@@ -104,4 +104,9 @@ describe('readComposeRouterImage', () => {
     writeFileSync(compose(), 'services:\n  other:\n    image: x\n');
     expect(await readComposeRouterImage(compose())).toBeUndefined();
   });
+
+  it('finds the router by container_name mc-router under another service key', async () => {
+    writeFileSync(compose(), 'services:\n  proxy:\n    container_name: mc-router\n    image: itzg/mc-router:1.47.1\n');
+    expect(await readComposeRouterImage(compose())).toBe('itzg/mc-router:1.47.1');
+  });
 });
