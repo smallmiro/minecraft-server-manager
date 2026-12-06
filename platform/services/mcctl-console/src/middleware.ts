@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-/**
- * Session cookie name used by Better Auth
- * This matches the default cookie name from better-auth
- */
-const SESSION_COOKIE_NAME = 'better-auth.session_token';
+import { getSessionCookie } from 'better-auth/cookies';
 
 /**
  * Routes that require authentication
@@ -29,8 +24,8 @@ const publicRoutes = ['/login', '/signup'];
  * Full session validation happens in pages/API routes with Node.js runtime
  */
 function hasSessionCookie(request: NextRequest): boolean {
-  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME);
-  return !!sessionCookie?.value;
+  // Checks both better-auth.session_token and __Secure-better-auth.session_token
+  return !!getSessionCookie(request);
 }
 
 /**
