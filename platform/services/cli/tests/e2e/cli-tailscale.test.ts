@@ -46,7 +46,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 describe('mcctl tailscale', () => {
   it('is listed in the help with its subcommands and flags', () => {
     const { output } = run(['--help']);
-    for (const text of ['tailscale setup', 'tailscale start', 'tailscale stop', 'tailscale status', '--auth-key', '--tailscale-key', '--no-tailscale', 'playit domain']) {
+    for (const text of ['tailscale setup', 'tailscale start', 'tailscale stop', 'tailscale status', '--auth-key', '--tailscale-key', '--no-tailscale', '--no-proxy-protocol', '--recreate-router', 'playit domain']) {
       expect(output).toContain(text);
     }
   });
@@ -93,6 +93,13 @@ describe('mcctl tailscale', () => {
   it('stop runs docker compose stop tailscale', () => {
     expect(run(['tailscale', 'stop']).status).toBe(0);
     expect(readFileSync(join(root, 'docker.log'), 'utf8')).toContain('compose --profile tailscale stop tailscale');
+  });
+
+  it('setup --no-proxy-protocol --recreate-router parse as flags (no value swallowed) and still validate the key', () => {
+    const { status, output } = run(['tailscale', 'setup', '--no-proxy-protocol', '--recreate-router', '--auth-key', 'nope']);
+    expect(status).toBe(1);
+    expect(output).toContain('tskey-');
+    expect(existsSync(join(root, 'tailscale'))).toBe(false);
   });
 
   it('start fails with a hint before setup', () => {

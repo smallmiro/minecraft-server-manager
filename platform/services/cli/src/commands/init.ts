@@ -389,7 +389,7 @@ export async function initCommand(options: {
     console.log(colors.cyan('Setting up Tailscale...'));
     if (options.skipDocker) {
       log.warn('--skip-docker: Tailscale was not set up. Run: mcctl tailscale setup');
-    } else if ((await runTailscaleSetup(tailscaleDeps.create(paths), { authKey: tailscaleKey }, input)) !== 0) {
+    } else if ((await runTailscaleSetup(tailscaleDeps.create(paths), { authKey: tailscaleKey }, input, { routerHint: false })) !== 0) {
       log.warn('Tailscale setup failed. Fix the problem above and run: mcctl tailscale setup');
     }
     console.log('');

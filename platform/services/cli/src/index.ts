@@ -316,11 +316,17 @@ ${colors.cyan('playit.gg Management:')}
   ${colors.bold('playit domain')} <server> <domain>  Set a server's playit.gg domain (--remove to clear)
 
 ${colors.cyan('Tailscale Management:')}
-  ${colors.bold('tailscale setup')} [--auth-key <key>] [--hostname <name>]
+  ${colors.bold('tailscale setup')} [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]
                               Add the sidecar, log in, publish the console over HTTPS.
                               Prompts for the key when none is saved. Needs MagicDNS and
                               HTTPS Certificates enabled in the tailnet. Running servers
-                              are listed for recreate, never recreated automatically.
+                              are listed for recreate, never recreated automatically;
+                              servers that are not running are recreated (not started).
+                              Players keep their real address: PROXY protocol is on
+                              (mc-router trusts only the sidecar's fixed address);
+                              --no-proxy-protocol turns it off. When mc-router's env
+                              changed it asks to recreate it (terminal), or recreates it
+                              with --recreate-router, or prints the command.
   ${colors.bold('tailscale start')}             Start the sidecar and re-sync .env and server specs
   ${colors.bold('tailscale stop')}              Stop the sidecar
   ${colors.bold('tailscale status')} [--json]   Container, node, IPv4, console URL, serve, PROXY protocol
@@ -987,6 +993,8 @@ async function main(): Promise<void> {
           json: flags['json'] === true,
           authKey: stringFlag('auth-key', flags['auth-key']),
           hostname: stringFlag('hostname', flags['hostname']),
+          noProxyProtocol: flags['no-proxy-protocol'] === true,
+          recreateRouter: flags['recreate-router'] === true,
         });
         break;
       }

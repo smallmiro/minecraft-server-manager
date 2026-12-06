@@ -20,6 +20,7 @@ import {
 } from '@minecraft-docker/shared';
 import * as p from '@clack/prompts';
 import { stdinInput } from '../infrastructure/terminal-input.js';
+import { recreateRouterService } from '../infrastructure/compose-project.js';
 
 export interface TailscaleCommandOptions {
   root?: string;
@@ -27,6 +28,10 @@ export interface TailscaleCommandOptions {
   json?: boolean;
   authKey?: string;
   hostname?: string;
+  /** Send no PROXY protocol: `--no-proxy-protocol`. */
+  noProxyProtocol?: boolean;
+  /** Recreate mc-router without asking when its env changed: `--recreate-router`. */
+  recreateRouter?: boolean;
 }
 
 /** What the command drives; tests replace `tailscaleDeps.create` with fakes. */
@@ -35,6 +40,8 @@ export interface TailscaleServices {
   files: Pick<ITailscaleFilesPort, 'readEnv' | 'loadConfig'>;
   setup: { execute(input: TailscaleSetupInput): Promise<TailscaleSetupResult> };
   start: { execute(): Promise<TailscaleSyncResult> };
+  /** `docker compose up -d router` in the mcctl root. */
+  recreateRouter?: () => Promise<void>;
 }
 
 export const tailscaleDeps = {
@@ -46,8 +53,15 @@ export const tailscaleDeps = {
       specs: new FileServerSpecRepository(paths, undefined, runtime),
       runtime,
       detectHostIps: () => resolveHostIpsAsync(paths),
+      recreateRouter: async () => recreateRouterService(paths.root),
     };
-    return { agent: deps.agent, files: deps.files, setup: new SetupTailscaleUseCase(deps), start: new StartTailscaleUseCase(deps) };
+    return {
+      agent: deps.agent,
+      files: deps.files,
+      setup: new SetupTailscaleUseCase(deps),
+      start: new StartTailscaleUseCase(deps),
+      recreateRouter: deps.recreateRouter,
+    };
   },
 };
 
@@ -61,12 +75,49 @@ function printSync(result: TailscaleSyncResult): void {
   console.log(`  Tailnet IPv4: ${status.tailnetIPv4 ?? '-'}`);
   for (const w of result.warnings) log.warn(w);
   for (const f of result.failed) log.warn(`Could not re-render ${f.server}: ${f.reason}`);
+  if (result.recreated.length > 0) {
+    console.log('');
+    console.log(`  Recreated (not running, no player affected): ${result.recreated.join(', ')}`);
+  }
   if (result.recreateNeeded.length > 0) {
     console.log('');
     console.log('  These running servers need a recreate to get their tailnet hostname (not done automatically):');
     for (const name of result.recreateNeeded) console.log(`    ${colors.bold(`mcctl stop ${name} && mcctl start ${name}`)}`);
   }
   console.log('');
+}
+
+const RECREATE_COMMAND = 'docker compose up -d router';
+
+/** mc-router reads its env at start: recreate it (asking in a terminal) or print the command. Never fails the setup. */
+async function routerStep(
+  services: Pick<TailscaleServices, 'recreateRouter'>,
+  result: TailscaleSetupResult,
+  terminal: { isTerminal: boolean }
+): Promise<void> {
+  if (result.routerRecreated) {
+    log.info('mc-router was recreated to apply the PROXY protocol settings');
+    return;
+  }
+  if (!result.routerRecreateNeeded) return;
+  if (terminal.isTerminal && services.recreateRouter) {
+    const yes = await p.confirm({
+      message: 'Recreate mc-router now? Connected players are dropped for a few seconds',
+      initialValue: true,
+    });
+    if (yes === true) {
+      try {
+        await services.recreateRouter();
+        log.info('mc-router was recreated to apply the PROXY protocol settings');
+      } catch (error) {
+        log.warn(`Could not recreate mc-router: ${error instanceof Error ? error.message : String(error)}`);
+        console.log(`  Run it yourself: ${colors.bold(RECREATE_COMMAND)}`);
+      }
+      return;
+    }
+  }
+  console.log(`  mc-router must be recreated to apply the PROXY protocol settings: ${colors.bold(RECREATE_COMMAND)}`);
+  console.log('  (in the mcctl root; connected players are dropped for a few seconds)');
 }
 
 /** Print a failure and return the exit code 1; every error ends here so init never crashes on one. */
@@ -84,15 +135,19 @@ function reportError(error: unknown): number {
  * Returns the exit code.
  */
 export async function runTailscaleSetup(
-  services: Pick<TailscaleServices, 'setup'>,
+  services: Pick<TailscaleServices, 'setup' | 'recreateRouter'>,
   input: TailscaleSetupInput,
-  terminal: { isTerminal: boolean } = stdinInput
+  terminal: { isTerminal: boolean } = stdinInput,
+  /** `routerHint: false` skips the router step (init: the router is not running yet). */
+  options: { routerHint?: boolean } = {}
 ): Promise<number> {
   let authKey = input.authKey;
   try {
     for (let attempt = 0; ; attempt++) {
       try {
-        printSync(await services.setup.execute({ ...input, authKey }));
+        const result = await services.setup.execute({ ...input, authKey });
+        printSync(result);
+        if (options.routerHint !== false) await routerStep(services, result, terminal);
         return 0;
       } catch (error) {
         const needsKey =
@@ -183,6 +238,8 @@ export async function tailscaleCommand(options: TailscaleCommandOptions): Promis
         return await runTailscaleSetup(services, {
           ...(options.authKey ? { authKey: options.authKey } : {}),
           ...(options.hostname ? { hostname: options.hostname } : {}),
+          ...(options.noProxyProtocol ? { proxyProtocol: false } : {}),
+          ...(options.recreateRouter ? { recreateRouter: true } : {}),
         });
       case 'start':
         printSync(await services.start.execute());
