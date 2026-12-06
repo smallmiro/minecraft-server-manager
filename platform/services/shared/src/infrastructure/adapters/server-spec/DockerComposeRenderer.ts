@@ -28,6 +28,11 @@ export interface ServerSpecRenderer {
   render(doc: ServerSpecDocument, ctx: RenderContext): RenderedFile[];
 }
 
+/** mc-router per-route PROXY protocol label (mc-router 1.56.0+), rendered from routing.proxyProtocol (#901). */
+export const PROXY_PROTOCOL_LABEL = 'mc-router.proxyProtocol';
+/** itzg env that makes the image's own status probes speak PROXY protocol (#901). */
+export const USES_PROXY_PROTOCOL = 'USES_PROXY_PROTOCOL';
+
 const DUMP_OPTIONS: yaml.DumpOptions = { lineWidth: -1, noRefs: true, quotingType: '"' };
 const INCLUDE_HEADER = '# Server compose files, one entry per server (maintained by mcctl, ADR-0003)\n';
 
@@ -92,6 +97,7 @@ function renderCompose(doc: ServerSpecDocument, hostIps: string[], templateText:
     'mc-router.auto-scale-down': String(r.autoScale.down),
     ...(r.asleepMotd !== undefined && { 'mc-router.auto-scale-asleep-motd': composeLiteral(r.asleepMotd) }),
     ...(r.loadingMotd !== undefined && { 'mc-router.auto-scale-loading-motd': composeLiteral(r.loadingMotd) }),
+    ...(r.proxyProtocol === true && { [PROXY_PROTOCOL_LABEL]: 'true' }),
     ...serverLabelsOf(doc.name),
   };
   const limitMb = serverMemoryLimitMb(doc);
@@ -99,6 +105,14 @@ function renderCompose(doc: ServerSpecDocument, hostIps: string[], templateText:
     ...svc,
     container_name: `mc-${doc.name}`,
     image: composeLiteral(doc.image),
+    ...(r.proxyProtocol === true && {
+      // In the compose environment, not config.env, so it goes with the label (#901). The itzg
+      // image reads it for every probe of its own server: start-finalExec writes --use-proxy to
+      // /data/.mc-health.env for mc-health (the Docker healthcheck), and autopause/autostop pass
+      // --use-proxy to mc-monitor (scripts/auto/autopause-fcns.sh use_proxy). Checked in
+      // itzg/minecraft-server:java25; docs/itzg-reference/11-autopause-autostop.md lists it.
+      environment: { ...(svc['environment'] as Record<string, unknown>), [USES_PROXY_PROTOCOL]: 'true' },
+    }),
     labels,
     ...(limitMb !== undefined && { mem_limit: limitMb % 1024 === 0 ? `${limitMb / 1024}g` : `${limitMb}m` }),
   };
