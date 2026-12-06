@@ -1,0 +1,93 @@
+function Find-Distribution($Name) {
+    $lxss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+    if (!(Test-Path -LiteralPath $lxss)) { return }
+    foreach ($key in Get-ChildItem -LiteralPath $lxss) {
+        if ($key.GetValue('DistributionName') -eq $Name) {
+            return [pscustomobject]@{ Id = $key.PSChildName; Version = $key.GetValue('Version') }
+        }
+    }
+}
+
+function Test-LocalAdminGroup([string[]]$GroupCsv) {
+    # WindowsIdentity.Groups omits deny-only SIDs from a UAC filtered token.
+    $groups = $GroupCsv | ConvertFrom-Csv -Header Name,Type,Sid,Attributes
+    return $null -ne ($groups | Where-Object Sid -eq 'S-1-5-32-544' | Select-Object -First 1)
+}
+
+function Test-WindowsHost($Context) {
+    $os = Get-CimInstance Win32_OperatingSystem
+    if ([int]$os.BuildNumber -lt 22621 -or $os.ProductType -ne 1) { throw 'Windows 11 22H2 (build 22621) or later is required.' }
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $admins = New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')
+    if (!(Test-LocalAdminGroup (& "$env:SystemRoot/System32/whoami.exe" /groups /fo csv /nh))) { throw 'Sign in as a member of the local Administrators group.' }
+    if ((New-Object Security.Principal.WindowsPrincipal($identity)).IsInRole($admins)) {
+        throw 'Start the installer from a normal (unelevated) session. It requests elevation when needed.'
+    }
+    $machine = Get-CimInstance Win32_ComputerSystem
+    if (!$machine.HypervisorPresent -and !(Get-CimInstance Win32_Processor | Where-Object VirtualizationFirmwareEnabled)) {
+        throw 'Enable hardware virtualization in your PC firmware.'
+    }
+    if ($os.FreePhysicalMemory * 1KB -lt 2GB) { throw 'Free at least 2 GiB of RAM for installation.' }
+    $drive = New-Object IO.DriveInfo([IO.Path]::GetPathRoot($Context.Directory))
+    if ($drive.AvailableFreeSpace -lt 8GB) { throw 'Free at least 8 GiB on the installer data drive.' }
+    # Previously installed services can own these listeners during repair.
+    foreach ($port in 25565,5000) {
+        $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
+        if (!$listeners.Count) { continue }
+        $target = Find-Distribution $Context.State.Distro
+        if ($target -and ($Context.State.Mode -eq 'existing' -or $Context.State.DistroId -eq $target.Id)) {
+            $otherProcess = $listeners | Where-Object {
+                (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -notin 'wslrelay','wslhost'
+            }
+            if (!$otherProcess -and (Test-ManagedListener $Context $port)) { continue }
+        }
+        throw "Port $port is in use on Windows. Free the port before installing."
+    }
+    if (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Docker/Docker/Docker Desktop.exe')) {
+        Write-Warning 'Docker Desktop is installed. Turn off WSL integration for the chosen distribution.'
+    }
+    if (!$Context.State.HostIp) {
+        $adapter = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.IPv4Address } |
+            Sort-Object { $_.NetIPv4Interface.InterfaceMetric } | Select-Object -First 1
+        $Context.State.HostIp = $adapter.IPv4Address.IPAddress | Select-Object -First 1
+    }
+    $ip = $null
+    if ($Context.State.HostIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or
+        ![Net.IPAddress]::TryParse($Context.State.HostIp, [ref]$ip) -or $ip.AddressFamily -ne 'InterNetwork') {
+        throw 'Supply a Windows LAN IPv4 address with -HostIp.'
+    }
+    return $true
+}
+
+function Test-WslFeature($Context) {
+    if ($Context.State.Completed -notcontains 'WSL') { return $false }
+    return (Invoke-Wsl @('--status') -AllowFailure).ExitCode -eq 0
+}
+
+function Invoke-WslAdminBatch($Context) {
+    $script = Join-Path $Context.InstallerRoot 'lib/Admin.ps1'
+    $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    $process = Start-Process -FilePath $powershell -Verb RunAs -Wait -PassThru -ArgumentList @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-NativeArgument $script)
+    )
+    return $process.ExitCode
+}
+
+function Register-InstallResume($Context) {
+    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+    $script = Join-Path $Context.InstallerRoot 'install.ps1'
+    $command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File ' + (ConvertTo-NativeArgument $script) + ' -Resume'
+    if ($command.Length -gt 260) { throw 'Installer path too long for RunOnce. Move the installer to a shorter path and rerun.' }
+    if (!(Test-Path -LiteralPath $key)) { New-Item -Path $key | Out-Null }
+    New-ItemProperty -Path $key -Name 'mcctlInstall' -PropertyType String -Value $command -Force | Out-Null
+}
+
+function Install-WslFeature($Context) {
+    $code = Invoke-WslAdminBatch $Context
+    if ($code -eq 3010) {
+        Register-InstallResume $Context
+        $Context.RebootRequired = $true
+        throw 'Windows requires a reboot. Installation resumes at the next sign-in.'
+    }
+    if ($code -ne 0) { throw "WSL setup failed (exit $code). Check elevation and Windows Update, then retry." }
+}

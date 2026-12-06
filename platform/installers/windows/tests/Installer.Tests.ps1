@@ -1,0 +1,297 @@
+BeforeAll {
+    $installer = Split-Path $PSScriptRoot
+    . "$installer/lib/Engine.ps1"
+    . "$installer/steps/Windows.ps1"
+    . "$installer/steps/Distro.ps1"
+    . "$installer/steps/Services.ps1"
+}
+
+Describe 'Installer state and repair' {
+    BeforeEach {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $directory $installer @{ AdminName = 'Admin'; PlayitKey = 'private-key'; Yes = $true; McctlSpec = '3.2.0' }
+    }
+
+    It 'persists options for resume and excludes transient secrets from state and log' {
+        $ctx.Password = 'private-password'
+        Invoke-InstallStep $ctx 'example' { $false } {}
+        $resumed = New-InstallContext $directory $installer @{ Resume = $true }
+        $resumed.State.AdminName | Should -Be 'Admin'
+        $resumed.State.Completed | Should -Contain 'example'
+        $resumed.State.McctlSpec | Should -Be '3.2.0'
+        $resumed.State.Yes | Should -BeTrue
+        (Get-Content "$directory/state.json","$directory/install.log" -Raw) -join '' | Should -Not -Match 'private-key|private-password'
+    }
+
+    It 'tests actual conditions on repair and never checkpoints a failed action' {
+        Invoke-InstallStep $ctx 'example' { $true } { throw 'already done' }
+        { Invoke-InstallStep $ctx 'example' { $false } { throw 'failed action' } } | Should -Throw '*failed action*'
+        $ctx.State.Completed | Should -Not -Contain 'example'
+        (Get-Content "$directory/state.json" -Raw | ConvertFrom-Json).Completed | Should -Not -Contain 'example'
+    }
+
+    It 'cannot switch a registered target during repair' {
+        $ctx.State.DistroId = '{old-registration}'
+        Save-InstallState $ctx
+        { New-InstallContext $directory $installer @{ UseExistingDistro = 'Ubuntu' } } | Should -Throw '*target*'
+    }
+
+    It 'refuses to resume a missing or unreadable state file' {
+        { New-InstallContext $directory $installer @{ Resume = $true } } | Should -Throw '*state*'
+        Set-Content "$directory/state.json" '{partial'
+        { New-InstallContext $directory $installer @{} } | Should -Throw
+    }
+}
+
+Describe 'WSL feature and distro selection' {
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
+    }
+
+    It 'schedules resume and stops the engine before provisioning on reboot-required' {
+        Mock Invoke-WslAdminBatch { 3010 }
+        Mock Register-InstallResume {}
+        { Install-WslFeature $ctx } | Should -Throw '*reboot*'
+        $ctx.RebootRequired | Should -BeTrue
+        Should -Invoke Register-InstallResume -Times 1
+    }
+
+    It 'does not adopt a distro registered by another installer or user' {
+        Mock Find-Distribution { [pscustomobject]@{ Id = '{other}'; Version = 2 } }
+        { Test-Distribution $ctx } | Should -Throw '*already*'
+        $ctx.State.DistroId = '{old}'
+        { Test-Distribution $ctx } | Should -Throw '*registration*'
+    }
+
+    It 'rejects an ineligible existing distro and never provisions it' {
+        $ctx.State.Mode = 'existing'
+        Mock Find-Distribution { [pscustomobject]@{ Id = '{user}'; Version = 2 } }
+        Mock Get-DefaultLinuxUser { 'alex' }
+        Mock Get-LinuxDataRoot { '/srv/existing-mcctl' }
+        Mock Get-ProvisionReport { [pscustomobject]@{ blockers = @('turn off integration'); warnings = @(); changes = @(); existingInstall = $false } }
+        { Set-Distribution $ctx } | Should -Throw '*turn off integration*'
+        $ctx.State.DistroId | Should -BeNullOrEmpty
+    }
+
+    It 'requires consent before adopting an eligible existing distro and records original data' {
+        $ctx.State.Mode = 'existing'
+        Mock Find-Distribution { [pscustomobject]@{ Id = '{user}'; Version = 2 } }
+        Mock Get-DefaultLinuxUser { 'alex' }
+        Mock Get-LinuxDataRoot { '/srv/existing-mcctl' }
+        Mock Get-ProvisionReport { [pscustomobject]@{ blockers = @(); warnings = @('shells close'); changes = @('install docker'); existingInstall = $true } }
+        { Set-Distribution $ctx } | Should -Throw '*-Yes*'
+        $ctx.State.Yes = $true
+        Set-Distribution $ctx
+        $ctx.State.ExistingInstall | Should -BeTrue
+        $ctx.State.DistroId | Should -Be '{user}'
+        $ctx.State.LinuxUser | Should -Be 'alex'
+        $ctx.State.LinuxRoot | Should -Be '/srv/existing-mcctl'
+    }
+
+    It 'verifies the pinned download before wsl --import' {
+        Mock Get-RootfsEntry { @{ url = 'https://example.com/rootfs'; sha256 = 'a' * 64 } }
+        Mock Invoke-WebRequest { Set-Content -Path $OutFile -Value 'wrong archive' }
+        Mock Invoke-Wsl { throw 'import was reached' }
+        { Import-McctlDistribution $ctx } | Should -Throw '*SHA256*'
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+}
+
+Describe 'mcctl initialization' {
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{
+            AdminName = 'Game Admin'; AdminEmail = 'admin@example.com'; HostIp = '192.168.1.10'; NoTelemetry = $true; McctlSpec = '3.2.0'
+        }
+        $ctx.State.LinuxUser = 'alex'
+        $ctx.Password = 'private-password'
+        Mock Test-InitFiles { $false }
+        Mock Assert-UnattendedCli {}
+        Mock Invoke-Linux { if ($Command[0] -eq 'getent') { 'alex:x:1000:1000::/home/alex:/bin/bash' } }
+    }
+
+    It 'passes the password only on stdin, starts both services and the router' {
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter {
+            $Command[1] -eq 'init' -and $Command -contains '--no-telemetry' -and $Command -contains '--no-playit' -and $Command -contains '192.168.1.10'
+        }
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter {
+            $Command -contains '--password-stdin' -and $Command -contains 'Game Admin' -and $InputLine -eq 'private-password'
+        }
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'private-password' -or $Command -contains '--force' }
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl console service start --console' }
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl router start' }
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { $User -eq 'root' -and $Command -contains 'startup' -and $Command -contains '/home/alex' }
+    }
+
+    It 'skips console init when Linux completed before the Windows checkpoint' {
+        Mock Test-InitFiles { $true }
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'init' }
+    }
+
+    It 'retries initialization when the local checkpoint survives but guest files are absent' {
+        $ctx.State.Completed = @('Platform init', 'Console init')
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { $Command -contains '--password-stdin' }
+    }
+
+    It 'never initializes existing data even when services need repair' {
+        $ctx.State.ExistingInstall = $true
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'init' }
+    }
+}
+
+Describe 'Installation workflow' {
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
+        Mock Test-WindowsHost { $true }
+        Mock Test-WslFeature { $true }
+        Mock Test-Distribution { $true }
+        Mock Test-Provisioned { $true }
+        Mock Test-McctlServices { $true }
+        Mock Test-McctlHealth { $true }
+    }
+
+    It 'rechecks six completed steps on a second install without invoking their actions' {
+        Invoke-InstallWorkflow $ctx
+        (Get-Content "$($ctx.Directory)/state.json" -Raw | ConvertFrom-Json).Completed | Should -Be @(
+            'Preflight','WSL','Distribution','Provision','Services','Verify'
+        )
+        $timestamp = (Get-Item "$($ctx.Directory)/state.json").LastWriteTimeUtc
+        Invoke-InstallWorkflow $ctx
+        (Get-Item "$($ctx.Directory)/state.json").LastWriteTimeUtc | Should -Be $timestamp
+        Should -Invoke Test-WindowsHost -Times 2
+        Should -Invoke Test-McctlHealth -Times 2
+    }
+
+    It 'does not provision past a WSL reboot' {
+        Mock Test-WslFeature { $false }
+        Mock Invoke-WslAdminBatch { 3010 }
+        Mock Register-InstallResume {}
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*reboot*'
+        Should -Invoke Test-Distribution -Times 0
+        (Get-Content "$($ctx.Directory)/state.json" -Raw | ConvertFrom-Json).Completed | Should -Be @('Preflight')
+    }
+
+    It 'resumes with a redirected password and playit key without storing plaintext' -Skip:($env:OS -ne 'Windows_NT') {
+        $ctx.Password = 'test-pw'
+        $ctx.PlayitKey = 'test-playit'
+        Save-RebootCredentials $ctx
+        Get-Content -Raw "$($ctx.Directory)/resume.clixml" | Should -Not -Match 'test-pw|test-playit'
+        $ctx.Password = $null
+        $ctx.PlayitKey = ''
+        Restore-RebootCredentials $ctx
+        $ctx.Password | Should -Be 'test-pw'
+        $ctx.PlayitKey | Should -Be 'test-playit'
+    }
+}
+
+Describe 'Windows native WSL argument transport' {
+    It 'passes quotes, spaces, trailing backslashes and Unicode passwords through their intended channels' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') {
+        $exe = Join-Path $TestDrive 'wsl.exe'
+        Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition @'
+using System;
+using System.Text;
+class ArgEcho {
+    static void Main(string[] args) {
+        Console.InputEncoding = new UTF8Encoding(false);
+        Console.OutputEncoding = new UTF8Encoding(false);
+        foreach (string arg in args) Console.WriteLine(arg);
+        Console.WriteLine(Console.ReadLine());
+    }
+}
+'@
+        $line = [string][char]0x263A + ' password'
+        $result = Invoke-Wsl @('admin "one"','C:\has space\') -InputLine $line -Executable $exe
+        ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', $line)
+    }
+}
+
+Describe 'Preflight access in a split-token Windows session' {
+    It 'recognizes the Administrators SID when UAC marks it deny-only' {
+        $groups = @('"BUILTIN\Administratoren","Alias","S-1-5-32-544","Nur zum Verweigern"')
+        Test-LocalAdminGroup $groups | Should -BeTrue
+    }
+    It 'rejects a standard user whose group name contains Administrators' {
+        Test-LocalAdminGroup @('"HOST\Administrators-Test","Group","S-1-5-21-1001","Enabled"') | Should -BeFalse
+    }
+}
+
+Describe 'Guest readiness' {
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
+        Mock Test-ConsoleHttp { $true }
+        Mock Test-DistroPort { $true }
+        Mock Invoke-Linux {
+            $output = if ($Command[0] -eq 'docker') { 'mc-router' } else { '{"healthy":false}' }
+            [pscustomobject]@{ ExitCode = 0; Output = $output }
+        }
+    }
+    It 'does not declare a healthy console when the API has stopped' {
+        Test-McctlHealth $ctx | Should -BeFalse
+    }
+    It 'verifies both the managed router and the console services' {
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = '{"healthy":true}' } } -ParameterFilter { $Command[0] -eq 'mcctl' }
+        Test-McctlHealth $ctx | Should -BeTrue
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = 'unrelated-service' } } -ParameterFilter { $Command[0] -eq 'docker' }
+        Test-McctlHealth $ctx | Should -BeFalse
+    }
+    It 'rejects a CLI that lacks unattended flags before creating platform data' {
+        Mock Invoke-Linux { 'mcctl init [--playit-key]' }
+        { Assert-UnattendedCli $ctx } | Should -Throw '*-McctlSpec*'
+    }
+    It 'discovers a custom root in the default Linux user login environment' {
+        Mock Invoke-Wsl {
+            if ($Arguments -contains 'getent') { return [pscustomobject]@{Output = 'alex:x:1000:1000::/home/alex:/bin/bash'} }
+            if ($Arguments -contains '/bin/bash' -and $Arguments -contains '-l') {
+                return [pscustomobject]@{Output = "welcome" + [char]10 + '/srv/world data'; ExitCode = 0}
+            }
+            throw 'Login environment was not consulted'
+        }
+        $ctx.State.LinuxUser = 'alex'
+        Get-LinuxDataRoot $ctx | Should -Be '/srv/world data'
+    }
+}
+
+Describe 'Preflight on an installed console' {
+    It 'accepts the running console on its reported localhost URL' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0' }
+        $ctx.State.DistroId = '{installed}'
+        Mock Get-ServiceReport { [pscustomobject]@{ console = [pscustomobject]@{ status = 'online'; url = 'http://localhost:5000' } } }
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+    }
+}
+
+Describe 'Consent when repairing an existing distro' {
+    It 'shows a newly required package migration before changing a registered distro' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0'; UseExistingDistro = 'Debian' }
+        $ctx.State.DistroId = '{installed}'
+        $ctx.State.Yes = $true # consent from the original install
+        Mock Get-ProvisionReport { [pscustomobject]@{
+            blockers=@(); warnings=@('Docker will stop'); changes=@('Migrate docker.io'); existingInstall=$true
+        } }
+        Mock Invoke-ProvisionScript { throw 'apply started' }
+        { Install-Provision $ctx } | Should -Throw '*-Yes*'
+        Should -Invoke Invoke-ProvisionScript -Times 0
+    }
+
+    It 'clears consent if the user selects another target before importing' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0'; UseExistingDistro = 'Debian'; Yes = $true }
+        Save-InstallState $ctx
+        $changed = New-InstallContext $TestDrive $installer @{ UseExistingDistro = 'Ubuntu' }
+        $changed.State.Yes | Should -BeFalse
+    }
+}
+
+Describe 'Failed package provisioning' {
+    It 'gives a recovery hint without logging child output or restarting the distro' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.0' }
+        Mock Invoke-ProvisionScript { throw 'child output with private-test-token' }
+        Mock Invoke-Wsl { throw 'unexpected restart' }
+        $problem = try { Install-Provision $ctx } catch { $_.Exception.Message }
+        $problem | Should -Match 'provision.sh --check'
+        $problem | Should -Not -Match 'private-test-token'
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+}

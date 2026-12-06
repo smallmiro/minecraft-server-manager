@@ -1,0 +1,149 @@
+function Get-DefaultLinuxUser($Context) {
+    return (Invoke-Wsl @('-d', $Context.State.Distro, '--exec', 'id', '-un')).Output
+}
+
+function Get-LinuxDataRoot($Context) {
+    $argsPrefix = @('-d', $Context.State.Distro, '-u', $Context.State.LinuxUser, '--cd', '~', '--exec')
+    $account = (Invoke-Wsl ($argsPrefix + @('getent', 'passwd', $Context.State.LinuxUser))).Output
+    $shell = ($account -split ':')[6]
+    if (!$shell -or !$shell.StartsWith('/')) { throw 'Cannot resolve the default Linux login shell.' }
+    # Consult the normal login environment as the non-root owner. Resolve a relative
+    # MCCTL_ROOT against the same home directory used for subsequent commands.
+    $query = 'exec /bin/sh -c ''cd "$HOME" && exec realpath -m -- "${MCCTL_ROOT:-$HOME/minecraft-servers}"'''
+    $output = (Invoke-Wsl ($argsPrefix + @($shell, '-l', '-c', $query))).Output
+    $root = @($output -split [char]10)[-1]
+    if (!$root -or !$root.StartsWith('/')) { throw 'Cannot resolve the mcctl data root from the Linux login environment.' }
+    return $root
+}
+
+function Invoke-ProvisionScript($Context, [switch]$Check) {
+    $command = @('/usr/bin/env')
+    if ($Context.State.LinuxRoot) { $command += 'MCCTL_ROOT=' + $Context.State.LinuxRoot }
+    $command += @('bash', '-s', '--')
+    if ($Check) { $command += '--check' }
+    if ($Context.State.Mode -eq 'new') { $command += '--new-distro' }
+    $command += @('--user', $Context.State.LinuxUser, $Context.State.McctlSpec)
+    $script = Get-Content -LiteralPath (Join-Path $Context.InstallerRoot 'wsl/provision.sh') -Encoding UTF8 -Raw
+    # bash reads its script from stdin, even on a distro without Windows drive mounts.
+    return Invoke-Linux $Context $command -User root -InputLine ($script.Replace([string][char]13, ''))
+}
+
+function Get-ProvisionReport($Context) {
+    $report = Invoke-ProvisionScript $Context -Check | ConvertFrom-Json -ErrorAction Stop
+    foreach ($key in 'blockers','warnings','changes','existingInstall') {
+        if (!$report -or $report.PSObject.Properties.Name -notcontains $key) { throw "Incomplete provision --check response: $key" }
+    }
+    if ($report.existingInstall -isnot [bool]) { throw 'Invalid existingInstall value in provision report.' }
+    return $report
+}
+
+function Assert-ProvisionEligible($Report) {
+    if ($Report.blockers.Count) { throw ('WSL distribution is ineligible: ' + ($Report.blockers -join ', ')) }
+}
+
+function Get-RootfsEntry($Context) {
+    $manifest = Get-Content -LiteralPath (Join-Path $Context.InstallerRoot 'wsl/rootfs.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+    $architecture = $env:PROCESSOR_ARCHITEW6432
+    if (!$architecture) { $architecture = $env:PROCESSOR_ARCHITECTURE }
+    $entry = $manifest.architectures.$architecture
+    if (!$entry -or $entry.sha256 -notmatch '^[0-9a-fA-F]{64}$' -or ([uri]$entry.url).Scheme -ne 'https') {
+        throw "Missing pinned WSL rootfs for $architecture."
+    }
+    return $entry
+}
+
+function Import-McctlDistribution($Context) {
+    $entry = Get-RootfsEntry $Context
+    $archive = Join-Path $Context.Directory 'rootfs.download'
+    $destination = Join-Path (Split-Path $Context.Directory) 'wsl'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -UseBasicParsing -Uri $entry.url -OutFile $archive -ErrorAction Stop
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $entry.sha256) {
+            throw 'Downloaded WSL rootfs SHA256 does not match the installer manifest.'
+        }
+        Invoke-Wsl @('--import', $Context.State.Distro, $destination, $archive, '--version', '2') | Out-Null
+    } finally {
+        if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
+    }
+}
+
+function Test-Distribution($Context) {
+    $target = Find-Distribution $Context.State.Distro
+    if ($Context.State.DistroId) {
+        if (!$target -or $target.Id -ne $Context.State.DistroId) {
+            throw 'The saved distribution registration has changed. Check the installed distros before repairing.'
+        }
+        if ($target.Version -ne 2) { throw 'This distribution must run WSL 2.' }
+        return $true
+    }
+    if ($target -and $Context.State.Mode -eq 'new') {
+        throw 'This distribution name is already registered. Choose a different name with -DistroName.'
+    }
+    return $false
+}
+
+function Confirm-ProvisionPlan($Context, $Report, [bool]$Consent) {
+    foreach ($warning in $report.warnings) { Write-Warning $warning }
+    foreach ($change in $report.changes) { Write-Host "Planned: $change" }
+    Write-Warning 'Provisioning restarts this distribution and closes its running shells.'
+    if ($report.existingInstall) { Write-Host 'Existing mcctl data will be kept. Both init commands will be skipped.' }
+    if (!$Consent) { throw 'Review the listed changes, then rerun with -Yes to accept them.' }
+    $Context.PlanShown = $true
+}
+
+function Set-Distribution($Context) {
+    if ($Context.State.Mode -eq 'new') {
+        Import-McctlDistribution $Context
+        $target = Find-Distribution $Context.State.Distro
+        if (!$target) { throw 'Imported distribution was not found in the WSL registry.' }
+        $Context.State.LinuxUser = 'mcctl'
+    } else {
+        $target = Find-Distribution $Context.State.Distro
+        if (!$target) { throw 'The selected WSL distribution does not exist.' }
+        if ($target.Version -ne 2) { throw 'Choose a WSL 2 distribution.' }
+        $Context.State.LinuxUser = Get-DefaultLinuxUser $Context
+        if ($Context.State.LinuxUser -eq 'root') { throw 'The default Linux user is root. Select a distribution owned by a non-root user.' }
+        $Context.State.LinuxRoot = Get-LinuxDataRoot $Context
+        $report = Get-ProvisionReport $Context
+        Assert-ProvisionEligible $report
+        Confirm-ProvisionPlan $Context $report $Context.State.Yes
+        $Context.State.ExistingInstall = $report.existingInstall
+    }
+    $Context.State.DistroId = $target.Id
+    Save-InstallState $Context
+}
+
+function Test-Provisioned($Context) {
+    if ($Context.State.Completed -notcontains 'Provision') { return $false }
+    $report = Get-ProvisionReport $Context
+    Assert-ProvisionEligible $report
+    if ($report.changes.Count -gt 0) { return $false }
+    return (Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0
+}
+
+function Install-Provision($Context) {
+    # Repairs can introduce new changes (for example replacing the distro's
+    # Docker packages). An earlier installation's consent is scoped to that run.
+    if ($Context.State.Mode -eq 'existing' -and !$Context.PlanShown) {
+        $report = Get-ProvisionReport $Context
+        Assert-ProvisionEligible $report
+        Confirm-ProvisionPlan $Context $report $Context.ConfirmChanges
+    }
+    try {
+        Invoke-ProvisionScript $Context | Out-Null
+    } catch {
+        throw ('Provisioning failed. Run provision.sh --check as root with the same user and mcctl spec, ' +
+            'then check apt and npm connectivity. If apt would remove other packages, migrate Docker manually ' +
+            'or choose a dedicated distro.')
+    }
+    Invoke-Wsl @('--terminate', $Context.State.Distro) | Out-Null
+    # systemctl can queue this job as soon as systemd starts. A previously
+    # disabled installation also needs enabling after its first systemd boot.
+    Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0) { return }
+        Start-Sleep -Seconds 2
+    }
+    throw 'Docker did not start under systemd after the WSL distribution restarted.'
+}

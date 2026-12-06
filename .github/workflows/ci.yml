@@ -90,3 +90,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @minecraft-docker/mcctl check:templates
       - run: node --test platform/services/cli/tools/check-templates.test.mjs
+
+  windows-installer:
+    name: Windows PowerShell 5.1 installer tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Pester on the inbox Windows PowerShell
+        shell: powershell
+        run: |
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path platform/installers/windows/tests -CI
