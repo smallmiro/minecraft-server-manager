@@ -21,4 +21,15 @@ export {
   API_PM2_KILL_TIMEOUT_MS,
   type AutoBackupOnStopResult,
 } from './autoBackupOnStop.js';
-export { updateServerSpec } from './updateServerSpec.js';
+export { updateServerSpec, rerenderServerSpecs } from './updateServerSpec.js';
+export {
+  SetupTailscaleUseCase,
+  StartTailscaleUseCase,
+  StopTailscaleUseCase,
+  TailscaleError,
+  type TailscaleErrorCode,
+  type TailscaleDeps,
+  type TailscaleSetupInput,
+  type TailscaleSetupResult,
+  type TailscaleSyncResult,
+} from './TailscaleUseCases.js';

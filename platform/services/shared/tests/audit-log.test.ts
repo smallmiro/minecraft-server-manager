@@ -353,3 +353,13 @@ describe('AuditActionEnum router actions', () => {
     expect(AuditActionEnum.ROUTER_RESTART).toBe('router.restart');
   });
 });
+
+describe('AuditActionEnum tailscale actions', () => {
+  test('has setup/start/stop for the Tailscale sidecar (#898)', () => {
+    expect([AuditActionEnum.TAILSCALE_SETUP, AuditActionEnum.TAILSCALE_START, AuditActionEnum.TAILSCALE_STOP]).toEqual([
+      'tailscale.setup',
+      'tailscale.start',
+      'tailscale.stop',
+    ]);
+  });
+});

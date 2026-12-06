@@ -65,6 +65,14 @@ export {
   DockerPlayitAgentAdapter,
   DockerRuntimeEnvironmentAdapter,
 } from './DockerComposeRuntimeAdapter.js';
+export { DockerTailscaleAgentAdapter } from './DockerTailscaleAgentAdapter.js';
+export {
+  TailscaleFilesAdapter,
+  TAILSCALE_IMAGE,
+  ensureTailscaleService,
+  renderTailscaleServeConfig,
+  readConsolePort,
+} from './TailscaleFilesAdapter.js';
 export { AvahiHostnameRegistrarAdapter } from './AvahiHostnameRegistrarAdapter.js';
 export { McRouterApiAdapter, type McRouterApiAdapterOptions } from './McRouterApiAdapter.js';
 export { containerNameOf, serverHostnameOf, workloadNameOf, serverLabelsOf, ROLE_LABEL, SERVER_LABEL } from './workloadNames.js';

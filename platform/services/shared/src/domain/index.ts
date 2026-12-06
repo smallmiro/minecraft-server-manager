@@ -109,6 +109,14 @@ export {
   type RouteAutoScale,
 } from './services/routerDetail.js';
 
+// Tailscale sidecar rules (#898)
+export {
+  DEFAULT_TAILSCALE_HOSTNAME,
+  tailscaleSetupIssues,
+  lastUsableIPv4,
+  withSidecarHostIp,
+} from './services/tailscale.js';
+
 // mc-router log lines (#769)
 export { parseRouterLogLine, type RouterLogEvent, type RouterLogKind } from './services/routerLog.js';
 

@@ -831,6 +831,17 @@ describe('DockerPlayitAgentAdapter', () => {
     expect(await playit.stop()).toBe(false);
   });
 
+  it("compose gets the caller's env, not the inherited one (#898)", async () => {
+    // mcctl-api passes childProcessEnv(): a key changed in .env must reach compose without an API restart
+    const env = { PATH: '/usr/bin', PLAYIT_SECRET_KEY: 'fresh' };
+    const withEnv = new DockerPlayitAgentAdapter({ root: '/srv/mc', env: () => env });
+    vi.mocked(spawn).mockImplementation(() => fakeChild(0));
+    await withEnv.start();
+    expect(spawn).toHaveBeenLastCalledWith('docker', expect.any(Array), { ...SPAWN, env });
+    await withEnv.stop();
+    expect(spawn).toHaveBeenLastCalledWith('docker', expect.any(Array), { ...SPAWN, env });
+  });
+
   it('defaults root to MCCTL_ROOT at call time', async () => {
     vi.stubEnv('MCCTL_ROOT', '/opt/mcctl');
     vi.mocked(spawn).mockImplementation(() => fakeChild(0));
