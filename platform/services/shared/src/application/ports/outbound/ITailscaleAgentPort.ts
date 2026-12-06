@@ -22,6 +22,15 @@ export interface TailscaleStatus {
   authUrl?: string;
 }
 
+/** The PROXY protocol settings of the live mc-router container (#900). */
+export interface RouterProxyEnv {
+  running: boolean;
+  /** `RECEIVE_PROXY_PROTOCOL` is true. */
+  receive: boolean;
+  /** `TRUSTED_PROXIES` entries (CIDRs or addresses). */
+  trusted: string[];
+}
+
 /**
  * Tailscale sidecar agent - Outbound Port (#898). The sidecar is the compose
  * service `tailscale` (profile `tailscale`), found by its io.mcctl.role label.
@@ -40,4 +49,6 @@ export interface ITailscaleAgentPort {
    * it has none. Rejects with RuntimeUnavailableError when it cannot be inspected.
    */
   networkSubnet(network: string): Promise<string | null>;
+  /** The live router container's PROXY env, null when there is no router container. Rejects with RuntimeUnavailableError when it cannot be inspected. */
+  routerEnv(): Promise<RouterProxyEnv | null>;
 }

@@ -83,7 +83,7 @@ export type {
 } from './IServerConsolePort.js';
 export type { IRouterStatusPort, RouterContainerConfig } from './IRouterStatusPort.js';
 export type { IPlayitAgentPort } from './IPlayitAgentPort.js';
-export type { ITailscaleAgentPort, TailscaleStatus } from './ITailscaleAgentPort.js';
+export type { ITailscaleAgentPort, RouterProxyEnv, TailscaleStatus } from './ITailscaleAgentPort.js';
 export type {
   ITailscaleFilesPort,
   TailscaleFilesOptions,

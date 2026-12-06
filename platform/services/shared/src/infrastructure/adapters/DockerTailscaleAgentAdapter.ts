@@ -4,9 +4,9 @@
 import type { ContainerStatus } from '../../types/index.js';
 import { resolveMcctlRoot } from '../../utils/index.js';
 import { execCommandAsync } from '../process.js';
-import { query, RUNTIME_QUERY_TIMEOUT_MS } from './DockerComposeRuntimeAdapter.js';
+import { parseRouterConfig, query, RUNTIME_QUERY_TIMEOUT_MS } from './DockerComposeRuntimeAdapter.js';
 import { ROLE_LABEL } from './workloadNames.js';
-import type { ITailscaleAgentPort, TailscaleStatus } from '../../application/ports/outbound/ITailscaleAgentPort.js';
+import type { ITailscaleAgentPort, RouterProxyEnv, TailscaleStatus } from '../../application/ports/outbound/ITailscaleAgentPort.js';
 
 /** compose up may pull the image; past this a hung compose is killed (#672). */
 const COMPOSE_TIMEOUT_MS = 120_000;
@@ -81,10 +81,21 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
     return subnet ?? null;
   }
 
-  /** The sidecar container (first labelled one) and its state; undefined when there is none. */
-  private async container(): Promise<{ name: string; state: ContainerStatus } | undefined> {
+  async routerEnv(): Promise<RouterProxyEnv | null> {
+    const router = await this.container('router');
+    if (!router) return null;
+    const env = parseRouterConfig(await this.query(['inspect', '--format', '{{json .Config}}', '--', router.name], true))?.env ?? {};
+    return {
+      running: router.state === 'running',
+      receive: ['true', '1'].includes((env['RECEIVE_PROXY_PROTOCOL'] ?? '').trim().toLowerCase()),
+      trusted: (env['TRUSTED_PROXIES'] ?? '').split(',').map((t) => t.trim()).filter(Boolean),
+    };
+  }
+
+  /** The first container with this role label and its state; undefined when there is none. */
+  private async container(role = 'tailscale'): Promise<{ name: string; state: ContainerStatus } | undefined> {
     const rows = await this.query(
-      ['ps', '-a', '--filter', `label=${ROLE_LABEL}=tailscale`, '--format', '{{.Names}}\t{{.State}}'],
+      ['ps', '-a', '--filter', `label=${ROLE_LABEL}=${role}`, '--format', '{{.Names}}\t{{.State}}'],
       true
     );
     const [name, state] = rows.split('\n')[0]?.split('\t') ?? [];

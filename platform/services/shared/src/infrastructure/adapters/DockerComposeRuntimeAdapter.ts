@@ -804,7 +804,7 @@ const ROUTER_CONFIG_ARGS = ['inspect', '--format', '{{json .Config}}', '--', 'mc
 const labelArgs = (name: ServerName | string) => ['inspect', '--format', '{{json .Config.Labels}}', '--', workloadNameOf(name)];
 
 /** Image and env from `docker inspect --format '{{json .Config}}'`, or null. */
-function parseRouterConfig(text: string): RouterContainerConfig | null {
+export function parseRouterConfig(text: string): RouterContainerConfig | null {
   const config = parseJsonObject(text);
   if (!config) return null;
 
