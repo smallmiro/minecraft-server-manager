@@ -1,11 +1,12 @@
 import { Type, Static } from '@sinclair/typebox';
-import { ContainerStatusSchema, ErrorResponseSchema } from './server.js';
+import { ErrorResponseSchema } from './server.js';
 
 const Nullable = <T extends ReturnType<typeof Type.String>>(schema: T) => Type.Union([schema, Type.Null()]);
 
 /** What the sidecar reports; fields it cannot answer are null. */
 export const TailscaleAgentStatusSchema = Type.Object({
-  containerStatus: ContainerStatusSchema,
+  // A plain string: Docker reports states (removing, ...) outside ContainerStatusSchema
+  containerStatus: Type.String(),
   backendState: Nullable(Type.String()),
   hostname: Nullable(Type.String()),
   dnsName: Nullable(Type.String()),

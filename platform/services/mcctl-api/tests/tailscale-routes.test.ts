@@ -94,6 +94,18 @@ describe('Tailscale routes (#902)', () => {
       expect(res.body).not.toContain(SENTINEL);
     });
 
+    it('serializes Docker states outside ContainerStatusSchema (status, start, setup)', async () => {
+      const removing = { ...agentStatus, containerStatus: 'removing' };
+      status.mockResolvedValue(removing);
+      start.mockResolvedValue({ ...sync, status: removing });
+      setup.mockResolvedValue({ ...setupResult, status: removing });
+      const get = await app.inject({ method: 'GET', url: '/api/tailscale/status' });
+      expect(get.statusCode).toBe(200);
+      expect(get.json().agent.containerStatus).toBe('removing');
+      expect((await post('/api/tailscale/start', ADMIN)).json().status.containerStatus).toBe('removing');
+      expect((await post('/api/tailscale/setup', ADMIN, {})).json().status.containerStatus).toBe('removing');
+    });
+
     it('strips authUrl unless the caller is admin', async () => {
       status.mockResolvedValue({ ...agentStatus, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/secret' });
       const anon = await app.inject({ method: 'GET', url: '/api/tailscale/status' });
