@@ -271,12 +271,19 @@ describe('setServerProxyProtocol: the container after the files are written', ()
       expect(result).toMatchObject({ recreated: true, recreateRequired: false });
       expect(result).not.toHaveProperty('recreateWarning');
       expect(f.deps.runtime.recreate).toHaveBeenCalledTimes(1);
-      expect(f.deps.runtime.recreate).toHaveBeenCalledWith('alpha');
+      expect(f.deps.runtime.recreate).toHaveBeenCalledWith('alpha', { ifNotRunning: true });
       expect(f.deps.writePaperGlobal.mock.invocationCallOrder[0]).toBeLessThan(
         f.deps.runtime.recreate.mock.invocationCallOrder[0]!
       );
     }
   );
+
+  it('a server that started in the meantime is left running and still needs a recreate', async () => {
+    const f = fakes({ configured: ROUTER, status: 'exited', labels: OFF });
+    f.deps.runtime.recreate.mockResolvedValueOnce({ success: true, skipped: 'running' });
+    const result = await setServerProxyProtocol(f.typed, 'alpha', true);
+    expect(result).toMatchObject({ recreated: false, recreateRequired: true });
+  });
 
   it('treats empty labels as unknown, i.e. a mismatch, even when turning it off', async () => {
     const f = fakes({ status: 'exited', labels: {} });
