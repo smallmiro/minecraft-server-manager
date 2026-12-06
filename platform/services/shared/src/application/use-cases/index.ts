@@ -22,3 +22,10 @@ export {
   type AutoBackupOnStopResult,
 } from './autoBackupOnStop.js';
 export { updateServerSpec } from './updateServerSpec.js';
+export {
+  setServerProxyProtocol,
+  ProxyProtocolError,
+  type ProxyProtocolErrorCode,
+  type ServerProxyProtocolDeps,
+  type ServerProxyProtocolResult,
+} from './setServerProxyProtocol.js';

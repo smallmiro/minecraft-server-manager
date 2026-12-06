@@ -4,6 +4,8 @@ import jsYaml from 'js-yaml';
 import { parseDocument } from 'yaml';
 import type { Paths } from '../../utils/index.js';
 import { atomicWriteFile } from '../../utils/atomic-write.js';
+import type { IServerSpecRepository } from '../../application/ports/outbound/IServerSpecRepository.js';
+import type { ServerProxyProtocolDeps } from '../../application/use-cases/setServerProxyProtocol.js';
 
 /** Files PROXY protocol touches outside the server spec (#901). */
 
@@ -66,4 +68,22 @@ export async function readComposeRouterImage(composeFile: string): Promise<strin
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The deps of setServerProxyProtocol for an mcctl root: the files above plus
+ * the caller's spec repository and router status (e.g. DockerRouterStatusAdapter).
+ */
+export function serverProxyProtocolDeps(
+  paths: Paths,
+  specRepo: IServerSpecRepository,
+  router: ServerProxyProtocolDeps['router']
+): ServerProxyProtocolDeps {
+  return {
+    specRepo,
+    router,
+    readConfiguredRouterImage: () => readComposeRouterImage(paths.composeFile),
+    paperGlobalPath: (server) => paperGlobalPath(paths, server),
+    setPaperGlobalProxyProtocol,
+  };
 }
