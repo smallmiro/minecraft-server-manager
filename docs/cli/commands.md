@@ -2605,12 +2605,16 @@ mcctl tailscale <setup|start|stop|status> [options]
 
 | Subcommand | Description |
 |------------|-------------|
-| `setup [--auth-key <key>] [--hostname <name>]` | Add the `tailscale` service, log in, publish the console and sync `HOST_IPS` and the server specs. Without `--auth-key` it asks for one (masked) when the node has no saved identity; without a terminal it fails instead of asking. Running it again with the same values changes nothing |
+| `setup [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | Add the `tailscale` service, log in, publish the console and sync `HOST_IPS` and the server specs. Without `--auth-key` it asks for one (masked) when the node has no saved identity; without a terminal it fails instead of asking. Running it again with the same values changes nothing. PROXY protocol is on by default (`--no-proxy-protocol` turns it off) |
 | `start` | Start the sidecar and sync again (after `setup`) |
 | `stop` | Stop the sidecar |
 | `status [--json]` | Container, node, tailnet IPv4, MagicDNS name, console URL, serve and PROXY protocol |
 
 `setup` prints the console URL, the node name and the tailnet IPv4, then lists the running servers that need `mcctl stop <server> && mcctl start <server>` to get their tailnet hostname. It never recreates them.
+
+PROXY protocol (default): `setup` writes `ROUTER_RECEIVE_PROXY_PROTOCOL=true` and `ROUTER_TRUSTED_PROXIES=<sidecar address>/32` to `.env`, so mc-router sees the players' real addresses. It trusts only the sidecar's fixed address on `minecraft-net`, never the subnet; without a fixed address (the network has no configured subnet) it refuses to enable it and warns. mc-router reads these at start: when they changed, `setup` asks in a terminal "Recreate mc-router now?" (default yes; connected players are dropped for a few seconds). Without a terminal it recreates only with `--recreate-router`, otherwise it prints `docker compose up -d router` (run it in the mcctl root). `mcctl upgrade` adds the two `RECEIVE_PROXY_PROTOCOL` and `TRUSTED_PROXIES` entries to an older `docker-compose.yml` (off by default, existing values untouched).
+
+Servers that are not running are recreated (not started) by `setup` and `start`, so mc-router and an auto-scale wake-up use their tailnet hostname; running servers are only listed.
 
 `mcctl tailscale status --json` prints:
 
