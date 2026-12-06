@@ -34,6 +34,31 @@ jobs:
       # the cli tarball ships docker/bluemap/Dockerfile and no scripts/ (#648, #736)
       - run: pnpm --filter @minecraft-docker/mcctl run --if-present verify:package
 
+  wsl-provision:
+    name: WSL provision (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [new, existing, blockers, migration]
+    steps:
+      - uses: actions/checkout@v4
+      - run: platform/installers/windows/tests/provision.sh "${{ matrix.scenario }}"
+      - name: Verify the pinned Canonical hashes
+        if: matrix.scenario == 'blockers'
+        working-directory: platform/installers/windows/wsl
+        run: |
+          for arch in amd64 arm64; do
+            url=$(jq -er --arg arch "$arch" '.architectures[$arch].url' rootfs.json)
+            digest=$(jq -er --arg arch "$arch" '.architectures[$arch].sha256' rootfs.json)
+            curl -fsSL --retry 3 "${url%/*}/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
+            curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.gpg" -o "$RUNNER_TEMP/SHA256SUMS.gpg"
+            gpgv --keyring /usr/share/keyrings/ubuntu-cloudimage-keyring.gpg \
+              "$RUNNER_TEMP/SHA256SUMS.gpg" "$RUNNER_TEMP/SHA256SUMS"
+            grep -Fx "$digest  ${url##*/}" "$RUNNER_TEMP/SHA256SUMS"
+          done
+
   compose:
     name: docker compose config
     runs-on: ubuntu-latest
