@@ -4,7 +4,7 @@
 import type { ContainerStatus } from '../../types/index.js';
 import { resolveMcctlRoot } from '../../utils/index.js';
 import { execCommandAsync } from '../process.js';
-import { query } from './DockerComposeRuntimeAdapter.js';
+import { query, RUNTIME_QUERY_TIMEOUT_MS } from './DockerComposeRuntimeAdapter.js';
 import { ROLE_LABEL } from './workloadNames.js';
 import type { ITailscaleAgentPort, TailscaleStatus } from '../../application/ports/outbound/ITailscaleAgentPort.js';
 
@@ -56,7 +56,7 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
     if (!container) return '';
     const sinceArgs = since ? ['--since', since.toISOString()] : [];
     const result = await execCommandAsync('docker', ['logs', ...sinceArgs, '--tail', String(tail), container.name], {
-      timeout: this.options.queryTimeoutMs,
+      timeout: this.options.queryTimeoutMs ?? RUNTIME_QUERY_TIMEOUT_MS,
     });
     return [result.stdout, result.stderr].filter(Boolean).join('\n');
   }
