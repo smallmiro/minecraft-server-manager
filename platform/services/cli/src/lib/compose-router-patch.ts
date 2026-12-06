@@ -80,9 +80,24 @@ const ADDED: Array<[service: string, key: string]> = [
 /** Service keys this patch manages: compared with the template, everything else must stay as it was. */
 const MANAGED: Array<[service: string, key: string]> = [['router', 'image'], ...ADDED];
 
-/** The parsed compose without the MANAGED keys. */
+/** router.environment entries added from the template when missing (PROXY protocol receive, #900). */
+const ENV_ADDED = ['RECEIVE_PROXY_PROTOCOL', 'TRUSTED_PROXIES'];
+
+/** The names in a router `environment`, whichever style (map, or list of `KEY=value` / `KEY`). */
+function envNames(environment: unknown): string[] {
+  if (Array.isArray(environment)) return environment.map((e) => String(e).split('=')[0]!);
+  return environment && typeof environment === 'object' ? Object.keys(environment) : [];
+}
+
+/** The parsed compose without the MANAGED keys and ENV_ADDED entries. */
 function withoutManaged(content: string): unknown {
   const doc = yaml.load(content) as { services?: Record<string, Record<string, unknown>> } | null;
+  const environment = doc?.services?.['router']?.['environment'];
+  if (Array.isArray(environment)) {
+    doc!.services!['router']!['environment'] = environment.filter((e) => !ENV_ADDED.includes(String(e).split('=')[0]!));
+  } else if (environment && typeof environment === 'object') {
+    for (const key of ENV_ADDED) delete (environment as Record<string, unknown>)[key];
+  }
   for (const [service, key] of MANAGED) {
     const svc = doc?.services?.[service];
     if (svc && typeof svc === 'object') delete svc[key];
@@ -122,6 +137,40 @@ function addTemplateKey(content: string, service: string, key: string, tpl: Bloc
   if (at < 0) at = end;
   while (at - 1 > start && lines[at - 1]!.trim().startsWith('#')) at--; // keep comments with their key
   return [...lines.slice(0, at), ...insert, ...lines.slice(at)].join('\n');
+}
+
+/**
+ * `content` with the template's ENV_ADDED entries added to the router's
+ * block-style `environment` (map or list) when missing, after its last entry,
+ * in the style of the user's entries. Existing values are never changed.
+ * Unchanged when the router has no block-style environment. Throws when
+ * `content` does not parse.
+ */
+function addRouterEnv(content: string, template: string): { content: string; added: string[] } {
+  const wanted = parseService(template, 'router')?.['environment'];
+  const block = findService(content, 'router');
+  if (!block || !wanted || typeof wanted !== 'object' || Array.isArray(wanted)) return { content, added: [] };
+  const userEnv = parseService(content, 'router')?.['environment'];
+  const present = envNames(userEnv);
+  const missing = ENV_ADDED.filter((k) => k in wanted && !present.includes(k));
+  if (missing.length === 0 || !userEnv || typeof userEnv !== 'object') return { content, added: [] };
+
+  const { lines, start, end } = block;
+  const indent = childIndent(block);
+  const at = lines.findIndex((l, i) => i > start && i < end && indentOf(l) === indent && /^\s+environment:\s*(#.*)?\r?$/.test(l));
+  if (at < 0) return { content, added: [] };
+  let last = at;
+  for (let i = at + 1; i < end; i++) {
+    if (!meaningful(lines[i]!)) continue;
+    if (indentOf(lines[i]!) <= indent) break;
+    last = i;
+  }
+  if (last === at) return { content, added: [] };
+  const pad = ' '.repeat(indentOf(lines[last]!));
+  const eol = content.includes('\r\n') ? '\r' : '';
+  const value = (k: string) => String((wanted as Record<string, unknown>)[k]);
+  const insert = missing.map((k) => (Array.isArray(userEnv) ? `${pad}- "${k}=${value(k)}"` : `${pad}${k}: "${value(k)}"`) + eol);
+  return { content: [...lines.slice(0, last + 1), ...insert, ...lines.slice(last + 1)].join('\n'), added: missing };
 }
 
 /**
@@ -173,6 +222,14 @@ export function patchRouterCompose(user: string, template: string): ComposePatch
     }
   }
 
+  try {
+    const env = addRouterEnv(content, template);
+    content = env.content;
+    for (const key of env.added) changes.push(`router.environment.${key} added`);
+  } catch {
+    return unchanged('invalid');
+  }
+
   if (changes.length === 0) return unchanged();
 
   try {
@@ -182,6 +239,16 @@ export function patchRouterCompose(user: string, template: string): ComposePatch
     const want = parseService(template, 'router');
     if (changes.some((c) => c.startsWith('router.image')) && parseService(content, 'router')?.['image'] !== want?.['image']) {
       return unchanged('invalid');
+    }
+    const added = changes.filter((c) => c.startsWith('router.environment.')).map((c) => c.split('.')[2]!.split(' ')[0]!);
+    if (added.length > 0) {
+      const want = parseService(template, 'router')?.['environment'] as Record<string, unknown>;
+      const got = parseService(content, 'router')?.['environment'];
+      const gotValue = (k: string) =>
+        Array.isArray(got)
+          ? (got as unknown[]).map(String).find((e) => e.startsWith(`${k}=`))?.slice(k.length + 1)
+          : (got as Record<string, unknown>)[k];
+      if (added.some((k) => String(gotValue(k)) !== String(want[k]))) return unchanged('invalid');
     }
     for (const [service, key] of ADDED) {
       if (!changes.includes(`${service}.${key} added`)) continue;
