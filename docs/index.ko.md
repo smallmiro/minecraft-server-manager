@@ -15,6 +15,12 @@
 - **GitHub 백업**: 비공개 저장소에 자동 월드 백업
 - **웹 콘솔과 REST API**: 브라우저에서 서버, 월드, 플레이어, 백업 관리 (`mcctl console init`)
 - **외부 접속**: 포트 포워딩 없이 playit.gg로 인터넷에서 접속
+- **원격 접속 (Tailscale, 프리뷰)**: 인터넷에 아무것도 노출하지 않고 HTTPS로 콘솔을 열고 tailnet 플레이어가 접속
+## v3.2.0 새 소식
+
+- **Tailscale 원격 접속 (프리뷰)**: `mcctl tailscale setup`으로 선택형 Tailscale 사이드카를 실행합니다. tailnet의 기기에서 웹 콘솔을 HTTPS로 열고 서버에 접속할 수 있으며, Paper, Purpur, Folia 서버는 플레이어의 실제 IP를 볼 수 있습니다. 실제 tailnet에서의 end-to-end 테스트가 아직 진행 중이므로, 문제는 [GitHub issue](https://github.com/smallmiro/minecraft-server-manager/issues)로 알려 주세요. [Tailscale 가이드](advanced/networking.md#tailscale-사이드카-권장)를 먼저 읽어 보세요.
+- **업그레이드 안내**: `mcctl update` 후 `mcctl upgrade`를 실행합니다(템플릿 mc-router 이미지가 1.57.2로 바뀝니다). Tailscale은 선택 기능이라 설정하기 전에는 아무것도 바뀌지 않습니다. [업그레이드 런북](advanced/upgrade-runbook.md#tailscale-sidecar)과 [CHANGELOG](https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md)를 확인하세요.
+- **보안**: 콘솔 SSE 프록시 보강과 상태를 바꾸는 API 라우트의 admin 전용 검사가 들어갔습니다. 특히 콘솔을 tailnet에 노출하기 전에 3.2.0으로 업데이트하세요.
 
 ## 시스템 요구사항
 

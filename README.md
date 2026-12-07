@@ -34,6 +34,7 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 - **Idle Servers Stop**: When nobody plays, only mc-router (and the console services, if installed) keep running
 - **Interactive CLI**: Guided prompts for server creation, player management, and more
 - **Server Definition (`server.yaml`)**: Each server is described by `servers/<name>/server.yaml`; mcctl writes its `config.env` and compose file from it (`mcctl migrate spec` imports older servers)
+- **Tailscale Remote Access (preview)**: Open the console over HTTPS and let tailnet players connect through a Tailscale sidecar (`mcctl tailscale`); Paper, Purpur and Folia servers see real player IPs
 - **Management Console**: Web Console (port 5000) + REST API (port 5001) for remote management
 - **Server File Manager**: Browse, edit, upload/download server files with drag-and-drop support
 - **server.properties Editor**: Inline FORM/RAW toggle editor for server.properties configuration
@@ -1099,6 +1100,20 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.2.0] - 2026-12-07
+
+**Upgrade:** run `mcctl update`, then `mcctl upgrade` (the template mc-router image moves to 1.57.2 and the router is recreated). Tailscale is opt-in: nothing changes until `mcctl tailscale setup`.
+
+**Security:** console SSE proxy hardening and admin-only checks on state-changing API routes. Update to 3.2.0, especially before exposing the console on a tailnet.
+
+**Added:** Tailscale remote access (preview): `mcctl tailscale`, HTTPS console and player access inside your tailnet, real player IPs on Paper/Purpur/Folia, a Remote Access card in the console (#895-#904); unattended `mcctl init` (#888). End-to-end testing on a real tailnet is still in progress; report problems as GitHub issues.
+
+**Fixed:** console sign-in over Tailscale addresses and `https://` (#895, #896). **Known issue:** console calls fail for users with a non-ASCII display name (#915). See [CHANGELOG.md](CHANGELOG.md).
+
+### [3.1.1] - 2026-11-23
+
+**Fixed:** creating a server from the console failed on npm installs of v3.0.0 through v3.1.0 because `@minecraft-docker/shared` did not ship the bundled server templates (#882).
 
 ### [3.1.0] - 2026-10-25
 

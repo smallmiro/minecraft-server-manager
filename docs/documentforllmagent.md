@@ -1,7 +1,7 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.1.0
-> **Last Updated**: 2026-10-25
+> **Version**: 3.2.0
+> **Last Updated**: 2026-12-07
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
 ---
@@ -3215,6 +3215,16 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.2.0 (2026-12-07) - Tailscale Remote Access (preview)
+
+Upgrade: run `mcctl update`, then `mcctl upgrade` (template mc-router image 1.47.1 -> 1.57.2; `mcctl upgrade` patches a tagged router image and recreates the router; an untagged `itzg/mc-router` must be pinned by hand). Tailscale is opt-in: nothing changes until `mcctl tailscale setup`.
+
+**Added (preview):** `mcctl tailscale setup|start|stop|status` runs a `tailscale/tailscale` sidecar (userspace, on `minecraft-net`, compose profile `tailscale`). The console is published over HTTPS (`https://<name>.<tailnet>.ts.net`, `TAILSCALE_CONSOLE_URL`) and players join through mc-router. mc-router trusts only the sidecar's fixed address (`<TAILSCALE_IPV4>/32`, default `172.28.255.254`) for PROXY protocol; the sidecar sends PROXY only once the running router accepts it (`mcctl tailscale start --recreate-router`). Real player IPs per server with `mcctl config <server> --proxy-protocol on` (Paper, Purpur, Folia; a running server needs stop/start). `mcctl init` has `--tailscale-key <key>` and `--no-tailscale`. The console has a Remote Access (Tailscale) card on the Routing page; mcctl-api has `/api/tailscale/*` (setup, start, stop are admin only). Unattended `mcctl init` and `mcctl console init` (#888). End-to-end testing on a real tailnet is still in progress; report problems as GitHub issues. Guide: Advanced > Networking.
+
+**Security:** console SSE proxy hardening and admin-only checks on state-changing API routes. Update to 3.2.0.
+
+**Fixed:** console sign-in over Tailscale addresses and `https://` (#895, #896). **Known issue:** console calls fail for users with a non-ASCII display name (#915).
+
 ### Version 3.1.0 (2026-10-25) - Security Update
 
 Upgrade: bind an existing `internal` install of mcctl-api to loopback (upgrade runbook 4-3); Game Mode saved in the console moves to `MODE`; `mcctl world delete` needs `--force`/`-y` without a terminal.
@@ -3742,4 +3752,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.1.0, last updated 2026-10-25.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.2.0, last updated 2026-12-07.*
