@@ -125,6 +125,11 @@ class RealSite(unittest.TestCase):
             self.assertIn('href="#commands"', page)
             self.assertIn('/blob/main/LICENSE', page)
             self.assertIn('id="ml-content"', page)
+            header = page.split('<header class="ml-header">', 1)[1].split("</header>", 1)[0]
+            footer = page.split('<footer class="ml-footer">', 1)[1].split("</footer>", 1)[0]
+            self.assertIn('href="#commands"', header)
+            self.assertEqual(header.count('class="ml-flag"'), 3)
+            self.assertIn("/blob/main/LICENSE", footer)
         with tempfile.TemporaryDirectory() as folder:
             build.build(folder, embedded=True)
             with open(os.path.join(folder, "index.html"), encoding="utf-8") as f:
