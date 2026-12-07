@@ -278,6 +278,15 @@ describe('RoutingPage', () => {
     expect(screen.getByRole('region', { name: 'Playit tunnel' })).toBeInTheDocument();
   });
 
+  it('orders the access cards Gateway, Tailscale, then resolver over playit (#924)', () => {
+    mockLoaded();
+    renderComponent();
+    const names = ['mc-router Gateway', 'Tailscale remote access', 'Hostname resolver', 'Playit tunnel'];
+    const all = screen.getAllByRole('region');
+    const indexes = names.map((name) => all.indexOf(screen.getByRole('region', { name })));
+    expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
+  });
+
   it('shows Avahi status once, inside the resolver card', () => {
     mockLoaded();
     renderComponent();

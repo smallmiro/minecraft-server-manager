@@ -181,12 +181,24 @@ export default function RoutingPage() {
           >
             <RouterLogPanel />
           </BentoPanel>
+          {/* md: Gateway and Tailscale span two rows, so resolver and playit stack in the right column */}
           <BentoPanel
             role="region"
             aria-label="mc-router Gateway"
-            sx={{ gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
+            sx={{ gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' }, gridRow: { md: 'span 2' } }}
           >
             <RouterGatewayCard router={router} />
+          </BentoPanel>
+          <BentoPanel
+            role="region"
+            aria-label="Tailscale remote access"
+            sx={{
+              ...embeddedCardSx,
+              gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' },
+              gridRow: { md: 'span 2' },
+            }}
+          >
+            <TailscaleSection isAdmin={isAdmin} proxyProtocol={data.tailscale?.proxyProtocol} />
           </BentoPanel>
           <BentoPanel
             role="region"
@@ -206,13 +218,6 @@ export default function RoutingPage() {
             sx={{ ...embeddedCardSx, gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
           >
             <PlayitSection />
-          </BentoPanel>
-          <BentoPanel
-            role="region"
-            aria-label="Tailscale remote access"
-            sx={{ ...embeddedCardSx, gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
-          >
-            <TailscaleSection isAdmin={isAdmin} proxyProtocol={data.tailscale?.proxyProtocol} />
           </BentoPanel>
         </BentoGrid>
       ) : (
