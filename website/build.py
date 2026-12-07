@@ -4,10 +4,13 @@
 Usage: python3 website/build.py   (stdlib only)
 """
 import html
+import argparse
 import json
 import os
 import re
 import shutil
+import sys
+from urllib.request import Request, urlopen
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +20,8 @@ BASE = "https://mcctl.mirolab.dev/"
 LANGS = ("en", "ko", "ja")
 PATHS = {"en": "", "ko": "ko/", "ja": "ja/"}
 IGNORE = (".wrangler", "_site", "build.py", "test_build.py", "wrangler.jsonc", "redirect.js", "__pycache__", "node_modules")
+LAYOUT_FILE = "mirolab-layout.json"
+LAYOUT_URL = "https://www.mirolab.dev/assets/mcctl-layout.json"
 
 # en: values already in index.html (None = leave untouched)
 META = {
@@ -138,19 +143,54 @@ def _drop_faq(raw):
     return "\n" + json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
-def build(out=None):
+def load_layout(online=False):
+    if online:
+        try:
+            request = Request(LAYOUT_URL, headers={
+                "User-Agent": "MiroLab-website-build/1.0 (+https://github.com/smallmiro/minecraft-server-manager)",
+                "Accept": "application/json",
+            })
+            with urlopen(request, timeout=5) as response:
+                layout = json.load(response)
+            if layout["version"] != 1 or not all(lang in layout["pages"] for lang in LANGS):
+                raise ValueError("unsupported layout format")
+            return layout
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print("Using the bundled MiroLab layout: %s" % error, file=sys.stderr)
+    with open(os.path.join(HERE, LAYOUT_FILE), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def build(out=None, *, embedded=False, layout=None):
     out = out or os.path.join(HERE, "_site")
     shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(HERE, out, ignore=shutil.ignore_patterns(*IGNORE))
+    shutil.copytree(HERE, out, ignore=shutil.ignore_patterns(*IGNORE, LAYOUT_FILE))
+    if not embedded:
+        layout = layout or load_layout()
+        for ext in ("css", "js"):
+            with open(os.path.join(out, "assets", "mirolab-layout." + ext), "w", encoding="utf-8") as f:
+                f.write(layout[ext])
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         src = f.read()
     for lang in LANGS:
         d = os.path.join(out, PATHS[lang])
         os.makedirs(d, exist_ok=True)
+        page = render(src, lang)
+        fragments = {} if embedded else layout["pages"][lang]
+        assets = "" if embedded else ('<link rel="stylesheet" href="/assets/mirolab-layout.css">\n'
+                                      '<script defer src="/assets/mirolab-layout.js"></script>')
+        page = page.replace("<!-- mirolab-head -->", assets)
+        for name in ("header", "footer"):
+            page = page.replace("<!-- mirolab-" + name + " -->", fragments.get(name, ""))
+        if not embedded:
+            page = page.replace("<main>", '<main id="ml-content" tabindex="-1">', 1)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8", newline="") as f:
-            f.write(render(src, lang))
+            f.write(page)
     return out
 
 
 if __name__ == "__main__":
-    print("built", build())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--offline", action="store_true", help="use the bundled MiroLab layout")
+    args = parser.parse_args()
+    print("built", build(layout=load_layout(online=not args.offline)))
