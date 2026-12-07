@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 import sys
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -146,7 +146,11 @@ def _drop_faq(raw):
 def load_layout(online=False):
     if online:
         try:
-            with urlopen(LAYOUT_URL, timeout=5) as response:
+            request = Request(LAYOUT_URL, headers={
+                "User-Agent": "MiroLab-website-build/1.0 (+https://github.com/smallmiro/minecraft-server-manager)",
+                "Accept": "application/json",
+            })
+            with urlopen(request, timeout=5) as response:
                 layout = json.load(response)
             if layout["version"] != 1 or not all(lang in layout["pages"] for lang in LANGS):
                 raise ValueError("unsupported layout format")
