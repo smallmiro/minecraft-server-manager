@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Router image** (#885) - The template `mc-router` image is `itzg/mc-router:1.57.2` (was 1.47.1). The BlueMap base image digest is refreshed (#884).
+- **better-auth 1.7** (#910) - The console's auth library is updated, and the `sessions` table gains the `impersonated_by` column it needs; existing databases get the column on start.
 - **Console Routing page** (#924) - The lower cards are arranged in three columns: Gateway, Remote Access (Tailscale), and Hostname Resolver above External Access (playit.gg).
 - **Fail-closed runtime queries** - When Docker cannot be asked, state-changing operations stop with `RuntimeUnavailableError` instead of treating the server as absent, and mcctl-api answers `503` with `Retry-After: 5`.
 - **`mcctl migrate worlds`** - Moves the world (with `_nether` / `_the_end`) into `worlds/` before it sets `LEVEL` and `EXTRA_ARGS --universe /worlds/`, and undoes the change when a step fails. `mcctl status` and `mcctl world list` warn `needs migration` for servers that still keep the world in `data/`.
@@ -48,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Console sign-in over Tailscale** (#895, #896) - The console accepts sign-in from Tailscale addresses (`100.64.0.0/10`), and protected pages no longer bounce back to `/login` when the console runs behind an `https://` address (the secure session cookie name is recognized).
-- **Console sign-in with better-auth 1.7** (#910) - The `sessions` table gets the `impersonated_by` column (added on start for existing databases); without it every sign-in returned 500 after the better-auth update.
 - **Documentation** - CLAUDE.md and the docs no longer say `scripts/` is absent (`scripts/upgrade-v3.sh` is the release helper); PRD completion marks and the lock-file wording match the LEVEL-based assignment.
 
 ### Known issues
