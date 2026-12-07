@@ -2,6 +2,19 @@
 
 CLI tool for managing Docker Minecraft servers with mc-router.
 
+## What's new in 3.2.0
+
+**Tailscale remote access (preview).** Run an optional Tailscale sidecar next to mc-router. Devices in your tailnet can open the web console over HTTPS and join your Minecraft servers, and nothing is exposed to the internet. Paper, Purpur and Folia servers can see each player's real IP address.
+
+```bash
+npm install -g @minecraft-docker/mcctl@latest
+mcctl tailscale setup --auth-key tskey-auth-xxxxx
+```
+
+Tailscale is opt-in: nothing changes until you run `mcctl tailscale setup`. It is a preview: end-to-end testing on a real tailnet is still in progress, so please report problems as [GitHub issues](https://github.com/smallmiro/minecraft-server-manager/issues). Read the [Tailscale guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended) first.
+
+When you update, run `mcctl update`, then `mcctl upgrade`: the template mc-router image moves to 1.57.2. Update to 3.2.0 for the console security hardening, especially before exposing the console on a tailnet.
+
 ## Features
 
 - **Multi-server management** with hostname-based routing
@@ -9,6 +22,7 @@ CLI tool for managing Docker Minecraft servers with mc-router.
 - **Interactive mode**: Guided prompts for all operations
 - **World management**: Assign and release worlds between servers
 - **Backup system**: GitHub-based world backup and restore
+- **Tailscale remote access (preview)**: Open the console over HTTPS and connect players from your tailnet (`mcctl tailscale`)
 
 ## Installation
 
@@ -77,6 +91,16 @@ mcctl logs myserver
 
 ## Changelog
 
+### v3.2.0 (2026-12-07)
+- **feat(tailscale, preview)**: `mcctl tailscale setup|start|stop|status` runs a Tailscale sidecar; console over HTTPS inside your tailnet, tailnet players through mc-router, real player IPs on Paper/Purpur/Folia (`mcctl config <server> --proxy-protocol on`); Remote Access card on the console Routing page (#895-#904)
+- **security**: console SSE proxy hardening and admin-only checks on state-changing API routes; update to 3.2.0, especially before exposing the console on a tailnet
+- **feat(cli)**: unattended `mcctl init` and `mcctl console init` (#888)
+- **chore**: template mc-router 1.47.1 -> 1.57.2 (run `mcctl update`, then `mcctl upgrade`); `mcctl console service enable`, fail-closed Docker queries, safer `mcctl migrate worlds`, audit log cleanup on by default (see CHANGELOG)
+- **known issue**: console calls fail for users with a non-ASCII display name (#915)
+
+### v3.1.1 (2026-11-23)
+- **fix(console)**: creating a server from the console failed on npm installs because `@minecraft-docker/shared` did not ship the bundled server templates (#882); affects v3.0.0 through v3.1.0
+
 ### v3.1.0 (2026-10-25)
 - **security(api)**: IP allow-list checks of mcctl-api (including the default `internal` mode) could be bypassed by a remote client (#833); update and bind an existing `internal` install to loopback (upgrade runbook 4-3)
 - **feat(console)**: optional sudo password in the server delete dialog (#761)
@@ -95,38 +119,6 @@ mcctl logs myserver
 - **feat(cli)**: `server.yaml` (ServerSpec) and `mcctl migrate spec`; `mcctl delete` keeps the world unless `--delete-world`; backups, create and delete run in TypeScript (#675, #652, #732)
 - **feat(console)**: dashboard and server detail on Bento, hostname routing table, live router log and status stream, router restart, server list summary with total player count (#763-#771, #781)
 - **fix(security)**: line breaks in `config.env` values could add arbitrary keys or run commands (#726); shell and path injection in Docker helpers and world routes (#720)
-
-### v2.33.0 (2026-10-18)
-- **fix(console)**: upgrading to 2.32.0 signed users out when `.env` held older `BETTER_AUTH_*` values; the ecosystem value now wins until `mcctl upgrade` moves it into `.env`, and Platform Settings shows them read-only meanwhile (#699)
-- **fix(cli)**: `mcctl upgrade` moves `BETTER_AUTH_*` from `ecosystem.config.cjs` into `.env`; `mcctl console init` no longer keeps a stale `.env` secret (#699)
-- **feat(console)**: Create Server asks before creating with an empty sudo password; defaults VANILLA / `LATEST` (#700); routing table hostname lists start collapsed
-
-### v2.32.0 (2026-10-18)
-- **feat(console)**: Platform Settings for admins - edit the platform `.env` with write-only secrets, conflict detection and restart guidance (#683); console auth settings read from `.env` (#686)
-- **feat(cli)**: random `RCON_PASSWORD` on `mcctl init` (#680); whitelist off by default, `mcctl create --enable-whitelist` (#679)
-- **fix(security)**: platform secrets no longer reach server containers - run `mcctl upgrade`, then stop/start each server (#685); sudo password no longer written to `/etc/avahi/hosts` (#682); `DELETE /api/audit-logs` requires admin (#689)
-- **fix**: atomic `.env` writes (#688), LAN-first addresses and copy over HTTP (#681), Minecraft 26.x world info (#601), RCON player list (#600), audit log exit code (#602), console service status (#677), console init access modes (#633)
-
-### v2.31.0 (2026-10-11)
-- **feat(console)**: Anonymous usage analytics (GA4): per-install `installId`, normalized page path, console version only. Opt out with `"telemetry": false` in `.mcctl.json` or `DO_NOT_TRACK=1` (#631)
-- **fix(cli)**: `mcctl console user/api` no longer drop `--role`, `--password`, `--json`, `--force` (#628)
-
-### v2.30.0 (2026-10-11)
-- **docs**: No product behavior changes. Upgrade runbook with post-upgrade verification (#577, #579); README refreshed (#581, #583); contributor guide `DEVELOPMENT.md` (#587)
-- **chore(dev)**: `/work` Stop hook (#585), contributor (fork) mode (#589), agent routing and difficulty tiers (#591), per-session work state (#593)
-
-### v2.29.1 (2026-10-10)
-- **fix(map)**: Map render no longer fails with exit code 1 on worlds whose Nether/End has no region data; empty dimensions are skipped (#575, #576)
-- **fix(map)**: World map now opens on the Overworld (map list rewritten overworld → nether → end after render; apply with **Re-render**) (#575, #576)
-
-### v2.29.0 (2026-10-10)
-- **feat(cli)**: `mcctl upgrade` now updates the `router` image and `group_add` in your root `docker-compose.yml` (diff + confirm, timestamped `.bak` backup, router recreated); other customizations are left untouched (#562, #569)
-- **chore(router)**: mc-router 1.43.1 → 1.47.1; non-root router gets Docker socket access via `group_add` + auto-detected `DOCKER_GID` (#549, #559)
-- **feat(console)**: Ore & Block Stats shown as KPIs, a donut chart, and category bars (#567, #568)
-- **fix(map)**: World map opens on the Overworld instead of the End (#564)
-- **fix(cli)**: `CF_API_KEY` is optional on Java 17+ images; CLI messages and docs corrected (#561, #566)
-
-[Full Changelog](https://github.com/smallmiro/minecraft-server-manager/releases)
 
 ## Community
 

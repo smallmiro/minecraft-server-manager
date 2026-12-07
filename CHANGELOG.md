@@ -7,13 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-07
+
 > **Upgrade notes.**
+> - **Router image.** The template `mc-router` moves from 1.47.1 to 1.57.2. `mcctl upgrade` patches a tagged `itzg/mc-router` image in your `docker-compose.yml` and recreates the router (servers keep running; players connected through it drop for a few seconds). If your router image is the untagged `itzg/mc-router`, `mcctl upgrade` does not change it: pin `image:` to `itzg/mc-router:1.57.2` and run `docker compose up -d router` (see the [upgrade runbook](docs/advanced/upgrade-runbook.md)). Run `mcctl update` first, then `mcctl upgrade`.
+> - **Tailscale is opt-in.** Nothing changes until you run `mcctl tailscale setup`. To add it to an existing install, follow [Adding the Tailscale sidecar to an existing install](docs/advanced/upgrade-runbook.md#tailscale-sidecar).
 > - **Audit log cleanup is on by default.** Entries older than 90 days are deleted. Set `AUDIT_RETENTION_DAYS` to change the retention, or turn cleanup off, as described in [Audit Log](docs/cli/audit-log.md).
 > - **Recreate existing containers.** New compose settings (`stop_grace_period`, log rotation, `mem_limit`, `io.mcctl.*` labels) apply only to a container that is created again. Run `mcctl upgrade`, then, when a server is idle, run the command it prints (`docker stop -t 90 mc-<name> && mcctl start <name>`); see [`mcctl upgrade`](docs/cli/commands.md).
 > - **Servers that ran an earlier `mcctl migrate worlds`** may start with an empty world. See [Recovering after an earlier `mcctl migrate worlds`](docs/cli/commands.md#recovering-after-an-earlier-mcctl-migrate-worlds).
 > - **`mcctl console service enable`** registers the services with PM2 `startup` and `save`, so they return after a reboot. Run it once after updating.
 
 ### Added
+- **Tailscale remote access (preview)** - `mcctl tailscale setup | start | stop | status` runs an optional `tailscale/tailscale` sidecar (userspace networking on `minecraft-net`, compose profile `tailscale`). Devices in your tailnet can open the web console over HTTPS (`https://<name>.<tailnet>.ts.net`) and join Minecraft through mc-router, with nothing exposed to the internet. `mcctl init` has an optional step (`--tailscale-key <key>`, `--no-tailscale`), the console has a **Remote Access (Tailscale)** card on the Routing page, and mcctl-api has `/api/tailscale/*` routes (#895-#904). See [Tailscale Sidecar](docs/advanced/networking.md#tailscale-sidecar-recommended).
+  - **Real player IPs** - mc-router receives PROXY protocol only from the sidecar's fixed address (`/32`, `TAILSCALE_IPV4`, default `172.28.255.254`), and the sidecar sends it only once the running router accepts it (`mcctl tailscale start --recreate-router` recreates the router). A server can opt in with `mcctl config <server> --proxy-protocol on` (Paper, Purpur and Folia only); a running server needs `mcctl stop` and `mcctl start` (#900, #901).
+  - **Preview.** The sidecar login, the HTTPS console sign-in and tailnet player connections are still being tested end to end on a real tailnet ([#921](https://github.com/smallmiro/minecraft-server-manager/issues/921)). Please report problems as GitHub issues.
+- **Unattended `mcctl init` and `mcctl console init`** (#888) - Host IPs, analytics opt-out and console service, account and access settings can be given as flags, and the admin password is read from the first stdin line when there is no terminal. See [CLI Commands](docs/cli/commands.md).
+- **Windows (WSL2) installer groundwork** (#889, #890) - Provisioning and step engine under `platform/installers/windows`; not yet distributed.
+- **Console footer** (#844) - Adds a Website link and fixes the API Reference and itzg Reference links.
 - **`mcctl console service enable`** - Registers mcctl-api and mcctl-console for start at boot (PM2 `startup` and `save`).
 - **Container runtime port** - Server containers are managed through `IContainerRuntimePort` (`DockerComposeRuntimeAdapter`) and found by the `io.mcctl.server` / `io.mcctl.role` labels, with a compose-project fallback for containers created before the labels existed. See [CLI Architecture](docs/development/cli-architecture.md).
 - **mcctl-api composition root** - Adapters are built in `plugins/container.ts` (`fastify.container`); tests pass fakes with `buildApp({ container })`.
@@ -23,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Image pin list** - `image-pins.json` records the digest and platforms of every image mcctl uses, `scripts/pin-images.mjs <version>` refreshes it at release time, Dependabot watches npm, the BlueMap base image and the template `mc-router`, and the BlueMap base image is pinned by digest. `javaNN` tags stay unpinned on purpose; see [Java Versions and Image Tags](docs/configuration/server-types.md#java-versions-and-image-tags).
 
 ### Changed
+- **Router image** (#885) - The template `mc-router` image is `itzg/mc-router:1.57.2` (was 1.47.1). The BlueMap base image digest is refreshed (#884).
+- **better-auth 1.7** (#910) - The console's auth library is updated, and the `sessions` table gains the `impersonated_by` column it needs; existing databases get the column on start.
+- **Console Routing page** (#924) - The lower cards are arranged in three columns: Gateway, Remote Access (Tailscale), and Hostname Resolver above External Access (playit.gg).
 - **Fail-closed runtime queries** - When Docker cannot be asked, state-changing operations stop with `RuntimeUnavailableError` instead of treating the server as absent, and mcctl-api answers `503` with `Retry-After: 5`.
 - **`mcctl migrate worlds`** - Moves the world (with `_nether` / `_the_end`) into `worlds/` before it sets `LEVEL` and `EXTRA_ARGS --universe /worlds/`, and undoes the change when a step fails. `mcctl status` and `mcctl world list` warn `needs migration` for servers that still keep the world in `data/`.
 - **`--force` of `mcctl console service`** restarts the services even when they report healthy (for example after a Node.js change).
@@ -31,8 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **SSE and shutdown** - SSE connections are limited and closed on shutdown; mcctl-api shuts down gracefully and logs unhandled process errors.
 - **Server stop from the console or API** runs `docker stop` (honoring the container's `stop_grace_period`) instead of `docker compose stop`, as `mcctl stop` already does. RCON, player session logs and server start/stop/restart in mcctl-api go through the container runtime port, and `child_process` outside `src/infrastructure/` is a lint error in every package (#875).
 
+### Security
+- **Console SSE proxy hardening** and admin-only checks on state-changing API routes (router restart, playit, Tailscale). Update to 3.2.0, especially before exposing the console on a tailnet.
+
 ### Fixed
+- **Console sign-in over Tailscale** (#895, #896) - The console accepts sign-in from Tailscale addresses (`100.64.0.0/10`), and protected pages no longer bounce back to `/login` when the console runs behind an `https://` address (the secure session cookie name is recognized).
 - **Documentation** - CLAUDE.md and the docs no longer say `scripts/` is absent (`scripts/upgrade-v3.sh` is the release helper); PRD completion marks and the lock-file wording match the LEVEL-based assignment.
+
+### Known issues
+- **Non-ASCII display name** ([#915](https://github.com/smallmiro/minecraft-server-manager/issues/915)) - Console actions that call mcctl-api fail for a user whose display name is not ASCII.
 
 ## [3.1.1] - 2026-11-23
 
