@@ -112,8 +112,30 @@ class RealSite(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(self.out, f.lstrip("/"))), f)
 
     def test_copy_excludes(self):
-        for n in ("build.py", "wrangler.jsonc", "redirect.js", "test_build.py", "_site"):
+        for n in ("build.py", "wrangler.jsonc", "redirect.js", "test_build.py", "mirolab-layout.json", "_site"):
             self.assertFalse(os.path.exists(os.path.join(self.out, n)), n)
+
+    def test_standalone_and_embedded_navigation(self):
+        for lang, directory in build.PATHS.items():
+            page = self.read(directory + "index.html")
+            self.assertEqual(page.count('<header class="ml-header">'), 1)
+            self.assertEqual(page.count('<footer class="ml-footer">'), 1)
+            self.assertIn('href="https://www.mirolab.dev/roadmo/' + directory + '"', page)
+            self.assertIn('data-set-lang="' + lang + '"', page)
+            self.assertIn('href="#commands"', page)
+            self.assertIn('/blob/main/LICENSE', page)
+            self.assertIn('id="ml-content"', page)
+            header = page.split('<header class="ml-header">', 1)[1].split("</header>", 1)[0]
+            footer = page.split('<footer class="ml-footer">', 1)[1].split("</footer>", 1)[0]
+            self.assertIn('href="#commands"', header)
+            self.assertEqual(header.count('class="ml-flag"'), 3)
+            self.assertIn("/blob/main/LICENSE", footer)
+        with tempfile.TemporaryDirectory() as folder:
+            build.build(folder, embedded=True)
+            with open(os.path.join(folder, "index.html"), encoding="utf-8") as f:
+                embedded = f.read()
+            self.assertNotIn('<header class="ml-header">', embedded)
+            self.assertIn('<div class="top ml-project-nav">', embedded)
 
     def test_mcctl_keyword(self):
         for rel in ("index.html", "ko/index.html", "ja/index.html"):
