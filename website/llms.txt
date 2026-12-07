@@ -10,6 +10,12 @@
 - Management Console: web UI (port 5000) and REST API (port 5001), set up with `mcctl console init`
 - Backups: world backup to private GitHub repositories, cron-based scheduling
 
+## Website
+
+- [English](https://www.mirolab.dev/mcctl/): features, getting started and FAQ
+- [한국어](https://www.mirolab.dev/mcctl/ko/): Korean
+- [日本語](https://www.mirolab.dev/mcctl/ja/): Japanese
+
 ## FAQ
 
 ### What is Minecraft Server Manager (mcctl)?
