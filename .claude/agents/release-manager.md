@@ -104,6 +104,7 @@ You will execute the following steps in order:
 **Step 6: Post-release Verification**
 - npm 발행 확인: `npm view <pkg> version`이 VERSION인지 5개 모두 확인 (`@minecraft-docker/shared`, `mod-source-modrinth`, `mcctl`, `mcctl-api`, `mcctl-console`). `mcctl-console`은 1~2분 늦게 반영될 수 있다
 - 릴리즈 노트: CI가 노트를 커밋 목록으로 덮어쓰므로, 사용자 중심 노트는 **CI 완료 후** `gh release edit v{VERSION} --notes-file ...`로 적용하고 `gh release view --json body`로 재확인한다
+- 웹사이트: `main`을 갱신하면 smallmiro/www가 매시간 17분에 `website/`를 www.mirolab.dev/mcctl로 배포한다. 릴리즈에 `website/` 변경이 있으면 `/deploy-website` 4~5단계로 바로 배포하고 확인한다
 - 운영 호스트 업그레이드는 `docs/advanced/upgrade-runbook.ko.md`를 따르며, 사용자가 요청할 때만 수행한다
 
 ### 3. Safety Measures

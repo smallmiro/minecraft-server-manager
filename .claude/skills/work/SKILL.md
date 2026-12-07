@@ -78,6 +78,7 @@ Applies to Single Issue Mode step 3 (Milestone Mode inherits it per issue). Most
 | `platform/services/mcctl-console/**` | frontend-agent |
 | rest of `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` (hook logic and its tests) | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
+| `website/**` (landing page; smallmiro/www publishes it) | handle directly; after the merge, deploy and verify with `/deploy-website` |
 | `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handle directly; if they change together with logic files, the logic owner handles them too |
 
 | Tier | Condition | Handling | `model` | `effort` |

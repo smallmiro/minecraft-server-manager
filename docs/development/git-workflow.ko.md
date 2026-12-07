@@ -142,7 +142,9 @@ MAJOR를 올리면 MINOR와 PATCH를 0으로, MINOR를 올리면 PATCH를 0으�
 | `ci.yml` | `develop`/`main` 대상 모든 PR, `develop` 푸시, `release.yml`에서 호출 | 전 패키지 빌드·lint·타입 검사·테스트, Linux·macOS 스크립트 테스트, compose 검증 |
 | `e2e.yml` | 매일 03:00 KST, 수동 실행 | Management Console E2E (Playwright) |
 | `release.yml` | `v*` 태그 푸시 | `ci.yml` 통과 후 npm 발행, GitHub Release, 문서 배포 |
-| `deploy-website.yml` | `website/**`를 변경하는 `main` 푸시, 수동 실행 | 랜딩 페이지 배포 |
+| `deploy-website.yml` | `website/redirect.js` 또는 `website/wrangler.jsonc`를 변경하는 `main` 푸시, 수동 실행 | mcctl.mirolab.dev를 www.mirolab.dev/mcctl로 보내는 Cloudflare Worker 배포 |
+
+랜딩 페이지는 [smallmiro/www](https://github.com/smallmiro/www)가 https://www.mirolab.dev/mcctl/ 에 배포합니다. 매시간 17분, 또는 **Publish MiroLab Pages** 워크플로를 실행할 때 `main`의 `website/`를 빌드합니다.
 
 ## 코드 품질 {#code-quality}
 

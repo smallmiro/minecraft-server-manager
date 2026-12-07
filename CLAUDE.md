@@ -47,6 +47,6 @@ See [docs/development/agent-collaboration.md](docs/development/agent-collaborati
 | 모델 | 대상 | 이유 |
 |------|------|------|
 | `opus` | orchestrator-agent, `/plan-work`, `/build-kb` | 작업 분해, 대규모 코드 분석 |
-| `sonnet` | core/backend/cli/frontend/devops-agent, release-manager, technical-writer, `/work`, `/sync-docs`, `/write-docs`, `/update-docs` | 범위가 정해진 구현, 절차형 작업, 문서 작성 |
+| `sonnet` | core/backend/cli/frontend/devops-agent, release-manager, technical-writer, `/work`, `/sync-docs`, `/write-docs`, `/update-docs`, `/deploy-website` | 범위가 정해진 구현, 절차형 작업, 문서 작성 |
 
 `/work`는 도메인 타입 변경, 미확정 원인, 보안, 데이터 손실 위험이 있는 작업(T2)에서 호출별로 `opus`를 지정한다.

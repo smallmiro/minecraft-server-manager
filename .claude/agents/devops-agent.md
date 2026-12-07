@@ -29,7 +29,7 @@ Neither the API nor the console has a Dockerfile. `platform/docker/bluemap` is t
 |---|---|
 | `platform/docker-compose.yml`, `platform/servers/_template` | Symlinks into `platform/services/cli/templates/`. Edit them as templates, which the CLI drift check covers |
 | `e2e/` | Playwright tests, `global-setup.ts`, `fixtures/` |
-| `.github/workflows/` | `ci.yml`, `e2e.yml`, `release.yml`, `deploy-website.yml` |
+| `.github/workflows/` | `ci.yml`, `e2e.yml`, `release.yml`, `deploy-website.yml` (only the Worker that redirects mcctl.mirolab.dev; smallmiro/www publishes the landing page, see `/deploy-website`) |
 | `.claude/hooks/` | `work-done-check.sh` and its test |
 
 ## Commands
