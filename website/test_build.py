@@ -1,5 +1,5 @@
 """Tests for build.py. Run: python3 -m unittest website/test_build.py"""
-import json, os, re, sys, tempfile, unittest
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build
 
@@ -112,9 +112,8 @@ class RealSite(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(self.out, f.lstrip("/"))), f)
 
     def test_copy_excludes(self):
-        for n in ("build.py", "wrangler.jsonc", "test_build.py", "_site"):
+        for n in ("build.py", "wrangler.jsonc", "redirect.js", "test_build.py", "_site"):
             self.assertFalse(os.path.exists(os.path.join(self.out, n)), n)
-        self.assertTrue(os.path.exists(os.path.join(self.out, ".assetsignore")))
 
     def test_mcctl_keyword(self):
         for rel in ("index.html", "ko/index.html", "ja/index.html"):
@@ -127,6 +126,23 @@ class RealSite(unittest.TestCase):
         # a captioned <figure> allows no ARIA role but figure (Lighthouse aria-allowed-role)
         for rel in ("index.html", "ko/index.html", "ja/index.html"):
             self.assertNotRegex(self.read(rel), r"<figure\b[^>]*\srole=", rel)
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class Redirect(unittest.TestCase):
+    """mcctl.mirolab.dev answers 301 to the same path under www.mirolab.dev/mcctl (#931)."""
+
+    def test_keeps_path_and_query(self):
+        worker = pathlib.Path(build.HERE, "redirect.js").as_uri()
+        js = ("const { default: w } = await import(process.argv[1]);"
+              "for (const u of process.argv.slice(2)) { const r = await w.fetch(new Request(u));"
+              " console.log(r.status, r.headers.get('location')); }")
+        out = subprocess.run(["node", "--input-type=module", "-e", js, worker,
+                              "https://mcctl.mirolab.dev/", "https://mcctl.mirolab.dev/ko/?utm_source=x",
+                              "https://mcctl.mirolab.dev/llms.txt"],
+                             capture_output=True, text=True, check=True).stdout.splitlines()
+        self.assertEqual(out, ["301 https://www.mirolab.dev/mcctl/",
+                               "301 https://www.mirolab.dev/mcctl/ko/?utm_source=x",
+                               "301 https://www.mirolab.dev/mcctl/llms.txt"])
 
 if __name__ == "__main__":
     unittest.main()

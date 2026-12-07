@@ -82,8 +82,8 @@ node platform/services/cli/dist/index.js --version
 | `platform/services/cli/templates/` | Single source of the platform templates copied by `mcctl init` (`platform/docker-compose.yml` and `platform/servers/_template` link to it) |
 | `e2e/` | Playwright E2E tests for the Management Console |
 | `docs/` | MkDocs documentation (English/Korean) |
-| `website/` | Project landing page |
-| `.github/workflows/` | CI, release, and website deployment workflows |
+| `website/` | Project landing page source, published at www.mirolab.dev/mcctl by smallmiro/www |
+| `.github/workflows/` | CI, release, and mcctl.mirolab.dev redirect workflows |
 | `.claude/` | Claude Code subagents, commands, and hooks |
 
 ### Packages and Build Order

@@ -75,7 +75,7 @@ const footerSections: FooterSection[] = [
   {
     title: 'About',
     links: [
-      { label: 'Website', href: 'https://mcctl.mirolab.dev/', external: true },
+      { label: 'Website', href: 'https://www.mirolab.dev/mcctl/', external: true },
       { label: 'License', href: 'https://github.com/smallmiro/minecraft-server-manager/blob/main/LICENSE', external: true },
       {
         label: 'Docker Hub',

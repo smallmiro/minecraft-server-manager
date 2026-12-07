@@ -1,10 +1,13 @@
-name: Deploy Website
+# The landing page is published at https://www.mirolab.dev/mcctl/ by smallmiro/www.
+# This only deploys the Worker that redirects the old domain mcctl.mirolab.dev there (#931).
+name: Deploy mcctl.mirolab.dev redirect
 
 on:
   push:
     branches: [main]
     paths:
-      - 'website/**'
+      - 'website/redirect.js'
+      - 'website/wrangler.jsonc'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
 
@@ -26,7 +29,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Deploy to Cloudflare Workers
+      - name: Deploy the redirect Worker to Cloudflare
         working-directory: website
         run: npx --yes wrangler@4.146.0 deploy
         env:

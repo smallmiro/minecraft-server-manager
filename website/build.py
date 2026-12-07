@@ -11,10 +11,12 @@ import shutil
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Keep this origin: smallmiro/www builds this folder and rewrites it to https://www.mirolab.dev/mcctl/
+# (its sitemap tests expect it), and the old domain itself redirects there (redirect.js).
 BASE = "https://mcctl.mirolab.dev/"
 LANGS = ("en", "ko", "ja")
 PATHS = {"en": "", "ko": "ko/", "ja": "ja/"}
-IGNORE = (".wrangler", "_site", "build.py", "test_build.py", "wrangler.jsonc", "__pycache__", "node_modules")
+IGNORE = (".wrangler", "_site", "build.py", "test_build.py", "wrangler.jsonc", "redirect.js", "__pycache__", "node_modules")
 
 # en: values already in index.html (None = leave untouched)
 META = {

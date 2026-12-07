@@ -138,7 +138,7 @@ pnpm dev
 
 ## Documentation
 
-- [Website](https://mcctl.mirolab.dev/)
+- [Website](https://www.mirolab.dev/mcctl/)
 - [Full Documentation](https://minecraft-server-manager.readthedocs.io/)
 
 API documentation is available at `/docs` when running in development mode or when `SWAGGER_ENABLED=true`.

@@ -82,8 +82,8 @@ node platform/services/cli/dist/index.js --version
 | `platform/services/cli/templates/` | `mcctl init`이 복사하는 플랫폼 템플릿의 단일 원천 (`platform/docker-compose.yml`, `platform/servers/_template`은 이를 가리키는 심볼릭 링크) |
 | `e2e/` | Management Console용 Playwright E2E 테스트 |
 | `docs/` | MkDocs 문서 (영어/한국어) |
-| `website/` | 프로젝트 랜딩 페이지 |
-| `.github/workflows/` | CI, 릴리즈, 웹사이트 배포 워크플로우 |
+| `website/` | 프로젝트 랜딩 페이지 원본 (smallmiro/www가 www.mirolab.dev/mcctl에 배포) |
+| `.github/workflows/` | CI, 릴리즈, mcctl.mirolab.dev 리다이렉트 워크플로우 |
 | `.claude/` | Claude Code 서브에이전트, 커맨드, 훅 |
 
 ### 패키지와 빌드 순서

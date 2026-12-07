@@ -142,7 +142,9 @@ Releases are run by maintainers, usually through the `release-manager` agent.
 | `ci.yml` | Every PR to `develop`/`main`, push to `develop`, called by `release.yml` | Build, lint, typecheck and test all packages; script tests on Linux and macOS; compose validation |
 | `e2e.yml` | Daily at 03:00 KST, manual dispatch | Management Console E2E (Playwright) |
 | `release.yml` | Push of a `v*` tag | Runs `ci.yml` first, then npm publish, GitHub Release, docs deploy |
-| `deploy-website.yml` | Push to `main` touching `website/**`, manual dispatch | Deploy the landing page |
+| `deploy-website.yml` | Push to `main` touching `website/redirect.js` or `website/wrangler.jsonc`, manual dispatch | Deploy the Cloudflare Worker that redirects mcctl.mirolab.dev to www.mirolab.dev/mcctl |
+
+The landing page itself is published by [smallmiro/www](https://github.com/smallmiro/www) at https://www.mirolab.dev/mcctl/. It builds `website/` from `main` every hour at minute 17, or when its **Publish MiroLab Pages** workflow is run.
 
 ## Code Quality
 
