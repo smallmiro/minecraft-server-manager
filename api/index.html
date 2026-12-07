@@ -2714,7 +2714,7 @@
 <tbody>
 <tr>
 <td><code>X-Role</code></td>
-<td><code>DELETE /api/audit-logs</code>, <code>GET /api/platform-settings</code> and <code>PUT /api/platform-settings</code> answer <code>403</code> with <code>error: "Forbidden"</code> unless the value is <code>admin</code>. <code>GET /api/auth/me</code> returns it as <code>role</code></td>
+<td><code>DELETE /api/audit-logs</code>, <code>GET /api/platform-settings</code>, <code>PUT /api/platform-settings</code> and the Tailscale <code>POST</code> routes answer <code>403</code> with <code>error: "Forbidden"</code> unless the value is <code>admin</code>. <code>GET /api/auth/me</code> returns it as <code>role</code></td>
 </tr>
 <tr>
 <td><code>X-User</code></td>
@@ -2792,7 +2792,7 @@
 <tr>
 <td><code>ServiceUnavailable</code></td>
 <td>503</td>
-<td>Docker could not be queried (backup routes)</td>
+<td>The container runtime did not answer, a timeout included (server list, status, detail, logs, exec, router and playit status, world reset, snapshot restore, backup routes). The reply has <code>Retry-After: 5</code>. "Cannot tell" is never reported as "stopped" or "absent". Also: too many open event streams, and any request while the API shuts down</td>
 </tr>
 </tbody>
 </table>
@@ -2861,7 +2861,7 @@
 </tr>
 <tr>
 <td>503</td>
-<td>Docker could not be queried</td>
+<td>Docker could not be queried, too many event streams, or the API is shutting down (<code>Retry-After: 5</code> when retrying helps)</td>
 </tr>
 </tbody>
 </table>
@@ -2892,6 +2892,9 @@
 <li><strong>Heartbeat.</strong> Long-lived streams send the comment line <code>: heartbeat</code> every 30 seconds. The audit log stream sends <code>event: heartbeat</code> with <code>{"timestamp": "..."}</code> instead. The map render and block statistics streams end with their job and send no heartbeat.</li>
 <li><strong>Polling interval.</strong> Streams that poll take <code>interval</code> in milliseconds (1000 to 60000, default 5000): server status, player roster, live player positions and router status.</li>
 <li><strong>Disconnect.</strong> Closing the connection stops the polling or the <code>docker logs</code> process behind it. A server create keeps running after the client disconnects; a block statistics analysis is cancelled.</li>
+<li><strong>Limits.</strong> At most 100 streams are open at once; the 101st request gets <code>503</code> with <code>Retry-After: 5</code>. A stream is closed by the server after 1 hour; <code>EventSource</code> reconnects on its own (the Web Console waits 3 seconds between attempts). A client that left while the handler was still working gets no stream.</li>
+<li><strong>Errors inside a stream.</strong> The player roster stream skips a poll that failed and goes on with the next one. The log stream with <code>follow=true</code> sends <code>connection-closed</code> and ends when <code>docker logs</code> cannot run.</li>
+<li><strong>Shutdown.</strong> On <code>SIGTERM</code> the API ends all open streams, answers new requests with <code>503</code>, waits 5 seconds for running requests, then cuts the rest. An automatic backup that is running is waited for up to 120 seconds, 125 seconds in total, below the <code>kill_timeout</code> of 130 seconds in <code>ecosystem.config.cjs</code>.</li>
 <li><strong>Browsers.</strong> The browser <code>EventSource</code> API cannot add request headers, so it cannot send <code>X-API-Key</code>. Use it only when the API needs no header (<code>disabled</code> or <code>ip-whitelist</code>); otherwise read the stream with a client that sets headers, such as <code>curl -N</code> or <code>fetch</code> with a stream reader. The Web Console relays the streams to signed-in users through its own routes.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>curl<span class="w"> </span>-N<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-API-Key: mctk_your_key_here"</span><span class="w"> </span><span class="se">\</span>
@@ -2974,6 +2977,10 @@
 <tr>
 <td><a href="endpoints/#playit">playit.gg</a></td>
 <td>playit-agent status, start, stop</td>
+</tr>
+<tr>
+<td><a href="endpoints/#tailscale">Tailscale</a></td>
+<td>Tailscale sidecar status, setup, start, stop (admin)</td>
 </tr>
 <tr>
 <td><a href="endpoints/#platform-settings">Platform Settings</a></td>

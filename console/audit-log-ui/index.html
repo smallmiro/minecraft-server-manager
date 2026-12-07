@@ -2764,7 +2764,7 @@
 </tr>
 <tr>
 <td><strong>Action</strong></td>
-<td>One action: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge or Platform Settings. Choosing a target type narrows the list to server or player actions</td>
+<td>One action: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start or Tailscale Stop. Choosing a target type narrows the list to server or player actions</td>
 </tr>
 <tr>
 <td><strong>Target type</strong></td>
@@ -2784,7 +2784,7 @@
 </tr>
 </tbody>
 </table>
-<p>Other recorded actions (worlds, backups and their schedules, config snapshots, mods, files, playit.gg, mc-router) are not in the <strong>Action</strong> list. Find them with <strong>Target Name</strong> or <strong>Actor</strong>, or with <a href="../../cli/audit-log/#mcctl-audit-list"><code>mcctl audit list --action &lt;action&gt;</code></a>.</p>
+<p>Other recorded actions (worlds, backups and their schedules, config snapshots, mods, files) are not in the <strong>Action</strong> list. Find them with <strong>Target Name</strong> or <strong>Actor</strong>, or with <a href="../../cli/audit-log/#mcctl-audit-list"><code>mcctl audit list --action &lt;action&gt;</code></a>.</p>
 <p>Player actions done in the web console are recorded with the server as the target and the player name in the details; the CLI records the player as the target. The <strong>Player</strong> target type therefore shows only player actions from the CLI.</p>
 <h2 id="log-table">Log Table<a class="headerlink" href="#log-table" title="Permanent link">&para;</a></h2>
 <table>
@@ -2851,7 +2851,7 @@
 <tbody>
 <tr>
 <td>Green</td>
-<td>Create, Whitelist Add, Unban</td>
+<td>Create, Whitelist Add, Unban, Tailscale Setup</td>
 </tr>
 <tr>
 <td>Red</td>
@@ -2859,15 +2859,15 @@
 </tr>
 <tr>
 <td>Blue</td>
-<td>Start, Op</td>
+<td>Start, Op, Playit Start, Tailscale Start</td>
 </tr>
 <tr>
 <td>Amber</td>
-<td>Stop, Whitelist Remove, Deop, Platform Settings</td>
+<td>Stop, Whitelist Remove, Deop, Platform Settings, Playit Stop, Tailscale Stop</td>
 </tr>
 <tr>
 <td>Purple</td>
-<td>Restart</td>
+<td>Restart, Router Restart</td>
 </tr>
 <tr>
 <td>Gray</td>
@@ -2876,7 +2876,7 @@
 </tbody>
 </table>
 <h2 id="purging-old-logs">Purging Old Logs<a class="headerlink" href="#purging-old-logs" title="Permanent link">&para;</a></h2>
-<p>The web console has no purge control. Delete old entries with <a href="../../cli/audit-log/#mcctl-audit-purge"><code>mcctl audit purge</code></a> (<code>--dry-run</code> shows what would be deleted) or with <code>DELETE /api/audit-logs</code>, which requires the Admin role. With <code>AUDIT_AUTO_CLEANUP=true</code> in the platform <code>.env</code>, entries older than <code>AUDIT_RETENTION_DAYS</code> (default 90) are deleted automatically.</p>
+<p>The web console has no purge control. Delete old entries with <a href="../../cli/audit-log/#mcctl-audit-purge"><code>mcctl audit purge</code></a> (<code>--dry-run</code> shows what would be deleted) or with <code>DELETE /api/audit-logs</code>, which requires the Admin role. Entries older than <code>AUDIT_RETENTION_DAYS</code> (default 90) are deleted automatically; set <code>AUDIT_AUTO_CLEANUP=false</code> in the platform <code>.env</code> to turn this off.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="logs-not-updating">Logs Not Updating<a class="headerlink" href="#logs-not-updating" title="Permanent link">&para;</a></h3>
 <p><strong>Symptoms:</strong>

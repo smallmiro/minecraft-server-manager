@@ -2009,6 +2009,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#container-memory-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container limits, stop time and logs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#creating-a-server" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2462,6 +2473,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#container-memory-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container limits, stop time and logs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#creating-a-server" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2575,6 +2597,14 @@
 <li><code>unsupported_spec_version</code>: the file was written by a newer mcctl; upgrade mcctl.</li>
 <li><code>locked</code>: another mcctl process is changing <code>servers/compose.yml</code> or deleting the server; retry when it is done.</li>
 </ul>
+<h2 id="container-memory-limit">Container limits, stop time and logs<a class="headerlink" href="#container-memory-limit" title="Permanent link">&para;</a></h2>
+<p>Compose settings of the container that are not in <code>server.yaml</code> fields:</p>
+<ul>
+<li><strong>Memory limit.</strong> A new server, and a server whose <code>server.yaml</code> is written again, gets <code>mem_limit</code> = heap + max(2G, heap / 2). The heap is <code>MAX_MEMORY</code> if set in <code>env</code>, else <code>memory</code>. The JVM needs memory beyond the heap (metaspace, code cache, thread stacks, direct buffers), and a container killed for exceeding its limit stops mid-save. Examples: <code>512M</code> gives <code>2560m</code>, <code>2G</code> gives <code>4g</code>, <code>4G</code> gives <code>6g</code>, <code>6G</code> gives <code>9g</code>, <code>8G</code> gives <code>12g</code>. There is no limit when <code>memory</code> is missing or not a size with a unit (a percentage, a bare number), or when a value in <code>env</code> contains <code>-Xmx</code> or <code>-XX:MaxRAM</code> (<code>JVM_OPTS</code> in <code>servers/global.env</code> is not considered). On a host with swap enabled, the container may use as much swap as <code>mem_limit</code>.</li>
+<li><strong>Stop time.</strong> <code>stop_grace_period: 90s</code> gives the server time to save the world: itzg waits up to <code>STOP_DURATION</code> (60 seconds by default) for it, and Docker's default of 10 seconds would kill it first. If you raise <code>STOP_DURATION</code> (or <code>STOP_SERVER_ANNOUNCE_DELAY</code>) above 90 seconds, raise <code>stop_grace_period</code> in the server's <code>docker-compose.yml</code> too. mc-router stops an idle server after the idle time set by <code>AUTO_SCALE_DOWN_AFTER</code>; the 60 seconds it waits for the stop itself is fixed in mc-router.</li>
+<li><strong>Log rotation.</strong> Servers, mc-router and playit-agent use the <code>json-file</code> driver with <code>max-size: "50m"</code> and <code>max-file: "5"</code>: <code>docker logs</code> keeps at most 250 MB per container.</li>
+</ul>
+<p>Changing <code>memory</code> also changes <code>mem_limit</code>. A <code>mem_limit</code> you edited by hand is a hand edit (see above), so mcctl refuses to rewrite the compose file over it unless you pass <code>--force</code> to <a href="../../cli/commands/#mcctl-migrate-spec"><code>mcctl migrate spec</code></a>. Settings in a compose file apply only after the container is recreated: stop the server, then <code>mcctl start &lt;name&gt;</code> after <code>mcctl migrate spec &lt;name&gt;</code>.</p>
 <h2 id="creating-a-server">Creating a server<a class="headerlink" href="#creating-a-server" title="Permanent link">&para;</a></h2>
 <p><code>mcctl create</code> and the Web Console write <code>server.yaml</code> and the files above, register <code>&lt;name&gt;.local</code> with avahi (a failure is a warning), and start the server unless <code>--no-start</code> is given. If anything fails before the server exists, nothing is left behind and the same create can be retried at once. If the server is created but does not start, it stays created: the CLI exits 1 with the cause, and the console says so; start it with <code>mcctl start &lt;name&gt;</code>.</p>
 

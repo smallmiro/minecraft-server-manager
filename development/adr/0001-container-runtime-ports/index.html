@@ -3235,7 +3235,7 @@
 <td>api <code>lib/rcon.ts:33</code></td>
 <td><code>docker exec &lt;c&gt; rcon-cli &lt;cmd&gt;</code></td>
 <td><code>console.command(name, [cmd])</code></td>
-<td>D2</td>
+<td>D2, done (#875)</td>
 <td>caller keeps <code>output = stdout \|\| stderr</code>; adds <code>--</code></td>
 </tr>
 <tr>
@@ -3259,7 +3259,7 @@
 <td>api <code>routes/servers.ts:666</code></td>
 <td><code>docker exec &lt;c&gt; rcon-cli &lt;cmd&gt;</code></td>
 <td><code>console.command</code></td>
-<td>D2</td>
+<td>D2, done (#875)</td>
 <td>caller keeps <code>stdout.trim()</code></td>
 </tr>
 <tr>
@@ -3267,7 +3267,7 @@
 <td>api <code>services/player-session-collector.ts:30</code></td>
 <td><code>docker logs --timestamps --since --tail</code></td>
 <td><code>runtime.readLogs</code> (fits the existing <code>LogFetcher</code>)</td>
-<td>D2</td>
+<td>D2, done (#875)</td>
 <td>same argv plus <code>--</code></td>
 </tr>
 <tr>
@@ -3275,7 +3275,7 @@
 <td>api <code>utils/docker-compose.ts:85</code></td>
 <td><code>docker compose up -d / stop / restart</code></td>
 <td><code>runtime.start</code> / <code>.stop</code> / <code>.restart</code></td>
-<td>D2</td>
+<td>D2, done (#875)</td>
 <td><code>stop</code> changes from compose stop to <code>docker stop</code> (open question 2)</td>
 </tr>
 <tr>
@@ -3379,8 +3379,8 @@
 <td>shared <code>prerequisite/PrerequisiteChecker.ts:1</code></td>
 <td><code>which pm2</code>, <code>pm2 --version</code></td>
 <td>not a runtime port; move the probe under <code>infrastructure/</code></td>
-<td>D4</td>
-<td>the only shared finding left after D1</td>
+<td>D4, done (#875)</td>
+<td>the only shared finding left after D1; now <code>execCommand</code> from <code>infrastructure/process.ts</code></td>
 </tr>
 <tr>
 <td>—</td>
@@ -3417,6 +3417,7 @@
 <li><strong>Measured on 2026-10-23</strong> with this exact config (dry run): shared <strong>2</strong> (<code>docker/index.ts</code>, <code>prerequisite/PrerequisiteChecker.ts</code>), cli <strong>12</strong>, mcctl-api <strong>9</strong> (6 files, including 3 dynamic <code>import()</code>s in <code>routes/servers.ts</code>). Total 23. After D1: shared <strong>1</strong>, total <strong>22</strong>. The override correctly exempts <code>RconCliAdapter</code> and <code>BlueMapCliRenderer</code>.</li>
 <li><strong>Becoming an error</strong>: per package, in the issue that brings the package to zero (cli: D3, mcctl-api: D2, shared: D4). Rows 8, 15, 16, and 19 above are not runtime work but still block the error.</li>
 <li><strong>cli is an error since #668</strong> (0 findings). No port method was added: the CLI uses <code>getStatusAsync</code>, <code>getStatus</code>, <code>list</code>, <code>stop</code>, and <code>console.command</code> as they are.</li>
+<li><strong>mcctl-api and shared are errors since #875</strong> (0 findings each), so every package now fails <code>pnpm lint</code> on a new finding. No port method was added. mcctl-api: RCON (<code>lib/rcon.ts</code>, <code>POST /api/servers/:name/exec</code>, the console and player routes) calls <code>IServerConsolePort.command</code> from <code>ApiContainer.serverConsole()</code> and aborts it with <code>AbortSignal.timeout</code> (the old 30 s limit and timeout message stay); the session collector reads logs with <code>runtime.readLogs</code>; start/stop/restart call <code>runtime.start</code>/<code>.stop</code>/<code>.restart</code>, and <code>utils/docker-compose.ts</code> is gone. shared: <code>PrerequisiteChecker</code> runs <code>which pm2</code> and <code>pm2 --version</code> through <code>execCommand</code> in <code>infrastructure/process.ts</code>.</li>
 </ul>
 <h2 id="alignment-with-715-script-removal">Alignment with #715 (Script Removal)<a class="headerlink" href="#alignment-with-715-script-removal" title="Permanent link">&para;</a></h2>
 <h1 id="715-says-it-will-not-add-new-ports-and-will-use-the-m2-ports-coverage-check">715 says it will not add new ports and will use the M2 ports. Coverage check:<a class="headerlink" href="#715-says-it-will-not-add-new-ports-and-will-use-the-m2-ports-coverage-check" title="Permanent link">&para;</a></h1>
@@ -3510,7 +3511,7 @@
 <h2 id="open-questions">Open Questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Reserved ports</strong> (resolved 2026-10-23): created as two type-only files with the sketched signatures and a placeholder <code>ServerSpec</code> that D5 will replace (decision 3). <code>IWorldAssignmentPort</code> was finalized by #670 (ADR-0002).</li>
-<li><strong>API stop semantics</strong>: moving <code>executeServerAction('stop')</code> (<code>docker compose stop</code>) to <code>runtime.stop</code> (<code>docker stop</code>) is a small behaviour change. The two differ only for containers that are not in the compose project. Option A (recommended): accept it in D2 as a separate, labelled commit. Option B: make <code>stop</code> compose-based and change <code>mcctl.sh</code>-parity callers instead.</li>
+<li><strong>API stop semantics</strong>: moving <code>executeServerAction('stop')</code> (<code>docker compose stop</code>) to <code>runtime.stop</code> (<code>docker stop</code>) is a small behaviour change. The two differ only for containers that are not in the compose project. Option A (recommended): accept it in D2 as a separate, labelled commit. Option B: make <code>stop</code> compose-based and change <code>mcctl.sh</code>-parity callers instead. <strong>Resolved by #875 (option A)</strong>: the API route calls <code>runtime.stop</code> (<code>docker stop</code>), as the CLI does. The container's <code>StopTimeout</code>, which compose sets from <code>stop_grace_period</code>, bounds the stop instead of the old 120 s client timeout.</li>
 <li><strong>Owner of the composites</strong>: none of D2, D4, or #667 names the 12 facade composites. D2's acceptance criterion "route tests with a fake container" needs them injectable. Recommendation: add "turn the composites into an application query service built from ports" to D4 (shared, core-agent), and land it before D2's route migration. <strong>#665 did not do this</strong>: none of its acceptance criteria needs it. It stays open for D2 (#667).</li>
 <li><strong>Order of signature changes</strong>: D2, D3, and D4 run in parallel (P3), but D4 changes port parameters to <code>ServerName</code>. Option A (recommended): land D4's signature change first, then D2/D3. Option B: run them in parallel and let the compiler-driven fix-ups happen at merge. <strong>Resolved by #665</strong>: the parameters were widened, not replaced, so D2/D3 compile either way and can move call sites to <code>ServerName</code> at their own pace.</li>
 <li><strong>Scope of the error flip</strong>: rows 8, 15, 16, and 19 (script, git, npm, and pm2 runners) are not runtime work. Confirm they belong to D2/D3/D4, or else the rule stays a warning for that package. <strong>The script part is closed by #736</strong> (v3.0.0): every script runner is gone (<code>execScript</code>, <code>execScriptInteractive</code>, <code>ShellAdapter</code>, <code>IShellPort</code>), so no script row is left in the table above. The git, npm and pm2 runners are not script work; the CLI's moved under <code>src/infrastructure/</code> in #668.</li>
@@ -4114,7 +4115,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>IShellPort</code>/<code>ShellAdapter</code> <code>startServer</code>, <code>stopServer</code>, <code>serverStatus</code>, <code>setServerConfig</code>, <code>logs</code>, <code>console</code>, <code>status</code> keep their v2 signatures and return <code>mcctl.sh was removed (#734); use …</code> without running a script (removed in #736). The API stop route keeps <code>executeServerAction</code> (<code>docker compose stop</code>); open question 2 is unchanged.</p>
+<p><code>IShellPort</code>/<code>ShellAdapter</code> <code>startServer</code>, <code>stopServer</code>, <code>serverStatus</code>, <code>setServerConfig</code>, <code>logs</code>, <code>console</code>, <code>status</code> keep their v2 signatures and return <code>mcctl.sh was removed (#734); use …</code> without running a script (removed in #736). The API stop route kept <code>executeServerAction</code> (<code>docker compose stop</code>) until #875 resolved open question 2.</p>
 <h2 id="script-removal-s7-delete-serversh-735">Script Removal S7: <code>delete-server.sh</code> (#735)<a class="headerlink" href="#script-removal-s7-delete-serversh-735" title="Permanent link">&para;</a></h2>
 <p><code>mcctl delete</code> and <code>DELETE /api/servers/:name</code> delete in TypeScript. No new port: three existing ports gain a method (none of them shipped in v2.33.0, so this is not breaking).</p>
 <table>

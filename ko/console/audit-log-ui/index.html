@@ -2764,7 +2764,7 @@
 </tr>
 <tr>
 <td><strong>Action</strong></td>
-<td>액션 하나: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다</td>
+<td>액션 하나: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start, Tailscale Stop. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다</td>
 </tr>
 <tr>
 <td><strong>Target type</strong></td>
@@ -2784,7 +2784,7 @@
 </tr>
 </tbody>
 </table>
-<p>그 밖에 기록되는 액션(월드, 백업과 백업 스케줄, 설정 스냅샷, 모드, 파일, playit.gg, mc-router)은 <strong>Action</strong> 목록에 없습니다. <strong>Target Name</strong>이나 <strong>Actor</strong>로 찾거나 <a href="../../cli/audit-log/#mcctl-audit-list"><code>mcctl audit list --action &lt;action&gt;</code></a>을 사용하세요.</p>
+<p>그 밖에 기록되는 액션(월드, 백업과 백업 스케줄, 설정 스냅샷, 모드, 파일)은 <strong>Action</strong> 목록에 없습니다. <strong>Target Name</strong>이나 <strong>Actor</strong>로 찾거나 <a href="../../cli/audit-log/#mcctl-audit-list"><code>mcctl audit list --action &lt;action&gt;</code></a>을 사용하세요.</p>
 <p>웹 콘솔에서 한 플레이어 작업은 서버를 대상으로, 플레이어 이름을 세부 정보로 기록합니다. CLI는 플레이어를 대상으로 기록합니다. 따라서 <strong>Player</strong> 대상 유형에는 CLI에서 한 플레이어 작업만 표시됩니다.</p>
 <h2 id="로그-테이블">로그 테이블<a class="headerlink" href="#로그-테이블" title="Permanent link">&para;</a></h2>
 <table>
@@ -2851,7 +2851,7 @@
 <tbody>
 <tr>
 <td>녹색</td>
-<td>Create, Whitelist Add, Unban</td>
+<td>Create, Whitelist Add, Unban, Tailscale Setup</td>
 </tr>
 <tr>
 <td>빨간색</td>
@@ -2859,15 +2859,15 @@
 </tr>
 <tr>
 <td>파란색</td>
-<td>Start, Op</td>
+<td>Start, Op, Playit Start, Tailscale Start</td>
 </tr>
 <tr>
 <td>황색</td>
-<td>Stop, Whitelist Remove, Deop, Platform Settings</td>
+<td>Stop, Whitelist Remove, Deop, Platform Settings, Playit Stop, Tailscale Stop</td>
 </tr>
 <tr>
 <td>보라색</td>
-<td>Restart</td>
+<td>Restart, Router Restart</td>
 </tr>
 <tr>
 <td>회색</td>
@@ -2876,7 +2876,7 @@
 </tbody>
 </table>
 <h2 id="오래된-로그-삭제">오래된 로그 삭제<a class="headerlink" href="#오래된-로그-삭제" title="Permanent link">&para;</a></h2>
-<p>웹 콘솔에는 삭제(purge) 기능이 없습니다. 오래된 항목은 <a href="../../cli/audit-log/#mcctl-audit-purge"><code>mcctl audit purge</code></a>(<code>--dry-run</code>으로 삭제 대상을 미리 확인)나 Admin 역할이 필요한 <code>DELETE /api/audit-logs</code>로 삭제합니다. 플랫폼 <code>.env</code>에 <code>AUDIT_AUTO_CLEANUP=true</code>를 설정하면 <code>AUDIT_RETENTION_DAYS</code>(기본값 90)보다 오래된 항목이 자동으로 삭제됩니다.</p>
+<p>웹 콘솔에는 삭제(purge) 기능이 없습니다. 오래된 항목은 <a href="../../cli/audit-log/#mcctl-audit-purge"><code>mcctl audit purge</code></a>(<code>--dry-run</code>으로 삭제 대상을 미리 확인)나 Admin 역할이 필요한 <code>DELETE /api/audit-logs</code>로 삭제합니다. <code>AUDIT_RETENTION_DAYS</code>(기본값 90)보다 오래된 항목은 자동으로 삭제됩니다. 끄려면 플랫폼 <code>.env</code>에 <code>AUDIT_AUTO_CLEANUP=false</code>를 설정합니다.</p>
 <h2 id="문제-해결">문제 해결<a class="headerlink" href="#문제-해결" title="Permanent link">&para;</a></h2>
 <h3 id="로그가-업데이트되지-않음">로그가 업데이트되지 않음<a class="headerlink" href="#로그가-업데이트되지-않음" title="Permanent link">&para;</a></h3>
 <p><strong>증상:</strong>

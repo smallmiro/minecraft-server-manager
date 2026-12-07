@@ -2165,6 +2165,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#원격-접속-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        원격 접속 (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4560,6 +4571,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#원격-접속-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        원격 접속 (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5428,7 +5450,7 @@
 <li><strong>System Hostnames (read-only)</strong> -- 자동 생성된 호스트명 (예: <code>botagent.local</code>, <code>botagent.192.168.xx.xx.nip.io</code>)</li>
 <li><strong>Custom Domains</strong> -- 사용자 정의 커스텀 도메인 이름. 각 도메인에 삭제 버튼이 있습니다. 서버에 playit.gg 도메인이 있으면 여기에 <strong>playit</strong> 칩과 함께 표시됩니다. 이 도메인을 지우면 서버의 playit.gg 도메인이 해제되고, 같은 저장에서 새 도메인 하나로 바꾸면 그 도메인이 playit.gg 도메인이 됩니다</li>
 <li>추가 커스텀 호스트명을 입력하는 <strong>+ Add Domain</strong> 버튼. <code>.local</code> 또는 <code>.nip.io</code>로 끝나는 도메인은 시스템 호스트명 전용이므로 사용할 수 없습니다</li>
-<li>목록을 저장하는 <strong>Save Hostnames</strong> 버튼. 호스트명 변경은 서버 컨테이너를 재생성해야 적용됩니다. 서버를 중지한 뒤 다시 시작하거나(<strong>Restart</strong>로는 적용되지 않습니다) <code>docker compose up -d</code>를 실행하세요</li>
+<li>목록을 저장하는 <strong>Save Hostnames</strong> 버튼. 호스트명 변경은 서버 컨테이너를 재생성해야 적용됩니다. 저장 직후 나타나는 경고의 <strong>Apply now</strong>를 누르거나(실행 중인 서버는 재시작되어 플레이어 접속이 끊기고, 정지된 서버는 컨테이너만 다시 만들어져 정지 상태로 남습니다), 서버를 중지한 뒤 다시 시작하세요(<strong>Restart</strong>로는 적용되지 않습니다). 이 버튼은 같은 세션에서 저장한 직후에만 나타나며, 이전에 저장한 호스트명은 여전히 중지 후 시작이 필요합니다</li>
 </ul>
 <h4 id="설정-섹션">설정 섹션<a class="headerlink" href="#설정-섹션" title="Permanent link">&para;</a></h4>
 <p>호스트명 아래에는 설정이 카드별로 묶여 있습니다. 각 카드는 필수 필드를 먼저 보여주고, 카드 하단의 <strong>Show Advanced Settings (N)</strong> 토글을 누르면 추가 필드가 나타납니다:</p>
@@ -5462,7 +5484,7 @@
 </tr>
 <tr>
 <td><strong>System</strong></td>
-<td>Timezone, Resource Pack URL, Enable RCON</td>
+<td>Timezone, Resource Pack URL, Enable RCON, PROXY protocol (real player IPs)</td>
 </tr>
 <tr>
 <td><strong>Remote Access</strong></td>
@@ -5475,6 +5497,7 @@
 </tbody>
 </table>
 <p>고급 필드의 예로는 Gameplay의 Hardcore, Allow Flight, Spawn Protection, Performance &amp; JVM의 Simulation Distance, Initial Heap, Max Heap, JVM -XX Options, Auto-pause / Auto-stop의 Enable Auto-stop, System의 RCON Password, RCON Port, UID, GID가 있습니다.</p>
+<p><strong>PROXY protocol (real player IPs)</strong>를 켜면 mc-router가 각 플레이어의 실제 주소를 이 서버에 전달해 IP 밴과 로그에 실제 주소가 남습니다(<a href="../../advanced/networking/#실제-플레이어-ip-proxy-protocol">PROXY protocol</a> 참조). 모든 서버에 표시되지만 Paper, Purpur, Folia에서만 켤 수 있고 mc-router 1.56.0 이상이 필요합니다. 변경은 컨테이너를 재생성할 때 적용됩니다. 정지된 서버는 저장할 때 재생성되고, 실행 중인 서버는 페이지가 <code>mcctl stop &lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code>을 실행하라고 안내합니다(재시작으로는 적용되지 않으며, 이 변경에서는 <strong>Save &amp; Restart</strong>가 건너뛰어집니다).</p>
 <p>Game Mode는 서버 이미지가 읽는 <code>MODE</code> 변수로 저장됩니다. 이전 버전으로 만든 서버에는 이미지가 무시하는 <code>GAMEMODE</code>가 들어 있습니다. 이 필드는 그 값을 보여 주고, 설정을 저장하면 값이 <code>MODE</code>로 옮겨져 다음 시작부터 게임 모드가 적용됩니다.</p>
 <h4 id="저장-및-재시작">저장 및 재시작<a class="headerlink" href="#저장-및-재시작" title="Permanent link">&para;</a></h4>
 <p>설정을 수정하면:</p>
@@ -5651,7 +5674,7 @@
 <h3 id="mc-router-gateway">mc-router Gateway<a class="headerlink" href="#mc-router-gateway" title="Permanent link">&para;</a></h3>
 <p><strong>mc-router Gateway</strong> 카드는 라우터 컨테이너의 상태와 헬스, 리슨 <strong>Port</strong>, <strong>Active routes</strong>(서버가 실행 중인 라우트, <code>x / y</code> 형식), <strong>Container</strong> 이름, <strong>Mode</strong>(예: <code>Auto Discovery</code>), <strong>Uptime</strong>, <strong>Image</strong>를 보여줍니다. 라우터의 auto-scale 설정을 읽을 수 있으면 <strong>Auto-scale up</strong>, <strong>Auto-scale down</strong>, <strong>Idle time</strong>과, 잠든 서버가 서버 목록에 보여주는 <strong>Asleep MOTD</strong> 미리보기도 표시합니다.</p>
 <h3 id="호스트명-해석">호스트명 해석<a class="headerlink" href="#호스트명-해석" title="Permanent link">&para;</a></h3>
-<p><strong>Hostname Resolver</strong> 카드는 nip.io 호스트명에 쓰이는 호스트 IP 목록(대표 IP에는 <strong>Primary</strong> 표시), 복사 버튼이 붙은 nip.io 주소 예시, <strong>mDNS (Avahi)</strong> 상태를 보여줍니다. 로컬 네트워크에서 <code>.local</code> 호스트명이 해석되려면 Avahi가 실행 중이어야 합니다.</p>
+<p><strong>Hostname Resolver</strong> 카드는 nip.io 호스트명에 쓰이는 호스트 IP 목록(대표 IP에는 <strong>Primary</strong> 표시), 복사 버튼이 붙은 nip.io 주소 예시, <strong>mDNS (Avahi)</strong> 상태를 보여줍니다. 로컬 네트워크에서 <code>.local</code> 호스트명이 해석되려면 Avahi가 실행 중이어야 합니다. <a href="#원격-접속-tailscale">Tailscale을 설정</a>하면 <strong>Tailscale</strong> 블록에 사이드카가 <code>running</code>인지 <code>stopped</code>인지, tailnet IPv4, 복사 버튼이 붙은 HTTPS 콘솔 URL이 표시됩니다.</p>
 <h3 id="mc-router-재시작">mc-router 재시작<a class="headerlink" href="#mc-router-재시작" title="Permanent link">&para;</a></h3>
 <p>페이지 헤더의 <strong>Restart mc-router</strong>는 관리자에게만 표시됩니다. 먼저 확인을 요청하며, mc-router를 통해 접속한 플레이어의 연결이 끊기고 라우터가 다시 올라올 때까지 새 접속이 실패합니다. 실행 중인 서버는 중지되지 않습니다. 라우터 컨테이너가 없으면 버튼이 비활성화됩니다.</p>
 <h3 id="외부-접근-playitgg">외부 접근 (playit.gg)<a class="headerlink" href="#외부-접근-playitgg" title="Permanent link">&para;</a></h3>
@@ -5663,6 +5686,15 @@
 <li>외부 도메인이 없는 서버 목록</li>
 </ul>
 <p>playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩니다. 사용하려면 <code>PLAYIT_SECRET_KEY</code>를 설정하세요(예: <code>mcctl playit setup</code>).</p>
+<h3 id="원격-접속-tailscale">원격 접속 (Tailscale)<a class="headerlink" href="#원격-접속-tailscale" title="Permanent link">&para;</a></h3>
+<p><strong>Remote Access (Tailscale)</strong> 카드에서 <a href="../../advanced/networking/#tailscale-사이드카-권장">Tailscale 사이드카</a>를 관리합니다. 사이드카는 tailnet에 별도 노드로 참여하는 독립 컨테이너로, 콘솔을 HTTPS로, mc-router를 포트 <code>25565</code>로 공개합니다. 호스트의 tailscaled는 건드리지 않습니다. 카드는 누구나 볼 수 있고, 아래 버튼은 관리자용입니다. 다른 역할이 같은 호출을 하면 API가 거부합니다.</p>
+<ul>
+<li><strong>Not configured</strong> -- <strong>Set up Tailscale</strong>을 누르면 대화상자가 열립니다. tailnet 설정(MagicDNS와 HTTPS Certificates 켜기)과 auth key를 만드는 페이지로 가는 링크가 있습니다(태그가 붙은 키를 권장). 입력 항목은 <strong>Auth key</strong>(쓰기 전용, 한 번만 쓰이고 다시 표시되지 않음. 노드 ID가 이미 저장돼 있으면 비워 둘 수 있음), <strong>Hostname</strong>(tailnet 이름, 기본값 <code>mcctl</code>), <strong>Enable PROXY protocol (real player IPs)</strong>(기본 켜짐), <strong>Recreate mc-router now (players are dropped for a few seconds)</strong>(여기서는 기본 켜짐. API의 기본값은 꺼짐이고, CLI는 터미널에서 묻고(기본 yes) 터미널이 없으면 <code>--recreate-router</code>가 필요)입니다. 설정은 노드가 로그인할 때까지(최대 약 75초) 기다린 뒤 경고, 시작하지 않고 재생성한 서버, tailnet 호스트명을 받으려면 <code>mcctl stop &lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code>이 필요한 실행 중 서버를 알려 줍니다</li>
+<li><strong>Configured</strong> -- 표에 <strong>Container</strong>, <strong>Backend State</strong>, <strong>Node</strong>, <strong>Tailnet IPv4</strong>, <strong>MagicDNS Name</strong>, <strong>Console URL</strong>, <strong>PROXY Protocol</strong>이 표시됩니다(PROXY Protocol은 <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code> 값이며 라우터가 이미 받아들이는지를 뜻하지는 않음). <strong>Stop</strong>(확인 후 실행: tailnet 플레이어의 연결이 끊기고 HTTPS 주소가 동작하지 않음)과 <strong>Start</strong>로 사이드카를 제어하며, <strong>Tailnet Admin</strong>은 Tailscale machines 페이지를 엽니다</li>
+<li><strong>Backend State</strong>가 <code>NeedsLogin</code> -- 노드가 로그인하지 않은 상태입니다. 경고에 유효한 auth key로 다시 설정하는 <strong>Set up again</strong>이 나오고, 노드가 로그인 링크를 알려 주면 관리자에게는 <strong>open the login link</strong> 링크도 나옵니다. auth key가 없으면 사이드카는 약 60초 뒤 로그인 대기를 포기하므로, 새 auth key를 쓰는 것이 확실한 방법입니다</li>
+<li><strong>PROXY protocol 대기</strong> -- PROXY를 원하지만 실행 중인 mc-router가 아직 받아들이지 않으면 결과에 그렇게 표시됩니다. <strong>Recreate mc-router now</strong>를 선택해 다시 설정하거나 <code>mcctl tailscale start --recreate-router</code>를 실행하세요. 오래된 설치는 먼저 <code>mcctl upgrade</code>가 필요합니다</li>
+</ul>
+<p>콘솔은 <code>https://&lt;name&gt;.&lt;tailnet&gt;.ts.net</code>(<strong>Console URL</strong>)에서 여세요. 이 주소에서는 <code>BETTER_AUTH_BASE_URL</code>을 바꾸지 않아도 로그인됩니다. <a href="#로그인-실패">로그인 실패</a>를 참조하세요.</p>
 <hr />
 <h2 id="내비게이션">내비게이션<a class="headerlink" href="#내비게이션" title="Permanent link">&para;</a></h2>
 <p>상단 내비게이션 바는 모든 페이지에서 일관되게 표시되며 다음을 포함합니다:</p>
@@ -5752,8 +5784,8 @@
 <p>관리자에게는 <strong>Settings</strong> 페이지의 계정 카드 위에 <strong>Platform Settings</strong> 섹션이 추가로 표시됩니다. 이 섹션은 플랫폼 <code>.env</code> 파일을 편집합니다. 일반 사용자는 자신의 계정 카드만 볼 수 있으며 플랫폼 설정을 읽거나 변경할 수 없습니다. API가 UI와 별개로 이를 강제합니다.</p>
 <p><img alt="Platform Settings" src="../../../images/platform-settings.png" /></p>
 <ul>
-<li><strong>Bento 카드</strong> -- 설정은 Network &amp; Routing, Server Runtime, RCON, Backup, External Access, Console &amp; Logging 카드로 그룹화됩니다. 각 필드는 타입별 입력(텍스트, 스위치, 선택, 숫자, IP 목록)과 필드 단위 검증을 제공합니다</li>
-<li><strong>시크릿은 쓰기 전용</strong> -- 시크릿 필드(<code>RCON_PASSWORD</code>, <code>BACKUP_GITHUB_TOKEN</code>, <code>PLAYIT_SECRET_KEY</code>, <code>BETTER_AUTH_SECRET</code>)는 <strong>Configured</strong> 또는 <strong>Not configured</strong>만 표시합니다. 입력란은 미리 채워지지 않으며, 값을 입력하면 변경된 필드로 표시됩니다</li>
+<li><strong>Bento 카드</strong> -- 설정은 Network &amp; Routing, Server Runtime, RCON, Backup, External Access, Remote Access (Tailscale), Console &amp; Logging 카드로 그룹화됩니다. 각 필드는 타입별 입력(텍스트, 스위치, 선택, 숫자, IP 목록)과 필드 단위 검증을 제공합니다</li>
+<li><strong>시크릿은 쓰기 전용</strong> -- 시크릿 필드(<code>RCON_PASSWORD</code>, <code>BACKUP_GITHUB_TOKEN</code>, <code>PLAYIT_SECRET_KEY</code>, <code>TAILSCALE_AUTH_KEY</code>, <code>BETTER_AUTH_SECRET</code>)는 <strong>Configured</strong> 또는 <strong>Not configured</strong>만 표시합니다. 입력란은 미리 채워지지 않으며, 값을 입력하면 변경된 필드로 표시됩니다</li>
 <li><strong>콘솔 로그인 설정</strong> -- <strong>Console &amp; Logging</strong>에는 <code>BETTER_AUTH_SECRET</code>(콘솔 세션 시크릿, 바꾸면 모든 사용자가 로그아웃됨)과 <code>BETTER_AUTH_BASE_URL</code>(콘솔의 공개 URL, <a href="#로그인-실패">로그인 실패</a> 참조)이 있습니다</li>
 <li><strong>Runtime (PM2)</strong> -- <code>ecosystem.config.cjs</code>의 <code>AUTH_MODE</code>와, 이전 버전 ecosystem 파일이 아직 주입하는 경우 <code>BETTER_AUTH_BASE_URL</code> / <code>BETTER_AUTH_SECRET</code>(configured 여부만)을 읽기 전용 카드로 보여줍니다. ecosystem에 정의돼 있는 동안은 <code>.env</code>보다 우선하며 여기서 바꿀 수 없습니다. <code>mcctl upgrade</code>를 실행하면 <code>.env</code>로 옮겨집니다</li>
 <li><strong>Advanced Environment</strong> -- 알 수 없는 키를 key/value 행으로 추가, 편집, 삭제합니다. 이 키는 이름이 <code>servers/global.env</code>에 있을 때만 서버에 전달됩니다</li>
@@ -5784,6 +5816,10 @@
 <tr>
 <td>playit</td>
 <td>Routing 페이지에서 playit 에이전트를 stop 후 start하거나 <code>mcctl playit stop &amp;&amp; mcctl playit start</code></td>
+</tr>
+<tr>
+<td>Tailscale</td>
+<td>Routing 페이지(<strong>Remote Access (Tailscale)</strong>)에서 사이드카를 stop 후 start하거나 <code>mcctl tailscale stop &amp;&amp; mcctl tailscale start</code>로 컨테이너를 재생성</td>
 </tr>
 <tr>
 <td>API</td>
@@ -5820,6 +5856,10 @@
 <tr>
 <td>External Access</td>
 <td><code>mcctl playit setup</code></td>
+</tr>
+<tr>
+<td>Remote Access (Tailscale)</td>
+<td><code>mcctl tailscale setup</code></td>
 </tr>
 <tr>
 <td>Runtime (PM2)</td>
@@ -5906,7 +5946,7 @@
 <p>PM2 <code>ecosystem.config.cjs</code>의 mcctl-console <code>env</code>에 <code>DO_NOT_TRACK=1</code>을 추가한 뒤, 새 <code>env</code>를 읽도록 PM2 프로세스를 다시 만듭니다. 일반 <code>mcctl console service restart</code>는 PM2가 이미 가진 환경을 그대로 유지합니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console<span class="w"> </span>--force
 </code></pre></div>
-<p><code>--force</code>는 PM2 데몬을 종료하므로 PM2가 관리하는 다른 앱도 함께 중지됩니다(<a href="../cli-commands/#mcctl-console-service-restart"><code>mcctl console service restart</code></a> 참조). <code>mcctl console init --force</code>는 이 설정이 없는 새 <code>ecosystem.config.cjs</code>를 작성합니다.</p>
+<p><code>--force</code>는 mcctl 프로세스만 삭제하고 다시 만들며, PM2 데몬과 다른 앱은 건드리지 않습니다(<a href="../cli-commands/#mcctl-console-service-restart"><code>mcctl console service restart</code></a> 참조). <code>mcctl console init --force</code>는 이 설정이 없는 새 <code>ecosystem.config.cjs</code>를 작성합니다.</p>
 </div>
 </div>
 </div>
@@ -5943,7 +5983,7 @@
 </code></pre></div></p>
 </li>
 <li>
-<p><strong>접속 주소 확인:</strong> 콘솔은 <code>localhost</code>, 사설 LAN 주소(<code>10.x</code>, <code>172.16.x</code>-<code>172.31.x</code>, <code>192.168.x</code>), <code>.local</code> 이름, 그리고 <code>BETTER_AUTH_BASE_URL</code>의 URL(기본값 <code>http://localhost:&lt;console port&gt;</code>)에서 오는 로그인을 받습니다. Tailscale <code>100.x</code> 주소, 도메인 이름, HTTPS 리버스 프록시처럼 그 밖의 주소에서는 플랫폼 <code>.env</code>(또는 <a href="#플랫폼-설정-관리자">Platform Settings</a>)에서 <code>BETTER_AUTH_BASE_URL</code>을 그 URL로 설정하기 전까지 로그인이 실패합니다. 설정한 뒤 콘솔을 재시작하세요:
+<p><strong>접속 주소 확인:</strong> 콘솔은 <code>localhost</code>, 사설 LAN 주소(<code>10.x</code>, <code>172.16.x</code>-<code>172.31.x</code>, <code>192.168.x</code>), Tailscale 주소(<code>100.64.0.0/10</code>), <code>.local</code> 이름, <code>BETTER_AUTH_BASE_URL</code>의 URL(기본값 <code>http://localhost:&lt;console port&gt;</code>), 그리고 <code>mcctl tailscale setup</code>이 기록하는 <code>TAILSCALE_CONSOLE_URL</code>의 정확한 HTTPS 주소에서 오는 로그인을 받습니다(<code>.env</code>에서 10초 안에 다시 읽으므로 콘솔을 재시작할 필요가 없습니다). <code>*.ts.net</code> 이름 전체를 신뢰하지는 않으며 그 주소 하나만 신뢰합니다. 도메인 이름, 다른 <code>*.ts.net</code> 이름, HTTPS 리버스 프록시처럼 그 밖의 주소에서는 플랫폼 <code>.env</code>(또는 <a href="#플랫폼-설정-관리자">Platform Settings</a>)에서 <code>BETTER_AUTH_BASE_URL</code>을 그 URL로 설정하기 전까지 로그인이 실패합니다. 설정한 뒤 콘솔을 재시작하세요:
    <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console
 </code></pre></div>
    <code>ecosystem.config.cjs</code>에 아직 <code>BETTER_AUTH_BASE_URL</code>이 정의된 설치에서는 먼저 <code>mcctl upgrade</code>를 실행하세요. 그 전까지는 ecosystem 값이 사용됩니다. 콘솔은 이 URL이 <code>https://</code>로 시작할 때만 secure 쿠키를 사용합니다.</p>

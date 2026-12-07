@@ -2183,6 +2183,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#컨테이너-런타임-포트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        컨테이너 런타임 포트
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#어댑터" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2198,6 +2209,17 @@
     <span class="md-ellipsis">
       
         의존성 주입
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcctl-api-컴포지션-루트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl-api 컴포지션 루트
       
     </span>
   </a>
@@ -2624,6 +2646,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#컨테이너-런타임-포트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        컨테이너 런타임 포트
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#어댑터" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2639,6 +2672,17 @@
     <span class="md-ellipsis">
       
         의존성 주입
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcctl-api-컴포지션-루트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl-api 컴포지션 루트
       
     </span>
   </a>
@@ -2948,6 +2992,17 @@
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">}</span>
 </code></pre></div>
 <p><strong>Outbound 포트</strong>(<code>application/ports/outbound/</code>)에는 <code>IPromptPort</code>, <code>IContainerRuntimePort</code>, <code>IServerConsolePort</code>, <code>IWorldBackupPort</code>, <code>IWorldAssignmentPort</code>, <code>IServerSpecRepository</code>, <code>IServerRepository</code>, <code>IWorldRepository</code>, <code>IDocProvider</code>, <code>IAuditLogPort</code>, <code>IRconPort</code>, <code>IModSourcePort</code>, <code>IServiceManagerPort</code>와 스냅샷/백업 저장소가 있습니다. <code>IPromptPort</code>와 <code>IDocProvider</code>는 outbound 포트입니다.</p>
+<h2 id="컨테이너-런타임-포트">컨테이너 런타임 포트<a class="headerlink" href="#컨테이너-런타임-포트" title="Permanent link">&para;</a></h2>
+<p>Minecraft 서버 컨테이너를 시작, 중지, 조회, 재생성하는 모든 동작은 <code>IContainerRuntimePort</code>(<code>shared/src/application/ports/outbound/</code>)를 거칩니다. 어댑터 밖의 코드는 <code>docker</code>를 직접 호출하지 않습니다. 결정 기록은 <a href="../adr/0001-container-runtime-ports/">ADR-0001</a>입니다.</p>
+<ul>
+<li><strong>어댑터.</strong> <code>DockerComposeRuntimeAdapter</code>(<code>shared/src/infrastructure/adapters/</code>)가 <code>docker</code>와 <code>docker compose</code>로 구현합니다. 다른 런타임은 어댑터를 하나 더 만들면 되고, 커맨드와 라우트는 바뀌지 않습니다.</li>
+<li><strong>이름.</strong> 메서드는 <code>ServerName</code>을 받고, 어댑터가 이를 워크로드(<code>mc-&lt;name&gt;</code>)로 대응시킵니다. 일반 문자열은 워크로드 이름 자체입니다(<code>mc-router</code>, <code>playit-agent</code>).</li>
+<li><strong>조회 방식 두 가지.</strong> 동기 조회(<code>getStatus</code>, <code>list</code> 등)는 CLI용이며 Docker에 물을 수 없으면 <code>not_found</code>나 <code>[]</code>로 답합니다. mcctl-api의 요청 경로는 비동기 조회(<code>getStatusAsync</code>, <code>listAsync</code>, <code>listStates</code> 등)를 쓰며, 이벤트 루프를 막지 않고 타임아웃(<code>RUNTIME_QUERY_TIMEOUT_MS</code>, 10초) 뒤에 종료됩니다.</li>
+<li><strong>Fail-closed.</strong> 런타임에 물을 수 없으면(응답 없음, 조회 실패, 타임아웃) <code>getStatusAsync</code>, <code>listStates</code>, <code>strict: true</code>인 <code>list</code>/<code>listAsync</code>가 "없음"을 돌려주는 대신 <code>RuntimeUnavailableError</code>로 reject합니다(타임아웃은 하위 클래스 <code>RuntimeQueryTimeoutError</code>). 월드 초기화, 스냅샷 복원, <code>mcctl migrate</code>, <code>mcctl down</code>처럼 상태를 바꾸는 호출자는 이 오류에서 멈춥니다. mcctl-api는 <code>Retry-After: 5</code>와 함께 <code>503</code>으로 답합니다(<code>sendRuntimeUnavailable</code>, 그리고 라우트에서 새어 나온 경우를 위한 오류 핸들러). "확인할 수 없음"을 "중지됨"으로 보고하지 마십시오.</li>
+<li><strong>라벨로 발견.</strong> 서버 컨테이너는 이름이 아니라 라벨로 찾습니다: <code>io.mcctl.role=server</code>와 <code>io.mcctl.server=&lt;name&gt;</code>(router는 <code>io.mcctl.role=router</code>, playit-agent는 <code>playit</code>). 라벨이 생기기 전에 만든 컨테이너는 이름과 서비스가 <code>mc-</code>로 시작하고 <code>mc-router</code>가 아니면 compose 프로젝트로 찾습니다(셸의 <code>COMPOSE_PROJECT_NAME</code>, 없으면 루트 <code>.env</code>, 없으면 루트 디렉터리 이름. compose 파일의 <code>name:</code> 키는 읽지 않습니다). <code>mcctl upgrade</code>가 기존 서버에 라벨을 추가하며, 컨테이너를 다시 만들 때 적용됩니다.</li>
+<li><strong>재생성.</strong> <code>recreate()</code>는 저장된 compose 정의로 컨테이너를 다시 만들어 바뀐 라벨(<code>mc-router.host</code> 호스트명)이 적용되게 합니다. 실행 중인 서버는 다시 실행되고, 그 밖의 서버는 시작하지 않고 만들기만 합니다(<code>POST /api/servers/:name/hostnames/apply</code>).</li>
+<li><strong>계약 테스트.</strong> <code>@minecraft-docker/shared/testing</code>의 <code>runtimeContract(label, makeRuntime)</code>는 포트의 동작(상태 조회와 타임아웃, fail-closed 조회, 라벨 발견, <code>recreate()</code>)을 테스트로 적어 둔 것이다. <code>FakeContainerRuntime</code>과 <code>DockerComposeRuntimeAdapter</code>에 같은 스위트를 돌리고(<code>shared/tests/runtime-contract.test.ts</code>), 새 어댑터도 같은 스위트를 통과해야 한다. 단위 테스트는 호스트의 Docker에 닿지 않는다. 각 패키지의 vitest setup이 컨테이너가 없는 테스트용 <code>docker</code>를 <code>PATH</code> 맨 앞에 둔다(<code>installTestDocker()</code>).</li>
+</ul>
 <h2 id="어댑터">어댑터<a class="headerlink" href="#어댑터" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3033,6 +3088,16 @@
 <li><code>Container.createWithAdapters(...)</code>는 사용자 지정 어댑터를 주입합니다(테스트용).</li>
 <li><code>resetContainer()</code>는 전역 인스턴스를 초기화합니다(테스트용).</li>
 </ul>
+<h2 id="mcctl-api-컴포지션-루트">mcctl-api 컴포지션 루트<a class="headerlink" href="#mcctl-api-컴포지션-루트" title="Permanent link">&para;</a></h2>
+<p>mcctl-api는 어댑터와 유스케이스를 한 곳, Fastify 플러그인 <code>mcctl-api/src/plugins/container.ts</code>(CLI <code>Container</code>에 해당)에서 만듭니다. 라우트는 어댑터를 직접 만들지 않고 데코레이트된 인스턴스에서 가져옵니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// 라우트 핸들러 안에서</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kd">const</span><span class="w"> </span><span class="nx">runtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fastify</span><span class="p">.</span><span class="nx">container</span><span class="p">.</span><span class="nx">containerRuntime</span><span class="p">();</span>
+</code></pre></div>
+<p>만드는 비용이 작은 멤버는 팩토리(호출마다 하나)이고, SQLite 핸들을 가진 멤버는 처음 쓸 때 만들어져 앱이 살아 있는 동안 유지됩니다. 핸들은 첫 쿼리에서 열리므로, 열 수 없는 데이터베이스는 그것이 필요한 기능만 실패시킵니다. <code>buildApp()</code>은 라우트보다 먼저 컨테이너를 등록하므로 컨테이너의 <code>onClose</code>(데이터베이스 닫기)가 라우트의 <code>onClose</code> 뒤에 실행됩니다.</p>
+<p>테스트는 모듈을 mock하는 대신 멤버를 가짜로 바꿉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">buildApp</span><span class="p">({</span><span class="w"> </span><span class="nx">container</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">containerRuntime</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">fakeRuntime</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p><code>BuildAppOptions.container</code>는 <code>Partial&lt;ApiContainer&gt;</code>이며, 생략한 멤버는 운영용 어댑터가 됩니다.</p>
 <h2 id="새-커맨드-추가하기">새 커맨드 추가하기<a class="headerlink" href="#새-커맨드-추가하기" title="Permanent link">&para;</a></h2>
 <p>커맨드는 <code>cli/src/index.ts</code>에 직접 등록합니다. 이 용도로 commander를 사용하지 않습니다(commander는 <code>console user</code>와 <code>console api</code>에서만 사용합니다).</p>
 <ol>
@@ -3078,55 +3143,55 @@
 </tbody>
 </table>
 <p>핸들러는 작습니다. 컨테이너를 얻고, 유스케이스를 호출하고, 출력합니다.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// cli/src/commands/config-snapshot/list.ts</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">configSnapshotListCommand</span><span class="p">(</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="kt">ConfigSnapshotListOptions</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">container</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getContainer</span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">root</span><span class="p">);</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">useCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">container</span><span class="p">.</span><span class="nx">configSnapshotUseCase</span><span class="p">;</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">options</span><span class="p">.</span><span class="nx">limit</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">20</span><span class="p">;</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">snapshots</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">useCase</span><span class="p">.</span><span class="nx">list</span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">serverName</span><span class="p">,</span><span class="w"> </span><span class="nx">limit</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="p">.</span><span class="nx">offset</span><span class="p">);</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">json</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">snapshots</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">toJSON</span><span class="p">()),</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">));</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="c1">// ... format and print</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="c1">// log error</span>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// cli/src/commands/config-snapshot/list.ts</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">configSnapshotListCommand</span><span class="p">(</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="kt">ConfigSnapshotListOptions</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">container</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getContainer</span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">root</span><span class="p">);</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">useCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">container</span><span class="p">.</span><span class="nx">configSnapshotUseCase</span><span class="p">;</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">options</span><span class="p">.</span><span class="nx">limit</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">20</span><span class="p">;</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">snapshots</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">useCase</span><span class="p">.</span><span class="nx">list</span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">serverName</span><span class="p">,</span><span class="w"> </span><span class="nx">limit</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="p">.</span><span class="nx">offset</span><span class="p">);</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">json</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">snapshots</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">toJSON</span><span class="p">()),</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">));</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="c1">// ... format and print</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="c1">// log error</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>cli/src/index.ts</code>의 디스패치:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">case</span><span class="w"> </span><span class="s1">'config-snapshot'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">csAction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">subCommand</span><span class="p">;</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">csAction</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'schedule'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">scheduleAction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">positional</span><span class="p">[</span><span class="mf">0</span><span class="p">];</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="nx">scheduleAction</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="k">case</span><span class="w"> </span><span class="s1">'list'</span><span class="o">:</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">        </span><span class="nx">exitCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">configSnapshotScheduleListCommand</span><span class="p">({</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">          </span><span class="nx">root</span><span class="o">:</span><span class="w"> </span><span class="kt">rootDir</span><span class="p">,</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">          </span><span class="nx">serverName</span><span class="o">:</span><span class="w"> </span><span class="kt">flags</span><span class="p">[</span><span class="s1">'server'</span><span class="p">]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">          </span><span class="nx">json</span><span class="o">:</span><span class="w"> </span><span class="kt">flags</span><span class="p">[</span><span class="s1">'json'</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="p">});</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="k">break</span><span class="p">;</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="c1">// add, remove, enable, disable ...</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="k">break</span><span class="p">;</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">  </span><span class="c1">// list, create, show, diff, restore, delete ...</span>
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">case</span><span class="w"> </span><span class="s1">'config-snapshot'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">csAction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">subCommand</span><span class="p">;</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">csAction</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'schedule'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">scheduleAction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">positional</span><span class="p">[</span><span class="mf">0</span><span class="p">];</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="nx">scheduleAction</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">      </span><span class="k">case</span><span class="w"> </span><span class="s1">'list'</span><span class="o">:</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">        </span><span class="nx">exitCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">configSnapshotScheduleListCommand</span><span class="p">({</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">          </span><span class="nx">root</span><span class="o">:</span><span class="w"> </span><span class="kt">rootDir</span><span class="p">,</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">          </span><span class="nx">serverName</span><span class="o">:</span><span class="w"> </span><span class="kt">flags</span><span class="p">[</span><span class="s1">'server'</span><span class="p">]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">          </span><span class="nx">json</span><span class="o">:</span><span class="w"> </span><span class="kt">flags</span><span class="p">[</span><span class="s1">'json'</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">        </span><span class="p">});</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">        </span><span class="k">break</span><span class="p">;</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">      </span><span class="c1">// add, remove, enable, disable ...</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="k">break</span><span class="p">;</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">  </span><span class="c1">// list, create, show, diff, restore, delete ...</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="프롬프트">프롬프트<a class="headerlink" href="#프롬프트" title="Permanent link">&para;</a></h2>
 <p><code>IPromptPort</code>는 범용 프롬프트(<code>text</code>, <code>confirm</code>, <code>password</code>), 도메인 프롬프트(<code>promptServerName</code>, <code>promptServerType</code>, <code>promptMcVersion</code>, <code>promptMemory</code>, <code>promptWorldOptions</code>, <code>promptServerSelection</code> 등), 출력 헬퍼(<code>intro</code>, <code>outro</code>, <code>success</code>, <code>error</code>, <code>warn</code>, <code>info</code>, <code>note</code>), <code>spinner()</code>, 취소 처리 헬퍼를 제공합니다.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">promptServerName</span><span class="p">();</span><span class="w">   </span><span class="c1">// returns a ServerName</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">isCancel</span><span class="p">(</span><span class="nx">value</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">handleCancel</span><span class="p">();</span><span class="w">                         </span><span class="c1">// never returns</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">}</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kd">const</span><span class="w"> </span><span class="nx">spin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">spinner</span><span class="p">();</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">promptServerName</span><span class="p">();</span><span class="w">   </span><span class="c1">// returns a ServerName</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">isCancel</span><span class="p">(</span><span class="nx">value</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">handleCancel</span><span class="p">();</span><span class="w">                         </span><span class="c1">// never returns</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kd">const</span><span class="w"> </span><span class="nx">spin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">prompt</span><span class="p">.</span><span class="nx">spinner</span><span class="p">();</span>
 </code></pre></div>
 <p>프롬프트를 추가하는 방법:</p>
 <ul>
@@ -3185,22 +3250,22 @@
 </tbody>
 </table>
 <p>shared 패키지 테스트는 <code>platform/services/shared/tests/*.test.ts</code>에 평면 구조로 있습니다.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span><span class="nb">test</span><span class="w">              </span><span class="c1"># all</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span>test:unit
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span>test:integration
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span>test:e2e<span class="w">          </span><span class="c1"># needs a build (dist/)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span><span class="nb">test</span><span class="w">              </span><span class="c1"># all</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span>test:unit
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span>test:integration
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>pnpm<span class="w"> </span>--filter<span class="w"> </span>@minecraft-docker/mcctl<span class="w"> </span>test:e2e<span class="w">          </span><span class="c1"># needs a build (dist/)</span>
 </code></pre></div>
 <p>오래된 테스트는 <code>node:assert</code>를, 새 테스트는 vitest의 <code>expect</code>와 <code>vi.mock()</code>을 사용합니다. 새 테스트에는 <code>expect</code>를 사용하세요.</p>
 <p>유스케이스 통합 테스트(Mock과 가짜 포트로 유스케이스를 직접 생성합니다. <code>cli/tests/integration/BackupUseCase-port.test.ts</code> 참고):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">prompt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MockPromptAdapter</span><span class="p">({</span><span class="w"> </span><span class="cm">/* scripted answers */</span><span class="w"> </span><span class="p">});</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kd">const</span><span class="w"> </span><span class="nx">port</span><span class="o">:</span><span class="w"> </span><span class="kt">IWorldBackupPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fakeBackupPort</span><span class="p">();</span><span class="w">   </span><span class="c1">// 호출을 기록하는 가짜</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">useCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">BackupUseCase</span><span class="p">(</span><span class="nx">prompt</span><span class="p">,</span><span class="w"> </span><span class="nx">port</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">prompt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MockPromptAdapter</span><span class="p">({</span><span class="w"> </span><span class="cm">/* scripted answers */</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kd">const</span><span class="w"> </span><span class="nx">port</span><span class="o">:</span><span class="w"> </span><span class="kt">IWorldBackupPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fakeBackupPort</span><span class="p">();</span><span class="w">   </span><span class="c1">// 호출을 기록하는 가짜</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">useCase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">BackupUseCase</span><span class="p">(</span><span class="nx">prompt</span><span class="p">,</span><span class="w"> </span><span class="nx">port</span><span class="p">);</span>
 </code></pre></div>
 <p>컨테이너를 mock한 커맨드 테스트(<code>cli/tests/commands/config-snapshot.test.ts</code> 참고):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">vi</span><span class="p">.</span><span class="nx">mock</span><span class="p">(</span><span class="s1">'../../src/infrastructure/di/container.js'</span><span class="p">);</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">vi</span><span class="p">.</span><span class="nx">mocked</span><span class="p">(</span><span class="nx">getContainer</span><span class="p">).</span><span class="nx">mockReturnValue</span><span class="p">({</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nx">configSnapshotUseCase</span><span class="o">:</span><span class="w"> </span><span class="kt">mockUseCase</span><span class="p">,</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">never</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">vi</span><span class="p">.</span><span class="nx">mock</span><span class="p">(</span><span class="s1">'../../src/infrastructure/di/container.js'</span><span class="p">);</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">vi</span><span class="p">.</span><span class="nx">mocked</span><span class="p">(</span><span class="nx">getContainer</span><span class="p">).</span><span class="nx">mockReturnValue</span><span class="p">({</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nx">configSnapshotUseCase</span><span class="o">:</span><span class="w"> </span><span class="kt">mockUseCase</span><span class="p">,</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">never</span><span class="p">);</span>
 </code></pre></div>
 <p>실제 <code>Container</code>가 필요하면 <code>Container.createWithAdapters(prompt, serverRepo, worldRepo)</code>로 Mock 기반 컨테이너를 만들 수 있습니다. 테스트 사이에는 <code>resetContainer()</code>로 전역 컨테이너를 초기화하세요.</p>
 <h2 id="참고">참고<a class="headerlink" href="#참고" title="Permanent link">&para;</a></h2>

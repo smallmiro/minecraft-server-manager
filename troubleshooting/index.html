@@ -2431,6 +2431,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#server-starts-with-an-empty-world-after-an-earlier-mcctl-migrate-worlds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server Starts With an Empty World After an Earlier mcctl migrate worlds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#web-console-returns-500-after-a-nodejs-change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2757,10 +2768,19 @@
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>mcctl<span class="w"> </span>upgrade<span class="w">                                    </span><span class="c1"># sets DOCKER_GID from the socket and patches the router service</span>
 <a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start<span class="w">                               </span><span class="c1"># recreate mc-router with the new group</span>
 </code></pre></div>
+<h3 id="server-starts-with-an-empty-world-after-an-earlier-mcctl-migrate-worlds">Server Starts With an Empty World After an Earlier <code>mcctl migrate worlds</code><a class="headerlink" href="#server-starts-with-an-empty-world-after-an-earlier-mcctl-migrate-worlds" title="Permanent link">&para;</a></h3>
+<p><strong>Symptoms:</strong> A server that used to have a world starts in a new, empty world, or <code>mcctl status</code> / <code>mcctl world list</code> shows <code>needs migration</code> for it.</p>
+<p><strong>Cause:</strong> An earlier <code>mcctl migrate worlds</code> set <code>LEVEL</code> and <code>EXTRA_ARGS</code> for the server without moving its world (or moved only part of it). The server then creates a new world in <code>worlds/&lt;LEVEL&gt;</code>. The original world is still in <code>servers/&lt;name&gt;/data/&lt;LEVEL&gt;</code>.</p>
+<p><strong>Diagnosis:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>mcctl<span class="w"> </span>status<span class="w">                       </span><span class="c1"># lists servers with "needs migration"</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>ls<span class="w"> </span>worlds/<span class="w"> </span>servers/&lt;name&gt;/data<span class="w">     </span><span class="c1"># is there a worlds/&lt;LEVEL&gt; next to the original?</span>
+</code></pre></div>
+<p><strong>Solution:</strong> Stop the server, move the empty <code>worlds/&lt;LEVEL&gt;</code> (and <code>_nether</code>, <code>_the_end</code>) aside if it exists, then run <code>mcctl migrate worlds --server &lt;name&gt;</code> and start the server. The full steps are in <a href="../cli/commands/#recovering-after-an-earlier-mcctl-migrate-worlds">Recovering after an earlier <code>mcctl migrate worlds</code></a>. Do not delete the moved-aside folders until the original world loads.</p>
+<p><strong>Affected versions:</strong> installs that ran <code>mcctl migrate worlds</code> before the version that contains this fix (see the <a href="https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md">changelog</a>, <code>[Unreleased]</code>).</p>
 <h3 id="web-console-returns-500-after-a-nodejs-change">Web Console Returns 500 After a Node.js Change<a class="headerlink" href="#web-console-returns-500-after-a-nodejs-change" title="Permanent link">&para;</a></h3>
 <p><strong>Symptoms:</strong> Console pages return HTTP 500, and <code>pm2 logs mcctl-console</code> shows <code>NODE_MODULE_VERSION</code> or <code>ERR_DLOPEN_FAILED</code>.</p>
 <p><strong>Cause:</strong> The native <code>better-sqlite3</code> module was built for a different Node.js version than the one the PM2 daemon runs.</p>
-<p><strong>Fix:</strong> <code>mcctl console service status</code> prints the steps: <code>pm2 kill</code>, switch to the Node.js version you installed mcctl with (for example <code>nvm use 22</code>), then <code>mcctl console service start</code>. See also <a href="../advanced/upgrade-runbook/#4-restart-api--console-if-needed">Upgrade Runbook, step 4</a>.</p>
+<p><strong>Fix:</strong> <code>mcctl console service status</code> prints the steps: switch to the Node.js version you installed mcctl with (for example <code>nvm use 22</code>), then run <code>mcctl console service restart --console --force</code>. If the services should also come back after a reboot, run <code>mcctl console service enable</code> again. See also <a href="../advanced/upgrade-runbook/#4-restart-api--console-if-needed">Upgrade Runbook, step 4</a>.</p>
 <h3 id="mcctl-console-cannot-connect"><code>mcctl console</code> Cannot Connect<a class="headerlink" href="#mcctl-console-cannot-connect" title="Permanent link">&para;</a></h3>
 <p><strong>Symptoms:</strong> <code>mcctl console &lt;server-name&gt;</code> (or <code>mcctl rcon &lt;server-name&gt;</code>) prints <code>Failed to connect to RCON</code>.</p>
 <p><strong>Cause:</strong> <code>mcctl console</code> connects over TCP to the container's IP address on the Docker network. The server must be fully started, and the host must reach that IP; Docker Desktop on macOS may not expose it.</p>

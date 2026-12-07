@@ -2015,6 +2015,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#원격-접속-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        원격 접속 (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-api-제한" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2789,6 +2800,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#원격-접속-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        원격 접속 (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-api-제한" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3136,13 +3158,13 @@
 </tr>
 <tr>
 <td><code>MINECRAFT_NETWORK</code></td>
-<td>compose 파일이 연결하는 Docker 네트워크 이름. <code>mcctl init</code>이 <code>minecraft-net</code>을 만듭니다</td>
+<td>compose 파일이 연결하는 Docker 네트워크 이름. 없으면 <code>mcctl init</code>이 만듭니다</td>
 <td><code>minecraft-net</code></td>
 <td>수동</td>
 </tr>
 <tr>
 <td><code>MINECRAFT_SUBNET</code></td>
-<td>mcctl이 읽지 않습니다. <code>mcctl init</code>은 <code>minecraft-net</code>을 서브넷 <code>172.28.0.0/16</code>으로 만듭니다</td>
+<td><code>MINECRAFT_NETWORK</code> 네트워크가 아직 없을 때 <code>mcctl init</code>이 만드는 Docker 네트워크의 서브넷(기본값 <code>172.28.0.0/16</code>). 이미 있는 네트워크는 서브넷을 유지합니다</td>
 <td><code>172.28.0.0/16</code></td>
 <td>-</td>
 </tr>
@@ -3154,7 +3176,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># LAN IP + Tailscale IP</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">HOST_IPS</span><span class="o">=</span><span class="m">192</span>.168.1.100,100.64.0.5
 </code></pre></div>
-자세한 설정은 <strong><a href="../../advanced/networking/#vpn-mesh-네트워크">VPN Mesh 네트워크 가이드</a></strong>를 참조하세요.</p>
+자세한 설정은 <strong><a href="../../advanced/networking/#vpn-mesh-네트워크">VPN Mesh 네트워크 가이드</a></strong>를 참조하세요. <a href="../../advanced/networking/#tailscale-사이드카-권장">Tailscale 사이드카</a>를 쓰면 <code>mcctl tailscale setup</code>이 사이드카의 tailnet IP를 <code>HOST_IPS</code>에 추가합니다.</p>
 </div>
 <h3 id="기본-서버-설정">기본 서버 설정<a class="headerlink" href="#기본-서버-설정" title="Permanent link">&para;</a></h3>
 <table>
@@ -3273,6 +3295,60 @@
 </tr>
 </tbody>
 </table>
+<h3 id="원격-접속-tailscale">원격 접속 (Tailscale)<a class="headerlink" href="#원격-접속-tailscale" title="Permanent link">&para;</a></h3>
+<p><a href="../../advanced/networking/#tailscale-사이드카-권장">Tailscale 사이드카</a>가 사용하는 키입니다. <code>mcctl tailscale setup</code>이 기록하며, Platform Settings에서는 <strong>Remote Access (Tailscale)</strong> 그룹으로 표시됩니다.</p>
+<table>
+<thead>
+<tr>
+<th>변수</th>
+<th>설명</th>
+<th>기본값</th>
+<th>mcctl</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TAILSCALE_AUTH_KEY</code></td>
+<td>사이드카의 첫 로그인에 쓰는 auth key(<code>tskey-...</code>). <code>tailscale/state</code>에 노드 ID가 생기기 전까지만 setup에 필요합니다. 시크릿입니다</td>
+<td>-</td>
+<td><code>mcctl tailscale setup</code>, <code>mcctl init --tailscale-key</code></td>
+</tr>
+<tr>
+<td><code>TAILSCALE_HOSTNAME</code></td>
+<td>사이드카의 tailnet 이름(소문자 DNS 레이블 하나). MagicDNS 이름은 <code>&lt;name&gt;.&lt;tailnet&gt;.ts.net</code>입니다</td>
+<td><code>mcctl</code></td>
+<td><code>mcctl tailscale setup --hostname</code></td>
+</tr>
+<tr>
+<td><code>TAILSCALE_CONSOLE_URL</code></td>
+<td>tailnet에서 콘솔의 <code>https://&lt;MagicDNS 이름&gt;</code>. 콘솔은 정확히 이 origin의 로그인을 허용합니다</td>
+<td>-</td>
+<td><code>setup</code>, <code>start</code>가 기록</td>
+</tr>
+<tr>
+<td><code>TAILSCALE_IPV4</code></td>
+<td><code>minecraft-net</code>에서 사이드카의 고정 주소. 네트워크 서브넷의 마지막 사용 가능 주소입니다(<code>172.28.0.0/16</code>이면 <code>172.28.255.254</code>). 값이 없으면 compose 서비스는 <code>172.28.255.254</code>를 사용합니다</td>
+<td>-</td>
+<td><code>setup</code>이 기록</td>
+</tr>
+<tr>
+<td><code>ROUTER_RECEIVE_PROXY_PROTOCOL</code></td>
+<td>mc-router가 PROXY protocol 헤더를 읽도록 합니다(라우터의 <code>RECEIVE_PROXY_PROTOCOL</code>)</td>
+<td><code>false</code></td>
+<td><code>setup</code>이 기록</td>
+</tr>
+<tr>
+<td><code>ROUTER_TRUSTED_PROXIES</code></td>
+<td>mc-router가 PROXY 헤더를 받아들이는 주소(라우터의 <code>TRUSTED_PROXIES</code>). <code>&lt;TAILSCALE_IPV4&gt;/32</code>로, 사이드카만 신뢰하며 서브넷 전체는 신뢰하지 않습니다</td>
+<td>빈 값</td>
+<td><code>setup</code>이 기록</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">라우터는 시작할 때 env를 읽습니다</p>
+<p>두 <code>ROUTER_*</code> 키의 변경은 mc-router를 재생성해야 적용됩니다. <code>mcctl tailscale start --recreate-router</code>를 쓰거나 mcctl 루트에서 <code>docker compose up -d router</code>를 실행하세요. 사이드카는 실행 중인 라우터가 PROXY 헤더를 받아들이게 된 뒤에야 헤더를 보냅니다. <a href="../../advanced/networking/#실제-플레이어-ip-proxy-protocol">PROXY protocol</a>을 참조하세요.</p>
+</div>
 <h3 id="mcctl-api-제한">mcctl-api 제한<a class="headerlink" href="#mcctl-api-제한" title="Permanent link">&para;</a></h3>
 <p>mcctl-api는 시작할 때 <code>.env</code>에서 이 키들을 읽습니다. 변경은 <code>mcctl console service restart --api</code>로 적용합니다. 콘솔의 월드 업로드 라우트도 <code>.env</code>에서 <code>WORLD_UPLOAD_MAX_SIZE</code>를 읽으므로, 이 값을 바꾼 뒤에는 <code>mcctl console service restart --console</code>도 실행하세요. Platform Settings에는 <strong>Unknown</strong>으로 표시됩니다.</p>
 <table>
@@ -3403,6 +3479,11 @@
 <td><code>playit</code>: playit를 stop 후 start</td>
 </tr>
 <tr>
+<td><code>TAILSCALE_AUTH_KEY</code> (시크릿), <code>TAILSCALE_HOSTNAME</code></td>
+<td>compose <code>tailscale</code> 서비스 (<code>TS_AUTHKEY</code>, <code>TS_HOSTNAME</code>)</td>
+<td><code>tailscale</code>: 사이드카를 stop 후 start(<code>mcctl tailscale stop &amp;&amp; mcctl tailscale start</code>)해 컨테이너를 재생성합니다. <code>TAILSCALE_HOSTNAME</code>은 <code>TAILSCALE_CONSOLE_URL</code>도 다시 씁니다</td>
+</tr>
+<tr>
 <td><code>LOG_LEVEL</code></td>
 <td><strong>mcctl-api 전용</strong> (dotenv, cwd = MCCTL_ROOT)</td>
 <td><code>api</code></td>
@@ -3414,7 +3495,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>읽기 전용 키:</strong> <code>MINECRAFT_NETWORK</code> (mcctl은 <code>minecraft-net</code>만 만듭니다. 이름을 바꾸려면 <code>mcctl down</code>, <code>docker network create &lt;name&gt;</code>, <code>.env</code> 수정, <code>mcctl up</code> 순서로 진행), <code>MINECRAFT_SUBNET</code> (mcctl이 읽지 않으며, 네트워크는 만들 때의 서브넷을 유지), <code>COMPOSE_PROJECT_NAME</code> (변경하면 기존 컨테이너와 네트워크가 고아가 되므로 CLI 전용).</p>
+<p><strong>읽기 전용 키:</strong> <code>TAILSCALE_CONSOLE_URL</code>(<code>mcctl tailscale setup</code>과 <code>start</code>가 기록), <code>TAILSCALE_IPV4</code>(<code>setup</code>이 기록하며 <code>start</code>는 읽기만 함), <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code>, <code>ROUTER_TRUSTED_PROXIES</code> (<code>setup</code>이 기록. 스코프 <code>router</code>: mc-router를 재생성할 때 적용), <code>MINECRAFT_NETWORK</code> (<code>mcctl init</code>이 이 이름의 네트워크를 만듭니다. 이름을 바꾸려면 <code>mcctl down</code>, <code>docker network create &lt;name&gt;</code>, <code>.env</code> 수정, <code>mcctl up</code> 순서로 진행), <code>MINECRAFT_SUBNET</code> (<code>mcctl init</code>이 네트워크를 만들 때만 사용하며, 이미 있는 네트워크는 서브넷을 유지), <code>COMPOSE_PROJECT_NAME</code> (변경하면 기존 컨테이너와 네트워크가 고아가 되므로 CLI 전용).</p>
 <p><strong>Runtime-managed (PM2):</strong> <code>AUTH_MODE</code>(api)는 <code>ecosystem.config.cjs</code>에서 옵니다. 변경하려면 <code>mcctl console init</code>을 다시 실행하세요. 이전 버전에서 생성된 ecosystem 파일은 <code>BETTER_AUTH_SECRET</code>, <code>BETTER_AUTH_BASE_URL</code>도 주입하지만 ecosystem에 정의돼 있는 동안은 ecosystem 값이 <code>.env</code>보다 우선하고 Platform Settings에는 읽기 전용으로 표시됩니다. <code>mcctl upgrade</code>를 실행하면 두 키가 <code>.env</code>로 옮겨지고(시크릿은 그대로라 세션 유지, 백업 <code>ecosystem.config.cjs.bak-&lt;타임스탬프&gt;</code> 생성), 이후 <code>mcctl console service restart --console</code>로 적용합니다.</p>
 <p><strong>Legacy:</strong> <code>API_ACCESS_MODE</code>, <code>BETTER_AUTH_TRUSTED_ORIGINS</code>, <code>BETTER_AUTH_URL</code>, <code>MCCTL_API_IMAGE</code>, <code>MCCTL_CONSOLE_IMAGE</code>, <code>MCCTL_CONSOLE_PORT</code>, <code>MCCTL_CORS_ORIGIN</code>, <code>MCCTL_JWT_EXPIRY</code>, <code>MCCTL_JWT_SECRET</code>, <code>NEXTAUTH_SECRET</code>, <code>NEXTAUTH_URL</code>, <code>DEFAULT_MEMORY</code>, <code>DEFAULT_VERSION</code>. <code>DEFAULT_MEMORY</code>와 <code>DEFAULT_VERSION</code>은 어떤 생성 경로도 읽지 않습니다.</p>
 <p><strong>Unknown:</strong> mcctl이 인식하지 못하는 키입니다. 시작 시 mcctl-api에 로드되며, 이름이 <code>servers/global.env</code>에 있을 때만 Minecraft 서버에 전달됩니다.</p>
@@ -3910,7 +3991,7 @@
 <tr>
 <td><code>AUDIT_AUTO_CLEANUP</code></td>
 <td>오래된 감사 로그 자동 삭제</td>
-<td><code>false</code> (미설정)</td>
+<td><code>true</code> (<code>false</code>로 설정하지 않으면 켜짐)</td>
 <td>수동</td>
 </tr>
 <tr>
@@ -3922,22 +4003,29 @@
 </tbody>
 </table>
 <p><strong>AUDIT_AUTO_CLEANUP:</strong>
-- <code>true</code>: 새 항목을 기록하는 동안 <code>AUDIT_RETENTION_DAYS</code>보다 오래된 로그를 삭제합니다(새 항목 100개마다, 또는 마지막 정리 후 24시간이 지나면)
-- 미설정 또는 <code>false</code>: 자동 정리 비활성화 (<code>mcctl audit purge</code>를 통한 수동 삭제만 가능)</p>
+- 미설정 또는 <code>false</code>가 아닌 값(기본값): 데이터베이스를 열 때와 새 항목을 기록하는 동안 <code>AUDIT_RETENTION_DAYS</code>보다 오래된 로그를 삭제합니다(새 항목 100개마다, 또는 마지막 정리 후 24시간이 지나면)
+- <code>false</code>: 자동 정리 비활성화 (<code>mcctl audit purge</code>를 통한 수동 삭제만 가능)</p>
+<div class="admonition warning">
+<p class="admonition-title">업그레이드 주의</p>
+<p>자동 정리는 예전에는 꺼져 있었습니다. 업그레이드 후 첫 시작에 90일이 넘은 감사 로그가 삭제됩니다. 로그를 유지하려면 mcctl-api를 재시작하기 전에 <code>.env</code>에 <code>AUDIT_AUTO_CLEANUP=false</code>를 설정하거나 <code>AUDIT_RETENTION_DAYS</code>를 늘리십시오.</p>
+</div>
 <p><strong>AUDIT_RETENTION_DAYS:</strong>
 - 자동 정리 전에 감사 로그를 보관할 일수
+- 기본값: 90일 (잘못된 값이어도 90일)
 - 권장값: 규정 준수 요구사항에 따라 30-180일
 - 프로덕션 환경: 90일 이상</p>
 <p><strong>데이터베이스 위치:</strong>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>~/minecraft-servers/data/audit.db
 </code></pre></div></p>
 <p><strong>예제:</strong>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># 사용자 지정 보관 정책 설정</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># 사용자 지정 보관 정책 설정 (자동 정리는 기본으로 켜져 있습니다)</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"AUDIT_RETENTION_DAYS=180"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/minecraft-servers/.env
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"AUDIT_AUTO_CLEANUP=true"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/minecraft-servers/.env
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># mcctl-api를 재시작하여 적용</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--api
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># 또는 감사 로그를 계속 보관</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"AUDIT_AUTO_CLEANUP=false"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/minecraft-servers/.env
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="c1"># mcctl-api를 재시작하여 적용</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--api
 </code></pre></div></p>
 <hr />
 <h2 id="mc-router-변수">mc-router 변수<a class="headerlink" href="#mc-router-변수" title="Permanent link">&para;</a></h2>

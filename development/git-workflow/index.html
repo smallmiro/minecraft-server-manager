@@ -2161,6 +2161,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#dependency-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependency Updates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ci-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2558,6 +2569,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#dependency-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependency Updates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ci-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2757,7 +2779,7 @@
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="gu">## Notes</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">-</span><span class="w"> </span>lock file format: &lt;server&gt;:&lt;timestamp&gt;:&lt;pid&gt;
 </code></pre></div>
-<p>Planning happens on GitHub: issue bodies hold the requirements and acceptance criteria, and <code>/plan-work</code> produces the plan for larger work. The root <code>plan.md</code> and the per-package <code>plan.md</code> files are historical roadmaps from the initial build-out.</p>
+<p>Planning happens on GitHub: issue bodies hold the requirements and acceptance criteria, and <code>/plan-work</code> produces the plan for larger work.</p>
 <h2 id="semantic-versioning">Semantic Versioning<a class="headerlink" href="#semantic-versioning" title="Permanent link">&para;</a></h2>
 <p>The project follows <a href="https://semver.org/">Semantic Versioning 2.0.0</a>. All five npm packages (<code>@minecraft-docker/shared</code>, <code>mod-source-modrinth</code>, <code>mcctl</code>, <code>mcctl-api</code>, <code>mcctl-console</code>) and the root <code>package.json</code> share one version.</p>
 <table>
@@ -2791,9 +2813,10 @@
 <p>Releases are run by maintainers, usually through the <code>release-manager</code> agent.</p>
 <ol>
 <li><strong>Branch</strong>: create <code>release/&lt;version&gt;</code> from <code>develop</code>.</li>
-<li><strong>Prepare</strong>: in one <code>chore(release): bump version to v&lt;version&gt;</code> commit, bump the version in the root and all five package <code>package.json</code> files, add the version to <code>CHANGELOG.md</code>, copy it to <code>platform/services/cli/CHANGELOG.md</code>, update the Changelog section of <code>platform/services/cli/README.md</code> (shown on the npm page), and update <code>README.md</code> and <code>docs/documentforllmagent.md</code> as needed.</li>
 <li>
-<p><strong>Merge and tag</strong>: merge the release branch into <code>develop</code>, then create and push an annotated tag.</p>
+<p><strong>Prepare</strong>: in one <code>chore(release): bump version to v&lt;version&gt;</code> commit, bump the version in the root and all five package <code>package.json</code> files, add the version to <code>CHANGELOG.md</code>, copy it to <code>platform/services/cli/CHANGELOG.md</code>, update the Changelog section of <code>platform/services/cli/README.md</code> (shown on the npm page), and update <code>README.md</code> and <code>docs/documentforllmagent.md</code> as needed.</p>
+<p>Before the bump commit, merge any open Dependabot docker PRs, then run <code>node scripts/pin-images.mjs &lt;version&gt;</code>. It reads the registry only, updates the digest and platforms of every image in <code>image-pins.json</code>, and prints a table for the release notes. It exits with code 1 when an image has no <code>linux/arm64</code> or <code>linux/amd64</code>, or when the <code>platform/docker/bluemap/Dockerfile</code> <code>FROM</code> line has no digest or a digest behind the registry; hold the release then. Include the updated <code>image-pins.json</code> in the bump commit and paste the table into the release notes.
+3. <strong>Merge and tag</strong>: merge the release branch into <code>develop</code>, then create and push an annotated tag.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>v2.30.0<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Release v2.30.0"</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v2.30.0
 </code></pre></div>
@@ -2803,6 +2826,8 @@
 </li>
 <li><strong>Verify</strong>: check that <code>npm view &lt;package&gt; version</code> returns the new version for all five packages. CI generates the release notes from the commit list, so apply curated notes only after CI finishes (<code>gh release edit v&lt;version&gt; --notes-file ...</code>).</li>
 </ol>
+<h3 id="dependency-updates">Dependency Updates<a class="headerlink" href="#dependency-updates" title="Permanent link">&para;</a></h3>
+<p><code>.github/dependabot.yml</code> runs Dependabot weekly. It groups npm minor and patch bumps into one PR (major bumps stay separate), and covers the BlueMap base image digest and the <code>mc-router</code> image in the CLI templates. It ignores <code>itzg/minecraft-server</code> and major <code>eclipse-temurin</code> bumps. A <code>mc-router</code> version PR must also update <code>image-pins.json</code>, or CI fails.</p>
 <h3 id="ci-workflows">CI Workflows<a class="headerlink" href="#ci-workflows" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

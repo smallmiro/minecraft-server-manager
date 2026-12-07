@@ -2015,6 +2015,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#remote-access-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote Access (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-api-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2789,6 +2800,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#remote-access-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote Access (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-api-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3136,13 +3158,13 @@
 </tr>
 <tr>
 <td><code>MINECRAFT_NETWORK</code></td>
-<td>Name of the Docker network the compose files join. <code>mcctl init</code> creates <code>minecraft-net</code></td>
+<td>Name of the Docker network the compose files join; <code>mcctl init</code> creates it if missing</td>
 <td><code>minecraft-net</code></td>
 <td>Manual</td>
 </tr>
 <tr>
 <td><code>MINECRAFT_SUBNET</code></td>
-<td>Not read by mcctl: <code>mcctl init</code> creates <code>minecraft-net</code> with subnet <code>172.28.0.0/16</code></td>
+<td>Subnet of the Docker network <code>mcctl init</code> creates when <code>MINECRAFT_NETWORK</code> does not exist yet (default <code>172.28.0.0/16</code>); an existing network keeps its subnet</td>
 <td><code>172.28.0.0/16</code></td>
 <td>-</td>
 </tr>
@@ -3154,7 +3176,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># LAN IP + Tailscale IP</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">HOST_IPS</span><span class="o">=</span><span class="m">192</span>.168.1.100,100.64.0.5
 </code></pre></div>
-See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Networks Guide</a></strong> for detailed setup.</p>
+See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Networks Guide</a></strong> for detailed setup. With the <a href="../../advanced/networking/#tailscale-sidecar-recommended">Tailscale sidecar</a>, <code>mcctl tailscale setup</code> adds the sidecar's tailnet IP to <code>HOST_IPS</code> for you.</p>
 </div>
 <h3 id="default-server-settings">Default Server Settings<a class="headerlink" href="#default-server-settings" title="Permanent link">&para;</a></h3>
 <table>
@@ -3273,6 +3295,60 @@ See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Netw
 </tr>
 </tbody>
 </table>
+<h3 id="remote-access-tailscale">Remote Access (Tailscale)<a class="headerlink" href="#remote-access-tailscale" title="Permanent link">&para;</a></h3>
+<p>Used by the <a href="../../advanced/networking/#tailscale-sidecar-recommended">Tailscale sidecar</a>. <code>mcctl tailscale setup</code> writes them; Platform Settings shows them in the <strong>Remote Access (Tailscale)</strong> group.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Default</th>
+<th>mcctl</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TAILSCALE_AUTH_KEY</code></td>
+<td>Auth key (<code>tskey-...</code>) for the first login of the sidecar. Setup needs it only until <code>tailscale/state</code> holds a node identity. A secret</td>
+<td>-</td>
+<td><code>mcctl tailscale setup</code>, <code>mcctl init --tailscale-key</code></td>
+</tr>
+<tr>
+<td><code>TAILSCALE_HOSTNAME</code></td>
+<td>Tailnet name of the sidecar (one lowercase DNS label); the MagicDNS name is <code>&lt;name&gt;.&lt;tailnet&gt;.ts.net</code></td>
+<td><code>mcctl</code></td>
+<td><code>mcctl tailscale setup --hostname</code></td>
+</tr>
+<tr>
+<td><code>TAILSCALE_CONSOLE_URL</code></td>
+<td><code>https://&lt;MagicDNS name&gt;</code> of the console on the tailnet. The console accepts sign-ins from exactly this origin</td>
+<td>-</td>
+<td>Written by <code>setup</code> and <code>start</code></td>
+</tr>
+<tr>
+<td><code>TAILSCALE_IPV4</code></td>
+<td>Fixed address of the sidecar on <code>minecraft-net</code>: the last usable address of the network's subnet (<code>172.28.255.254</code> for <code>172.28.0.0/16</code>). The compose service falls back to <code>172.28.255.254</code> when it is unset</td>
+<td>-</td>
+<td>Written by <code>setup</code></td>
+</tr>
+<tr>
+<td><code>ROUTER_RECEIVE_PROXY_PROTOCOL</code></td>
+<td>Lets mc-router read PROXY protocol headers (router <code>RECEIVE_PROXY_PROTOCOL</code>)</td>
+<td><code>false</code></td>
+<td>Written by <code>setup</code></td>
+</tr>
+<tr>
+<td><code>ROUTER_TRUSTED_PROXIES</code></td>
+<td>Addresses mc-router accepts PROXY headers from (router <code>TRUSTED_PROXIES</code>): <code>&lt;TAILSCALE_IPV4&gt;/32</code>, the sidecar only, never the subnet</td>
+<td>empty</td>
+<td>Written by <code>setup</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">The router reads its env when it starts</p>
+<p>A change to the two <code>ROUTER_*</code> keys applies only after mc-router is recreated: <code>mcctl tailscale start --recreate-router</code>, or <code>docker compose up -d router</code> in the mcctl root. The sidecar sends PROXY headers only once the running router accepts them. See <a href="../../advanced/networking/#real-player-ip-addresses-proxy-protocol">PROXY protocol</a>.</p>
+</div>
 <h3 id="mcctl-api-limits">mcctl-api Limits<a class="headerlink" href="#mcctl-api-limits" title="Permanent link">&para;</a></h3>
 <p>mcctl-api reads these keys from <code>.env</code> at startup; apply a change with <code>mcctl console service restart --api</code>. The console's world upload route also reads <code>WORLD_UPLOAD_MAX_SIZE</code> from <code>.env</code>, so after changing it run <code>mcctl console service restart --console</code> too. Platform Settings lists them under <strong>Unknown</strong>.</p>
 <table>
@@ -3403,6 +3479,11 @@ See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Netw
 <td><code>playit</code>: stop, then start playit</td>
 </tr>
 <tr>
+<td><code>TAILSCALE_AUTH_KEY</code> (secret), <code>TAILSCALE_HOSTNAME</code></td>
+<td>compose <code>tailscale</code> service (<code>TS_AUTHKEY</code>, <code>TS_HOSTNAME</code>)</td>
+<td><code>tailscale</code>: stop, then start the sidecar (<code>mcctl tailscale stop &amp;&amp; mcctl tailscale start</code>) so the container is recreated. <code>TAILSCALE_HOSTNAME</code> also rewrites <code>TAILSCALE_CONSOLE_URL</code></td>
+</tr>
+<tr>
 <td><code>LOG_LEVEL</code></td>
 <td><strong>mcctl-api only</strong> (dotenv, cwd = MCCTL_ROOT)</td>
 <td><code>api</code></td>
@@ -3414,7 +3495,7 @@ See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Netw
 </tr>
 </tbody>
 </table>
-<p><strong>Read-only keys:</strong> <code>MINECRAFT_NETWORK</code> (mcctl only creates <code>minecraft-net</code>; to rename it, run <code>mcctl down</code>, <code>docker network create &lt;name&gt;</code>, edit <code>.env</code>, then <code>mcctl up</code>), <code>MINECRAFT_SUBNET</code> (not read by mcctl; the network keeps the subnet it was created with) and <code>COMPOSE_PROJECT_NAME</code> (changing it orphans existing containers and networks; CLI only).</p>
+<p><strong>Read-only keys:</strong> <code>TAILSCALE_CONSOLE_URL</code> (written by <code>mcctl tailscale setup</code> and <code>start</code>) and <code>TAILSCALE_IPV4</code> (written by <code>setup</code>; <code>start</code> only reads it), <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code> and <code>ROUTER_TRUSTED_PROXIES</code> (written by <code>setup</code>; scope <code>router</code>: they apply when mc-router is recreated), <code>MINECRAFT_NETWORK</code> (<code>mcctl init</code> creates the network it names; to rename it, run <code>mcctl down</code>, <code>docker network create &lt;name&gt;</code>, edit <code>.env</code>, then <code>mcctl up</code>), <code>MINECRAFT_SUBNET</code> (used only when <code>mcctl init</code> creates the network; an existing network keeps its subnet) and <code>COMPOSE_PROJECT_NAME</code> (changing it orphans existing containers and networks; CLI only).</p>
 <p><strong>Runtime-managed (PM2):</strong> <code>AUTH_MODE</code> (api) comes from <code>ecosystem.config.cjs</code>. Re-run <code>mcctl console init</code> to change it. Ecosystem files generated by earlier versions also inject <code>BETTER_AUTH_SECRET</code> and <code>BETTER_AUTH_BASE_URL</code>; while they are defined there, the ecosystem value wins over <code>.env</code> and Platform Settings shows them read-only. Run <code>mcctl upgrade</code> to move both into <code>.env</code> (the secret is kept, so sessions stay valid; a backup <code>ecosystem.config.cjs.bak-&lt;timestamp&gt;</code> is written), then <code>mcctl console service restart --console</code>.</p>
 <p><strong>Legacy:</strong> <code>API_ACCESS_MODE</code>, <code>BETTER_AUTH_TRUSTED_ORIGINS</code>, <code>BETTER_AUTH_URL</code>, <code>MCCTL_API_IMAGE</code>, <code>MCCTL_CONSOLE_IMAGE</code>, <code>MCCTL_CONSOLE_PORT</code>, <code>MCCTL_CORS_ORIGIN</code>, <code>MCCTL_JWT_EXPIRY</code>, <code>MCCTL_JWT_SECRET</code>, <code>NEXTAUTH_SECRET</code>, <code>NEXTAUTH_URL</code>, <code>DEFAULT_MEMORY</code>, <code>DEFAULT_VERSION</code>. No create path reads <code>DEFAULT_MEMORY</code> or <code>DEFAULT_VERSION</code>.</p>
 <p><strong>Unknown:</strong> Not recognized by mcctl. Loaded by mcctl-api at startup; Minecraft servers receive it only if its name is listed in <code>servers/global.env</code>.</p>
@@ -3910,7 +3991,7 @@ See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Netw
 <tr>
 <td><code>AUDIT_AUTO_CLEANUP</code></td>
 <td>Automatically delete old audit logs</td>
-<td><code>false</code> (unset)</td>
+<td><code>true</code> (on unless set to <code>false</code>)</td>
 <td>Manual</td>
 </tr>
 <tr>
@@ -3922,22 +4003,29 @@ See <strong><a href="../../advanced/networking/#vpn-mesh-networks">VPN Mesh Netw
 </tbody>
 </table>
 <p><strong>AUDIT_AUTO_CLEANUP:</strong>
-- <code>true</code>: While new entries are logged, delete logs older than <code>AUDIT_RETENTION_DAYS</code> (after every 100 new entries, or once 24 hours have passed since the last cleanup)
-- Unset or <code>false</code>: No automatic cleanup (manual purge only via <code>mcctl audit purge</code>)</p>
+- Unset or any value other than <code>false</code> (default): delete logs older than <code>AUDIT_RETENTION_DAYS</code> when the database is opened and while new entries are logged (after every 100 new entries, or once 24 hours have passed since the last cleanup)
+- <code>false</code>: No automatic cleanup (manual purge only via <code>mcctl audit purge</code>)</p>
+<div class="admonition warning">
+<p class="admonition-title">Upgrade note</p>
+<p>Automatic cleanup used to be off. After upgrading, the first start deletes audit logs older than 90 days. To keep them, set <code>AUDIT_AUTO_CLEANUP=false</code> in <code>.env</code> before restarting mcctl-api, or raise <code>AUDIT_RETENTION_DAYS</code>.</p>
+</div>
 <p><strong>AUDIT_RETENTION_DAYS:</strong>
 - Number of days to retain audit logs before auto-cleanup
+- Default: 90 days (an invalid value also falls back to 90)
 - Recommended: 30-180 days depending on compliance requirements
 - Production environments: 90+ days</p>
 <p><strong>Database Location:</strong>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>~/minecraft-servers/data/audit.db
 </code></pre></div></p>
 <p><strong>Example:</strong>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Set custom retention policy</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Set custom retention policy (cleanup is on by default)</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"AUDIT_RETENTION_DAYS=180"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/minecraft-servers/.env
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"AUDIT_AUTO_CLEANUP=true"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/minecraft-servers/.env
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># Restart mcctl-api to apply</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--api
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Or keep audit logs forever</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"AUDIT_AUTO_CLEANUP=false"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/minecraft-servers/.env
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="c1"># Restart mcctl-api to apply</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--api
 </code></pre></div></p>
 <hr />
 <h2 id="mc-router-variables">mc-router Variables<a class="headerlink" href="#mc-router-variables" title="Permanent link">&para;</a></h2>

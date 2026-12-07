@@ -2431,6 +2431,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#예전-mcctl-migrate-worlds-뒤-서버가-빈-월드로-시작함" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        예전 mcctl migrate worlds 뒤 서버가 빈 월드로 시작함
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#nodejs를-바꾼-뒤-웹-콘솔이-500을-반환함" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2757,10 +2768,19 @@
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>mcctl<span class="w"> </span>upgrade<span class="w">                                    </span><span class="c1"># 소켓에서 DOCKER_GID를 읽어 설정하고 router 서비스를 고침</span>
 <a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start<span class="w">                               </span><span class="c1"># 새 그룹으로 mc-router를 다시 만듦</span>
 </code></pre></div>
+<h3 id="예전-mcctl-migrate-worlds-뒤-서버가-빈-월드로-시작함">예전 <code>mcctl migrate worlds</code> 뒤 서버가 빈 월드로 시작함<a class="headerlink" href="#예전-mcctl-migrate-worlds-뒤-서버가-빈-월드로-시작함" title="Permanent link">&para;</a></h3>
+<p><strong>증상:</strong> 월드가 있던 서버가 새 빈 월드로 시작하거나, <code>mcctl status</code> / <code>mcctl world list</code>가 해당 서버에 <code>needs migration</code>을 표시합니다.</p>
+<p><strong>원인:</strong> 예전 <code>mcctl migrate worlds</code>가 월드를 옮기지 않고(또는 일부만 옮기고) 서버의 <code>LEVEL</code>과 <code>EXTRA_ARGS</code>만 설정했습니다. 그러면 서버가 <code>worlds/&lt;LEVEL&gt;</code>에 새 월드를 만듭니다. 원래 월드는 <code>servers/&lt;name&gt;/data/&lt;LEVEL&gt;</code>에 그대로 있습니다.</p>
+<p><strong>진단:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>mcctl<span class="w"> </span>status<span class="w">                       </span><span class="c1"># "needs migration"인 서버 목록</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>ls<span class="w"> </span>worlds/<span class="w"> </span>servers/&lt;name&gt;/data<span class="w">     </span><span class="c1"># 원래 월드 옆에 worlds/&lt;LEVEL&gt;이 있는지 확인</span>
+</code></pre></div>
+<p><strong>해결:</strong> 서버를 중지하고, <code>worlds/&lt;LEVEL&gt;</code>(및 <code>_nether</code>, <code>_the_end</code>)이 있으면 비어 있는 그 폴더를 옆으로 치운 뒤 <code>mcctl migrate worlds --server &lt;name&gt;</code>을 실행하고 서버를 시작합니다. 전체 절차는 <a href="../cli/commands/#recovering-after-an-earlier-mcctl-migrate-worlds">예전 <code>mcctl migrate worlds</code>를 실행한 설치 복구</a>에 있습니다. 원래 월드가 로드되는 것을 확인하기 전에는 치워 둔 폴더를 삭제하지 마십시오.</p>
+<p><strong>영향 버전:</strong> 이 수정이 들어간 버전 이전에 <code>mcctl migrate worlds</code>를 실행한 설치(<a href="https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md">changelog</a>의 <code>[Unreleased]</code> 참조).</p>
 <h3 id="nodejs를-바꾼-뒤-웹-콘솔이-500을-반환함">Node.js를 바꾼 뒤 웹 콘솔이 500을 반환함<a class="headerlink" href="#nodejs를-바꾼-뒤-웹-콘솔이-500을-반환함" title="Permanent link">&para;</a></h3>
 <p><strong>증상:</strong> 콘솔 페이지가 HTTP 500을 반환하고, <code>pm2 logs mcctl-console</code>에 <code>NODE_MODULE_VERSION</code> 또는 <code>ERR_DLOPEN_FAILED</code>가 보입니다.</p>
 <p><strong>원인:</strong> 네이티브 모듈 <code>better-sqlite3</code>가 PM2 데몬이 실행하는 것과 다른 Node.js 버전으로 빌드되었습니다.</p>
-<p><strong>조치:</strong> <code>mcctl console service status</code>가 절차를 출력합니다. <code>pm2 kill</code>, mcctl을 설치할 때 쓴 Node.js 버전으로 전환(예: <code>nvm use 22</code>), 그다음 <code>mcctl console service start</code>를 실행합니다. <a href="../advanced/upgrade-runbook/#4-api--console-재시작-필요-시">업그레이드 런북 4단계</a>도 참조하세요.</p>
+<p><strong>조치:</strong> <code>mcctl console service status</code>가 절차를 출력합니다. mcctl을 설치할 때 쓴 Node.js 버전으로 전환(예: <code>nvm use 22</code>)한 뒤 <code>mcctl console service restart --console --force</code>를 실행합니다. 재부팅 후에도 서비스가 복구되어야 하면 <code>mcctl console service enable</code>을 다시 실행합니다. <a href="../advanced/upgrade-runbook/#4-api--console-재시작-필요-시">업그레이드 런북 4단계</a>도 참조하세요.</p>
 <h3 id="mcctl-console이-접속하지-못함"><code>mcctl console</code>이 접속하지 못함<a class="headerlink" href="#mcctl-console이-접속하지-못함" title="Permanent link">&para;</a></h3>
 <p><strong>증상:</strong> <code>mcctl console &lt;server-name&gt;</code>(또는 <code>mcctl rcon &lt;server-name&gt;</code>)이 <code>Failed to connect to RCON</code>을 출력합니다.</p>
 <p><strong>원인:</strong> <code>mcctl console</code>은 Docker 네트워크의 컨테이너 IP 주소로 TCP 접속합니다. 서버가 완전히 시작되어 있어야 하고, 호스트가 그 IP에 접근할 수 있어야 합니다. macOS의 Docker Desktop은 이 IP를 노출하지 않을 수 있습니다.</p>

@@ -2816,7 +2816,7 @@
 <p><code>e2e.yml</code>은 매일 03:00 KST와 수동 실행 시에만 돌고 <strong>PR에서는 실행되지 않습니다</strong>. mcctl-api와 mcctl-console을 띄우고 Playwright 테스트를 실행합니다. API나 콘솔 동작을 바꿨다면 로컬에서 <code>pnpm test:e2e</code>를 실행하세요.</p>
 <p>브랜치 이름, 커밋 규칙, 버전 관리, 릴리즈 절차는 <a href="git-workflow/">Git 워크플로우</a>에 있습니다.</p>
 <h2 id="claude-code로-개발하기">Claude Code로 개발하기<a class="headerlink" href="#claude-code로-개발하기" title="Permanent link">&para;</a></h2>
-<p>저장소에 Claude Code 설정이 포함되어 있습니다. 저장소 루트에서 <code>claude</code>를 실행하면 <code>CLAUDE.md</code>와 <code>.claude/</code>의 서브에이전트, 커맨드, 훅이 자동으로 로드됩니다.</p>
+<p>개발 규칙은 <code>AGENTS.md</code>에 있으며 Codex 등 코딩 에이전트가 이 파일을 직접 읽습니다. <code>CLAUDE.md</code>는 이 파일을 불러오고 Claude Code 설정을 더합니다. 저장소 루트에서 <code>claude</code>를 실행하면 두 파일과 <code>.claude/</code>의 서브에이전트, 커맨드, 훅이 자동으로 로드됩니다.</p>
 <table>
 <thead>
 <tr>
@@ -2839,7 +2839,7 @@
 </tr>
 <tr>
 <td><code>/sync-docs</code></td>
-<td><code>CLAUDE.md</code>, <code>README.md</code> 등 문서를 코드와 동기화</td>
+<td><code>AGENTS.md</code>, <code>README.md</code> 등 문서를 코드와 동기화</td>
 </tr>
 <tr>
 <td><code>/update-docs</code></td>

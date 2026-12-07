@@ -2165,6 +2165,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#remote-access-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote Access (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4560,6 +4571,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#remote-access-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote Access (Tailscale)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5428,7 +5450,7 @@
 <li><strong>System Hostnames (read-only)</strong> -- Automatically generated hostnames (e.g., <code>botagent.local</code>, <code>botagent.192.168.xx.xx.nip.io</code>)</li>
 <li><strong>Custom Domains</strong> -- User-defined custom domain names, each with a remove button. The server's playit.gg domain, if it has one, is listed here with a <strong>playit</strong> chip: removing it clears the server's playit.gg domain, and replacing it with exactly one new domain in the same save makes that domain the playit.gg domain</li>
 <li><strong>+ Add Domain</strong> button to enter an additional custom hostname. Domains ending in <code>.local</code> or <code>.nip.io</code> are reserved for system hostnames</li>
-<li>A <strong>Save Hostnames</strong> button to store the list. Hostname changes only take effect after the server container is recreated: stop the server and start it again (<strong>Restart</strong> does not apply them), or run <code>docker compose up -d</code></li>
+<li>A <strong>Save Hostnames</strong> button to store the list. Hostname changes only take effect after the server container is recreated: click <strong>Apply now</strong> in the warning that appears right after you save (a running server restarts and its players are disconnected; a stopped server is only recreated and stays stopped), or stop the server and start it again (<strong>Restart</strong> does not apply them). The button is there only in the same session, right after saving; hostnames saved earlier still need a stop and start</li>
 </ul>
 <h4 id="settings-sections">Settings Sections<a class="headerlink" href="#settings-sections" title="Permanent link">&para;</a></h4>
 <p>Below the hostnames, the settings are grouped into cards. Each card shows its essential fields first; a <strong>Show Advanced Settings (N)</strong> toggle at the bottom of the card reveals its additional fields:</p>
@@ -5462,7 +5484,7 @@
 </tr>
 <tr>
 <td><strong>System</strong></td>
-<td>Timezone, Resource Pack URL, Enable RCON</td>
+<td>Timezone, Resource Pack URL, Enable RCON, PROXY protocol (real player IPs)</td>
 </tr>
 <tr>
 <td><strong>Remote Access</strong></td>
@@ -5475,6 +5497,7 @@
 </tbody>
 </table>
 <p>Advanced fields include, for example, Hardcore, Allow Flight, and Spawn Protection in Gameplay; Simulation Distance, Initial Heap, Max Heap, and JVM -XX Options in Performance &amp; JVM; Enable Auto-stop in Auto-pause / Auto-stop; and RCON Password, RCON Port, UID, and GID in System.</p>
+<p><strong>PROXY protocol (real player IPs)</strong> makes mc-router pass each player's real address to this server, so IP bans and logs see it (see <a href="../../advanced/networking/#real-player-ip-addresses-proxy-protocol">PROXY protocol</a>). It is shown for every server but can be turned on only for Paper, Purpur and Folia, and needs mc-router 1.56.0 or newer. The change applies when the container is recreated: a stopped server is recreated on save, and for a running one the page tells you to run <code>mcctl stop &lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code> (a restart does not apply it, and <strong>Save &amp; Restart</strong> is skipped for this change).</p>
 <p>Game Mode is stored as <code>MODE</code>, the variable the server image reads. Servers created by earlier versions have <code>GAMEMODE</code>, which the image ignores: the field shows that value, and saving the settings moves it to <code>MODE</code>, so the game mode applies from the next start.</p>
 <h4 id="save-and-restart">Save and Restart<a class="headerlink" href="#save-and-restart" title="Permanent link">&para;</a></h4>
 <p>When you modify settings:</p>
@@ -5651,7 +5674,7 @@
 <h3 id="mc-router-gateway">mc-router Gateway<a class="headerlink" href="#mc-router-gateway" title="Permanent link">&para;</a></h3>
 <p>The <strong>mc-router Gateway</strong> card shows the router container's status and health, the listening <strong>Port</strong>, <strong>Active routes</strong> (routes whose server is running, as <code>x / y</code>), and the <strong>Container</strong> name, <strong>Mode</strong> (e.g., <code>Auto Discovery</code>), <strong>Uptime</strong>, and <strong>Image</strong>. When the router's auto-scale settings can be read, it also shows <strong>Auto-scale up</strong>, <strong>Auto-scale down</strong>, <strong>Idle time</strong>, and a preview of the <strong>Asleep MOTD</strong> that a sleeping server shows in the server list.</p>
 <h3 id="hostname-resolver">Hostname Resolver<a class="headerlink" href="#hostname-resolver" title="Permanent link">&para;</a></h3>
-<p>The <strong>Hostname Resolver</strong> card lists the host IPs used for nip.io hostnames (marking the primary one <strong>Primary</strong>), an example nip.io address with a copy button, and the <strong>mDNS (Avahi)</strong> status. Avahi must be running for <code>.local</code> hostnames to resolve on the local network.</p>
+<p>The <strong>Hostname Resolver</strong> card lists the host IPs used for nip.io hostnames (marking the primary one <strong>Primary</strong>), an example nip.io address with a copy button, and the <strong>mDNS (Avahi)</strong> status. Avahi must be running for <code>.local</code> hostnames to resolve on the local network. Once <a href="#remote-access-tailscale">Tailscale is set up</a>, a <strong>Tailscale</strong> block shows whether the sidecar is <code>running</code> or <code>stopped</code>, its tailnet IPv4 and the HTTPS console URL with a copy button.</p>
 <h3 id="restarting-mc-router">Restarting mc-router<a class="headerlink" href="#restarting-mc-router" title="Permanent link">&para;</a></h3>
 <p><strong>Restart mc-router</strong> in the page header is shown to administrators only. It asks for confirmation first: players connected through mc-router are disconnected and new connections fail until the router is back up; running servers are not stopped. The button is disabled when the router container does not exist.</p>
 <h3 id="external-access-playitgg">External Access (playit.gg)<a class="headerlink" href="#external-access-playitgg" title="Permanent link">&para;</a></h3>
@@ -5663,6 +5686,15 @@
 <li>A list of servers without external domains</li>
 </ul>
 <p>If playit.gg is not set up, the card shows "Not configured". Set <code>PLAYIT_SECRET_KEY</code> (for example with <code>mcctl playit setup</code>) to enable it.</p>
+<h3 id="remote-access-tailscale">Remote Access (Tailscale)<a class="headerlink" href="#remote-access-tailscale" title="Permanent link">&para;</a></h3>
+<p>The <strong>Remote Access (Tailscale)</strong> card manages the <a href="../../advanced/networking/#tailscale-sidecar-recommended">Tailscale sidecar</a>: a separate container that joins your tailnet as its own node and publishes the console over HTTPS and mc-router on port <code>25565</code>. The host's own tailscaled is not touched. Everyone can see the card; the buttons below are for administrators, and the API rejects the same calls from other roles.</p>
+<ul>
+<li><strong>Not configured</strong> -- <strong>Set up Tailscale</strong> opens a dialog. It links to the tailnet settings (enable MagicDNS and HTTPS Certificates) and to the page where you create an auth key (a tagged key is recommended). Fields: <strong>Auth key</strong> (write-only, used once, never shown again; it may be left empty when the node already has a saved identity), <strong>Hostname</strong> (the tailnet name, default <code>mcctl</code>), <strong>Enable PROXY protocol (real player IPs)</strong> (on by default) and <strong>Recreate mc-router now (players are dropped for a few seconds)</strong> (on by default here; the API defaults to off, while the CLI asks in a terminal, default yes, and needs <code>--recreate-router</code> without one). Setup waits for the node to log in (up to about 75 seconds), then reports warnings, servers it recreated without starting, and the running servers that need <code>mcctl stop &lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code> to get their tailnet hostname</li>
+<li><strong>Configured</strong> -- A table shows <strong>Container</strong>, <strong>Backend State</strong>, <strong>Node</strong>, <strong>Tailnet IPv4</strong>, <strong>MagicDNS Name</strong>, <strong>Console URL</strong> and <strong>PROXY Protocol</strong> (On or Off, from <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code>, not whether the router already accepts it). <strong>Stop</strong> (after a confirmation: tailnet players are disconnected and the HTTPS address stops working) or <strong>Start</strong> controls the sidecar, and <strong>Tailnet Admin</strong> opens the Tailscale machines page</li>
+<li><strong>Backend State</strong> <code>NeedsLogin</code> -- The node has not logged in. A warning offers <strong>Set up again</strong> with a valid auth key and, for administrators, an <strong>open the login link</strong> link when the node reports one. Without an auth key the sidecar gives up waiting for a login after about 60 seconds, so a new auth key is the dependable way</li>
+<li><strong>PROXY protocol pending</strong> -- When PROXY is wanted but the running mc-router does not accept it yet, the result says so. Tick <strong>Recreate mc-router now</strong> and set up again, or run <code>mcctl tailscale start --recreate-router</code>. An older install first needs <code>mcctl upgrade</code></li>
+</ul>
+<p>Open the console from <code>https://&lt;name&gt;.&lt;tailnet&gt;.ts.net</code> (the <strong>Console URL</strong>). Signing in works from that exact address without any change to <code>BETTER_AUTH_BASE_URL</code>; see <a href="#login-fails">Login Fails</a>.</p>
 <hr />
 <h2 id="navigation">Navigation<a class="headerlink" href="#navigation" title="Permanent link">&para;</a></h2>
 <p>The top navigation bar is consistent across all pages and includes:</p>
@@ -5752,8 +5784,8 @@
 <p>Administrators see an additional <strong>Platform Settings</strong> section on the <strong>Settings</strong> page, above the account cards. It edits the platform <code>.env</code> file. Non-admin users only see their own account cards and cannot read or change platform configuration; the API enforces this independently of the UI.</p>
 <p><img alt="Platform Settings" src="../../images/platform-settings.png" /></p>
 <ul>
-<li><strong>Bento cards</strong> -- Settings are grouped into cards: Network &amp; Routing, Server Runtime, RCON, Backup, External Access and Console &amp; Logging. Each field uses a typed control (text, switch, select, number, IP list) with field-level validation</li>
-<li><strong>Secrets are write-only</strong> -- Secret fields (<code>RCON_PASSWORD</code>, <code>BACKUP_GITHUB_TOKEN</code>, <code>PLAYIT_SECRET_KEY</code>, <code>BETTER_AUTH_SECRET</code>) show <strong>Configured</strong> or <strong>Not configured</strong>. The input is never pre-filled; typing a value marks the field changed</li>
+<li><strong>Bento cards</strong> -- Settings are grouped into cards: Network &amp; Routing, Server Runtime, RCON, Backup, External Access, Remote Access (Tailscale) and Console &amp; Logging. Each field uses a typed control (text, switch, select, number, IP list) with field-level validation</li>
+<li><strong>Secrets are write-only</strong> -- Secret fields (<code>RCON_PASSWORD</code>, <code>BACKUP_GITHUB_TOKEN</code>, <code>PLAYIT_SECRET_KEY</code>, <code>TAILSCALE_AUTH_KEY</code>, <code>BETTER_AUTH_SECRET</code>) show <strong>Configured</strong> or <strong>Not configured</strong>. The input is never pre-filled; typing a value marks the field changed</li>
 <li><strong>Console sign-in settings</strong> -- <strong>Console &amp; Logging</strong> holds <code>BETTER_AUTH_SECRET</code> (the console session secret; changing it signs everyone out) and <code>BETTER_AUTH_BASE_URL</code> (the console's public URL; see <a href="#login-fails">Login Fails</a>)</li>
 <li><strong>Runtime (PM2)</strong> -- A read-only card shows <code>AUTH_MODE</code> from <code>ecosystem.config.cjs</code>, plus <code>BETTER_AUTH_BASE_URL</code> / <code>BETTER_AUTH_SECRET</code> (configured only) while an older ecosystem file still injects them. While the ecosystem defines them they win over <code>.env</code> and cannot be changed here; run <code>mcctl upgrade</code> to move them to <code>.env</code></li>
 <li><strong>Advanced Environment</strong> -- Unknown keys as key/value rows (add, edit, remove). Servers receive one only if its name is listed in <code>servers/global.env</code></li>
@@ -5784,6 +5816,10 @@
 <tr>
 <td>playit</td>
 <td>Stop, then start the playit agent on the Routing page, or <code>mcctl playit stop &amp;&amp; mcctl playit start</code></td>
+</tr>
+<tr>
+<td>Tailscale</td>
+<td>Stop, then start the sidecar on the Routing page (<strong>Remote Access (Tailscale)</strong>), or <code>mcctl tailscale stop &amp;&amp; mcctl tailscale start</code>, so the container is recreated</td>
 </tr>
 <tr>
 <td>API</td>
@@ -5820,6 +5856,10 @@
 <tr>
 <td>External Access</td>
 <td><code>mcctl playit setup</code></td>
+</tr>
+<tr>
+<td>Remote Access (Tailscale)</td>
+<td><code>mcctl tailscale setup</code></td>
 </tr>
 <tr>
 <td>Runtime (PM2)</td>
@@ -5906,7 +5946,7 @@
 <p>Set <code>DO_NOT_TRACK=1</code> in the mcctl-console <code>env</code> in PM2's <code>ecosystem.config.cjs</code>, then recreate the PM2 processes so they read the new <code>env</code>. A plain <code>mcctl console service restart</code> keeps the environment PM2 already has.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console<span class="w"> </span>--force
 </code></pre></div>
-<p><code>--force</code> kills the PM2 daemon, so other apps managed by PM2 stop as well (see <a href="../cli-commands/#mcctl-console-service-restart"><code>mcctl console service restart</code></a>). <code>mcctl console init --force</code> writes a new <code>ecosystem.config.cjs</code> without this setting.</p>
+<p><code>--force</code> deletes and recreates only the mcctl processes; the PM2 daemon and other apps are untouched (see <a href="../cli-commands/#mcctl-console-service-restart"><code>mcctl console service restart</code></a>). <code>mcctl console init --force</code> writes a new <code>ecosystem.config.cjs</code> without this setting.</p>
 </div>
 </div>
 </div>
@@ -5943,7 +5983,7 @@
 </code></pre></div></p>
 </li>
 <li>
-<p><strong>Check the Address You Sign In From:</strong> The console accepts sign-ins from <code>localhost</code>, private LAN addresses (<code>10.x</code>, <code>172.16.x</code>-<code>172.31.x</code>, <code>192.168.x</code>), <code>.local</code> names, and the URL in <code>BETTER_AUTH_BASE_URL</code> (default <code>http://localhost:&lt;console port&gt;</code>). From any other address, such as a Tailscale <code>100.x</code> address, a domain name, or an HTTPS reverse proxy, sign-in fails until <code>BETTER_AUTH_BASE_URL</code> is set to that URL in the platform <code>.env</code> (or in <a href="#platform-settings-admin">Platform Settings</a>). Then restart the console:
+<p><strong>Check the Address You Sign In From:</strong> The console accepts sign-ins from <code>localhost</code>, private LAN addresses (<code>10.x</code>, <code>172.16.x</code>-<code>172.31.x</code>, <code>192.168.x</code>), Tailscale addresses (<code>100.64.0.0/10</code>), <code>.local</code> names, the URL in <code>BETTER_AUTH_BASE_URL</code> (default <code>http://localhost:&lt;console port&gt;</code>), and the exact HTTPS address in <code>TAILSCALE_CONSOLE_URL</code> that <code>mcctl tailscale setup</code> writes (re-read from <code>.env</code> within 10 seconds, no console restart needed). No <code>*.ts.net</code> name is trusted as a whole, only that one address. From any other address, such as a domain name, another <code>*.ts.net</code> name, or an HTTPS reverse proxy, sign-in fails until <code>BETTER_AUTH_BASE_URL</code> is set to that URL in the platform <code>.env</code> (or in <a href="#platform-settings-admin">Platform Settings</a>). Then restart the console:
    <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console
 </code></pre></div>
    On installs whose <code>ecosystem.config.cjs</code> still defines <code>BETTER_AUTH_BASE_URL</code>, run <code>mcctl upgrade</code> first; until then the ecosystem value is used. The console sets secure cookies only when this URL starts with <code>https://</code>.</p>

@@ -1546,6 +1546,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#tailscale-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. Adding the Tailscale sidecar to an existing install
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2684,6 +2695,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#tailscale-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. Adding the Tailscale sidecar to an existing install
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3024,7 +3046,7 @@
 <h2 id="0-pre-flight">0. Pre-flight<a class="headerlink" href="#0-pre-flight" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Variables: current version / target version / platform root</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OLD</span><span class="o">=</span><span class="k">$(</span>mcctl<span class="w"> </span>--version<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'[0-9]+\.[0-9]+\.[0-9]+'</span><span class="k">)</span><span class="w">   </span><span class="c1"># for rollback</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NEW</span><span class="o">=</span><span class="m">3</span>.1.0
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NEW</span><span class="o">=</span><span class="m">3</span>.2.0
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ROOT</span><span class="o">=</span>~/minecraft-servers<span class="w">          </span><span class="c1"># directory with docker-compose.yml, .env, .mcctl.json</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># Check PM2's Node version, then switch the shell to the same one (e.g. 22)</span>
@@ -3151,6 +3173,16 @@
 <li>Servers keep working. The first command that changes a server writes <code>servers/&lt;name&gt;/server.yaml</code> and rewrites <code>config.env</code> and the server's <code>compose.yml</code>; see <a href="../../configuration/server-yaml/">server.yaml</a>.</li>
 </ul>
 <p><strong>Gate:</strong> <code>ls $ROOT/scripts</code> reports no such folder (or you chose to keep it), and nothing in <code>crontab -l</code> or <code>systemctl list-timers</code> still names a <code>.sh</code> file from it.</p>
+<h3 id="tailscale-sidecar">3-2. Adding the Tailscale sidecar to an existing install<a class="headerlink" href="#tailscale-sidecar" title="Permanent link">&para;</a></h3>
+<p>The sidecar is optional and upgrading does not add it. To add it after the upgrade:</p>
+<ol>
+<li>Run <code>mcctl upgrade</code> first. It adds <code>RECEIVE_PROXY_PROTOCOL</code> and <code>TRUSTED_PROXIES</code> to the router service of <code>docker-compose.yml</code> (off by default, existing values untouched). A router without them cannot take PROXY protocol, and <code>mcctl tailscale setup</code> then warns instead of enabling it.</li>
+<li>In the Tailscale admin console, enable MagicDNS and HTTPS Certificates and create a tagged auth key.</li>
+<li>Run <code>mcctl tailscale setup --auth-key &lt;key&gt;</code>. It backs up <code>docker-compose.yml</code>, adds the <code>tailscale</code> service, starts the sidecar and adds its tailnet IP to <code>HOST_IPS</code>. Running servers are only listed: recreate each one with <code>mcctl stop &lt;server&gt; &amp;&amp; mcctl start &lt;server&gt;</code> at a quiet time so it gets the new nip.io hostname. If the router has to be recreated for PROXY protocol, <code>mcctl tailscale start --recreate-router</code> does it (connected players drop for a few seconds).</li>
+<li>The sidecar serves the console over HTTPS, and <code>TAILSCALE_CONSOLE_URL</code> is set by <code>setup</code>. The console reads it again within about 10 seconds, so no restart is needed for sign-in from that address.</li>
+</ol>
+<p>The host's own Tailscale is not changed. The full guide is <a href="../networking/#tailscale-sidecar-recommended">Tailscale Sidecar</a>.</p>
+<p><strong>Gate:</strong> <code>mcctl tailscale status</code> shows <code>Running</code> and a MagicDNS name, and <code>https://&lt;name&gt;.&lt;tailnet&gt;.ts.net</code> opens the console from a tailnet device.</p>
 <h2 id="4-restart-api--console-if-needed">4. Restart API / Console (if needed)<a class="headerlink" href="#4-restart-api--console-if-needed" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># if the new build does not come up or you see an ABI error (NODE_MODULE_VERSION)</span>

@@ -2752,7 +2752,7 @@
 <td>shared</td>
 <td>2</td>
 <td>1 (<code>PrerequisiteChecker</code> pm2 점검)</td>
-<td>D4</td>
+<td>D4 (#875에서 0건, error로 전환)</td>
 </tr>
 <tr>
 <td>cli</td>
@@ -2764,7 +2764,7 @@
 <td>mcctl-api</td>
 <td>9 (파일 6개)</td>
 <td>9</td>
-<td>D2</td>
+<td>D2 (#875에서 0건, error로 전환)</td>
 </tr>
 <tr>
 <td>합계</td>
@@ -2816,6 +2816,34 @@
 <tr>
 <td><code>banner.ts</code> <code>getGitHash</code>(git)</td>
 <td>ESM 빌드에서 <code>require()</code>가 없어 항상 <code>undefined</code>를 돌려주던 죽은 코드라 지웠다</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mcctl-apishared-정리875">mcctl-api·shared 정리(#875)<a class="headerlink" href="#mcctl-apishared-정리875" title="Permanent link">&para;</a></h3>
+<p>두 패키지의 <code>child_process</code> 사용을 0으로 줄이고 규칙을 <strong>error</strong>로 바꿨습니다. 이제 세 패키지 모두 새 위반이 생기면 <code>pnpm lint</code>가 실패합니다. 포트에 메서드를 더하지 않았습니다.</p>
+<table>
+<thead>
+<tr>
+<th>호출 지점</th>
+<th>바뀐 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api <code>lib/rcon.ts</code>, <code>POST /api/servers/:name/exec</code>, console·players 라우트의 RCON</td>
+<td><code>ApiContainer.serverConsole()</code>의 <code>IServerConsolePort.command</code>. <code>AbortSignal.timeout</code>으로 30초 제한과 타임아웃 메시지를 그대로 유지한다</td>
+</tr>
+<tr>
+<td>api <code>services/player-session-collector.ts</code> <code>docker logs</code></td>
+<td><code>runtime.readLogs(name, { since, tail: 10000 })</code></td>
+</tr>
+<tr>
+<td>api <code>utils/docker-compose.ts</code>(start·stop·restart 라우트)</td>
+<td><code>runtime.start</code>·<code>.stop</code>·<code>.restart</code>. 파일은 삭제했다. stop은 <code>docker stop</code>이 된다(쟁점 2)</td>
+</tr>
+<tr>
+<td>shared <code>PrerequisiteChecker</code>의 <code>which pm2</code>, <code>pm2 --version</code></td>
+<td><code>infrastructure/process.ts</code>의 <code>execCommand</code></td>
 </tr>
 </tbody>
 </table>
@@ -2885,7 +2913,7 @@
 <h2 id="확인이-필요한-쟁점">확인이 필요한 쟁점<a class="headerlink" href="#확인이-필요한-쟁점" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>예약 포트</strong>(2026-10-23 해결): 이슈 본문대로 타입 전용 파일 두 개로 만들었다(결정 3). <code>IWorldAssignmentPort</code>는 #670에서 확정했다(ADR-0002).</li>
-<li><strong>API stop 의미</strong>: <code>executeServerAction('stop')</code>(compose stop)을 <code>runtime.stop</code>(<code>docker stop</code>)으로 옮기면 동작이 조금 바뀐다(compose 프로젝트 밖의 컨테이너에서만 다르다). D2에서 별도 커밋으로 받아들이는 안을 권장한다.</li>
+<li><strong>API stop 의미</strong>: <code>executeServerAction('stop')</code>(compose stop)을 <code>runtime.stop</code>(<code>docker stop</code>)으로 옮기면 동작이 조금 바뀐다(compose 프로젝트 밖의 컨테이너에서만 다르다). D2에서 별도 커밋으로 받아들이는 안을 권장한다. <strong>#875에서 이 안으로 해결했다.</strong> API 라우트가 CLI처럼 <code>runtime.stop</code>(<code>docker stop</code>)을 부른다. 예전의 120초 클라이언트 타임아웃 대신 compose가 <code>stop_grace_period</code>로 정한 컨테이너의 <code>StopTimeout</code>이 정지 시간을 제한한다.</li>
 <li><strong>합성 함수 담당</strong>: 합성 함수 12개를 맡은 이슈가 없다. D2의 "가짜 컨테이너로 라우트 테스트"를 하려면 주입할 수 있어야 한다. D4에 넣고 D2보다 먼저 끝내는 안을 권장한다. <strong>#665에서는 하지 않았다.</strong> 완료 조건에 필요하지 않기 때문이다. D2(#667)의 쟁점으로 남는다.</li>
 <li><strong>시그니처 변경 순서</strong>: D4가 포트 인자를 <code>ServerName</code>으로 바꾼다. D4를 먼저 하고 D2·D3을 하는 안을 권장한다. <strong>#665로 해결됐다.</strong> 인자를 바꾸지 않고 넓혔으므로 D2·D3은 어느 쪽이든 컴파일되고, 호출처를 <code>ServerName</code>으로 옮기는 시점을 스스로 정할 수 있다.</li>
 <li><strong>error 전환 범위</strong>: 스크립트·git·npm·pm2 실행 위치를 옮기는 일이 D2·D3·D4 범위인지 확인이 필요하다. <strong>스크립트 부분은 #736(v3.0.0)으로 닫혔다.</strong> 스크립트 실행기(<code>execScript</code>, <code>execScriptInteractive</code>, <code>ShellAdapter</code>, <code>IShellPort</code>)가 모두 없어져서 위 표에 스크립트 행이 남지 않는다. git·npm·pm2 실행기는 스크립트 작업이 아니다. CLI의 것은 #668에서 <code>src/infrastructure/</code> 아래로 옮겼다.</li>
@@ -3190,7 +3218,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>IShellPort</code>/<code>ShellAdapter</code>의 <code>startServer</code>, <code>stopServer</code>, <code>serverStatus</code>, <code>setServerConfig</code>, <code>logs</code>, <code>console</code>, <code>status</code>는 v2 시그니처를 유지하고, 스크립트를 실행하지 않고 <code>mcctl.sh was removed (#734); use …</code>를 돌려준다(#736에서 삭제). API 정지 라우트는 <code>executeServerAction</code>(<code>docker compose stop</code>)을 그대로 쓴다. 쟁점 2는 바뀌지 않았다.</p>
+<p><code>IShellPort</code>/<code>ShellAdapter</code>의 <code>startServer</code>, <code>stopServer</code>, <code>serverStatus</code>, <code>setServerConfig</code>, <code>logs</code>, <code>console</code>, <code>status</code>는 v2 시그니처를 유지하고, 스크립트를 실행하지 않고 <code>mcctl.sh was removed (#734); use …</code>를 돌려준다(#736에서 삭제). API 정지 라우트는 #875에서 쟁점 2를 해결할 때까지 <code>executeServerAction</code>(<code>docker compose stop</code>)을 썼다.</p>
 <h2 id="스크립트-제거-s7-delete-serversh735">스크립트 제거 S7: <code>delete-server.sh</code>(#735)<a class="headerlink" href="#스크립트-제거-s7-delete-serversh735" title="Permanent link">&para;</a></h2>
 <p><code>mcctl delete</code>와 <code>DELETE /api/servers/:name</code>은 TypeScript로 삭제한다(<code>DeleteServerUseCase.deprovision(name, { deleteWorld })</code>). 새 포트는 없고, 기존 포트 세 개에 메서드를 더했다(셋 다 v2.33.0에 배포되지 않아 breaking이 아니다).</p>
 <ol>

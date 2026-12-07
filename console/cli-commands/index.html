@@ -2114,6 +2114,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mcctl-console-service-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl console service enable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-console-service-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3283,6 +3294,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mcctl-console-service-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl console service enable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-console-service-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3417,8 +3439,37 @@
 <td><code>--console-port &lt;port&gt;</code></td>
 <td>Console server port (default: 5000)</td>
 </tr>
+<tr>
+<td><code>--services &lt;list&gt;</code></td>
+<td>Comma-separated services to install (<code>api</code>, <code>console</code>, or <code>api,console</code>)</td>
+</tr>
+<tr>
+<td><code>--admin-email &lt;email&gt;</code></td>
+<td>Console admin email</td>
+</tr>
+<tr>
+<td><code>--admin-name &lt;name&gt;</code></td>
+<td>Console admin display name</td>
+</tr>
+<tr>
+<td><code>--password-stdin</code></td>
+<td>Read the console admin password from the first line of stdin</td>
+</tr>
+<tr>
+<td><code>--access-mode &lt;mode&gt;</code></td>
+<td>One of <code>internal</code>, <code>api-key</code>, <code>ip-whitelist</code>, <code>api-key-ip</code>, or <code>open</code></td>
+</tr>
+<tr>
+<td><code>--allowed-ips &lt;list&gt;</code></td>
+<td>Comma-separated IP addresses or CIDR ranges for <code>ip-whitelist</code> and <code>api-key-ip</code></td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td>Confirm unauthenticated API access in <code>open</code> mode</td>
+</tr>
 </tbody>
 </table>
+<p>Without a terminal, supply <code>--services</code> and <code>--access-mode</code>. Selecting <code>console</code> also requires an admin email, name, and password on stdin. IP-based modes require <code>--allowed-ips</code>, open mode requires <code>--yes</code>, and reinitializing an existing console requires <code>--force</code>. Missing inputs produce a nonzero exit and a message naming the flag.</p>
 <h3 id="interactive-flow">Interactive Flow<a class="headerlink" href="#interactive-flow" title="Permanent link">&para;</a></h3>
 <p>The command guides you through:</p>
 <ol>
@@ -4104,6 +4155,10 @@
 <td><code>logs</code></td>
 <td>View service logs</td>
 </tr>
+<tr>
+<td><code>enable</code></td>
+<td>Start PM2, and the saved services, at boot</td>
+</tr>
 </tbody>
 </table>
 <p>Without a subcommand, <code>mcctl console service</code> shows the status.</p>
@@ -4192,7 +4247,7 @@
 </tr>
 <tr>
 <td><code>--force</code></td>
-<td>Delete the PM2 processes and kill the PM2 daemon (this stops every process PM2 manages, not only the mcctl services)</td>
+<td>Delete the mcctl PM2 processes instead of stopping them. The PM2 daemon and other apps it manages are not touched</td>
 </tr>
 </tbody>
 </table>
@@ -4230,7 +4285,7 @@
 </tr>
 <tr>
 <td><code>--force</code></td>
-<td>Delete the mcctl PM2 processes, kill the PM2 daemon, start the selected mcctl services again, then save the PM2 process list (<code>pm2 save</code>). Everything else PM2 manages (other apps, and an mcctl service you did not select) is stopped with the daemon, is not started again, and is missing from the saved list</td>
+<td>Delete the selected mcctl PM2 processes, create them again from <code>ecosystem.config.cjs</code> with the Node.js running <code>mcctl</code> as interpreter, then save the PM2 process list (<code>pm2 save</code>). The PM2 daemon and other apps it manages are not touched. To reset the daemon itself, run <code>pm2 kill</code> yourself</td>
 </tr>
 </tbody>
 </table>
@@ -4318,11 +4373,22 @@
 <ul>
 <li><code>status</code> exits with code 1 when an installed service is not online or fails its check. When neither service is registered in PM2, it prints <code>Services not running</code> and exits with 0.</li>
 <li><code>start</code> and <code>restart</code> repeat the checks for up to 15 seconds and exit with code 1 if a service is still not healthy.</li>
-<li>If the PM2 error log shows a native module built for another Node.js version (<code>NODE_MODULE_VERSION</code> or <code>ERR_DLOPEN_FAILED</code>), the command also prints how to recover: run <code>pm2 kill</code>, switch to the Node.js version used to install mcctl (for example <code>nvm use 22</code>), then run <code>mcctl console service start</code>.</li>
+<li>If the PM2 error log shows a native module built for another Node.js version (<code>NODE_MODULE_VERSION</code> or <code>ERR_DLOPEN_FAILED</code>), the command also prints how to recover: switch to the Node.js version used to install mcctl (for example <code>nvm use 22</code>), then run <code>mcctl console service restart --console --force</code>.</li>
 </ul>
+<h3 id="mcctl-console-service-enable">mcctl console service enable<a class="headerlink" href="#mcctl-console-service-enable" title="Permanent link">&para;</a></h3>
+<p>Make PM2 start at boot and bring back the services you started, so the console and API survive a reboot.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span><span class="nb">enable</span>
+</code></pre></div>
+<p>It runs two steps:</p>
+<ol>
+<li><code>sudo env PATH=&lt;directory of the Node.js running mcctl&gt;:$PATH pm2 startup -u &lt;user&gt; --hp &lt;home&gt;</code> registers PM2 with systemd (Linux) or launchd (macOS). Without a terminal it runs <code>sudo -n</code>, so it fails instead of waiting for a password; as root it runs without <code>sudo</code>.</li>
+<li><code>pm2 save</code> stores the current process list. <code>mcctl console service start</code> saves it too, so the services you started come back after a reboot.</li>
+</ol>
+<p>If a step fails, the command prints the line to run yourself and exits with code 1. PM2 must be on <code>PATH</code> (otherwise it prints an install hint and exits with code 1). <code>PM2_HOME</code> is supported only when its directory is named <code>.pm2</code>.</p>
+<p>Run it with the same Node.js that installed mcctl (for example <code>nvm use 22</code> on a home server): the unit keeps the absolute path of that Node.js, and <code>better-sqlite3</code> was built for it. After you switch Node.js versions or move the nvm directory, run <code>mcctl console service restart --console --force</code>, then <code>mcctl console service enable</code> again. To undo: <code>pm2 unstartup</code>.</p>
 <h3 id="mcctl-console-service-logs">mcctl console service logs<a class="headerlink" href="#mcctl-console-service-logs" title="Permanent link">&para;</a></h3>
 <p>View Management Console logs via PM2.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
 <p><strong>Options:</strong></p>
 <table>
@@ -4349,59 +4415,59 @@
 </table>
 <p>The CLI help describes <code>--console</code> as "Target console service only". For <code>logs</code>, the current behavior also includes mcctl-api, the same selection as <code>start</code> and <code>restart</code>.</p>
 <p><strong>Examples:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="c1"># View recent logs</span>
-<a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs
-<a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a>
-<a id="__codelineno-42-4" name="__codelineno-42-4" href="#__codelineno-42-4"></a><span class="c1"># Follow logs in real-time</span>
-<a id="__codelineno-42-5" name="__codelineno-42-5" href="#__codelineno-42-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>-f
-<a id="__codelineno-42-6" name="__codelineno-42-6" href="#__codelineno-42-6"></a>
-<a id="__codelineno-42-7" name="__codelineno-42-7" href="#__codelineno-42-7"></a><span class="c1"># View API logs only</span>
-<a id="__codelineno-42-8" name="__codelineno-42-8" href="#__codelineno-42-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
-<a id="__codelineno-42-9" name="__codelineno-42-9" href="#__codelineno-42-9"></a>
-<a id="__codelineno-42-10" name="__codelineno-42-10" href="#__codelineno-42-10"></a><span class="c1"># Follow console logs (API logs are included)</span>
-<a id="__codelineno-42-11" name="__codelineno-42-11" href="#__codelineno-42-11"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--console<span class="w"> </span>-f
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="c1"># View recent logs</span>
+<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs
+<a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a>
+<a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="c1"># Follow logs in real-time</span>
+<a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>-f
+<a id="__codelineno-43-6" name="__codelineno-43-6" href="#__codelineno-43-6"></a>
+<a id="__codelineno-43-7" name="__codelineno-43-7" href="#__codelineno-43-7"></a><span class="c1"># View API logs only</span>
+<a id="__codelineno-43-8" name="__codelineno-43-8" href="#__codelineno-43-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
+<a id="__codelineno-43-9" name="__codelineno-43-9" href="#__codelineno-43-9"></a>
+<a id="__codelineno-43-10" name="__codelineno-43-10" href="#__codelineno-43-10"></a><span class="c1"># Follow console logs (API logs are included)</span>
+<a id="__codelineno-43-11" name="__codelineno-43-11" href="#__codelineno-43-11"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--console<span class="w"> </span>-f
 </code></pre></div>
 <p>Press <code>Ctrl+C</code> to stop following logs.</p>
 <hr />
 <h2 id="quick-reference">Quick Reference<a class="headerlink" href="#quick-reference" title="Permanent link">&para;</a></h2>
 <h3 id="common-workflows">Common Workflows<a class="headerlink" href="#common-workflows" title="Permanent link">&para;</a></h3>
 <p><strong>Initial Setup:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init
-<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init
+<a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 </code></pre></div>
 <p><strong>Add Operator User:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>user<span class="w"> </span>add<span class="w"> </span>operator@example.com<span class="w"> </span>--role<span class="w"> </span>user<span class="w"> </span>--password<span class="w"> </span><span class="s2">"SecurePass123"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>user<span class="w"> </span>add<span class="w"> </span>operator@example.com<span class="w"> </span>--role<span class="w"> </span>user<span class="w"> </span>--password<span class="w"> </span><span class="s2">"SecurePass123"</span>
 </code></pre></div>
 <p><strong>Switch to API Key Mode:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="c1"># Choose "api-key" when asked for the API access mode</span>
-<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
-<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a><span class="c1"># Save the API key printed at the end (it is only shown once)</span>
-<a id="__codelineno-45-4" name="__codelineno-45-4" href="#__codelineno-45-4"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="c1"># Choose "api-key" when asked for the API access mode</span>
+<a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
+<a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a><span class="c1"># Save the API key printed at the end (it is only shown once)</span>
+<a id="__codelineno-46-4" name="__codelineno-46-4" href="#__codelineno-46-4"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 </code></pre></div>
 <p><code>mcctl console api mode</code> and <code>mcctl console api key regenerate</code> only change <code>api-config.json</code>, so they do not switch the running API (see the warning under <a href="#mcctl-console-api">mcctl console api</a>).</p>
 <p><strong>Configure IP Whitelist:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="c1"># Choose "ip-whitelist" and enter the allowed IPs, comma-separated</span>
-<a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
-<a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="c1"># Choose "ip-whitelist" and enter the allowed IPs, comma-separated</span>
+<a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
+<a id="__codelineno-47-3" name="__codelineno-47-3" href="#__codelineno-47-3"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 </code></pre></div>
 <p><code>mcctl console api whitelist</code> likewise only edits <code>api-config.json</code> for now.</p>
 <p><strong>Check Service Health:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>status
-<a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
+<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>status
+<a id="__codelineno-48-2" name="__codelineno-48-2" href="#__codelineno-48-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
 </code></pre></div>
 <p><strong>Restart After Configuration Change:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="c1"># After changing the platform .env (for example in Platform Settings)</span>
-<a id="__codelineno-48-2" name="__codelineno-48-2" href="#__codelineno-48-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console
-<a id="__codelineno-48-3" name="__codelineno-48-3" href="#__codelineno-48-3"></a>
-<a id="__codelineno-48-4" name="__codelineno-48-4" href="#__codelineno-48-4"></a><span class="c1"># After editing ecosystem.config.cjs (a plain restart keeps the old env and options)</span>
-<a id="__codelineno-48-5" name="__codelineno-48-5" href="#__codelineno-48-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console<span class="w"> </span>--force
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="c1"># After changing the platform .env (for example in Platform Settings)</span>
+<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console
+<a id="__codelineno-49-3" name="__codelineno-49-3" href="#__codelineno-49-3"></a>
+<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a><span class="c1"># After editing ecosystem.config.cjs (a plain restart keeps the old env and options)</span>
+<a id="__codelineno-49-5" name="__codelineno-49-5" href="#__codelineno-49-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console<span class="w"> </span>--force
 </code></pre></div>
 <p><strong>Auto-Start on Boot:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a>pm2<span class="w"> </span>startup
-<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a>pm2<span class="w"> </span>save
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a>pm2<span class="w"> </span>startup
+<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a>pm2<span class="w"> </span>save
 </code></pre></div>
 <p><strong>Remove (keeps <code>data/mcctl.db</code>):</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>remove
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>remove
 </code></pre></div>
 
 

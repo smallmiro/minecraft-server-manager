@@ -2161,6 +2161,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#의존성-업데이트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        의존성 업데이트
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ci-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2558,6 +2569,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#의존성-업데이트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        의존성 업데이트
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ci-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2757,7 +2779,7 @@
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="gu">## Notes</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">-</span><span class="w"> </span>lock file format: &lt;server&gt;:&lt;timestamp&gt;:&lt;pid&gt;
 </code></pre></div>
-<p>계획은 GitHub에서 관리합니다. 요구사항과 Acceptance Criteria는 이슈 본문에 두고, 큰 작업의 계획은 <code>/plan-work</code>로 만듭니다. 루트와 각 패키지의 <code>plan.md</code>는 초기 구축 당시의 로드맵 기록입니다.</p>
+<p>계획은 GitHub에서 관리합니다. 요구사항과 Acceptance Criteria는 이슈 본문에 두고, 큰 작업의 계획은 <code>/plan-work</code>로 만듭니다.</p>
 <h2 id="semantic-versioning">Semantic Versioning<a class="headerlink" href="#semantic-versioning" title="Permanent link">&para;</a></h2>
 <p><a href="https://semver.org/">Semantic Versioning 2.0.0</a>을 따릅니다. npm 패키지 다섯 개(<code>@minecraft-docker/shared</code>, <code>mod-source-modrinth</code>, <code>mcctl</code>, <code>mcctl-api</code>, <code>mcctl-console</code>)와 루트 <code>package.json</code>은 같은 버전을 씁니다.</p>
 <table>
@@ -2791,9 +2813,10 @@
 <p>릴리즈는 메인테이너가 수행하며, 보통 <code>release-manager</code> 에이전트로 진행합니다.</p>
 <ol>
 <li><strong>브랜치</strong>: <code>develop</code>에서 <code>release/&lt;version&gt;</code>을 만듭니다.</li>
-<li><strong>준비</strong>: <code>chore(release): bump version to v&lt;version&gt;</code> 커밋 하나에서 루트와 패키지 다섯 개의 <code>package.json</code> 버전을 올리고, <code>CHANGELOG.md</code>에 새 버전을 추가해 <code>platform/services/cli/CHANGELOG.md</code>로 복사하고, <code>platform/services/cli/README.md</code>의 Changelog 섹션(npm 페이지에 표시됨)을 갱신하고, 필요하면 <code>README.md</code>와 <code>docs/documentforllmagent.md</code>도 갱신합니다.</li>
 <li>
-<p><strong>머지와 태그</strong>: 릴리즈 브랜치를 <code>develop</code>에 머지한 뒤 annotated 태그를 만들어 푸시합니다.</p>
+<p><strong>준비</strong>: <code>chore(release): bump version to v&lt;version&gt;</code> 커밋 하나에서 루트와 패키지 다섯 개의 <code>package.json</code> 버전을 올리고, <code>CHANGELOG.md</code>에 새 버전을 추가해 <code>platform/services/cli/CHANGELOG.md</code>로 복사하고, <code>platform/services/cli/README.md</code>의 Changelog 섹션(npm 페이지에 표시됨)을 갱신하고, 필요하면 <code>README.md</code>와 <code>docs/documentforllmagent.md</code>도 갱신합니다.</p>
+<p>bump 커밋 전에 열려 있는 Dependabot docker PR을 머지하고 <code>node scripts/pin-images.mjs &lt;version&gt;</code>을 실행합니다. 레지스트리만 조회하여 <code>image-pins.json</code>에 있는 모든 이미지의 digest와 플랫폼을 갱신하고, 릴리즈 노트용 표를 출력합니다. 이미지에 <code>linux/arm64</code>나 <code>linux/amd64</code>가 없거나, <code>platform/docker/bluemap/Dockerfile</code>의 <code>FROM</code> 줄에 digest가 없거나 레지스트리보다 뒤처지면 종료 코드 1로 끝나며, 이때는 릴리즈를 보류합니다. 갱신된 <code>image-pins.json</code>은 bump 커밋에 포함하고 표는 릴리즈 노트에 붙입니다.
+3. <strong>머지와 태그</strong>: 릴리즈 브랜치를 <code>develop</code>에 머지한 뒤 annotated 태그를 만들어 푸시합니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>v2.30.0<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Release v2.30.0"</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v2.30.0
 </code></pre></div>
@@ -2803,6 +2826,8 @@
 </li>
 <li><strong>확인</strong>: 다섯 패키지 모두 <code>npm view &lt;package&gt; version</code>이 새 버전인지 확인합니다. CI가 커밋 목록으로 릴리즈 노트를 만들기 때문에, 직접 정리한 노트는 CI가 끝난 뒤에 적용합니다(<code>gh release edit v&lt;version&gt; --notes-file ...</code>).</li>
 </ol>
+<h3 id="의존성-업데이트">의존성 업데이트<a class="headerlink" href="#의존성-업데이트" title="Permanent link">&para;</a></h3>
+<p><code>.github/dependabot.yml</code>에 따라 Dependabot이 매주 실행됩니다. npm은 minor와 patch를 PR 하나로 묶고(major는 따로 올라옵니다), BlueMap 베이스 이미지 digest와 CLI 템플릿의 <code>mc-router</code> 이미지를 다룹니다. <code>itzg/minecraft-server</code>와 <code>eclipse-temurin</code> major 업데이트는 무시합니다. <code>mc-router</code> 버전 PR은 <code>image-pins.json</code>도 고쳐야 CI가 통과합니다.</p>
 <h3 id="ci-workflows">CI 워크플로우<a class="headerlink" href="#ci-workflows" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

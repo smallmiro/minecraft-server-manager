@@ -2816,7 +2816,7 @@
 <p><code>e2e.yml</code> runs daily at 03:00 KST and on manual dispatch, <strong>not on PRs</strong>: it starts mcctl-api and mcctl-console and runs the Playwright suite. Run <code>pnpm test:e2e</code> locally when you change API or console behavior.</p>
 <p>Branch naming, commit rules, versioning, and the release process are described in <a href="git-workflow/">Git Workflow</a>.</p>
 <h2 id="developing-with-claude-code">Developing with Claude Code<a class="headerlink" href="#developing-with-claude-code" title="Permanent link">&para;</a></h2>
-<p>The repository ships Claude Code configuration. Run <code>claude</code> from the repository root and <code>CLAUDE.md</code> plus the subagents, commands, and hooks in <code>.claude/</code> are loaded automatically.</p>
+<p>The development rules are in <code>AGENTS.md</code>, which Codex and other coding agents read directly. <code>CLAUDE.md</code> imports it and adds the Claude Code setup: run <code>claude</code> from the repository root and both files plus the subagents, commands, and hooks in <code>.claude/</code> are loaded automatically.</p>
 <table>
 <thead>
 <tr>
@@ -2839,7 +2839,7 @@
 </tr>
 <tr>
 <td><code>/sync-docs</code></td>
-<td>Sync <code>CLAUDE.md</code>, <code>README.md</code>, and other docs with the code.</td>
+<td>Sync <code>AGENTS.md</code>, <code>README.md</code>, and other docs with the code.</td>
 </tr>
 <tr>
 <td><code>/update-docs</code></td>

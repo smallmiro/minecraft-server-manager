@@ -2312,6 +2312,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#whats-new-in-v320" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's new in v3.2.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#system-requirements" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2423,6 +2434,13 @@
 <li><strong>GitHub Backup</strong>: Automatic world backup to private repositories</li>
 <li><strong>Web Console and REST API</strong>: Manage servers, worlds, players and backups in a browser (<code>mcctl console init</code>)</li>
 <li><strong>External Access</strong>: Let players join from the internet through playit.gg, without port forwarding</li>
+<li><strong>Remote Access (Tailscale, preview)</strong>: Open the console over HTTPS and let tailnet players connect, with nothing exposed to the internet</li>
+</ul>
+<h2 id="whats-new-in-v320">What's new in v3.2.0<a class="headerlink" href="#whats-new-in-v320" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Tailscale remote access (preview)</strong>: <code>mcctl tailscale setup</code> runs an optional Tailscale sidecar. Devices in your tailnet can open the web console over HTTPS and join your servers; Paper, Purpur and Folia servers see real player IPs. End-to-end testing on a real tailnet is still in progress, so please report problems as <a href="https://github.com/smallmiro/minecraft-server-manager/issues">GitHub issues</a>. Read the <a href="advanced/networking/#tailscale-sidecar-recommended">Tailscale guide</a>.</li>
+<li><strong>Upgrade notes</strong>: run <code>mcctl update</code>, then <code>mcctl upgrade</code> (the template mc-router image moves to 1.57.2). Tailscale is opt-in, so nothing changes until you set it up. See the <a href="advanced/upgrade-runbook/#tailscale-sidecar">upgrade runbook</a> and the <a href="https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md">CHANGELOG</a>.</li>
+<li><strong>Security</strong>: console SSE proxy hardening and admin-only checks on state-changing API routes. Update to 3.2.0, especially before exposing the console on a tailnet.</li>
 </ul>
 <h2 id="system-requirements">System Requirements<a class="headerlink" href="#system-requirements" title="Permanent link">&para;</a></h2>
 <table>

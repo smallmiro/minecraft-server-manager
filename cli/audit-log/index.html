@@ -2677,7 +2677,7 @@
 <ul>
 <li><strong>Servers</strong>: create, delete, start, stop, restart, configuration and hostname changes</li>
 <li><strong>Players</strong>: whitelist, ban/unban, op/deop and OP level, kick</li>
-<li><strong>Worlds, mods and more</strong>: world changes and map renders, mods, playit.gg, router restart, platform settings, file browser actions, backup and config snapshot schedules</li>
+<li><strong>Worlds, mods and more</strong>: world changes and map renders, mods, playit.gg, Tailscale sidecar changes, router restart, platform settings, file browser actions, backup and config snapshot schedules</li>
 <li><strong>Audit maintenance</strong>: log purge operations</li>
 </ul>
 <p>Logs are stored in the SQLite database <code>&lt;root&gt;/data/audit.db</code> (default <code>~/minecraft-servers/data/audit.db</code>). Old entries are deleted only by <code>mcctl audit purge</code> or when <a href="#configuration">automatic cleanup</a> is enabled.</p>
@@ -2767,6 +2767,10 @@
 <tr>
 <td><code>router.</code></td>
 <td><code>restart</code></td>
+</tr>
+<tr>
+<td><code>tailscale.</code></td>
+<td><code>setup</code>, <code>start</code>, <code>stop</code> (written by mcctl-api, so by the web console and API calls; <code>mcctl tailscale</code> writes none)</td>
 </tr>
 <tr>
 <td><code>platform.</code></td>
@@ -2928,15 +2932,15 @@
 <p>Automatic cleanup is configured with two environment variables:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># ~/minecraft-servers/.env</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># Delete old logs automatically (default: off)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># Delete old logs automatically (default: on). Set false to keep logs forever</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nv">AUDIT_AUTO_CLEANUP</span><span class="o">=</span><span class="nb">true</span>
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1"># Retention period in days (default: 90)</span>
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nv">AUDIT_RETENTION_DAYS</span><span class="o">=</span><span class="m">90</span>
 </code></pre></div>
 <p><strong>AUDIT_AUTO_CLEANUP:</strong>
-- <code>true</code>: While new entries are written, entries older than <code>AUDIT_RETENTION_DAYS</code> are deleted (after every 100 new entries, or 24 hours after the last cleanup)
-- Unset or any other value (default): no automatic cleanup; use <code>mcctl audit purge</code></p>
+- Unset or any value other than <code>false</code> (default): entries older than <code>AUDIT_RETENTION_DAYS</code> are deleted when the database is opened and while new entries are written (after every 100 new entries, or 24 hours after the last cleanup). The first start after upgrading to a version with this default deletes entries older than 90 days
+- <code>false</code>: no automatic cleanup; use <code>mcctl audit purge</code></p>
 <p>mcctl-api reads both variables from <code>&lt;root&gt;/.env</code>, so the cleanup runs in mcctl-api. The CLI reads them only from the shell environment.</p>
 <p><strong>AUDIT_RETENTION_DAYS:</strong>
 - Number of days to retain audit logs before auto-cleanup

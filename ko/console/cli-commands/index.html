@@ -2114,6 +2114,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mcctl-console-service-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl console service enable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-console-service-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3283,6 +3294,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mcctl-console-service-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl console service enable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mcctl-console-service-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3417,8 +3439,37 @@
 <td><code>--console-port &lt;port&gt;</code></td>
 <td>콘솔 서버 포트 (기본값: 5000)</td>
 </tr>
+<tr>
+<td><code>--services &lt;list&gt;</code></td>
+<td>쉼표로 구분한 설치할 서비스 (<code>api</code>, <code>console</code> 또는 <code>api,console</code>)</td>
+</tr>
+<tr>
+<td><code>--admin-email &lt;email&gt;</code></td>
+<td>콘솔 관리자 이메일</td>
+</tr>
+<tr>
+<td><code>--admin-name &lt;name&gt;</code></td>
+<td>콘솔 관리자 표시 이름</td>
+</tr>
+<tr>
+<td><code>--password-stdin</code></td>
+<td>표준 입력의 첫 줄을 콘솔 관리자 비밀번호로 사용</td>
+</tr>
+<tr>
+<td><code>--access-mode &lt;mode&gt;</code></td>
+<td><code>internal</code>, <code>api-key</code>, <code>ip-whitelist</code>, <code>api-key-ip</code>, <code>open</code> 중 하나</td>
+</tr>
+<tr>
+<td><code>--allowed-ips &lt;list&gt;</code></td>
+<td><code>ip-whitelist</code>와 <code>api-key-ip</code>에서 허용할 IP 주소 또는 CIDR의 쉼표 구분 목록</td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td><code>open</code> 모드의 인증 없는 API 접근에 동의</td>
+</tr>
 </tbody>
 </table>
+<p>터미널 없이 실행할 때는 <code>--services</code>와 <code>--access-mode</code>를 지정합니다. <code>console</code>을 선택하면 관리자 이메일, 이름, 표준 입력 비밀번호가 모두 필요합니다. IP 제한 모드에서는 <code>--allowed-ips</code>, <code>open</code> 모드에서는 <code>--yes</code>, 기존 콘솔 재초기화 시에는 <code>--force</code>가 필요합니다. 필수 입력이 빠지면 해당 옵션 이름을 출력하고 오류로 종료합니다.</p>
 <h3 id="대화형-흐름">대화형 흐름<a class="headerlink" href="#대화형-흐름" title="Permanent link">&para;</a></h3>
 <p>명령어가 안내하는 단계:</p>
 <ol>
@@ -4104,6 +4155,10 @@
 <td><code>logs</code></td>
 <td>서비스 로그 보기</td>
 </tr>
+<tr>
+<td><code>enable</code></td>
+<td>부팅 시 PM2와 저장된 서비스를 시작</td>
+</tr>
 </tbody>
 </table>
 <p>하위 명령어 없이 <code>mcctl console service</code>를 실행하면 상태를 표시합니다.</p>
@@ -4192,7 +4247,7 @@
 </tr>
 <tr>
 <td><code>--force</code></td>
-<td>PM2 프로세스를 삭제하고 PM2 데몬을 종료 (mcctl 서비스뿐 아니라 PM2가 관리하는 모든 프로세스가 중지됨)</td>
+<td>중지하는 대신 mcctl PM2 프로세스를 삭제합니다. PM2 데몬과 PM2가 관리하는 다른 앱은 건드리지 않습니다</td>
 </tr>
 </tbody>
 </table>
@@ -4230,7 +4285,7 @@
 </tr>
 <tr>
 <td><code>--force</code></td>
-<td>mcctl PM2 프로세스를 삭제하고 PM2 데몬을 종료한 뒤, 선택한 mcctl 서비스를 다시 시작하고 PM2 프로세스 목록을 저장 (<code>pm2 save</code>). PM2가 관리하던 나머지(다른 앱, 선택하지 않은 mcctl 서비스)는 데몬과 함께 중지되고 다시 시작되지 않으며 저장된 목록에서도 빠짐</td>
+<td>선택한 mcctl PM2 프로세스를 삭제한 뒤 <code>ecosystem.config.cjs</code>에서 다시 만들고(interpreter는 <code>mcctl</code>을 실행 중인 Node.js), PM2 프로세스 목록을 저장 (<code>pm2 save</code>). PM2 데몬과 PM2가 관리하는 다른 앱은 건드리지 않습니다. 데몬 자체를 초기화하려면 직접 <code>pm2 kill</code>을 실행합니다</td>
 </tr>
 </tbody>
 </table>
@@ -4318,11 +4373,22 @@
 <ul>
 <li><code>status</code>는 설치된 서비스가 온라인이 아니거나 확인에 실패하면 종료 코드 1로 끝납니다. 두 서비스 모두 PM2에 등록되어 있지 않으면 <code>Services not running</code>을 출력하고 종료 코드 0으로 끝납니다.</li>
 <li><code>start</code>와 <code>restart</code>는 최대 15초 동안 확인을 반복하며, 그래도 정상이 아닌 서비스가 있으면 종료 코드 1로 끝납니다.</li>
-<li>PM2 오류 로그에 다른 Node.js 버전용으로 빌드된 네이티브 모듈(<code>NODE_MODULE_VERSION</code> 또는 <code>ERR_DLOPEN_FAILED</code>)이 보이면 복구 방법도 출력합니다. <code>pm2 kill</code>을 실행하고, mcctl을 설치할 때 쓴 Node.js 버전으로 전환한 뒤(예: <code>nvm use 22</code>), <code>mcctl console service start</code>를 실행하세요.</li>
+<li>PM2 오류 로그에 다른 Node.js 버전용으로 빌드된 네이티브 모듈(<code>NODE_MODULE_VERSION</code> 또는 <code>ERR_DLOPEN_FAILED</code>)이 보이면 복구 방법도 출력합니다. mcctl을 설치할 때 쓴 Node.js 버전으로 전환한 뒤(예: <code>nvm use 22</code>), <code>mcctl console service restart --console --force</code>를 실행하세요.</li>
 </ul>
+<h3 id="mcctl-console-service-enable">mcctl console service enable<a class="headerlink" href="#mcctl-console-service-enable" title="Permanent link">&para;</a></h3>
+<p>부팅 시 PM2가 시작되고 시작해 둔 서비스가 복구되도록 설정합니다. 재부팅 후에도 콘솔과 API가 살아납니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span><span class="nb">enable</span>
+</code></pre></div>
+<p>두 단계를 실행합니다.</p>
+<ol>
+<li><code>sudo env PATH=&lt;mcctl을 실행 중인 Node.js의 디렉터리&gt;:$PATH pm2 startup -u &lt;user&gt; --hp &lt;home&gt;</code>으로 PM2를 systemd(Linux) 또는 launchd(macOS)에 등록합니다. 터미널이 없으면 <code>sudo -n</code>으로 실행하므로 비밀번호를 기다리지 않고 실패합니다. root이면 <code>sudo</code> 없이 실행합니다.</li>
+<li><code>pm2 save</code>로 현재 프로세스 목록을 저장합니다. <code>mcctl console service start</code>도 목록을 저장하므로, 시작해 둔 서비스는 재부팅 후 복구됩니다.</li>
+</ol>
+<p>단계가 실패하면 직접 실행할 한 줄을 출력하고 종료 코드 1로 끝납니다. PM2가 <code>PATH</code>에 있어야 하며, 없으면 설치 안내를 출력하고 종료 코드 1로 끝납니다. <code>PM2_HOME</code>은 디렉터리 이름이 <code>.pm2</code>일 때만 지원합니다.</p>
+<p>mcctl을 설치한 것과 같은 Node.js로 실행합니다(홈랩에서는 예: <code>nvm use 22</code>). 등록된 유닛이 그 Node.js의 절대 경로를 유지하며, <code>better-sqlite3</code>도 그 버전에 맞춰 빌드되어 있습니다. Node.js 버전을 바꾸거나 nvm 디렉터리를 옮긴 뒤에는 <code>mcctl console service restart --console --force</code>를 실행하고 <code>mcctl console service enable</code>을 다시 실행합니다. 되돌리려면 <code>pm2 unstartup</code>을 실행합니다.</p>
 <h3 id="mcctl-console-service-logs">mcctl console service logs<a class="headerlink" href="#mcctl-console-service-logs" title="Permanent link">&para;</a></h3>
 <p>PM2를 통해 Management Console 로그를 확인합니다.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
 <p><strong>옵션:</strong></p>
 <table>
@@ -4349,59 +4415,59 @@
 </table>
 <p>CLI 도움말은 <code>--console</code>을 "Target console service only"로 설명하지만, <code>logs</code>의 현재 동작은 mcctl-api도 포함합니다 (<code>start</code>, <code>restart</code>와 같은 선택 방식).</p>
 <p><strong>예제:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="c1"># 최근 로그 보기</span>
-<a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs
-<a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a>
-<a id="__codelineno-42-4" name="__codelineno-42-4" href="#__codelineno-42-4"></a><span class="c1"># 실시간으로 로그 추적</span>
-<a id="__codelineno-42-5" name="__codelineno-42-5" href="#__codelineno-42-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>-f
-<a id="__codelineno-42-6" name="__codelineno-42-6" href="#__codelineno-42-6"></a>
-<a id="__codelineno-42-7" name="__codelineno-42-7" href="#__codelineno-42-7"></a><span class="c1"># API 로그만 보기</span>
-<a id="__codelineno-42-8" name="__codelineno-42-8" href="#__codelineno-42-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
-<a id="__codelineno-42-9" name="__codelineno-42-9" href="#__codelineno-42-9"></a>
-<a id="__codelineno-42-10" name="__codelineno-42-10" href="#__codelineno-42-10"></a><span class="c1"># 콘솔 로그 추적 (API 로그 포함)</span>
-<a id="__codelineno-42-11" name="__codelineno-42-11" href="#__codelineno-42-11"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--console<span class="w"> </span>-f
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="c1"># 최근 로그 보기</span>
+<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs
+<a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a>
+<a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="c1"># 실시간으로 로그 추적</span>
+<a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>-f
+<a id="__codelineno-43-6" name="__codelineno-43-6" href="#__codelineno-43-6"></a>
+<a id="__codelineno-43-7" name="__codelineno-43-7" href="#__codelineno-43-7"></a><span class="c1"># API 로그만 보기</span>
+<a id="__codelineno-43-8" name="__codelineno-43-8" href="#__codelineno-43-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
+<a id="__codelineno-43-9" name="__codelineno-43-9" href="#__codelineno-43-9"></a>
+<a id="__codelineno-43-10" name="__codelineno-43-10" href="#__codelineno-43-10"></a><span class="c1"># 콘솔 로그 추적 (API 로그 포함)</span>
+<a id="__codelineno-43-11" name="__codelineno-43-11" href="#__codelineno-43-11"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--console<span class="w"> </span>-f
 </code></pre></div>
 <p>로그 추적을 중지하려면 <code>Ctrl+C</code>를 누르세요.</p>
 <hr />
 <h2 id="빠른-참조">빠른 참조<a class="headerlink" href="#빠른-참조" title="Permanent link">&para;</a></h2>
 <h3 id="일반적인-워크플로우">일반적인 워크플로우<a class="headerlink" href="#일반적인-워크플로우" title="Permanent link">&para;</a></h3>
 <p><strong>초기 설정:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init
-<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init
+<a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 </code></pre></div>
 <p><strong>운영자 사용자 추가:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>user<span class="w"> </span>add<span class="w"> </span>operator@example.com<span class="w"> </span>--role<span class="w"> </span>user<span class="w"> </span>--password<span class="w"> </span><span class="s2">"SecurePass123"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>user<span class="w"> </span>add<span class="w"> </span>operator@example.com<span class="w"> </span>--role<span class="w"> </span>user<span class="w"> </span>--password<span class="w"> </span><span class="s2">"SecurePass123"</span>
 </code></pre></div>
 <p><strong>API 키 모드로 전환:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="c1"># API 접근 모드를 물을 때 "api-key" 선택</span>
-<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
-<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a><span class="c1"># 마지막에 출력되는 API 키를 저장 (한 번만 표시됩니다)</span>
-<a id="__codelineno-45-4" name="__codelineno-45-4" href="#__codelineno-45-4"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="c1"># API 접근 모드를 물을 때 "api-key" 선택</span>
+<a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
+<a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a><span class="c1"># 마지막에 출력되는 API 키를 저장 (한 번만 표시됩니다)</span>
+<a id="__codelineno-46-4" name="__codelineno-46-4" href="#__codelineno-46-4"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 </code></pre></div>
 <p><code>mcctl console api mode</code>와 <code>mcctl console api key regenerate</code>는 <code>api-config.json</code>만 변경하므로 실행 중인 API를 전환하지 못합니다 (<a href="#mcctl-console-api">mcctl console api</a> 절의 경고 참조).</p>
 <p><strong>IP 화이트리스트 설정:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="c1"># "ip-whitelist"를 선택하고 허용할 IP를 쉼표로 구분해 입력</span>
-<a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
-<a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="c1"># "ip-whitelist"를 선택하고 허용할 IP를 쉼표로 구분해 입력</span>
+<a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w"> </span>--force
+<a id="__codelineno-47-3" name="__codelineno-47-3" href="#__codelineno-47-3"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 </code></pre></div>
 <p><code>mcctl console api whitelist</code>도 현재는 <code>api-config.json</code>만 수정합니다.</p>
 <p><strong>서비스 상태 확인:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>status
-<a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
+<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>status
+<a id="__codelineno-48-2" name="__codelineno-48-2" href="#__codelineno-48-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>logs<span class="w"> </span>--api
 </code></pre></div>
 <p><strong>설정 변경 후 재시작:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="c1"># 플랫폼 .env를 바꾼 뒤 (예: Platform Settings에서)</span>
-<a id="__codelineno-48-2" name="__codelineno-48-2" href="#__codelineno-48-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console
-<a id="__codelineno-48-3" name="__codelineno-48-3" href="#__codelineno-48-3"></a>
-<a id="__codelineno-48-4" name="__codelineno-48-4" href="#__codelineno-48-4"></a><span class="c1"># ecosystem.config.cjs를 수정한 뒤 (일반 재시작은 이전 env와 옵션을 유지)</span>
-<a id="__codelineno-48-5" name="__codelineno-48-5" href="#__codelineno-48-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console<span class="w"> </span>--force
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="c1"># 플랫폼 .env를 바꾼 뒤 (예: Platform Settings에서)</span>
+<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console
+<a id="__codelineno-49-3" name="__codelineno-49-3" href="#__codelineno-49-3"></a>
+<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a><span class="c1"># ecosystem.config.cjs를 수정한 뒤 (일반 재시작은 이전 env와 옵션을 유지)</span>
+<a id="__codelineno-49-5" name="__codelineno-49-5" href="#__codelineno-49-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart<span class="w"> </span>--console<span class="w"> </span>--force
 </code></pre></div>
 <p><strong>부팅 시 자동 시작:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a>pm2<span class="w"> </span>startup
-<a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a>pm2<span class="w"> </span>save
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a>pm2<span class="w"> </span>startup
+<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a>pm2<span class="w"> </span>save
 </code></pre></div>
 <p><strong>제거 (<code>data/mcctl.db</code>는 유지):</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>remove
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>remove
 </code></pre></div>
 
 

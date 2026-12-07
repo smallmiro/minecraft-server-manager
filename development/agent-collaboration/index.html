@@ -2272,10 +2272,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#handoff-conventions" class="md-nav__link">
+  <a href="#handoffs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Handoff Conventions
+        Handoffs
       
     </span>
   </a>
@@ -2674,10 +2674,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#handoff-conventions" class="md-nav__link">
+  <a href="#handoffs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Handoff Conventions
+        Handoffs
       
     </span>
   </a>
@@ -2727,95 +2727,102 @@
 
 
 <h1 id="agent-collaboration">Agent Collaboration<a class="headerlink" href="#agent-collaboration" title="Permanent link">&para;</a></h1>
-<p>This page describes how the Claude Code subagents and slash commands in <code>.claude/</code> work together on this repository: who owns what, how work is planned, how <code>/work</code> routes it, and how completion is enforced.</p>
+<p>This page describes how the Claude Code subagents and skills (slash commands) in <code>.claude/</code> work together on this repository: who owns what, how work is planned, how <code>/work</code> routes it, and how completion is enforced.</p>
 <div class="admonition note">
 <p class="admonition-title">Source of truth</p>
-<p>The behavior described here is defined by the files in <code>.claude/agents/</code>, <code>.claude/commands/</code>, and <code>.claude/hooks/</code>, plus <code>CLAUDE.md</code> and <code>DEVELOPMENT.md</code> in the repository root. If this page and those files disagree, the files win.</p>
+<p>The behavior described here is defined by the files in <code>.claude/agents/</code>, <code>.claude/skills/</code>, and <code>.claude/hooks/</code>, plus <code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>DEVELOPMENT.md</code> in the repository root. If this page and those files disagree, the files win.</p>
 </div>
 <h2 id="overview-and-principles">Overview and Principles<a class="headerlink" href="#overview-and-principles" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Issue-driven.</strong> Every change starts from a GitHub Issue. One issue = one branch = one PR. See <a href="../git-workflow/">Git Workflow</a>.</li>
 <li><strong>Plan first, then execute.</strong> <code>/plan-work</code> produces a plan and does not change code. <code>/work</code> executes.</li>
-<li><strong>Specialists own modules.</strong> Each agent owns a set of paths. The main session routes work to the owner.</li>
-<li><strong>No message bus.</strong> Agents do not exchange messages through a runtime protocol. Work is handed over through the <code>Agent</code> tool call (the prompt in, the agent's final report out) or, in a team, through <code>SendMessage</code>.</li>
+<li><strong>Specialists own modules.</strong> Each agent owns a set of paths. The main session receives requests and routes work to the owner.</li>
+<li><strong>No message bus.</strong> Agents do not exchange messages through a runtime protocol. Work is handed over through the <code>Agent</code> tool call: the prompt in, the agent's final report out.</li>
 <li><strong>Progress lives in Git and GitHub.</strong> Local progress is written to <code>task.md</code> (gitignored). Issue checkboxes track completed items.</li>
 </ul>
 <h2 id="agents">Agents<a class="headerlink" href="#agents" title="Permanent link">&para;</a></h2>
-<p>All agent definitions are in <code>.claude/agents/</code>. Agents have no <code>tools:</code> restriction; they inherit all tools. Model names are aliases (<code>opus</code>, <code>sonnet</code>) so files do not need editing when a new model ships.</p>
+<p>All agent definitions are in <code>.claude/agents/</code>. Each agent declares a <code>tools</code> allowlist and an <code>effort</code> level. Every agent except <code>orchestrator-agent</code> and <code>release-manager</code> sets <code>autoCompactWindow: 200000</code>, and <code>core-agent</code> also sets <code>maxTurns: 300</code>. Model names are aliases (<code>opus</code>, <code>sonnet</code>) so files do not need editing when a new model ships.</p>
 <table>
 <thead>
 <tr>
 <th>Agent</th>
 <th>Owns</th>
 <th>Model</th>
+<th>Effort</th>
 <th>Label</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>orchestrator-agent</code></td>
-<td>Entry point for requests. Analyzes, plans, delegates, coordinates. Does not write code.</td>
+<td>Coordinates work that spans three or more modules: plans, delegates, integrates. Does not write code.</td>
 <td>opus</td>
+<td>high</td>
 <td><code>agent:orchestrator</code></td>
 </tr>
 <tr>
 <td><code>core-agent</code></td>
 <td><code>platform/services/shared/</code>, <code>platform/services/mod-source-*/</code> (domain entities, value objects, use cases, ports/adapters)</td>
-<td>opus</td>
+<td>sonnet</td>
+<td>high</td>
 <td><code>agent:core</code></td>
 </tr>
 <tr>
 <td><code>cli-agent</code></td>
 <td><code>platform/services/cli/</code></td>
 <td>sonnet</td>
+<td>medium</td>
 <td><code>agent:cli</code></td>
 </tr>
 <tr>
 <td><code>backend-agent</code></td>
 <td><code>platform/services/mcctl-api/</code> (Fastify, OpenAPI)</td>
 <td>sonnet</td>
+<td>medium</td>
 <td><code>agent:backend</code></td>
 </tr>
 <tr>
 <td><code>frontend-agent</code></td>
 <td><code>platform/services/mcctl-console/</code> (Next.js, React, MUI 5.x, Better Auth)</td>
 <td>sonnet</td>
+<td>medium</td>
 <td><code>agent:frontend</code></td>
 </tr>
 <tr>
 <td><code>devops-agent</code></td>
 <td>Docker files and the rest of <code>platform/</code>, <code>e2e/</code>, <code>.github/workflows/</code>, <code>.claude/hooks/</code></td>
 <td>sonnet</td>
+<td>medium</td>
 <td><code>agent:devops</code></td>
 </tr>
 <tr>
 <td><code>technical-writer</code></td>
 <td><code>docs/</code>, <code>README*</code>, <code>CHANGELOG.md</code> (English and Korean)</td>
 <td>sonnet</td>
+<td>medium</td>
 <td><code>agent:docs</code></td>
 </tr>
 <tr>
 <td><code>release-manager</code></td>
 <td>Version bumps, <code>v*</code> tags, GitHub releases, post-release verification</td>
 <td>sonnet</td>
+<td>medium</td>
 <td><code>agent:release</code></td>
 </tr>
 </tbody>
 </table>
-<p>The commands <code>/plan-work</code> and <code>/build-kb</code> also run on <code>opus</code>; <code>/work</code>, <code>/write-docs</code>, <code>/sync-docs</code>, and <code>/update-docs</code> run on <code>sonnet</code>.</p>
+<p>The skills <code>/plan-work</code> and <code>/build-kb</code> also run on <code>opus</code>; <code>/work</code>, <code>/write-docs</code>, <code>/sync-docs</code>, and <code>/update-docs</code> run on <code>sonnet</code>. <code>/work</code> switches a single delegation to <code>opus</code> at tier T2 (see Routing tiers).</p>
 <p>Notes on specific agents:</p>
 <ul>
 <li><code>mcctl-console</code> runs natively under PM2, not in Docker.</li>
 <li><code>release-manager</code> handles npm packages, not Docker images. Pushing a <code>v*</code> tag triggers <code>.github/workflows/release.yml</code>, which publishes five packages (<code>shared</code>, <code>mod-source-modrinth</code>, <code>mcctl-api</code>, <code>mcctl-console</code>, <code>mcctl</code>) and creates the GitHub Release.</li>
-<li>The <code>agent:*</code> values in the Label column are the label each agent definition declares in its Identity table.</li>
+<li>The <code>agent:*</code> values in the Label column are the GitHub labels for each area.</li>
+<li><code>orchestrator-agent</code> has no <code>Edit</code> or <code>Write</code> tool. It has <code>Agent</code> to dispatch the owner agents and <code>Skill</code> to run <code>/plan-work</code>. <code>technical-writer</code> has <code>Skill</code> for <code>/write-docs</code>, and <code>release-manager</code> has <code>Agent</code>.</li>
+<li>Design is done by the main session or the owner agent of the affected module. For UI and UX design, use the <code>frontend-design</code> skill before <code>frontend-agent</code> starts.</li>
 </ul>
-<div class="admonition warning">
-<p class="admonition-title">Architect agents are not part of this repository</p>
-<p><code>orchestrator-agent.md</code> and <code>/plan-work</code> mention <code>system-architect</code>, <code>backend-architect</code>, <code>frontend-architect</code>, <code>devops-architect</code>, and <code>quality-engineer</code>. These are <strong>optional user-level agents</strong> and are not shipped in <code>.claude/agents/</code>. The workflow does not depend on them: without them, the main session or the owner agent does the design step.</p>
-</div>
 <h2 id="workflow">Workflow<a class="headerlink" href="#workflow" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
-    A[Request] --&gt; B[orchestrator-agent&lt;br/&gt;intake and analysis]
+    A[Request] --&gt; B[Main session&lt;br/&gt;intake and analysis]
     B --&gt; C[GitHub Issue]
     C --&gt; D["/plan-work&lt;br/&gt;plan only"]
     D --&gt; E{Plan approved?}
@@ -2823,9 +2830,9 @@
     E -- yes --&gt; F["/work&lt;br/&gt;branch, TDD, PR, review, merge"]
     F --&gt; G[Done: Stop hook verifies]</code></pre>
 <ol>
-<li><strong>Intake.</strong> By the repository rules in <code>CLAUDE.md</code>, a request is received by <code>orchestrator-agent</code>, which analyzes it and delegates analysis to specialists. No code is modified in this phase.</li>
+<li><strong>Intake.</strong> By the repository rules in <code>CLAUDE.md</code>, the main session receives a request using the orchestrator protocol: it analyzes the request, identifies the affected modules, and delegates analysis to the owner agents. <code>orchestrator-agent</code> is only for coordinating work across three or more modules. No code is modified in this phase.</li>
 <li><strong>Issue.</strong> The analysis becomes a GitHub Issue (summary, root cause or requirements, plan, files to modify, branch strategy, acceptance criteria).</li>
-<li><strong>Plan.</strong> <code>/plan-work</code> produces a plan: work breakdown, dependencies, parallel groups, agent assignment, and an execution proposal (Teams or sequential sub-agents). It never edits code or creates branches.</li>
+<li><strong>Plan.</strong> <code>/plan-work</code> produces a plan: work breakdown, dependencies, parallel groups, agent assignment, and an execution proposal (parallel <code>Agent</code> runs in worktrees, or sequential sub-agents). It never edits code or creates branches.</li>
 <li><strong>Approval.</strong> You review the plan.</li>
 <li><strong>Execute.</strong> <code>/work</code> carries the work through to completion. Invoking <code>/work</code> is the approval to branch, commit, open the PR, run the review, and merge.</li>
 </ol>
@@ -2837,7 +2844,7 @@
 </code></pre></div>
 <h3 id="how-plan-first-applies">How "plan first" applies<a class="headerlink" href="#how-plan-first-applies" title="Permanent link">&para;</a></h3>
 <ul>
-<li>When a request comes in through <code>orchestrator-agent</code>, planning with <code>/plan-work</code> comes first, then <code>/work</code>.</li>
+<li>The main session analyzes a request and plans it with <code>/plan-work</code> before delegating. <code>orchestrator-agent</code> runs <code>/plan-work</code> first and does not dispatch before the plan is approved.</li>
 <li>Inside <code>/work</code>, the main session routes by tier (below). It runs <code>/plan-work</code> itself only at tier T4. Smaller tiers use the issue's <code>Files to Modify</code> and go straight to implementation.</li>
 </ul>
 <h2 id="work-modes-and-routing"><code>/work</code> Modes and Routing<a class="headerlink" href="#work-modes-and-routing" title="Permanent link">&para;</a></h2>
@@ -2917,7 +2924,7 @@
 <td>technical-writer</td>
 </tr>
 <tr>
-<td><code>.claude/commands/**</code>, <code>.claude/agents/**</code>, <code>CLAUDE.md</code>, <code>DEVELOPMENT.md</code>, prose only</td>
+<td><code>.claude/skills/**</code>, <code>.claude/agents/**</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>DEVELOPMENT.md</code>, prose only</td>
 <td>handled directly by the main session</td>
 </tr>
 </tbody>
@@ -2945,7 +2952,7 @@
 </tr>
 <tr>
 <td>T2 hardened</td>
-<td>Shared domain change, unconfirmed root cause, <code>security</code> label, data-loss risk, or 9+ files</td>
+<td>New or changed entity, value object, or port in shared; unconfirmed root cause; <code>security</code> label; data-loss risk; or 9+ files</td>
 <td>Owner agent (analysis first if the cause is unconfirmed), <code>model: opus</code>, <code>effort: high</code></td>
 </tr>
 <tr>
@@ -2956,7 +2963,7 @@
 <tr>
 <td>T4 design</td>
 <td>Three or more modules, or architecture change</td>
-<td><code>/plan-work</code> plus an architect if available, then T3</td>
+<td><code>/plan-work</code>, then T3</td>
 </tr>
 </tbody>
 </table>
@@ -2997,14 +3004,9 @@
 <td>Parallel delegation (T3, or <code>--parallel</code> in milestone mode)</td>
 <td>Each agent gets its own worktree. Merge the branches into the feature branch before the PR.</td>
 </tr>
-<tr>
-<td>Claude Code Teams</td>
-<td>Larger parallel plans</td>
-<td>Needs <code>CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1</code>. Provides <code>TeamCreate</code>, <code>TaskCreate</code>/<code>TaskUpdate</code> (dependencies), and <code>SendMessage</code>.</td>
-</tr>
 </tbody>
 </table>
-<p>If the Teams tools are not available, parallelize with the <code>Agent</code> tool and worktrees only.</p>
+<p>Parallel work is parallel <code>Agent</code> runs, each with <code>isolation: "worktree"</code>, integrated one at a time: merge a branch, re-run the tests, then merge the next. Dependencies between tasks come from the plan (<code>/plan-work</code>), and the main session or <code>orchestrator-agent</code> passes each agent's result on to the next one.</p>
 <p>Worktrees are for parallel delegation, not for every agent. Separately, concurrent <code>/work</code> <strong>sessions</strong> share one checkout's branch and working tree, so run them in separate <code>git worktree</code> folders.</p>
 <h2 id="completion-enforcement">Completion Enforcement<a class="headerlink" href="#completion-enforcement" title="Permanent link">&para;</a></h2>
 <p><code>/work</code> declares a Stop hook in its frontmatter: <code>.claude/hooks/work-done-check.sh</code>. When <code>/work</code> starts (not for <code>--dry-run</code>), it writes <code>.claude/work-state.&lt;session_id&gt;</code> (gitignored; one file per session so concurrent sessions do not block each other):</p>
@@ -3052,92 +3054,83 @@
 <li>Do not merge. The job is done when the PR is open and the review is <code>done</code>.</li>
 </ul>
 <p>See <code>DEVELOPMENT.md</code> (section 7.6) in the repository root for the contributor-facing steps.</p>
-<h2 id="handoff-conventions">Handoff Conventions<a class="headerlink" href="#handoff-conventions" title="Permanent link">&para;</a></h2>
-<p>Some agent prompts use markdown headings as handoff conventions. They are prompt conventions, not a protocol: nothing parses them.</p>
+<h2 id="handoffs">Handoffs<a class="headerlink" href="#handoffs" title="Permanent link">&para;</a></h2>
+<p>Agents do not see each other's context. The main session or <code>orchestrator-agent</code> passes what one agent produced to the next one in the delegation prompt, and each agent returns its final report (commit SHAs, test results, completed items). <code>orchestrator-agent</code> tracks three sync points:</p>
 <table>
 <thead>
 <tr>
-<th>Convention</th>
-<th>Used by</th>
-<th>Meaning</th>
+<th>Sync point</th>
+<th>From</th>
+<th>To</th>
+<th>Purpose</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>DEPENDENCY_NEEDED</code></td>
-<td>core, cli</td>
-<td>The agent is blocked on another agent's output</td>
+<td>Interface ready</td>
+<td><code>core-agent</code></td>
+<td>all</td>
+<td>Shared types and ports can be used</td>
 </tr>
 <tr>
-<td><code>DEPENDENCY_READY</code></td>
-<td>backend, orchestrator</td>
-<td>A shared artifact (type, API spec) is available</td>
+<td>API ready</td>
+<td><code>backend-agent</code></td>
+<td><code>frontend-agent</code></td>
+<td>BFF routes can be built</td>
 </tr>
 <tr>
-<td><code>WORK_COMPLETE</code></td>
-<td>core, cli, frontend</td>
-<td>The agent's task is finished</td>
-</tr>
-<tr>
-<td><code>BLOCKER_DETECTED</code></td>
-<td>orchestrator</td>
-<td>A blocker and the chosen resolution</td>
-</tr>
-<tr>
-<td><code>PROGRESS_REPORT</code></td>
-<td>orchestrator</td>
-<td>Overall and per-agent status</td>
-</tr>
-<tr>
-<td><code>STATUS_REQUEST</code></td>
-<td>orchestrator</td>
-<td>Ask an unresponsive agent for status</td>
+<td>Services ready</td>
+<td><code>backend-agent</code>, <code>frontend-agent</code></td>
+<td><code>devops-agent</code></td>
+<td>E2E tests can run</td>
 </tr>
 </tbody>
 </table>
-<p>Example of a completion report:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gu">## WORK_COMPLETE</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Task: Mod domain entities (#42)
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Commits: a1b2c3d, e4f5a6b
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Tests: shared package, all passing
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Ready for: cli-agent, backend-agent
-</code></pre></div>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
+<p>Slash commands are skills: each one is defined in <code>.claude/skills/&lt;name&gt;/SKILL.md</code>.</p>
 <table>
 <thead>
 <tr>
 <th>Command</th>
 <th>Purpose</th>
+<th>Started by</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>/plan-work</code></td>
 <td>Plan before starting (<code>--issue</code>, <code>--milestone</code>, <code>--issues</code>). Plans only.</td>
+<td>You or an agent</td>
 </tr>
 <tr>
 <td><code>/work</code></td>
 <td>Run an issue or milestone through to completion: branch, TDD, PR, code review, merge.</td>
+<td>You only</td>
 </tr>
 <tr>
 <td><code>/write-docs</code></td>
 <td>Write bilingual (English/Korean) technical documentation.</td>
+<td>You or an agent</td>
 </tr>
 <tr>
 <td><code>/sync-docs</code></td>
-<td>Sync <code>CLAUDE.md</code>, <code>README.md</code>, and other docs with the code.</td>
+<td>Sync <code>AGENTS.md</code>, <code>README.md</code>, and other docs with the code.</td>
+<td>You only</td>
 </tr>
 <tr>
 <td><code>/update-docs</code></td>
 <td>Refresh <code>docs/itzg-reference/</code> from the official documentation.</td>
+<td>You only</td>
 </tr>
 <tr>
 <td><code>/build-kb</code></td>
 <td>Analyze the source in depth and build an LLM knowledge base.</td>
+<td>You only</td>
 </tr>
 </tbody>
 </table>
-<p>Command definitions are in <code>.claude/commands/</code>. The contributor-facing description is in <code>DEVELOPMENT.md</code> (section 7). For the surrounding development rules, see the <a href="../">Development Guide</a>.</p>
+<p><code>/work</code>, <code>/build-kb</code>, <code>/sync-docs</code>, and <code>/update-docs</code> set <code>disable-model-invocation: true</code>, so the model cannot start them on its own. <code>/plan-work</code> and <code>/write-docs</code> stay available to agents because <code>orchestrator-agent</code> runs <code>/plan-work</code> and <code>technical-writer</code> runs <code>/write-docs</code>.</p>
+<p>The contributor-facing description is in <code>DEVELOPMENT.md</code> (section 7). For the surrounding development rules, see the <a href="../">Development Guide</a>.</p>
 <h2 id="agent-prompt-files">Agent Prompt Files<a class="headerlink" href="#agent-prompt-files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
