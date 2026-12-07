@@ -161,6 +161,21 @@ def load_layout(online=False):
         return json.load(f)
 
 
+def compose_project_layout(page):
+    """Move each translated product block into its slot when the shared layout supplies one."""
+    for name in ("mcctl-nav", "mcctl-credits"):
+        slot = f"<!-- {name} -->"
+        if slot not in page:
+            continue
+        start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+        if any(page.count(marker) != 1 for marker in (slot, start, end)):
+            raise ValueError(f"Expected one {name} slot and one source block")
+        before, _, content = page.partition(start)
+        block, _, after = content.partition(end)
+        page = (before + after).replace(slot, block.strip(), 1)
+    return page
+
+
 def build(out=None, *, embedded=False, layout=None):
     out = out or os.path.join(HERE, "_site")
     shutil.rmtree(out, ignore_errors=True)
@@ -172,6 +187,11 @@ def build(out=None, *, embedded=False, layout=None):
                 f.write(layout[ext])
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         src = f.read()
+    manifest = os.path.join(HERE, "..", "package.json")
+    if os.path.isfile(manifest):
+        with open(manifest, encoding="utf-8") as f:
+            version = html.escape(json.load(f)["version"])
+        src = src.replace('data-version hidden></span>', f'data-version>v{version}</span>')
     for lang in LANGS:
         d = os.path.join(out, PATHS[lang])
         os.makedirs(d, exist_ok=True)
@@ -183,6 +203,7 @@ def build(out=None, *, embedded=False, layout=None):
         for name in ("header", "footer"):
             page = page.replace("<!-- mirolab-" + name + " -->", fragments.get(name, ""))
         if not embedded:
+            page = compose_project_layout(page)
             page = page.replace("<main>", '<main id="ml-content" tabindex="-1">', 1)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8", newline="") as f:
             f.write(page)
