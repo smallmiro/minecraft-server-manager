@@ -82,7 +82,7 @@ describe('Footer', () => {
     renderWithTheme(<Footer />);
 
     const websiteLink = screen.getByText('Website').closest('a');
-    expect(websiteLink).toHaveAttribute('href', 'https://mcctl.mirolab.dev/');
+    expect(websiteLink).toHaveAttribute('href', 'https://www.mirolab.dev/mcctl/');
     expect(websiteLink).toHaveAttribute('target', '_blank');
     expect(websiteLink).toHaveAttribute('rel', 'noopener noreferrer');
   });

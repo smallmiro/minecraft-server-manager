@@ -46,7 +46,7 @@
     "url": "https://github.com/smallmiro/minecraft-server-manager.git",
     "directory": "platform/services/mcctl-api"
   },
-  "homepage": "https://mcctl.mirolab.dev/",
+  "homepage": "https://www.mirolab.dev/mcctl/",
   "engines": {
     "node": ">=18.0.0"
   },

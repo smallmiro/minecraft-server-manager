@@ -73,7 +73,7 @@
     "url": "https://github.com/smallmiro/minecraft-server-manager.git",
     "directory": "platform/services/shared"
   },
-  "homepage": "https://mcctl.mirolab.dev/",
+  "homepage": "https://www.mirolab.dev/mcctl/",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.6.2",

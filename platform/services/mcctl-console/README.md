@@ -66,5 +66,5 @@ src/
 
 ## Documentation
 
-- [Website](https://mcctl.mirolab.dev/)
+- [Website](https://www.mirolab.dev/mcctl/)
 - [Full Documentation](https://minecraft-server-manager.readthedocs.io/)

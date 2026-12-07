@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/github/license/smallmiro/minecraft-server-manager)](https://github.com/smallmiro/minecraft-server-manager/blob/main/LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/smallmiro)
 
-> **Official Website:** [https://mcctl.mirolab.dev](https://mcctl.mirolab.dev/)  
+> **Official Website:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/)  
 > **Documentation:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/)
 
 Docker-based Minecraft server manager with automatic idle shutdown and web console.
@@ -414,7 +414,7 @@ minecraft-server-manager/
 ├── docs/                     # MkDocs documentation (EN/KO)
 ├── e2e/                      # Playwright E2E tests
 ├── scripts/                  # upgrade-v3.sh (v2.x → v3 upgrade helper)
-├── website/                  # Landing page (mcctl.mirolab.dev)
+├── website/                  # Landing page source (published at www.mirolab.dev/mcctl by smallmiro/www)
 │
 └── platform/services/
     ├── shared/               # @minecraft-docker/shared
