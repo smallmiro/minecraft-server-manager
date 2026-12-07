@@ -1,0 +1,63 @@
+name: Configure MiroLab www DNS
+on:
+  push:
+    branches: [ops/www-dns-20261207]
+    paths: ['.github/workflows/www-dns-once.yml']
+
+permissions: {}
+
+jobs:
+  dns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the mirolab.dev zone and www record
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APPLY_RECORD: 'no'
+        shell: python
+        run: |
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          def api(path, payload=None):
+              request = Request(
+                  "https://api.cloudflare.com/client/v4/" + path,
+                  data=json.dumps(payload).encode() if payload else None,
+                  headers={"Authorization": "Bearer " + os.environ["CF_TOKEN"],
+                           "Content-Type": "application/json"},
+              )
+              try:
+                  with urlopen(request, timeout=15) as response:
+                      result = json.load(response)
+              except HTTPError as err:
+                  errors = json.load(err).get("errors", [])
+                  raise SystemExit(f"Cloudflare HTTP {err.code}: {errors}")
+              if not result.get("success"):
+                  raise SystemExit(f"Cloudflare: {result.get('errors')}")
+              return result["result"]
+
+          zones = api("zones?name=mirolab.dev&status=active")
+          if len(zones) != 1 or zones[0]["name"] != "mirolab.dev":
+              raise SystemExit("The token cannot see an active mirolab.dev zone.")
+          records_path = "zones/" + zones[0]["id"] + "/dns_records"
+          host = "www.mirolab.dev"
+          target = "smallmiro.github.io"
+          existing = api(records_path + "?name=" + host)
+          if existing:
+              if (len(existing) == 1 and existing[0]["type"] == "CNAME"
+                      and existing[0]["content"].rstrip(".") == target
+                      and existing[0]["proxied"] is False):
+                  print("Expected DNS-only www CNAME already exists.")
+              else:
+                  raise SystemExit("A different www record already exists. No change made.")
+          elif os.environ["APPLY_RECORD"] == "yes":
+              created = api(records_path, {"type": "CNAME", "name": host,
+                                           "content": target, "ttl": 1, "proxied": False})
+              assert (created["type"], created["name"], created["content"].rstrip("."),
+                      created["proxied"]) == ("CNAME", host, target, False)
+              print("Created DNS-only CNAME www.mirolab.dev -> smallmiro.github.io.")
+          else:
+              print("Verified zone and DNS record access. www is available.")
