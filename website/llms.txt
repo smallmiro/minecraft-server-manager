@@ -5,6 +5,7 @@
 - Install: `npm install -g @minecraft-docker/mcctl`, then `mcctl init`, `mcctl create`, `mcctl status`
 - Requirements: Node.js 18+, Docker Engine 24+, Docker Compose 2.20+; Linux or macOS (Windows via WSL2)
 - Connect by hostname: nip.io (`<server>.<host-ip>.nip.io:25565`), mDNS (`<server>.local`), or playit.gg for external access without port forwarding
+- Tailscale remote access (preview, v3.2.0): `mcctl tailscale setup` runs a Tailscale sidecar; invited friends join `<server>.<tailnet-ip>.nip.io:25565` and open the console at `https://<name>.<tailnet>.ts.net`, with nothing exposed to the internet
 - Server types: Paper, Vanilla, Forge, NeoForge, Fabric; mods and modpacks from Modrinth, CurseForge, Spiget
 - Management Console: web UI (port 5000) and REST API (port 5001), set up with `mcctl console init`
 - Backups: world backup to private GitHub repositories, cron-based scheduling
@@ -33,7 +34,7 @@ No. It supports Minecraft Java Edition only.
 
 ### Can friends outside my home network join without port forwarding?
 
-Yes. playit.gg tunneling gives your servers a public address without opening ports on your router. A VPN mesh such as Tailscale or ZeroTier also works.
+Yes. playit.gg tunneling gives your servers a public address without opening ports on your router. To keep them private, run mcctl's Tailscale sidecar (preview) and invite friends into your tailnet. Another VPN mesh such as ZeroTier also works.
 
 ### Is there a web interface?
 
@@ -55,6 +56,7 @@ mcctl can push worlds to a private GitHub repository, and backups can run on a c
 - [Server Types](https://minecraft-server-manager.readthedocs.io/en/latest/configuration/server-types/): Paper, Forge, Fabric, NeoForge
 - [Console Setup Guide](https://minecraft-server-manager.readthedocs.io/en/latest/console/setup-guide/): install the web console and REST API
 - [External Access](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/external-access/): playit.gg tunneling
+- [Tailscale Sidecar](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended): private remote access through a Tailscale sidecar (preview)
 - [REST API](https://minecraft-server-manager.readthedocs.io/en/latest/api/): API reference
 - [Troubleshooting](https://minecraft-server-manager.readthedocs.io/en/latest/troubleshooting/)
 
