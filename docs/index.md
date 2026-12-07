@@ -18,7 +18,7 @@
 - **Remote Access (Tailscale, preview)**: Open the console over HTTPS and let tailnet players connect, with nothing exposed to the internet
 ## What's new in v3.2.0
 
-- **Tailscale remote access (preview)**: `mcctl tailscale setup` runs an optional Tailscale sidecar. Devices in your tailnet can open the web console over HTTPS and join your servers; Paper, Purpur and Folia servers see real player IPs. End-to-end testing on a real tailnet is still in progress, so please report problems as [GitHub issues](https://github.com/smallmiro/minecraft-server-manager/issues). Read the [Tailscale guide](advanced/networking.md#tailscale-sidecar-recommended).
+- **Tailscale remote access (preview)**: `mcctl tailscale setup` runs an optional Tailscale sidecar. Devices in your tailnet can open the web console over HTTPS and join your servers; Paper, Purpur and Folia servers see real player IPs. End-to-end testing on a real tailnet is still in progress, so please report problems in [GitHub Discussions](https://github.com/smallmiro/minecraft-server-manager/discussions). Read the [Tailscale guide](advanced/networking.md#tailscale-sidecar-recommended).
 - **Upgrade notes**: run `mcctl update`, then `mcctl upgrade` (the template mc-router image moves to 1.57.2). Tailscale is opt-in, so nothing changes until you set it up. See the [upgrade runbook](advanced/upgrade-runbook.md#tailscale-sidecar) and the [CHANGELOG](https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md).
 - **Security**: console SSE proxy hardening and admin-only checks on state-changing API routes. Update to 3.2.0, especially before exposing the console on a tailnet.
 

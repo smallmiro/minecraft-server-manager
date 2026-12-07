@@ -11,7 +11,7 @@ npm install -g @minecraft-docker/mcctl@latest
 mcctl tailscale setup --auth-key tskey-auth-xxxxx
 ```
 
-Tailscale is opt-in: nothing changes until you run `mcctl tailscale setup`. It is a preview: end-to-end testing on a real tailnet is still in progress, so please report problems as [GitHub issues](https://github.com/smallmiro/minecraft-server-manager/issues). Read the [Tailscale guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended) first.
+Tailscale is opt-in: nothing changes until you run `mcctl tailscale setup`. It is a preview: end-to-end testing on a real tailnet is still in progress, so please report problems in [GitHub Discussions](https://github.com/smallmiro/minecraft-server-manager/discussions). Read the [Tailscale guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended) first.
 
 When you update, run `mcctl update`, then `mcctl upgrade`: the template mc-router image moves to 1.57.2. Update to 3.2.0 for the console security hardening, especially before exposing the console on a tailnet.
 
