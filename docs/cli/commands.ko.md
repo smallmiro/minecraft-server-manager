@@ -477,7 +477,7 @@ mcctl upgrade [options]
 !!! warning "기존 컨테이너는 이전 설정을 유지합니다"
     컨테이너는 만들어질 때의 중지 시간, 로그 설정, 라벨을 유지합니다. 다시 만들 때까지는 Docker 기본 중지 시간 10초와 이전 로그 설정을 씁니다. 서버가 유휴 상태일 때 업그레이드가 출력하는 명령을 실행합니다: `docker stop -t 90 mc-<name> && mcctl start <name>`. 라벨이 없는 서버도 compose 프로젝트로 계속 찾습니다. 서버의 `STOP_DURATION`(또는 `STOP_SERVER_ANNOUNCE_DELAY`)을 90초보다 길게 늘렸다면 `stop_grace_period`도 함께 늘립니다.
 
-**docker-compose.yml router 패치:** `router` 서비스의 `image` 태그와 `group_add` 항목을 번들 템플릿에 맞추고, `router`와 `playit` 서비스에 `logging` 블록이 없으면 추가합니다. 또한 `router` 서비스에 `labels:`가 없으면 `io.mcctl.role: "router"` 레이블을(Tailscale 사이드카가 이 레이블로 mc-router를 찾습니다), `RECEIVE_PROXY_PROTOCOL`과 `TRUSTED_PROXIES` 환경 변수가 없으면 이를(기본 꺼짐) 추가합니다. 기존 값은 바꾸지 않습니다. 다른 서비스, 포트, 주석, 줄바꿈 형식은 그대로 유지됩니다.
+**docker-compose.yml router 패치:** `router` 서비스의 `image` 태그와 `group_add` 항목을 번들 템플릿에 맞추고, `router`와 `playit` 서비스에 `logging` 블록이 없으면 추가합니다. 또한 `router` 서비스에 `labels:`가 없으면 `io.mcctl.role: "router"` 레이블을(Tailscale 사이드카가 이 레이블로 mc-router를 찾습니다), `RECEIVE_PROXY_PROTOCOL`과 `TRUSTED_PROXIES` 환경 변수가 없으면 이를(기본 꺼짐) 추가합니다. 이미지 태그 외의 기존 값은 바꾸지 않습니다. 다른 서비스, 포트, 주석, 줄바꿈 형식은 그대로 유지됩니다.
 
 - 줄 단위 diff를 보여 준 뒤 적용 여부를 확인합니다 (`--non-interactive`는 확인 없이 적용, `--dry-run`은 diff만 표시)
 - 원본은 `docker-compose.yml.bak-<timestamp>`로 백업되며, 쓰기에 실패하면 복원됩니다
