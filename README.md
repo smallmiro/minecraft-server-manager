@@ -1101,6 +1101,12 @@ cat /etc/avahi/hosts
 
 ## Changelog
 
+### [3.2.1] - 2026-12-09
+
+**Upgrade:** run `mcctl update`, then `mcctl upgrade`. On an install from before the `io.mcctl.*` labels that uses Tailscale, `mcctl upgrade` adds the router label; then run `mcctl tailscale start`.
+
+**Fixed:** console calls for users with a non-ASCII display name (#915); `mcctl upgrade` adds the router `io.mcctl.role` label so Tailscale PROXY no longer stays pending (#941); `mcctl tailscale status` shows PROXY as on only when it is really active (#942); `mcctl create` and `delete` no longer ask for a sudo password without a terminal (#943). See [CHANGELOG.md](CHANGELOG.md).
+
 ### [3.2.0] - 2026-12-07
 
 **Upgrade:** run `mcctl update`, then `mcctl upgrade` (the template mc-router image moves to 1.57.2 and the router is recreated). Tailscale is opt-in: nothing changes until `mcctl tailscale setup`.
