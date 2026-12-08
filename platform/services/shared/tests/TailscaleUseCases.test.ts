@@ -10,6 +10,7 @@ import {
   SetupTailscaleUseCase,
   StartTailscaleUseCase,
   StopTailscaleUseCase,
+  tailscaleProxyState,
   TailscaleError,
   type TailscaleDeps,
 } from '../src/application/use-cases/TailscaleUseCases.js';
@@ -595,5 +596,52 @@ describe('StartTailscaleUseCase / StopTailscaleUseCase (#898)', () => {
   it('stop stops the sidecar', async () => {
     await new StopTailscaleUseCase(deps()).execute();
     expect(agent.calls).toEqual(['stop']);
+  });
+});
+
+describe('tailscaleProxyState (#942)', () => {
+  const IP = '172.28.255.254';
+  const setEnv = (receive: string | null, ip: string | null = IP) =>
+    writeFileSync(
+      join(root, '.env'),
+      ['HOST_IP=192.168.1.10', ip ? `TAILSCALE_IPV4=${ip}` : '', receive ? `ROUTER_RECEIVE_PROXY_PROTOCOL=${receive}` : '']
+        .filter(Boolean)
+        .join('\n') + '\n'
+    );
+
+  it('is on while the running router receives PROXY and trusts the sidecar', async () => {
+    setEnv('true');
+    agent.router = { running: true, receive: true, trusted: [`${IP}/32`] };
+    expect(await tailscaleProxyState(deps())).toEqual({ proxyProtocol: true, proxyProtocolPending: false });
+  });
+
+  it('is pending when the router is not found', async () => {
+    setEnv('true');
+    agent.router = null;
+    expect(await tailscaleProxyState(deps())).toEqual({ proxyProtocol: false, proxyProtocolPending: true });
+  });
+
+  it('is pending when the router does not receive PROXY', async () => {
+    setEnv('true');
+    agent.router = { running: true, receive: false, trusted: [`${IP}/32`] };
+    expect(await tailscaleProxyState(deps())).toEqual({ proxyProtocol: false, proxyProtocolPending: true });
+  });
+
+  it('is pending when the router trusts another address', async () => {
+    setEnv('true');
+    agent.router = { running: true, receive: true, trusted: ['10.0.0.1/32'] };
+    expect(await tailscaleProxyState(deps())).toEqual({ proxyProtocol: false, proxyProtocolPending: true });
+  });
+
+  it('is off and not pending when .env does not want PROXY', async () => {
+    setEnv('false');
+    agent.router = { running: true, receive: true, trusted: [`${IP}/32`] };
+    expect(await tailscaleProxyState(deps())).toEqual({ proxyProtocol: false, proxyProtocolPending: false });
+  });
+
+  it('is off and not pending without TAILSCALE_IPV4', async () => {
+    setEnv('true', null);
+    agent.router = { running: true, receive: true, trusted: [`${IP}/32`] };
+    expect(await tailscaleProxyState(deps())).toEqual({ proxyProtocol: false, proxyProtocolPending: false });
   });
 });
