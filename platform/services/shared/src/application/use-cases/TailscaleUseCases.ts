@@ -237,7 +237,7 @@ interface RouterWish {
   want: boolean;
 }
 
-async function readRouter(deps: TailscaleDeps): Promise<RouterView> {
+async function readRouter(deps: Pick<TailscaleDeps, 'agent' | 'files'>): Promise<RouterView> {
   return { live: await deps.agent.routerEnv(), entries: deps.files.routerHasProxyEnv() };
 }
 
