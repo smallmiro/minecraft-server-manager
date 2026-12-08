@@ -3,6 +3,7 @@ import { createMcctlApiClient, McctlApiError, UserContext } from '@/adapters/Mcc
 import { requireAdmin, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import type { PlatformSettingsUpdateRequest } from '@/types/platform-settings';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 function getUserContext(session: { user: { name?: string | null; email: string; role?: string | null } }): UserContext {
   return {
-    username: session.user.name || session.user.email,
+    username: apiUserHeader(session.user),
     role: session.user.role || 'user',
   };
 }

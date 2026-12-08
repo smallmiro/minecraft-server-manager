@@ -10,6 +10,7 @@ import { requireAuth, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import { WORLD_NAME_PATTERN } from '@minecraft-docker/shared/naming';
 import { platformEnvValue } from '@/lib/platform-env';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
     const apiKey = process.env.MCCTL_API_KEY || '';
-    const username = session.user.name || session.user.email;
+    const username = apiUserHeader(session.user);
     const role = session.user.role || 'user';
 
     const targetParams = new URLSearchParams({ name });

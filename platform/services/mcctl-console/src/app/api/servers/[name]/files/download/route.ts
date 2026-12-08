@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireServerPermission, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
     const apiKey = process.env.MCCTL_API_KEY || '';
-    const username = session.user.name || session.user.email;
+    const username = apiUserHeader(session.user);
     const role = session.user.role || 'user';
 
     const targetUrl = `${apiUrl}/api/servers/${encodeURIComponent(name)}/files/download?path=${encodeURIComponent(path)}`;
