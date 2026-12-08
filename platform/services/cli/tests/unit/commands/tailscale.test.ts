@@ -84,6 +84,7 @@ describe('mcctl tailscale', () => {
       agent,
       files: {
         readEnv: () => env,
+        routerHasProxyEnv: () => true,
         loadConfig: () => ({ tailscaleEnabled: true }),
       },
       setup: { execute: (i: unknown) => setupImpl(i) },
