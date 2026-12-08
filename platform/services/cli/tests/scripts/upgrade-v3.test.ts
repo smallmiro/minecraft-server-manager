@@ -258,6 +258,18 @@ describe('upgrade-v3.sh', () => {
     expect(spawnSync('bash', ['-n', SCRIPT]).status).toBe(0);
   });
 
+  // bash's printf writes a multi-line value one line per write(2). A reader that
+  // stops early (head, grep -q, awk exit) can close the pipe between two writes;
+  // printf then dies of SIGPIPE, pipefail fails the pipeline and set -e ends the
+  // script without its summary, depending on timing (#922). Use <<< instead.
+  it('pipes no variable into a reader that may stop early', () => {
+    const early = /printf '%s\\n' "\$\w+" \| *(head|grep -\w*q|awk\b.*\bexit\b)/;
+    const bad = readFileSync(SCRIPT, 'utf8')
+      .split('\n')
+      .filter((l) => early.test(l));
+    expect(bad).toEqual([]);
+  });
+
   it('is shellcheck clean when shellcheck is available', () => {
     const sc = spawnSync('shellcheck', ['--version']);
     if (sc.error || sc.status !== 0) return; // not installed: skip
