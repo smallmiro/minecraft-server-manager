@@ -1747,7 +1747,7 @@ mc-router 상태와 라우팅 정보를 돌려줍니다.
 | `resolver` | `<server>.<ip>.nip.io` 호스트명에 쓰는 호스트 주소 (선택) |
 | `avahi` | `avahi-daemon` 상태 (선택) |
 | `playit` | playit.gg 요약: `enabled`, `agentRunning`, `secretKeyConfigured`. playit 상태를 읽지 못하면 생략됩니다 |
-| `tailscale` | Tailscale 사이드카 요약: `running`, `dnsName`, `tailnetIPv4`, `consoleUrl`, `proxyProtocol`(PROXY 활성: 원하는 상태이고 실행 중인 라우터가 사이드카를 받아들임), `proxyProtocolPending`(원하지만 라우터를 기다리는 중). setup을 실행한 뒤에만 포함되며, 상태를 읽지 못하면 생략됩니다. [Tailscale](#tailscale) 참조 |
+| `tailscale` | Tailscale 사이드카 요약: `running`, `dnsName`, `tailnetIPv4`, `consoleUrl`, `proxyProtocol`(PROXY 활성: 원하는 상태이고, 사이드카의 serve 설정이 PROXY를 보내며, 실행 중인 라우터가 사이드카를 받아들임), `proxyProtocolPending`(원하지만 아직 활성이 아님). setup을 실행한 뒤에만 포함되며, 상태를 읽지 못하면 생략됩니다. [Tailscale](#tailscale) 참조 |
 
 **`router.autoScale`:**
 

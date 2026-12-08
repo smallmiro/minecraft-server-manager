@@ -2678,7 +2678,7 @@ Servers that are not running are recreated (not started) by `setup` and `start`,
 }
 ```
 
-Fields the node cannot answer are `null`. `authUrl` is added only while `backendState` is `NeedsLogin`. `proxyProtocol` is `true` only while `.env` wants PROXY and the running mc-router accepts the sidecar. `proxyProtocolPending` is `true` while it is wanted but the router does not accept it yet; the text output then says `waiting for mc-router` and names `mcctl tailscale start --recreate-router`.
+Fields the node cannot answer are `null`. `authUrl` is added only while `backendState` is `NeedsLogin`. `proxyProtocol` is `true` only while `.env` wants PROXY, the sidecar's live serve config sends it and the running mc-router accepts the sidecar. `proxyProtocolPending` is `true` while it is wanted but not active yet; the text output then says `waiting for mc-router` and suggests `mcctl tailscale start`, which turns it on or says what mc-router needs.
 
 `mcctl init` has an optional Tailscale step: `--tailscale-key <key>` sets it up with that key, `--no-tailscale` skips it. Without a terminal and without either flag the step is skipped. A failed setup does not fail `init`; run `mcctl tailscale setup` again.
 
