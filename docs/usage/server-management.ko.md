@@ -262,7 +262,7 @@ mc-router는 플레이어 활동에 따라 서버를 자동으로 시작/중지�
       AUTO_SCALE_ASLEEP_MOTD: "§e§lServer is sleeping§r\n§7Connect to wake up!"   # 중지된 서버의 MOTD
 ```
 
-변경 사항은 `mcctl router start`로 적용합니다(`docker compose up -d router`가 컨테이너를 다시 만듭니다). `mcctl router restart`는 이전 값을 그대로 유지합니다. `mcctl upgrade`는 router의 `image`와 `group_add`만 수정하므로 이 편집 내용은 업그레이드 후에도 남습니다.
+변경 사항은 `mcctl router start`로 적용합니다(`docker compose up -d router`가 컨테이너를 다시 만듭니다). `mcctl router restart`는 이전 값을 그대로 유지합니다. `mcctl upgrade`는 router의 이미지 태그만 바꾸고 없는 키(`group_add`, `logging`, `io.mcctl.role` 레이블, PROXY 환경 변수)만 추가하며 기존 값은 바꾸지 않으므로 이 편집 내용은 업그레이드 후에도 남습니다.
 
 !!! note "새 이미지와 중지된 서버"
     mc-router는 대기 중인 서버의 기존 컨테이너를 시작하므로, `mcctl update`가 새 이미지를 pull한 뒤에도 중지된 서버는 컨테이너를 다시 만들 때까지 이전 이미지로 깨어납니다. `mcctl update`가 이 작업을 제안하며([`mcctl update`](../cli/commands.ko.md#mcctl-update) 참조), 직접 하려면 플랫폼 디렉토리에서 `docker compose up --no-start --no-deps mc-<server>`를 실행합니다.

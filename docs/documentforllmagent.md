@@ -568,7 +568,7 @@ Upgrade platform configuration files when updating mcctl to a new version. Compa
 2. In interactive mode, prompts for a value for each new variable (Enter keeps the default); `--non-interactive` writes the defaults
 3. Appends new variables to your `.env` file (grouped by section)
 4. Detects the Docker socket group ID and writes `DOCKER_GID` to `.env` when it is missing or the default (needed by non-root mc-router 1.46+)
-5. Patches the root `docker-compose.yml` `router` service (since 2.29.0): only the `image` tag and the `group_add` entry are aligned with the bundled template; other services, ports, profiles, comments, router `environment:` edits and CRLF line endings are kept. Shows a line diff and asks for confirmation (skipped with `--non-interactive`, diff only with `--dry-run`), writes a `docker-compose.yml.bak-<timestamp>` backup, restores it if validation fails, then runs `docker compose up -d router`. If this step fails, the rest still runs and the command exits 1
+5. Patches the root `docker-compose.yml` `router` service (since 2.29.0): the `image` tag is aligned with the bundled template, and the keys it lacks are added from it (`group_add`, `logging`, `labels` with `io.mcctl.role: "router"`, the `RECEIVE_PROXY_PROTOCOL`/`TRUSTED_PROXIES` environment entries; playit gets `logging`), existing values untouched; other services, ports, profiles, comments, router `environment:` edits and CRLF line endings are kept. Shows a line diff and asks for confirmation (skipped with `--non-interactive`, diff only with `--dry-run`), writes a `docker-compose.yml.bak-<timestamp>` backup, restores it if validation fails, then runs `docker compose up -d router`. If this step fails, the rest still runs and the command exits 1
 6. Updates `servers/_template/` files (docker-compose.yml, config.env)
 7. Creates `servers/global.env` if missing and points each server's `docker-compose.yml` at it instead of the platform `.env` (#685); existing containers keep the old environment until recreated (`mcctl stop <s> && mcctl start <s>` for each listed server)
 8. Moves `BETTER_AUTH_SECRET` / `BETTER_AUTH_BASE_URL` from `ecosystem.config.cjs` into `.env` (backup `ecosystem.config.cjs.bak-<timestamp>`); apply with `mcctl console service restart --console` (#699)
@@ -624,7 +624,7 @@ mcctl create [name] [options]
 
 New servers get `MEMORY=4G` (6G for modpack types) and the image tag their `VERSION` needs (`McVersion.recommendedImageTag`: `java8` up to 1.16.5, `java17` for 1.17-1.20.4, `java21` for 1.20.5-1.21.x, `java25` for 26.x, `LATEST`, no `VERSION` and versions McVersion cannot read); change memory later with `mcctl config <name> MEMORY 6G`. Modpack example: `mcctl create cobblemon -t MODRINTH --modpack cobblemon`.
 
-**Interactive mode**: Run `mcctl create` without a name. Prompts: server name, server type (grouped: Standard Servers / Modpack Platforms), Minecraft version (select, default `LATEST`; skipped for modpacks), world setup (new / new with seed / existing from `worlds/` / download ZIP URL), memory (default 4G, 6G for modpacks), `Enable whitelist?` (default No; then players), and `Register external domain for playit.gg?` when playit is enabled. When `/etc/avahi/hosts` exists, it first asks for the sudo password (Enter tries sudo without a password).
+**Interactive mode**: Run `mcctl create` without a name. Prompts: server name, server type (grouped: Standard Servers / Modpack Platforms), Minecraft version (select, default `LATEST`; skipped for modpacks), world setup (new / new with seed / existing from `worlds/` / download ZIP URL), memory (default 4G, 6G for modpacks), `Enable whitelist?` (default No; then players), and `Register external domain for playit.gg?` when playit is enabled. When `/etc/avahi/hosts` exists, it first asks for the sudo password (Enter tries sudo without a password). Without a terminal (stdin not a TTY) it does not ask and tries `sudo -n`; if that fails the mDNS step is skipped with a warning.
 
 **Interactive flow for modpack types** (MODRINTH / AUTO_CURSEFORGE):
 
@@ -1494,7 +1494,7 @@ curl -u admin:password http://localhost:5001/api/servers            # basic
 
 - Unset or unknown `AUTH_MODE`: `api-key` when `NODE_ENV=production`, else `disabled`. mcctl-api does not start when the mode's required variable is missing. `AUTH_EXCLUDE_PATHS` (default `/health,/health/`) skip authentication.
 - The key is read only from `X-API-Key`; `Authorization: Bearer` gets 401. Failures: 401 `{"error":"AuthenticationError","message":"Missing X-API-Key header"}` (also `Invalid API key`, `Invalid credentials`), 403 `AuthenticationError` `IP address not allowed`.
-- `X-Role: admin` is required by `DELETE /api/audit-logs`, `GET /api/platform-settings` and `PUT /api/platform-settings` (403 `Forbidden` otherwise). `X-User` becomes the audit actor `api:<user>` for the file routes and `PUT /api/platform-settings` (other routes record `api:console`) and is required by `GET /api/auth/me`. The console adds both headers when it forwards requests that need them.
+- `X-Role: admin` is required by `DELETE /api/audit-logs`, `GET /api/platform-settings` and `PUT /api/platform-settings` (403 `Forbidden` otherwise). `X-User` becomes the audit actor `api:<user>` for the file routes and `PUT /api/platform-settings` (other routes record `api:console`) and is required by `GET /api/auth/me`. The console adds both headers when it forwards requests that need them; `X-User` is the display name if it is printable ASCII, otherwise the user's email.
 - Change the mode or key with `mcctl console init --force`; `mcctl console api ...` only edits `api-config.json`, which mcctl-api does not read (#633).
 - Swagger UI `/docs` and the spec `/docs/json` are served only when `NODE_ENV` is not `production` or `SWAGGER_ENABLED=true`; they need the same authentication as other routes.
 
@@ -2299,7 +2299,7 @@ mc-router is a connection multiplexer enabling multiple Minecraft servers to sha
 
 **In mcctl**, the `router` service of `<root>/docker-compose.yml` runs `itzg/mc-router:1.47.1` (container `mc-router`) with `IN_DOCKER: "true"` (label discovery through the read-only Docker socket), the auto-scale values below as literal `environment:` entries, `API_BINDING: ":8080"` published as `127.0.0.1:25580` (management API used by `mcctl status`), and `group_add: ["${DOCKER_GID:-999}"]` (mc-router 1.46+ runs as non-root). There is no default route, so a client must send a known hostname.
 
-- **Change router settings**: edit the `router` service `environment:` in `<root>/docker-compose.yml` (not `.env`), then `mcctl router start` (`docker compose up -d router` recreates the container). `mcctl router restart` (`docker compose restart router`) keeps the old values. `mcctl upgrade` patches only the router `image` and `group_add`, so edits survive.
+- **Change router settings**: edit the `router` service `environment:` in `<root>/docker-compose.yml` (not `.env`), then `mcctl router start` (`docker compose up -d router` recreates the container). `mcctl router restart` (`docker compose restart router`) keeps the old values. `mcctl upgrade` only changes the router image tag and adds missing keys (`group_add`, `logging`, the `io.mcctl.role` label, the PROXY environment entries), never changing existing values, so edits survive.
 - **Per server**: `routing.autoScale.up` / `routing.autoScale.down` in `servers/<name>/server.yaml` become the `mc-router.auto-scale-up/down` labels (`mcctl migrate spec <name>`, then recreate the container).
 - **Hostnames** (`mc-router.host`): `<name>.local`, one `<name>.<ip>.nip.io` per address in `HOST_IPS` (else `HOST_IP`), the playit domain and custom hostnames. A container keeps the labels it was created with: apply changes with `mcctl stop <s> && mcctl start <s>` (or `mcctl start <s>` when stopped).
 - **Auto-start needs a container**: after `mcctl create --no-start` or `mcctl down` (which removes containers), run `mcctl start <s>` (or `mcctl up`) once.
@@ -2731,7 +2731,7 @@ sudo systemctl enable --now avahi-daemon
 
 **Windows:** Install Bonjour Print Services from Apple
 
-`mcctl create` registers `<name>.local` in `/etc/avahi/hosts` with sudo (`--sudo-password`, `MCCTL_SUDO_PASSWORD`, the prompt, or sudoers `NOPASSWD` for `tee -a /etc/avahi/hosts`, `sed -i * /etc/avahi/hosts`, `systemctl restart avahi-daemon`). If sudo failed, the server was still created with a warning: add `<ip> <name>.local` to `/etc/avahi/hosts` and restart avahi-daemon.
+`mcctl create` registers `<name>.local` in `/etc/avahi/hosts` with sudo (`--sudo-password`, `MCCTL_SUDO_PASSWORD`, the prompt (only when stdin is a terminal; without one, `sudo -n` is tried and the mDNS step is skipped with a warning if it fails), or sudoers `NOPASSWD` for `tee -a /etc/avahi/hosts`, `sed -i * /etc/avahi/hosts`, `systemctl restart avahi-daemon`). If sudo failed, the server was still created with a warning: add `<ip> <name>.local` to `/etc/avahi/hosts` and restart avahi-daemon.
 
 **Fallback:** Use nip.io hostname instead of .local
 
@@ -3200,13 +3200,13 @@ A: No. Minecraft server containers are independent of mcctl; only Management Con
 A: Follow the Upgrade Runbook (`docs/advanced/upgrade-runbook.md`; from v2.x use `upgrade-v3.sh`). `mcctl migrate status` / `mcctl migrate worlds --all` move worlds out of server folders; `mcctl migrate spec --all` imports servers into `server.yaml`.
 
 **Q: What is `mcctl upgrade`?**
-A: A command that appends new environment variables from the bundled `.env.example` to your `.env` (existing values are kept), sets `DOCKER_GID`, syncs `servers/_template/`, updates only the `router` service's `image` and `group_add` in your root `docker-compose.yml` (diff, confirmation, timestamped `.bak`), creates `servers/global.env` and points servers at it, moves `BETTER_AUTH_*` from `ecosystem.config.cjs` into `.env`, lists servers without `server.yaml`, and offers to delete a leftover `<root>/scripts`.
+A: A command that appends new environment variables from the bundled `.env.example` to your `.env` (existing values are kept), sets `DOCKER_GID`, syncs `servers/_template/`, patches the `router` service in your root `docker-compose.yml` (image tag, plus missing `group_add`, `logging`, role label and PROXY entries) (diff, confirmation, timestamped `.bak`), creates `servers/global.env` and points servers at it, moves `BETTER_AUTH_*` from `ecosystem.config.cjs` into `.env`, lists servers without `server.yaml`, and offers to delete a leftover `<root>/scripts`.
 
 **Q: When should I run `mcctl upgrade`?**
 A: After updating mcctl to a new version via `mcctl update` or `npm update -g @minecraft-docker/mcctl`.
 
 **Q: Is `mcctl upgrade` safe?**
-A: Yes. It appends new `.env` variables and keeps existing values (except `DOCKER_GID` when missing or the default, and the moved `BETTER_AUTH_*` keys); the root `docker-compose.yml` patch is limited to `router.image` and `group_add`, is backed up first, and is restored if validation fails; `ecosystem.config.cjs` is backed up before the auth keys move. Use `--dry-run` to preview changes first.
+A: Yes. It appends new `.env` variables and keeps existing values (except `DOCKER_GID` when missing or the default, and the moved `BETTER_AUTH_*` keys); the root `docker-compose.yml` patch only bumps `router.image` and adds missing router keys (never changing existing values), is backed up first, and is restored if validation fails; `ecosystem.config.cjs` is backed up before the auth keys move. Use `--dry-run` to preview changes first.
 
 **Q: What is the difference between `mcctl update` and `mcctl upgrade`?**
 A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl upgrade` updates your platform configuration files (.env, templates) to match the new version's template.

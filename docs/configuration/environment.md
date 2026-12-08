@@ -386,7 +386,7 @@ In a server's [server.yaml](server-yaml.md), `routing.autoScale` overrides `AUTO
 mcctl router start
 ```
 
-`mcctl router start` recreates the container from the edited file; `mcctl router restart` keeps the old settings. `mcctl upgrade` changes only the router `image` and `group_add` in this file, so your edits stay.
+`mcctl router start` recreates the container from the edited file; `mcctl router restart` keeps the old settings. `mcctl upgrade` only changes the router image tag in this file and adds missing keys (`group_add`, `logging`, the `io.mcctl.role` label, the PROXY environment entries), never changing existing values, so your edits stay.
 
 ---
 

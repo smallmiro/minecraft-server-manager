@@ -35,7 +35,7 @@ You will be prompted for:
 6. **Whitelist** - Off by default; if you turn it on, you can add players
 7. **playit.gg domain** - Only when playit.gg is enabled
 
-When `/etc/avahi/hosts` exists (avahi-daemon is installed), mcctl first asks for your sudo password to register `<name>.local` (press Enter to try sudo without a password).
+When `/etc/avahi/hosts` exists (avahi-daemon is installed), mcctl first asks for your sudo password to register `<name>.local` (press Enter to try sudo without a password; without a terminal it does not ask and tries `sudo -n`, skipping the step with a warning if that fails).
 
 ### CLI Mode (For Automation)
 

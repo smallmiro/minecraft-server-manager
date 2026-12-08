@@ -229,7 +229,7 @@ After editing, recreate the router (`mcctl router restart` keeps the old setting
 mcctl router start
 ```
 
-`mcctl upgrade` changes only the router `image` and `group_add`, so your edits stay.
+`mcctl upgrade` only changes the router image tag and adds missing keys (`group_add`, `logging`, the `io.mcctl.role` label, the PROXY environment entries), never changing existing values, so your edits stay.
 
 To turn auto-scaling off for one server, set `routing.autoScale.up` or `routing.autoScale.down` to `false` in `servers/<name>/server.yaml`, run `mcctl migrate spec <name>`, then recreate its container: `mcctl stop <name> && mcctl start <name>` when it runs, `mcctl start <name>` when it is stopped. These become the server's `mc-router.auto-scale-up` / `mc-router.auto-scale-down` labels.
 

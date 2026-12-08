@@ -229,7 +229,7 @@ services:
 mcctl router start
 ```
 
-`mcctl upgrade`는 라우터의 `image`와 `group_add`만 바꾸므로 직접 수정한 내용은 유지됩니다.
+`mcctl upgrade`는 라우터의 이미지 태그만 바꾸고 없는 키(`group_add`, `logging`, `io.mcctl.role` 레이블, PROXY 환경 변수)만 추가하며 기존 값은 바꾸지 않으므로 직접 수정한 내용은 유지됩니다.
 
 서버 하나만 자동 스케일링을 끄려면 `servers/<name>/server.yaml`에서 `routing.autoScale.up` 또는 `routing.autoScale.down`을 `false`로 바꾸고 `mcctl migrate spec <name>`을 실행한 뒤 컨테이너를 다시 만드세요. 실행 중이면 `mcctl stop <name> && mcctl start <name>`, 중지 상태면 `mcctl start <name>`입니다. 이 값은 서버의 `mc-router.auto-scale-up` / `mc-router.auto-scale-down` 라벨이 됩니다.
 
