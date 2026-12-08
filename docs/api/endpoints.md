@@ -1747,7 +1747,7 @@ Returns mc-router status and routing information.
 | `resolver` | Host addresses used for `<server>.<ip>.nip.io` hostnames (optional) |
 | `avahi` | `avahi-daemon` status (optional) |
 | `playit` | playit.gg summary: `enabled`, `agentRunning`, `secretKeyConfigured`. Omitted when the playit status cannot be read |
-| `tailscale` | Tailscale sidecar summary: `running`, `dnsName`, `tailnetIPv4`, `consoleUrl`, `proxyProtocol`. Present only once setup has run, and omitted when the status cannot be read; see [Tailscale](#tailscale) |
+| `tailscale` | Tailscale sidecar summary: `running`, `dnsName`, `tailnetIPv4`, `consoleUrl`, `proxyProtocol` (PROXY is active: wanted, and the running router accepts the sidecar) and `proxyProtocolPending` (wanted, waiting for the router). Present only once setup has run, and omitted when the status cannot be read; see [Tailscale](#tailscale) |
 
 **`router.autoScale`:**
 
