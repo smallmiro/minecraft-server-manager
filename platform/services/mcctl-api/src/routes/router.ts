@@ -6,6 +6,7 @@ import {
   getPlayitAgentStatus,
   AuditActionEnum,
   parseRouterLogLine,
+  tailscaleProxyState,
 } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { openSse } from '../lib/sse.js';
@@ -83,13 +84,15 @@ export async function buildRouterStatusPayload(
         const files = container.tailscaleFiles();
         if (files.loadConfig()?.tailscaleEnabled === true) {
           const env = files.readEnv();
-          const agent = await container.tailscaleAgent().status();
+          const tsAgent = container.tailscaleAgent();
+          const agent = await tsAgent.status();
+          const proxy = await tailscaleProxyState({ agent: tsAgent, files });
           tailscale = {
             running: agent.containerStatus === 'running' && agent.backendState === 'Running',
             dnsName: agent.dnsName,
             tailnetIPv4: agent.tailnetIPv4,
             consoleUrl: env.get('TAILSCALE_CONSOLE_URL') || null,
-            proxyProtocol: env.get('ROUTER_RECEIVE_PROXY_PROTOCOL') === 'true',
+            ...proxy,
           };
         }
       } catch (error) {
