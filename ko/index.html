@@ -2420,7 +2420,7 @@
 
 
 <h1 id="minecraft-docker-server-manager">Minecraft Docker Server Manager<a class="headerlink" href="#minecraft-docker-server-manager" title="Permanent link">&para;</a></h1>
-<p><strong>mcctl</strong>은 오픈소스 Docker Minecraft 서버 관리 도구입니다. mc-router로 여러 Minecraft Java Edition 서버를 포트 하나로 운영하고, 플레이어가 접속하면 서버를 켜고 아무도 없으면 끄며, CLI와 웹 콘솔로 모두 관리합니다. 전체 소개는 <a href="https://mcctl.mirolab.dev/">mcctl 공식 웹사이트</a>에서 볼 수 있습니다.</p>
+<p><strong>mcctl</strong>은 오픈소스 Docker Minecraft 서버 관리 도구입니다. mc-router로 여러 Minecraft Java Edition 서버를 포트 하나로 운영하고, 플레이어가 접속하면 서버를 켜고 아무도 없으면 끄며, CLI와 웹 콘솔로 모두 관리합니다. 전체 소개는 <a href="https://www.mirolab.dev/mcctl/ko/">mcctl 공식 웹사이트</a>에서 볼 수 있습니다.</p>
 <h2 id="주요-기능">주요 기능<a class="headerlink" href="#주요-기능" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>멀티 서버 관리</strong>: 단일 호스트에서 여러 Minecraft 서버 실행</li>
@@ -2438,7 +2438,7 @@
 </ul>
 <h2 id="v320-새-소식">v3.2.0 새 소식<a class="headerlink" href="#v320-새-소식" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Tailscale 원격 접속 (프리뷰)</strong>: <code>mcctl tailscale setup</code>으로 선택형 Tailscale 사이드카를 실행합니다. tailnet의 기기에서 웹 콘솔을 HTTPS로 열고 서버에 접속할 수 있으며, Paper, Purpur, Folia 서버는 플레이어의 실제 IP를 볼 수 있습니다. 실제 tailnet에서의 end-to-end 테스트가 아직 진행 중이므로, 문제는 <a href="https://github.com/smallmiro/minecraft-server-manager/issues">GitHub issue</a>로 알려 주세요. <a href="advanced/networking/#tailscale-사이드카-권장">Tailscale 가이드</a>를 먼저 읽어 보세요.</li>
+<li><strong>Tailscale 원격 접속 (프리뷰)</strong>: <code>mcctl tailscale setup</code>으로 선택형 Tailscale 사이드카를 실행합니다. tailnet의 기기에서 웹 콘솔을 HTTPS로 열고 서버에 접속할 수 있으며, Paper, Purpur, Folia 서버는 플레이어의 실제 IP를 볼 수 있습니다. 실제 tailnet에서의 end-to-end 테스트가 아직 진행 중이므로, 문제는 <a href="https://github.com/smallmiro/minecraft-server-manager/discussions">GitHub Discussions</a>에 알려 주세요. <a href="advanced/networking/#tailscale-사이드카-권장">Tailscale 가이드</a>를 먼저 읽어 보세요.</li>
 <li><strong>업그레이드 안내</strong>: <code>mcctl update</code> 후 <code>mcctl upgrade</code>를 실행합니다(템플릿 mc-router 이미지가 1.57.2로 바뀝니다). Tailscale은 선택 기능이라 설정하기 전에는 아무것도 바뀌지 않습니다. <a href="advanced/upgrade-runbook/#tailscale-sidecar">업그레이드 런북</a>과 <a href="https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md">CHANGELOG</a>를 확인하세요.</li>
 <li><strong>보안</strong>: 콘솔 SSE 프록시 보강과 상태를 바꾸는 API 라우트의 admin 전용 검사가 들어갔습니다. 특히 콘솔을 tailnet에 노출하기 전에 3.2.0으로 업데이트하세요.</li>
 </ul>
@@ -2636,7 +2636,7 @@
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

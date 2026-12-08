@@ -4096,7 +4096,7 @@ Docker 소켓의 그룹을 추가하며, <code>mcctl init</code>/<code>mcctl upg
 <p>수정한 뒤 라우터를 다시 만듭니다(<code>mcctl router restart</code>는 예전 설정을 유지합니다):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start
 </code></pre></div>
-<p><code>mcctl upgrade</code>는 라우터의 <code>image</code>와 <code>group_add</code>만 바꾸므로 직접 수정한 내용은 유지됩니다.</p>
+<p><code>mcctl upgrade</code>는 라우터의 이미지 태그만 바꾸고 없는 키(<code>group_add</code>, <code>logging</code>, <code>io.mcctl.role</code> 레이블, PROXY 환경 변수)만 추가하며 기존 값은 바꾸지 않으므로 직접 수정한 내용은 유지됩니다.</p>
 <p>서버 하나만 자동 스케일링을 끄려면 <code>servers/&lt;name&gt;/server.yaml</code>에서 <code>routing.autoScale.up</code> 또는 <code>routing.autoScale.down</code>을 <code>false</code>로 바꾸고 <code>mcctl migrate spec &lt;name&gt;</code>을 실행한 뒤 컨테이너를 다시 만드세요. 실행 중이면 <code>mcctl stop &lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code>, 중지 상태면 <code>mcctl start &lt;name&gt;</code>입니다. 이 값은 서버의 <code>mc-router.auto-scale-up</code> / <code>mc-router.auto-scale-down</code> 라벨이 됩니다.</p>
 <div class="admonition info">
 <p class="admonition-title">AUTO_SCALE_DOWN</p>
@@ -4545,7 +4545,7 @@ Docker 소켓의 그룹을 추가하며, <code>mcctl init</code>/<code>mcctl upg
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

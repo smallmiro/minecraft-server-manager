@@ -3046,7 +3046,7 @@
 <h2 id="0-사전-점검">0. 사전 점검<a class="headerlink" href="#0-사전-점검" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># 변수: 올릴 버전 / 플랫폼 루트</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OLD</span><span class="o">=</span><span class="k">$(</span>mcctl<span class="w"> </span>--version<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'[0-9]+\.[0-9]+\.[0-9]+'</span><span class="k">)</span><span class="w">   </span><span class="c1"># 현재 버전(롤백용)</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NEW</span><span class="o">=</span><span class="m">3</span>.2.0
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NEW</span><span class="o">=</span><span class="m">3</span>.2.1
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ROOT</span><span class="o">=</span>~/minecraft-servers<span class="w">          </span><span class="c1"># docker-compose.yml, .env, .mcctl.json 이 있는 곳</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># PM2가 쓰는 Node 버전 확인 후 같은 버전의 셸로 전환 (예: 22)</span>
@@ -3176,7 +3176,7 @@
 <h3 id="tailscale-sidecar">3-2. 기존 설치에 Tailscale 사이드카 추가<a class="headerlink" href="#tailscale-sidecar" title="Permanent link">&para;</a></h3>
 <p>사이드카는 선택 사항이며 업그레이드가 자동으로 추가하지 않습니다. 업그레이드 후 추가하려면 다음과 같이 합니다.</p>
 <ol>
-<li>먼저 <code>mcctl upgrade</code>를 실행합니다. <code>docker-compose.yml</code>의 라우터 서비스에 <code>RECEIVE_PROXY_PROTOCOL</code>과 <code>TRUSTED_PROXIES</code>를 추가합니다(기본 꺼짐, 기존 값은 건드리지 않음). 두 항목이 없는 라우터는 PROXY protocol을 받을 수 없으며, 이 경우 <code>mcctl tailscale setup</code>은 켜지 않고 경고합니다.</li>
+<li>먼저 <code>mcctl upgrade</code>를 실행합니다. <code>docker-compose.yml</code>의 라우터 서비스에 <code>RECEIVE_PROXY_PROTOCOL</code>과 <code>TRUSTED_PROXIES</code>를 추가합니다(기본 꺼짐, 기존 값은 건드리지 않음). 두 환경 변수가 없는 라우터는 PROXY protocol을 받을 수 없으며, 이 경우 <code>mcctl tailscale setup</code>은 켜지 않고 경고합니다. 라우터에 레이블이 없으면 <code>io.mcctl.role: "router"</code> 레이블도 추가합니다. Tailscale은 이 레이블로만 라우터를 찾으므로, 레이블이 없으면 PROXY가 계속 대기 상태로 남습니다.</li>
 <li>Tailscale 관리 콘솔에서 MagicDNS와 HTTPS Certificates를 켜고 태그가 붙은 auth key를 만듭니다.</li>
 <li><code>mcctl tailscale setup --auth-key &lt;key&gt;</code>를 실행합니다. <code>docker-compose.yml</code>을 백업하고 <code>tailscale</code> 서비스를 추가하고 사이드카를 시작하며 tailnet IP를 <code>HOST_IPS</code>에 추가합니다. 실행 중인 서버는 목록으로만 보여 줍니다. 새 nip.io 호스트명을 받도록 한가한 시간에 서버마다 <code>mcctl stop &lt;server&gt; &amp;&amp; mcctl start &lt;server&gt;</code>로 재생성하세요. PROXY protocol을 위해 라우터를 재생성해야 하면 <code>mcctl tailscale start --recreate-router</code>가 처리합니다(접속 중인 플레이어는 몇 초간 끊깁니다).</li>
 <li>사이드카가 콘솔을 HTTPS로 제공하면 <code>setup</code>이 <code>TAILSCALE_CONSOLE_URL</code>을 설정합니다. 콘솔이 약 10초 안에 이 값을 다시 읽으므로 해당 주소의 로그인을 위해 재시작할 필요는 없습니다.</li>
@@ -3408,7 +3408,7 @@
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

@@ -4594,6 +4594,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#version-321-2026-12-09---bug-fixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Version 3.2.1 (2026-12-09) - Bug fixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#version-320-2026-12-07---tailscale-remote-access-preview" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5159,8 +5170,8 @@
 
 <h1 id="mcctl---docker-minecraft-server-management-cli">mcctl - Docker Minecraft Server Management CLI<a class="headerlink" href="#mcctl---docker-minecraft-server-management-cli" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p><strong>Version</strong>: 3.2.0
-<strong>Last Updated</strong>: 2026-12-07
+<p><strong>Version</strong>: 3.2.1
+<strong>Last Updated</strong>: 2026-12-09
 <strong>Purpose</strong>: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions</p>
 </blockquote>
 <hr />
@@ -5690,7 +5701,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 </tr>
 <tr>
 <td><code>mcctl tailscale status [--json]</code></td>
-<td>Container, node, tailnet IPv4, MagicDNS name, console URL, serve, PROXY protocol</td>
+<td>Container, node, tailnet IPv4, MagicDNS name, console URL, serve, PROXY protocol (on / waiting for mc-router / off; JSON <code>proxyProtocol</code>, <code>proxyProtocolPending</code>)</td>
 </tr>
 <tr>
 <td><code>mcctl init --tailscale-key &lt;key&gt;</code> / <code>--no-tailscale</code></td>
@@ -5977,7 +5988,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 2. In interactive mode, prompts for a value for each new variable (Enter keeps the default); <code>--non-interactive</code> writes the defaults
 3. Appends new variables to your <code>.env</code> file (grouped by section)
 4. Detects the Docker socket group ID and writes <code>DOCKER_GID</code> to <code>.env</code> when it is missing or the default (needed by non-root mc-router 1.46+)
-5. Patches the root <code>docker-compose.yml</code> <code>router</code> service (since 2.29.0): only the <code>image</code> tag and the <code>group_add</code> entry are aligned with the bundled template; other services, ports, profiles, comments, router <code>environment:</code> edits and CRLF line endings are kept. Shows a line diff and asks for confirmation (skipped with <code>--non-interactive</code>, diff only with <code>--dry-run</code>), writes a <code>docker-compose.yml.bak-&lt;timestamp&gt;</code> backup, restores it if validation fails, then runs <code>docker compose up -d router</code>. If this step fails, the rest still runs and the command exits 1
+5. Patches the root <code>docker-compose.yml</code> <code>router</code> service (since 2.29.0): the <code>image</code> tag is aligned with the bundled template, and the keys it lacks are added from it (<code>group_add</code>, <code>logging</code>, <code>labels</code> with <code>io.mcctl.role: "router"</code>, the <code>RECEIVE_PROXY_PROTOCOL</code>/<code>TRUSTED_PROXIES</code> environment entries; playit gets <code>logging</code>), existing values untouched; other services, ports, profiles, comments, router <code>environment:</code> edits and CRLF line endings are kept. Shows a line diff and asks for confirmation (skipped with <code>--non-interactive</code>, diff only with <code>--dry-run</code>), writes a <code>docker-compose.yml.bak-&lt;timestamp&gt;</code> backup, restores it if validation fails, then runs <code>docker compose up -d router</code>. If this step fails, the rest still runs and the command exits 1
 6. Updates <code>servers/_template/</code> files (docker-compose.yml, config.env)
 7. Creates <code>servers/global.env</code> if missing and points each server's <code>docker-compose.yml</code> at it instead of the platform <code>.env</code> (#685); existing containers keep the old environment until recreated (<code>mcctl stop &lt;s&gt; &amp;&amp; mcctl start &lt;s&gt;</code> for each listed server)
 8. Moves <code>BETTER_AUTH_SECRET</code> / <code>BETTER_AUTH_BASE_URL</code> from <code>ecosystem.config.cjs</code> into <code>.env</code> (backup <code>ecosystem.config.cjs.bak-&lt;timestamp&gt;</code>); apply with <code>mcctl console service restart --console</code> (#699)
@@ -6106,7 +6117,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 </tbody>
 </table>
 <p>New servers get <code>MEMORY=4G</code> (6G for modpack types) and the image tag their <code>VERSION</code> needs (<code>McVersion.recommendedImageTag</code>: <code>java8</code> up to 1.16.5, <code>java17</code> for 1.17-1.20.4, <code>java21</code> for 1.20.5-1.21.x, <code>java25</code> for 26.x, <code>LATEST</code>, no <code>VERSION</code> and versions McVersion cannot read); change memory later with <code>mcctl config &lt;name&gt; MEMORY 6G</code>. Modpack example: <code>mcctl create cobblemon -t MODRINTH --modpack cobblemon</code>.</p>
-<p><strong>Interactive mode</strong>: Run <code>mcctl create</code> without a name. Prompts: server name, server type (grouped: Standard Servers / Modpack Platforms), Minecraft version (select, default <code>LATEST</code>; skipped for modpacks), world setup (new / new with seed / existing from <code>worlds/</code> / download ZIP URL), memory (default 4G, 6G for modpacks), <code>Enable whitelist?</code> (default No; then players), and <code>Register external domain for playit.gg?</code> when playit is enabled. When <code>/etc/avahi/hosts</code> exists, it first asks for the sudo password (Enter tries sudo without a password).</p>
+<p><strong>Interactive mode</strong>: Run <code>mcctl create</code> without a name. Prompts: server name, server type (grouped: Standard Servers / Modpack Platforms), Minecraft version (select, default <code>LATEST</code>; skipped for modpacks), world setup (new / new with seed / existing from <code>worlds/</code> / download ZIP URL), memory (default 4G, 6G for modpacks), <code>Enable whitelist?</code> (default No; then players), and <code>Register external domain for playit.gg?</code> when playit is enabled. When <code>/etc/avahi/hosts</code> exists, it first asks for the sudo password (Enter tries sudo without a password). Without a terminal (stdin not a TTY) it does not ask and tries <code>sudo -n</code>; if that fails the mDNS step is skipped with a warning.</p>
 <p><strong>Interactive flow for modpack types</strong> (MODRINTH / AUTO_CURSEFORGE):</p>
 <ol>
 <li><strong>Server name</strong> - lowercase letters, digits, hyphens</li>
@@ -7680,7 +7691,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 <ul>
 <li>Unset or unknown <code>AUTH_MODE</code>: <code>api-key</code> when <code>NODE_ENV=production</code>, else <code>disabled</code>. mcctl-api does not start when the mode's required variable is missing. <code>AUTH_EXCLUDE_PATHS</code> (default <code>/health,/health/</code>) skip authentication.</li>
 <li>The key is read only from <code>X-API-Key</code>; <code>Authorization: Bearer</code> gets 401. Failures: 401 <code>{"error":"AuthenticationError","message":"Missing X-API-Key header"}</code> (also <code>Invalid API key</code>, <code>Invalid credentials</code>), 403 <code>AuthenticationError</code> <code>IP address not allowed</code>.</li>
-<li><code>X-Role: admin</code> is required by <code>DELETE /api/audit-logs</code>, <code>GET /api/platform-settings</code> and <code>PUT /api/platform-settings</code> (403 <code>Forbidden</code> otherwise). <code>X-User</code> becomes the audit actor <code>api:&lt;user&gt;</code> for the file routes and <code>PUT /api/platform-settings</code> (other routes record <code>api:console</code>) and is required by <code>GET /api/auth/me</code>. The console adds both headers when it forwards requests that need them.</li>
+<li><code>X-Role: admin</code> is required by <code>DELETE /api/audit-logs</code>, <code>GET /api/platform-settings</code> and <code>PUT /api/platform-settings</code> (403 <code>Forbidden</code> otherwise). <code>X-User</code> becomes the audit actor <code>api:&lt;user&gt;</code> for the file routes and <code>PUT /api/platform-settings</code> (other routes record <code>api:console</code>) and is required by <code>GET /api/auth/me</code>. The console adds both headers when it forwards requests that need them; <code>X-User</code> is the display name if it is printable ASCII, otherwise the user's email.</li>
 <li>Change the mode or key with <code>mcctl console init --force</code>; <code>mcctl console api ...</code> only edits <code>api-config.json</code>, which mcctl-api does not read (#633).</li>
 <li>Swagger UI <code>/docs</code> and the spec <code>/docs/json</code> are served only when <code>NODE_ENV</code> is not <code>production</code> or <code>SWAGGER_ENABLED=true</code>; they need the same authentication as other routes.</li>
 </ul>
@@ -8125,7 +8136,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 <tr>
 <td>GET</td>
 <td><code>/api/router/status</code></td>
-<td><code>{router {name, status, health, port, uptime?, uptimeSeconds?, mode: "--in-docker (auto-discovery)", routes [{hostname, target, serverStatus, serverType?, serverVersion?, autoScaleUp?, autoScaleDown?, discoveredByRouter?}], image?, autoScale? {up, down, downAfter?, asleepMotd?}, resolver? {hostIp?, hostIps}}, avahi, playit?, tailscale? {running, dnsName, tailnetIPv4, consoleUrl, proxyProtocol}}</code>; <code>discoveredByRouter</code> is absent when mc-router or its management API <code>127.0.0.1:25580/routes</code> is unreadable, and for stopped routes while global <code>AUTO_SCALE_UP</code> is off</td>
+<td><code>{router {name, status, health, port, uptime?, uptimeSeconds?, mode: "--in-docker (auto-discovery)", routes [{hostname, target, serverStatus, serverType?, serverVersion?, autoScaleUp?, autoScaleDown?, discoveredByRouter?}], image?, autoScale? {up, down, downAfter?, asleepMotd?}, resolver? {hostIp?, hostIps}}, avahi, playit?, tailscale? {running, dnsName, tailnetIPv4, consoleUrl, proxyProtocol, proxyProtocolPending}}</code>; <code>discoveredByRouter</code> is absent when mc-router or its management API <code>127.0.0.1:25580/routes</code> is unreadable, and for stopped routes while global <code>AUTO_SCALE_UP</code> is off</td>
 </tr>
 <tr>
 <td>GET</td>
@@ -9528,7 +9539,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 </code></pre></div>
 <p><strong>In mcctl</strong>, the <code>router</code> service of <code>&lt;root&gt;/docker-compose.yml</code> runs <code>itzg/mc-router:1.47.1</code> (container <code>mc-router</code>) with <code>IN_DOCKER: "true"</code> (label discovery through the read-only Docker socket), the auto-scale values below as literal <code>environment:</code> entries, <code>API_BINDING: ":8080"</code> published as <code>127.0.0.1:25580</code> (management API used by <code>mcctl status</code>), and <code>group_add: ["${DOCKER_GID:-999}"]</code> (mc-router 1.46+ runs as non-root). There is no default route, so a client must send a known hostname.</p>
 <ul>
-<li><strong>Change router settings</strong>: edit the <code>router</code> service <code>environment:</code> in <code>&lt;root&gt;/docker-compose.yml</code> (not <code>.env</code>), then <code>mcctl router start</code> (<code>docker compose up -d router</code> recreates the container). <code>mcctl router restart</code> (<code>docker compose restart router</code>) keeps the old values. <code>mcctl upgrade</code> patches only the router <code>image</code> and <code>group_add</code>, so edits survive.</li>
+<li><strong>Change router settings</strong>: edit the <code>router</code> service <code>environment:</code> in <code>&lt;root&gt;/docker-compose.yml</code> (not <code>.env</code>), then <code>mcctl router start</code> (<code>docker compose up -d router</code> recreates the container). <code>mcctl router restart</code> (<code>docker compose restart router</code>) keeps the old values. <code>mcctl upgrade</code> only changes the router image tag and adds missing keys (<code>group_add</code>, <code>logging</code>, the <code>io.mcctl.role</code> label, the PROXY environment entries), never changing existing values, so edits survive.</li>
 <li><strong>Per server</strong>: <code>routing.autoScale.up</code> / <code>routing.autoScale.down</code> in <code>servers/&lt;name&gt;/server.yaml</code> become the <code>mc-router.auto-scale-up/down</code> labels (<code>mcctl migrate spec &lt;name&gt;</code>, then recreate the container).</li>
 <li><strong>Hostnames</strong> (<code>mc-router.host</code>): <code>&lt;name&gt;.local</code>, one <code>&lt;name&gt;.&lt;ip&gt;.nip.io</code> per address in <code>HOST_IPS</code> (else <code>HOST_IP</code>), the playit domain and custom hostnames. A container keeps the labels it was created with: apply changes with <code>mcctl stop &lt;s&gt; &amp;&amp; mcctl start &lt;s&gt;</code> (or <code>mcctl start &lt;s&gt;</code> when stopped).</li>
 <li><strong>Auto-start needs a container</strong>: after <code>mcctl create --no-start</code> or <code>mcctl down</code> (which removes containers), run <code>mcctl start &lt;s&gt;</code> (or <code>mcctl up</code>) once.</li>
@@ -10008,7 +10019,7 @@ For external access via playit.gg, see <code>mcctl playit setup</code>.</p>
 <a id="__codelineno-91-2" name="__codelineno-91-2" href="#__codelineno-91-2"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>avahi-daemon
 </code></pre></div></p>
 <p><strong>Windows:</strong> Install Bonjour Print Services from Apple</p>
-<p><code>mcctl create</code> registers <code>&lt;name&gt;.local</code> in <code>/etc/avahi/hosts</code> with sudo (<code>--sudo-password</code>, <code>MCCTL_SUDO_PASSWORD</code>, the prompt, or sudoers <code>NOPASSWD</code> for <code>tee -a /etc/avahi/hosts</code>, <code>sed -i * /etc/avahi/hosts</code>, <code>systemctl restart avahi-daemon</code>). If sudo failed, the server was still created with a warning: add <code>&lt;ip&gt; &lt;name&gt;.local</code> to <code>/etc/avahi/hosts</code> and restart avahi-daemon.</p>
+<p><code>mcctl create</code> registers <code>&lt;name&gt;.local</code> in <code>/etc/avahi/hosts</code> with sudo (<code>--sudo-password</code>, <code>MCCTL_SUDO_PASSWORD</code>, the prompt (only when stdin is a terminal; without one, <code>sudo -n</code> is tried and the mDNS step is skipped with a warning if it fails), or sudoers <code>NOPASSWD</code> for <code>tee -a /etc/avahi/hosts</code>, <code>sed -i * /etc/avahi/hosts</code>, <code>systemctl restart avahi-daemon</code>). If sudo failed, the server was still created with a warning: add <code>&lt;ip&gt; &lt;name&gt;.local</code> to <code>/etc/avahi/hosts</code> and restart avahi-daemon.</p>
 <p><strong>Fallback:</strong> Use nip.io hostname instead of .local</p>
 <h4 id="world-already-assigned">World Already Assigned<a class="headerlink" href="#world-already-assigned" title="Permanent link">&para;</a></h4>
 <p><strong>Error:</strong> <code>World 'myworld' is assigned to 'otherserver'; assign another world to 'otherserver' or delete it first</code> (API: 409)</p>
@@ -10450,15 +10461,18 @@ A: No. Minecraft server containers are independent of mcctl; only Management Con
 <p><strong>Q: How do I migrate from an old version?</strong>
 A: Follow the Upgrade Runbook (<code>docs/advanced/upgrade-runbook.md</code>; from v2.x use <code>upgrade-v3.sh</code>). <code>mcctl migrate status</code> / <code>mcctl migrate worlds --all</code> move worlds out of server folders; <code>mcctl migrate spec --all</code> imports servers into <code>server.yaml</code>.</p>
 <p><strong>Q: What is <code>mcctl upgrade</code>?</strong>
-A: A command that appends new environment variables from the bundled <code>.env.example</code> to your <code>.env</code> (existing values are kept), sets <code>DOCKER_GID</code>, syncs <code>servers/_template/</code>, updates only the <code>router</code> service's <code>image</code> and <code>group_add</code> in your root <code>docker-compose.yml</code> (diff, confirmation, timestamped <code>.bak</code>), creates <code>servers/global.env</code> and points servers at it, moves <code>BETTER_AUTH_*</code> from <code>ecosystem.config.cjs</code> into <code>.env</code>, lists servers without <code>server.yaml</code>, and offers to delete a leftover <code>&lt;root&gt;/scripts</code>.</p>
+A: A command that appends new environment variables from the bundled <code>.env.example</code> to your <code>.env</code> (existing values are kept), sets <code>DOCKER_GID</code>, syncs <code>servers/_template/</code>, patches the <code>router</code> service in your root <code>docker-compose.yml</code> (image tag, plus missing <code>group_add</code>, <code>logging</code>, role label and PROXY entries) (diff, confirmation, timestamped <code>.bak</code>), creates <code>servers/global.env</code> and points servers at it, moves <code>BETTER_AUTH_*</code> from <code>ecosystem.config.cjs</code> into <code>.env</code>, lists servers without <code>server.yaml</code>, and offers to delete a leftover <code>&lt;root&gt;/scripts</code>.</p>
 <p><strong>Q: When should I run <code>mcctl upgrade</code>?</strong>
 A: After updating mcctl to a new version via <code>mcctl update</code> or <code>npm update -g @minecraft-docker/mcctl</code>.</p>
 <p><strong>Q: Is <code>mcctl upgrade</code> safe?</strong>
-A: Yes. It appends new <code>.env</code> variables and keeps existing values (except <code>DOCKER_GID</code> when missing or the default, and the moved <code>BETTER_AUTH_*</code> keys); the root <code>docker-compose.yml</code> patch is limited to <code>router.image</code> and <code>group_add</code>, is backed up first, and is restored if validation fails; <code>ecosystem.config.cjs</code> is backed up before the auth keys move. Use <code>--dry-run</code> to preview changes first.</p>
+A: Yes. It appends new <code>.env</code> variables and keeps existing values (except <code>DOCKER_GID</code> when missing or the default, and the moved <code>BETTER_AUTH_*</code> keys); the root <code>docker-compose.yml</code> patch only bumps <code>router.image</code> and adds missing router keys (never changing existing values), is backed up first, and is restored if validation fails; <code>ecosystem.config.cjs</code> is backed up before the auth keys move. Use <code>--dry-run</code> to preview changes first.</p>
 <p><strong>Q: What is the difference between <code>mcctl update</code> and <code>mcctl upgrade</code>?</strong>
 A: <code>mcctl update</code> updates the CLI and service packages to newer versions. <code>mcctl upgrade</code> updates your platform configuration files (.env, templates) to match the new version's template.</p>
 <hr />
 <h2 id="16-version-history">16. Version History<a class="headerlink" href="#16-version-history" title="Permanent link">&para;</a></h2>
+<h3 id="version-321-2026-12-09---bug-fixes">Version 3.2.1 (2026-12-09) - Bug fixes<a class="headerlink" href="#version-321-2026-12-09---bug-fixes" title="Permanent link">&para;</a></h3>
+<p>Upgrade: run <code>mcctl update</code>, then <code>mcctl upgrade</code>. On an install from before the <code>io.mcctl.*</code> labels that uses Tailscale, <code>mcctl upgrade</code> adds the router <code>io.mcctl.role</code> label; then run <code>mcctl tailscale start</code> (PROXY protocol was stuck pending before).</p>
+<p><strong>Fixed:</strong> console calls fail for users with a non-ASCII display name (#915, <code>X-User</code> is now the name if printable ASCII, else the email); <code>mcctl tailscale status</code>, <code>GET /api/router/status</code> and the console show PROXY as on only when it is really active, with a new <code>tailscale.proxyProtocolPending</code> field (#942); <code>mcctl create</code> / <code>delete</code> no longer prompt for sudo without a terminal (#943).</p>
 <h3 id="version-320-2026-12-07---tailscale-remote-access-preview">Version 3.2.0 (2026-12-07) - Tailscale Remote Access (preview)<a class="headerlink" href="#version-320-2026-12-07---tailscale-remote-access-preview" title="Permanent link">&para;</a></h3>
 <p>Upgrade: run <code>mcctl update</code>, then <code>mcctl upgrade</code> (template mc-router image 1.47.1 -&gt; 1.57.2; <code>mcctl upgrade</code> patches a tagged router image and recreates the router; an untagged <code>itzg/mc-router</code> must be pinned by hand). Tailscale is opt-in: nothing changes until <code>mcctl tailscale setup</code>.</p>
 <p><strong>Added (preview):</strong> <code>mcctl tailscale setup|start|stop|status</code> runs a <code>tailscale/tailscale</code> sidecar (userspace, on <code>minecraft-net</code>, compose profile <code>tailscale</code>). The console is published over HTTPS (<code>https://&lt;name&gt;.&lt;tailnet&gt;.ts.net</code>, <code>TAILSCALE_CONSOLE_URL</code>) and players join through mc-router. mc-router trusts only the sidecar's fixed address (<code>&lt;TAILSCALE_IPV4&gt;/32</code>, default <code>172.28.255.254</code>) for PROXY protocol; the sidecar sends PROXY only once the running router accepts it (<code>mcctl tailscale start --recreate-router</code>). Real player IPs per server with <code>mcctl config &lt;server&gt; --proxy-protocol on</code> (Paper, Purpur, Folia; a running server needs stop/start). <code>mcctl init</code> has <code>--tailscale-key &lt;key&gt;</code> and <code>--no-tailscale</code>. The console has a Remote Access (Tailscale) card on the Routing page; mcctl-api has <code>/api/tailscale/*</code> (setup, start, stop are admin only). Unattended <code>mcctl init</code> and <code>mcctl console init</code> (#888). End-to-end testing on a real tailnet is still in progress; report problems as GitHub issues. Guide: Advanced &gt; Networking.</p>
@@ -10998,7 +11012,7 @@ A: <code>mcctl update</code> updates the CLI and service packages to newer versi
 </tbody>
 </table>
 <hr />
-<p><em>This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.2.0, last updated 2026-12-07.</em></p>
+<p><em>This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.2.1, last updated 2026-12-09.</em></p>
 
 
 
@@ -11071,7 +11085,7 @@ A: <code>mcctl update</code> updates the CLI and service packages to newer versi
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

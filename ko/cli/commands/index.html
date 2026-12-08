@@ -4437,7 +4437,7 @@
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">      </span><span class="nt">DOCKER_TIMEOUT</span><span class="p">:</span><span class="w"> </span><span class="s">"120s"</span><span class="w">           </span><span class="c1"># 컨테이너 시작 타임아웃 (Go time.Duration: 120s, 2m)</span>
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">AUTO_SCALE_ASLEEP_MOTD</span><span class="p">:</span><span class="w"> </span><span class="s">"§e§lServer</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">sleeping§r\n§7Connect</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">wake</span><span class="nv"> </span><span class="s">up!"</span><span class="w">   </span><span class="c1"># 중지된 서버의 MOTD</span>
 </code></pre></div>
-<p>변경 사항은 <code>mcctl router start</code>로 적용합니다(<code>docker compose up -d router</code>가 컨테이너를 다시 만듭니다). <code>mcctl router restart</code>는 이전 값을 그대로 유지합니다. <code>mcctl upgrade</code>는 router의 <code>image</code>와 <code>group_add</code>만 수정하므로 이 편집 내용은 업그레이드 후에도 남습니다.</p>
+<p>변경 사항은 <code>mcctl router start</code>로 적용합니다(<code>docker compose up -d router</code>가 컨테이너를 다시 만듭니다). <code>mcctl router restart</code>는 이전 값을 그대로 유지합니다. <code>mcctl upgrade</code>는 router의 이미지 태그만 바꾸고 없는 키(<code>group_add</code>, <code>logging</code>, <code>io.mcctl.role</code> 레이블, PROXY 환경 변수)만 추가하며 기존 값은 바꾸지 않으므로 이 편집 내용은 업그레이드 후에도 남습니다.</p>
 <hr />
 <h3 id="mcctl-status">mcctl status<a class="headerlink" href="#mcctl-status" title="Permanent link">&para;</a></h3>
 <p>다양한 표시 옵션으로 모든 서버의 상태를 표시합니다.</p>
@@ -4789,7 +4789,7 @@
 <p class="admonition-title">기존 컨테이너는 이전 설정을 유지합니다</p>
 <p>컨테이너는 만들어질 때의 중지 시간, 로그 설정, 라벨을 유지합니다. 다시 만들 때까지는 Docker 기본 중지 시간 10초와 이전 로그 설정을 씁니다. 서버가 유휴 상태일 때 업그레이드가 출력하는 명령을 실행합니다: <code>docker stop -t 90 mc-&lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code>. 라벨이 없는 서버도 compose 프로젝트로 계속 찾습니다. 서버의 <code>STOP_DURATION</code>(또는 <code>STOP_SERVER_ANNOUNCE_DELAY</code>)을 90초보다 길게 늘렸다면 <code>stop_grace_period</code>도 함께 늘립니다.</p>
 </div>
-<p><strong>docker-compose.yml router 패치:</strong> <code>router</code> 서비스의 <code>image</code> 태그와 <code>group_add</code> 항목을 번들 템플릿에 맞추고, <code>router</code>와 <code>playit</code> 서비스에 <code>logging</code> 블록이 없으면 추가합니다. 다른 서비스, 포트, 주석, 줄바꿈 형식은 그대로 유지됩니다.</p>
+<p><strong>docker-compose.yml router 패치:</strong> <code>router</code> 서비스의 <code>image</code> 태그와 <code>group_add</code> 항목을 번들 템플릿에 맞추고, <code>router</code>와 <code>playit</code> 서비스에 <code>logging</code> 블록이 없으면 추가합니다. 또한 <code>router</code> 서비스에 <code>labels:</code>가 없으면 <code>io.mcctl.role: "router"</code> 레이블을(Tailscale 사이드카가 이 레이블로 mc-router를 찾습니다), <code>RECEIVE_PROXY_PROTOCOL</code>과 <code>TRUSTED_PROXIES</code> 환경 변수가 없으면 이를(기본 꺼짐) 추가합니다. 이미지 태그 외의 기존 값은 바꾸지 않습니다. 다른 서비스, 포트, 주석, 줄바꿈 형식은 그대로 유지됩니다.</p>
 <ul>
 <li>줄 단위 diff를 보여 준 뒤 적용 여부를 확인합니다 (<code>--non-interactive</code>는 확인 없이 적용, <code>--dry-run</code>은 diff만 표시)</li>
 <li>원본은 <code>docker-compose.yml.bak-&lt;timestamp&gt;</code>로 백업되며, 쓰기에 실패하면 복원됩니다</li>
@@ -4930,7 +4930,7 @@
 <li>환경 변수: <code>MCCTL_SUDO_PASSWORD</code></li>
 <li>CLI 옵션: <code>--sudo-password</code></li>
 </ul>
-<p>avahi-daemon이 설치되어 있고 비밀번호가 제공되지 않으면 대화형으로 입력을 요청합니다.</p>
+<p>avahi-daemon이 설치되어 있고 비밀번호가 제공되지 않으면 stdin이 터미널일 때만 입력을 요청합니다. 터미널이 없으면(스크립트, CI, <code>&lt;/dev/null</code>) 묻지 않고 <code>sudo -n</code>(<code>NOPASSWD</code> 또는 캐시된 인증)을 시도하며, 실패하면 경고와 함께 mDNS 단계를 건너뜁니다. 서버는 그대로 생성되거나 삭제됩니다.</p>
 </div>
 <p><strong>예제:</strong></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="3:4"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><input id="__tabbed_3_4" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">대화형 모드</label><label for="__tabbed_3_2">CLI 모드</label><label for="__tabbed_3_3">모드팩</label><label for="__tabbed_3_4">자동화 (CI/CD)</label></div>
@@ -7488,10 +7488,11 @@
 <a id="__codelineno-169-9" name="__codelineno-169-9" href="#__codelineno-169-9"></a><span class="w">  </span><span class="nt">"httpsCertificates"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-169-10" name="__codelineno-169-10" href="#__codelineno-169-10"></a><span class="w">  </span><span class="nt">"serveConfigured"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-169-11" name="__codelineno-169-11" href="#__codelineno-169-11"></a><span class="w">  </span><span class="nt">"proxyProtocol"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<a id="__codelineno-169-12" name="__codelineno-169-12" href="#__codelineno-169-12"></a><span class="w">  </span><span class="nt">"online"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-<a id="__codelineno-169-13" name="__codelineno-169-13" href="#__codelineno-169-13"></a><span class="p">}</span>
+<a id="__codelineno-169-12" name="__codelineno-169-12" href="#__codelineno-169-12"></a><span class="w">  </span><span class="nt">"proxyProtocolPending"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-169-13" name="__codelineno-169-13" href="#__codelineno-169-13"></a><span class="w">  </span><span class="nt">"online"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-169-14" name="__codelineno-169-14" href="#__codelineno-169-14"></a><span class="p">}</span>
 </code></pre></div>
-<p>노드가 답할 수 없는 필드는 <code>null</code>입니다. <code>authUrl</code>은 <code>backendState</code>가 <code>NeedsLogin</code>일 때만 추가됩니다. <code>proxyProtocol</code>은 <code>.env</code>의 <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code>(원하는 상태)을 읽으며, 실제로 PROXY가 활성인지는 <code>setup</code>과 <code>start</code>가 출력하고 반환합니다.</p>
+<p>노드가 답할 수 없는 필드는 <code>null</code>입니다. <code>authUrl</code>은 <code>backendState</code>가 <code>NeedsLogin</code>일 때만 추가됩니다. <code>proxyProtocol</code>은 <code>.env</code>가 PROXY를 원하고, 사이드카의 실제 serve 설정이 PROXY를 보내며, 실행 중인 mc-router가 사이드카를 받아들일 때만 <code>true</code>입니다. <code>proxyProtocolPending</code>은 원하지만 아직 활성이 아닐 때 <code>true</code>이며, 이때 텍스트 출력은 <code>waiting for mc-router</code>와 함께 <code>mcctl tailscale start</code>를 안내합니다. 이 명령이 PROXY를 켜거나 mc-router에 필요한 조치를 알려 줍니다.</p>
 <p><code>mcctl init</code>에는 선택적인 Tailscale 단계가 있습니다. <code>--tailscale-key &lt;key&gt;</code>는 그 키로 설정하고, <code>--no-tailscale</code>은 건너뜁니다. 터미널이 없고 두 플래그도 없으면 이 단계를 건너뜁니다. 설정이 실패해도 <code>init</code>은 실패하지 않으므로 <code>mcctl tailscale setup</code>을 다시 실행하세요.</p>
 <hr />
 <h2 id="감사-로그">감사 로그<a class="headerlink" href="#감사-로그" title="Permanent link">&para;</a></h2>
@@ -7665,7 +7666,7 @@
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

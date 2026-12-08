@@ -4437,7 +4437,7 @@
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">      </span><span class="nt">DOCKER_TIMEOUT</span><span class="p">:</span><span class="w"> </span><span class="s">"120s"</span><span class="w">           </span><span class="c1"># Container start timeout (Go time.Duration: 120s, 2m)</span>
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">AUTO_SCALE_ASLEEP_MOTD</span><span class="p">:</span><span class="w"> </span><span class="s">"§e§lServer</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">sleeping§r\n§7Connect</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">wake</span><span class="nv"> </span><span class="s">up!"</span><span class="w">   </span><span class="c1"># MOTD of a stopped server</span>
 </code></pre></div>
-<p>Apply a change with <code>mcctl router start</code> (<code>docker compose up -d router</code> recreates the container). <code>mcctl router restart</code> keeps the old values. <code>mcctl upgrade</code> patches only the router <code>image</code> and <code>group_add</code>, so these edits survive an upgrade.</p>
+<p>Apply a change with <code>mcctl router start</code> (<code>docker compose up -d router</code> recreates the container). <code>mcctl router restart</code> keeps the old values. <code>mcctl upgrade</code> only changes the router image tag and adds missing keys (<code>group_add</code>, <code>logging</code>, the <code>io.mcctl.role</code> label, the PROXY environment entries), never changing existing values, so these edits survive an upgrade.</p>
 <hr />
 <h3 id="mcctl-status">mcctl status<a class="headerlink" href="#mcctl-status" title="Permanent link">&para;</a></h3>
 <p>Show status of all servers with various display options.</p>
@@ -4789,7 +4789,7 @@
 <p class="admonition-title">Existing containers keep their old settings</p>
 <p>A container keeps the stop timeout, log settings and labels it was created with. Until you recreate it, it uses Docker's 10 second stop timeout and the old log settings. When a server is idle, run the command the upgrade prints: <code>docker stop -t 90 mc-&lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code>. Servers without labels are still found through the compose project. If you raised <code>STOP_DURATION</code> (or <code>STOP_SERVER_ANNOUNCE_DELAY</code>) of a server above 90 seconds, raise its <code>stop_grace_period</code> as well.</p>
 </div>
-<p><strong>docker-compose.yml router patch:</strong> the <code>router</code> service's <code>image</code> tag and <code>group_add</code> entry are aligned with the bundled template, and the <code>router</code> and <code>playit</code> services get the <code>logging</code> block when they have none. Other services, ports, comments, and line endings are kept.</p>
+<p><strong>docker-compose.yml router patch:</strong> the <code>router</code> service's <code>image</code> tag and <code>group_add</code> entry are aligned with the bundled template, and the <code>router</code> and <code>playit</code> services get the <code>logging</code> block when they have none. The <code>router</code> service also gets the <code>io.mcctl.role: "router"</code> label when it has no <code>labels:</code> (the Tailscale sidecar finds mc-router by this label) and the <code>RECEIVE_PROXY_PROTOCOL</code> and <code>TRUSTED_PROXIES</code> environment entries when missing (off by default). Apart from the image tag, existing values are never changed. Other services, ports, comments, and line endings are kept.</p>
 <ul>
 <li>A line diff is shown, then you are asked to confirm (<code>--non-interactive</code> applies without asking, <code>--dry-run</code> shows the diff only)</li>
 <li>The original file is backed up as <code>docker-compose.yml.bak-&lt;timestamp&gt;</code> and restored if writing fails</li>
@@ -4930,7 +4930,7 @@
 <li>Environment variable: <code>MCCTL_SUDO_PASSWORD</code></li>
 <li>CLI option: <code>--sudo-password</code></li>
 </ul>
-<p>If avahi-daemon is installed and no password is provided, you will be prompted interactively.</p>
+<p>If avahi-daemon is installed and no password is provided, you are prompted only when stdin is a terminal. Without a terminal (a script, CI, <code>&lt;/dev/null</code>), there is no prompt: mcctl tries <code>sudo -n</code> (<code>NOPASSWD</code> or cached credentials), and if that fails it skips the mDNS step with a warning. The server is still created or deleted.</p>
 </div>
 <p><strong>Examples:</strong></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="3:4"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><input id="__tabbed_3_4" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Interactive Mode</label><label for="__tabbed_3_2">CLI Mode</label><label for="__tabbed_3_3">Modpack</label><label for="__tabbed_3_4">Automation (CI/CD)</label></div>
@@ -7488,10 +7488,11 @@ This migration command is for existing servers created before this change.</p>
 <a id="__codelineno-169-9" name="__codelineno-169-9" href="#__codelineno-169-9"></a><span class="w">  </span><span class="nt">"httpsCertificates"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-169-10" name="__codelineno-169-10" href="#__codelineno-169-10"></a><span class="w">  </span><span class="nt">"serveConfigured"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-169-11" name="__codelineno-169-11" href="#__codelineno-169-11"></a><span class="w">  </span><span class="nt">"proxyProtocol"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<a id="__codelineno-169-12" name="__codelineno-169-12" href="#__codelineno-169-12"></a><span class="w">  </span><span class="nt">"online"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-<a id="__codelineno-169-13" name="__codelineno-169-13" href="#__codelineno-169-13"></a><span class="p">}</span>
+<a id="__codelineno-169-12" name="__codelineno-169-12" href="#__codelineno-169-12"></a><span class="w">  </span><span class="nt">"proxyProtocolPending"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-169-13" name="__codelineno-169-13" href="#__codelineno-169-13"></a><span class="w">  </span><span class="nt">"online"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-169-14" name="__codelineno-169-14" href="#__codelineno-169-14"></a><span class="p">}</span>
 </code></pre></div>
-<p>Fields the node cannot answer are <code>null</code>. <code>authUrl</code> is added only while <code>backendState</code> is <code>NeedsLogin</code>. <code>proxyProtocol</code> reads <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code> in <code>.env</code> (what is wanted); <code>setup</code> and <code>start</code> print and return whether PROXY is actually active.</p>
+<p>Fields the node cannot answer are <code>null</code>. <code>authUrl</code> is added only while <code>backendState</code> is <code>NeedsLogin</code>. <code>proxyProtocol</code> is <code>true</code> only while <code>.env</code> wants PROXY, the sidecar's live serve config sends it and the running mc-router accepts the sidecar. <code>proxyProtocolPending</code> is <code>true</code> while it is wanted but not active yet; the text output then says <code>waiting for mc-router</code> and suggests <code>mcctl tailscale start</code>, which turns it on or says what mc-router needs.</p>
 <p><code>mcctl init</code> has an optional Tailscale step: <code>--tailscale-key &lt;key&gt;</code> sets it up with that key, <code>--no-tailscale</code> skips it. Without a terminal and without either flag the step is skipped. A failed setup does not fail <code>init</code>; run <code>mcctl tailscale setup</code> again.</p>
 <hr />
 <h2 id="audit-log">Audit Log<a class="headerlink" href="#audit-log" title="Permanent link">&para;</a></h2>
@@ -7665,7 +7666,7 @@ This migration command is for existing servers created before this change.</p>
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

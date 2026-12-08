@@ -3384,7 +3384,7 @@
 <a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">      </span><span class="nt">DOCKER_TIMEOUT</span><span class="p">:</span><span class="w"> </span><span class="s">"120s"</span><span class="w">           </span><span class="c1"># 컨테이너 시작 타임아웃 (Go time.Duration: 120s, 2m)</span>
 <a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="w">      </span><span class="nt">AUTO_SCALE_ASLEEP_MOTD</span><span class="p">:</span><span class="w"> </span><span class="s">"§e§lServer</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">sleeping§r\n§7Connect</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">wake</span><span class="nv"> </span><span class="s">up!"</span><span class="w">   </span><span class="c1"># 중지된 서버의 MOTD</span>
 </code></pre></div>
-<p>변경 사항은 <code>mcctl router start</code>로 적용합니다(<code>docker compose up -d router</code>가 컨테이너를 다시 만듭니다). <code>mcctl router restart</code>는 이전 값을 그대로 유지합니다. <code>mcctl upgrade</code>는 router의 <code>image</code>와 <code>group_add</code>만 수정하므로 이 편집 내용은 업그레이드 후에도 남습니다.</p>
+<p>변경 사항은 <code>mcctl router start</code>로 적용합니다(<code>docker compose up -d router</code>가 컨테이너를 다시 만듭니다). <code>mcctl router restart</code>는 이전 값을 그대로 유지합니다. <code>mcctl upgrade</code>는 router의 이미지 태그만 바꾸고 없는 키(<code>group_add</code>, <code>logging</code>, <code>io.mcctl.role</code> 레이블, PROXY 환경 변수)만 추가하며 기존 값은 바꾸지 않으므로 이 편집 내용은 업그레이드 후에도 남습니다.</p>
 <div class="admonition note">
 <p class="admonition-title">새 이미지와 중지된 서버</p>
 <p>mc-router는 대기 중인 서버의 기존 컨테이너를 시작하므로, <code>mcctl update</code>가 새 이미지를 pull한 뒤에도 중지된 서버는 컨테이너를 다시 만들 때까지 이전 이미지로 깨어납니다. <code>mcctl update</code>가 이 작업을 제안하며(<a href="../../cli/commands/#mcctl-update"><code>mcctl update</code></a> 참조), 직접 하려면 플랫폼 디렉토리에서 <code>docker compose up --no-start --no-deps mc-&lt;server&gt;</code>를 실행합니다.</p>
@@ -3605,7 +3605,7 @@
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

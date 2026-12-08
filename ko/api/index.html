@@ -2703,7 +2703,7 @@
 </tbody>
 </table>
 <h3 id="user-headers">사용자와 역할 헤더<a class="headerlink" href="#user-headers" title="Permanent link">&para;</a></h3>
-<p>웹 콘솔은 이 헤더가 필요한 요청을 mcctl-api로 전달할 때 로그인한 사용자의 이름과 역할을 <code>X-User</code>, <code>X-Role</code>로 붙입니다. 다른 클라이언트도 아래 라우트를 쓰려면 같은 헤더를 보냅니다:</p>
+<p>웹 콘솔은 이 헤더가 필요한 요청을 mcctl-api로 전달할 때 로그인한 사용자의 이름과 역할을 <code>X-User</code>, <code>X-Role</code>로 붙입니다. 이름이 출력 가능한 ASCII가 아니면(예: 한글 이름) <code>X-User</code>에는 이름 대신 이메일을 담습니다. 다른 클라이언트도 아래 라우트를 쓰려면 같은 헤더를 보냅니다:</p>
 <table>
 <thead>
 <tr>
@@ -3074,7 +3074,7 @@
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   

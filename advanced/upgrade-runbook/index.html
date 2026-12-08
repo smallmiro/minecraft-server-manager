@@ -3046,7 +3046,7 @@
 <h2 id="0-pre-flight">0. Pre-flight<a class="headerlink" href="#0-pre-flight" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Variables: current version / target version / platform root</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OLD</span><span class="o">=</span><span class="k">$(</span>mcctl<span class="w"> </span>--version<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'[0-9]+\.[0-9]+\.[0-9]+'</span><span class="k">)</span><span class="w">   </span><span class="c1"># for rollback</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NEW</span><span class="o">=</span><span class="m">3</span>.2.0
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NEW</span><span class="o">=</span><span class="m">3</span>.2.1
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ROOT</span><span class="o">=</span>~/minecraft-servers<span class="w">          </span><span class="c1"># directory with docker-compose.yml, .env, .mcctl.json</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># Check PM2's Node version, then switch the shell to the same one (e.g. 22)</span>
@@ -3176,7 +3176,7 @@
 <h3 id="tailscale-sidecar">3-2. Adding the Tailscale sidecar to an existing install<a class="headerlink" href="#tailscale-sidecar" title="Permanent link">&para;</a></h3>
 <p>The sidecar is optional and upgrading does not add it. To add it after the upgrade:</p>
 <ol>
-<li>Run <code>mcctl upgrade</code> first. It adds <code>RECEIVE_PROXY_PROTOCOL</code> and <code>TRUSTED_PROXIES</code> to the router service of <code>docker-compose.yml</code> (off by default, existing values untouched). A router without them cannot take PROXY protocol, and <code>mcctl tailscale setup</code> then warns instead of enabling it.</li>
+<li>Run <code>mcctl upgrade</code> first. It adds <code>RECEIVE_PROXY_PROTOCOL</code> and <code>TRUSTED_PROXIES</code> to the router service of <code>docker-compose.yml</code> (off by default, existing values untouched). A router without them cannot take PROXY protocol, and <code>mcctl tailscale setup</code> then warns instead of enabling it. It also adds the <code>io.mcctl.role: "router"</code> label when the router has no labels: Tailscale finds the router only by this label, so without it PROXY stays pending.</li>
 <li>In the Tailscale admin console, enable MagicDNS and HTTPS Certificates and create a tagged auth key.</li>
 <li>Run <code>mcctl tailscale setup --auth-key &lt;key&gt;</code>. It backs up <code>docker-compose.yml</code>, adds the <code>tailscale</code> service, starts the sidecar and adds its tailnet IP to <code>HOST_IPS</code>. Running servers are only listed: recreate each one with <code>mcctl stop &lt;server&gt; &amp;&amp; mcctl start &lt;server&gt;</code> at a quiet time so it gets the new nip.io hostname. If the router has to be recreated for PROXY protocol, <code>mcctl tailscale start --recreate-router</code> does it (connected players drop for a few seconds).</li>
 <li>The sidecar serves the console over HTTPS, and <code>TAILSCALE_CONSOLE_URL</code> is set by <code>setup</code>. The console reads it again within about 10 seconds, so no restart is needed for sign-in from that address.</li>
@@ -3408,7 +3408,7 @@
     
     
     
-    <a href="https://mcctl.mirolab.dev/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   
