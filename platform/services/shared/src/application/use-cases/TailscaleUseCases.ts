@@ -214,6 +214,17 @@ export class StartTailscaleUseCase {
   }
 }
 
+/** The PROXY state that status shows (#942): on only while the running router accepts the sidecar. */
+export async function tailscaleProxyState(
+  deps: Pick<TailscaleDeps, 'agent' | 'files'>
+): Promise<{ proxyProtocol: boolean; proxyProtocolPending: boolean }> {
+  const env = deps.files.readEnv();
+  const ip = env.get('TAILSCALE_IPV4')?.trim() || null;
+  const want = ip !== null && isOn(env.get(RECEIVE));
+  const proxyProtocol = want && accepts(await readRouter(deps), ip);
+  return { proxyProtocol, proxyProtocolPending: want && !proxyProtocol };
+}
+
 export class StopTailscaleUseCase {
   constructor(private readonly deps: Pick<TailscaleDeps, 'agent'>) {}
 
