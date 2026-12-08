@@ -17,6 +17,7 @@ const RUNNING: TailscaleStatus = {
   tailnetIPv4: '100.64.0.5',
   certDomain: 'mcctl.tail1.ts.net',
   serveConfigured: true,
+  serveProxyProtocol: true,
   online: true,
 };
 
@@ -40,10 +41,14 @@ const syncResult = (extra: object = {}) => ({
 
 describe('mcctl tailscale', () => {
   useTerminalInput();
+  const wantProxy = () => {
+    env.set('ROUTER_RECEIVE_PROXY_PROTOCOL', 'true');
+    env.set('TAILSCALE_IPV4', '100.64.0.5');
+  };
   let root: string;
   let out: string;
   let env: Map<string, string>;
-  let agent: { start: any; stop: any; status: any; logs: any; networkSubnet: any };
+  let agent: { start: any; stop: any; status: any; logs: any; networkSubnet: any; routerEnv: any };
   let setupCalls: any[];
   let setupImpl: (input: any) => Promise<any>;
   let startCalls: any[];
@@ -64,6 +69,7 @@ describe('mcctl tailscale', () => {
       status: vi.fn(async () => RUNNING),
       logs: vi.fn(),
       networkSubnet: vi.fn(),
+      routerEnv: vi.fn(async () => null),
     };
     setupCalls = [];
     startCalls = [];
@@ -79,6 +85,7 @@ describe('mcctl tailscale', () => {
       agent,
       files: {
         readEnv: () => env,
+        routerHasProxyEnv: () => true,
         loadConfig: () => ({ tailscaleEnabled: true }),
       },
       setup: { execute: (i: unknown) => setupImpl(i) },
@@ -195,6 +202,9 @@ describe('mcctl tailscale', () => {
       setupImpl = async () => syncResult({ proxyProtocol: false });
       await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-a', noProxyProtocol: true });
       expect(out).toMatch(/PROXY protocol:\s+off/);
+    out = '';
+    await tailscaleCommand({ root, subCommand: 'status', json: true });
+    expect(JSON.parse(out)).toMatchObject({ proxyProtocol: false, proxyProtocolPending: false });
     });
 
     it('the init step never asks (the router is not running yet)', async () => {
@@ -308,7 +318,8 @@ describe('mcctl tailscale', () => {
   });
 
   it('status --json has the documented shape', async () => {
-    env.set('ROUTER_RECEIVE_PROXY_PROTOCOL', 'true');
+    wantProxy();
+    agent.routerEnv = vi.fn(async () => ({ running: true, receive: true, trusted: ['100.64.0.5/32'] }));
     expect(await tailscaleCommand({ root, subCommand: 'status', json: true })).toBe(0);
     expect(JSON.parse(out)).toEqual({
       setUp: true,
@@ -321,6 +332,7 @@ describe('mcctl tailscale', () => {
       httpsCertificates: true,
       serveConfigured: true,
       proxyProtocol: true,
+      proxyProtocolPending: false,
       online: true,
     });
   });
@@ -344,6 +356,24 @@ describe('mcctl tailscale', () => {
   it('status prints PROXY protocol on/off', async () => {
     await tailscaleCommand({ root, subCommand: 'status' });
     expect(out).toMatch(/PROXY protocol:\s+off/);
+  });
+
+  it('status says "waiting for mc-router" while the router does not accept the sidecar (#942)', async () => {
+    wantProxy();
+    await tailscaleCommand({ root, subCommand: 'status' });
+    expect(out).toMatch(/PROXY protocol:\s+waiting for mc-router/);
+    expect(out).toContain('mcctl tailscale start');
+    expect(out).not.toContain('--recreate-router');
+    out = '';
+    await tailscaleCommand({ root, subCommand: 'status', json: true });
+    expect(JSON.parse(out)).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
+  });
+
+  it('status says on once the router accepts the sidecar (#942)', async () => {
+    wantProxy();
+    agent.routerEnv = vi.fn(async () => ({ running: true, receive: true, trusted: ['100.64.0.5/32'] }));
+    await tailscaleCommand({ root, subCommand: 'status' });
+    expect(out).toMatch(/PROXY protocol:\s+on/);
   });
 
   it('fails when the platform is not initialized', async () => {

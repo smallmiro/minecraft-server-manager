@@ -198,7 +198,11 @@ export default function RoutingPage() {
               gridRow: { md: 'span 2' },
             }}
           >
-            <TailscaleSection isAdmin={isAdmin} proxyProtocol={data.tailscale?.proxyProtocol} />
+            <TailscaleSection
+              isAdmin={isAdmin}
+              proxyProtocol={data.tailscale?.proxyProtocol}
+              proxyProtocolPending={data.tailscale?.proxyProtocolPending}
+            />
           </BentoPanel>
           <BentoPanel
             role="region"

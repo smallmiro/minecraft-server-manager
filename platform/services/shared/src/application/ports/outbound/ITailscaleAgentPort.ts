@@ -17,6 +17,8 @@ export interface TailscaleStatus {
   certDomain: string | null;
   /** The node serves something (`tailscale serve status --json` is not empty). */
   serveConfigured: boolean;
+  /** A TCP handler of the live serve config sends PROXY protocol (`ProxyProtocol`), #942. */
+  serveProxyProtocol: boolean;
   online: boolean;
   /** Login URL while `NeedsLogin`, for troubleshooting. */
   authUrl?: string;

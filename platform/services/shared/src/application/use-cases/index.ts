@@ -26,6 +26,7 @@ export {
   SetupTailscaleUseCase,
   StartTailscaleUseCase,
   StopTailscaleUseCase,
+  tailscaleProxyState,
   TailscaleError,
   type TailscaleErrorCode,
   type TailscaleDeps,

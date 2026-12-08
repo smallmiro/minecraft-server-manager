@@ -252,10 +252,13 @@ function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onD
 export function TailscaleSection({
   isAdmin = false,
   proxyProtocol,
+  proxyProtocolPending,
 }: {
   isAdmin?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocol` */
+  /** From /api/router/status `tailscale.proxyProtocol` (effective: serve sends it and the router accepts the sidecar) */
   proxyProtocol?: boolean;
+  /** From /api/router/status `tailscale.proxyProtocolPending` (wanted, not active yet) */
+  proxyProtocolPending?: boolean;
 }) {
   const { data, isLoading, error } = useTailscaleStatus();
   const start = useStartTailscale();
@@ -433,10 +436,19 @@ export function TailscaleSection({
               <Row label="Console URL">
                 <Mono value={data.consoleUrl} />
               </Row>
-              {proxyProtocol !== undefined && <Row label="PROXY Protocol">{proxyProtocol ? 'On' : 'Off'}</Row>}
+              {proxyProtocol !== undefined && (
+                <Row label="PROXY Protocol">
+                  {proxyProtocol ? 'On' : proxyProtocolPending ? 'Waiting for mc-router' : 'Off'}
+                </Row>
+              )}
             </TableBody>
           </Table>
         </Box>
+        {isAdmin && !proxyProtocol && proxyProtocolPending && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            PROXY protocol is not active yet. Run <code>mcctl tailscale start</code>: it turns it on or says what mc-router needs.
+          </Alert>
+        )}
       </CardContent>
       {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />}
       <Dialog open={stopOpen} onClose={stop.isPending ? undefined : () => setStopOpen(false)} aria-labelledby="ts-stop-title">

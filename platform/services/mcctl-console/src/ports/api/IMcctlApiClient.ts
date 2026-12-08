@@ -525,7 +525,10 @@ export interface RouterTailscale {
   dnsName: string | null;
   tailnetIPv4: string | null;
   consoleUrl: string | null;
+  /** Effective: true only while serve sends PROXY and the running router accepts the sidecar */
   proxyProtocol: boolean;
+  /** Wanted but not active yet (older APIs omit it) */
+  proxyProtocolPending?: boolean;
 }
 
 export interface RouterPlayitSummary {

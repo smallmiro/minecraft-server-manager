@@ -2674,11 +2674,12 @@ API는 `POST /api/tailscale/setup`과 `POST /api/tailscale/start`에서 같은 �
   "httpsCertificates": true,
   "serveConfigured": true,
   "proxyProtocol": false,
+  "proxyProtocolPending": false,
   "online": true
 }
 ```
 
-노드가 답할 수 없는 필드는 `null`입니다. `authUrl`은 `backendState`가 `NeedsLogin`일 때만 추가됩니다. `proxyProtocol`은 `.env`의 `ROUTER_RECEIVE_PROXY_PROTOCOL`(원하는 상태)을 읽으며, 실제로 PROXY가 활성인지는 `setup`과 `start`가 출력하고 반환합니다.
+노드가 답할 수 없는 필드는 `null`입니다. `authUrl`은 `backendState`가 `NeedsLogin`일 때만 추가됩니다. `proxyProtocol`은 `.env`가 PROXY를 원하고, 사이드카의 실제 serve 설정이 PROXY를 보내며, 실행 중인 mc-router가 사이드카를 받아들일 때만 `true`입니다. `proxyProtocolPending`은 원하지만 아직 활성이 아닐 때 `true`이며, 이때 텍스트 출력은 `waiting for mc-router`와 함께 `mcctl tailscale start`를 안내합니다. 이 명령이 PROXY를 켜거나 mc-router에 필요한 조치를 알려 줍니다.
 
 `mcctl init`에는 선택적인 Tailscale 단계가 있습니다. `--tailscale-key <key>`는 그 키로 설정하고, `--no-tailscale`은 건너뜁니다. 터미널이 없고 두 플래그도 없으면 이 단계를 건너뜁니다. 설정이 실패해도 `init`은 실패하지 않으므로 `mcctl tailscale setup`을 다시 실행하세요.
 

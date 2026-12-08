@@ -101,6 +101,7 @@ export const TailscaleSummarySchema = Type.Object({
   tailnetIPv4: Nullable(Type.String()),
   consoleUrl: Nullable(Type.String()),
   proxyProtocol: Type.Boolean(),
+  proxyProtocolPending: Type.Boolean(),
 });
 
 export { ErrorResponseSchema };

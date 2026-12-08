@@ -8,6 +8,7 @@ import {
   StartTailscaleUseCase,
   StopTailscaleUseCase,
   TailscaleError,
+  tailscaleProxyState,
   FileServerSpecRepository,
   DockerComposeRuntimeAdapter,
   resolveHostIpsAsync,
@@ -38,7 +39,7 @@ export interface TailscaleCommandOptions {
 /** What the command drives; tests replace `tailscaleDeps.create` with fakes. */
 export interface TailscaleServices {
   agent: ITailscaleAgentPort;
-  files: Pick<ITailscaleFilesPort, 'readEnv' | 'loadConfig'>;
+  files: ITailscaleFilesPort;
   setup: { execute(input: TailscaleSetupInput): Promise<TailscaleSetupResult> };
   start: { execute(input?: TailscaleStartInput): Promise<TailscaleSyncResult> };
 }
@@ -65,14 +66,17 @@ export const tailscaleDeps = {
 
 const AUTH_KEY_PAGE = 'https://login.tailscale.com/admin/settings/keys';
 
+function proxyLabel(s: { proxyProtocol: boolean; proxyProtocolPending: boolean }): string {
+  return s.proxyProtocol ? colors.green('on') : s.proxyProtocolPending ? colors.yellow('waiting for mc-router') : colors.dim('off');
+}
+
 function printSync(result: TailscaleSyncResult): void {
   const { status } = result;
   console.log('');
   console.log(`  Console:      ${colors.cyan(result.consoleUrl)}`);
   console.log(`  Node:         ${status.hostname ?? '-'}`);
   console.log(`  Tailnet IPv4: ${status.tailnetIPv4 ?? '-'}`);
-  const proxy = result.proxyProtocol ? colors.green('on') : result.proxyProtocolPending ? colors.yellow('waiting for mc-router') : colors.dim('off');
-  console.log(`  PROXY protocol: ${proxy}`);
+  console.log(`  PROXY protocol: ${proxyLabel(result)}`);
   for (const w of result.warnings) log.warn(w);
   for (const f of result.failed) log.warn(`Could not re-render ${f.server}: ${f.reason}`);
   if (result.recreated.length > 0) {
@@ -191,14 +195,15 @@ export async function runTailscaleSetup(
  *   consoleUrl: string|null,      // https://<dnsName>
  *   httpsCertificates: boolean,   // tailnet HTTPS enabled
  *   serveConfigured: boolean,
- *   proxyProtocol: boolean,       // .env ROUTER_RECEIVE_PROXY_PROTOCOL
+ *   proxyProtocol: boolean,       // wanted in .env, serve sends it AND the running router accepts the sidecar
+ *   proxyProtocolPending: boolean, // wanted, but not active yet
  *   online: boolean,
  *   authUrl?: string              // only while NeedsLogin
  * }
  */
 async function handleStatus(services: TailscaleServices, json: boolean): Promise<number> {
   const s = await services.agent.status();
-  const proxy = services.files.readEnv().get('ROUTER_RECEIVE_PROXY_PROTOCOL')?.trim().toLowerCase();
+  const proxy = await tailscaleProxyState(services, s);
   const view = {
     setUp: services.files.loadConfig()?.tailscaleEnabled === true,
     container: s.containerStatus,
@@ -209,7 +214,7 @@ async function handleStatus(services: TailscaleServices, json: boolean): Promise
     consoleUrl: s.dnsName ? `https://${s.dnsName}` : null,
     httpsCertificates: s.certDomain !== null,
     serveConfigured: s.serveConfigured,
-    proxyProtocol: proxy === 'true' || proxy === '1',
+    ...proxy,
     online: s.online,
     ...(s.authUrl ? { authUrl: s.authUrl } : {}),
   };
@@ -229,7 +234,8 @@ async function handleStatus(services: TailscaleServices, json: boolean): Promise
   console.log(`  Console:       ${view.consoleUrl ?? '-'}`);
   console.log(`  HTTPS certs:   ${yn(view.httpsCertificates)}`);
   console.log(`  Serve:         ${yn(view.serveConfigured)}`);
-  console.log(`  PROXY protocol: ${yn(view.proxyProtocol)}`);
+  console.log(`  PROXY protocol: ${proxyLabel(view)}`);
+  if (view.proxyProtocolPending) console.log(`  PROXY protocol is not active yet: run ${colors.bold('mcctl tailscale start')}, which turns it on or says what mc-router needs`);
   if (view.authUrl) console.log(`  Log in at:     ${colors.cyan(view.authUrl)}`);
   console.log('');
   return 0;

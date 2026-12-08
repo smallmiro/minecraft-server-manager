@@ -336,7 +336,7 @@ External Players → playit.gg cloud → playit-agent (host) → localhost:25565
 | `mcctl tailscale setup [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | Add the `tailscale` service (backup first), log in, write `tailscale/config/serve.json`, set `TAILSCALE_CONSOLE_URL`, add the tailnet IP to `HOST_IPS`, sync server specs. Prompts for the key (masked) only when `tailscale/state` has no node identity |
 | `mcctl tailscale start [--recreate-router]` | Start the sidecar and sync again |
 | `mcctl tailscale stop` | Stop the sidecar |
-| `mcctl tailscale status [--json]` | Container, node, tailnet IPv4, MagicDNS name, console URL, serve, PROXY protocol |
+| `mcctl tailscale status [--json]` | Container, node, tailnet IPv4, MagicDNS name, console URL, serve, PROXY protocol (on / waiting for mc-router / off; JSON `proxyProtocol`, `proxyProtocolPending`) |
 | `mcctl init --tailscale-key <key>` / `--no-tailscale` | Set up the sidecar during init / skip it |
 | `mcctl config <server> --proxy-protocol on\|off` | Per-server real player IPs (Paper, Purpur, Folia; mc-router 1.56.0+). A stopped server is recreated; a running one needs `mcctl stop <s> && mcctl start <s>` (a restart is not enough) |
 
@@ -1612,7 +1612,7 @@ curl -u admin:password http://localhost:5001/api/servers            # basic
 
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/api/router/status` | `{router {name, status, health, port, uptime?, uptimeSeconds?, mode: "--in-docker (auto-discovery)", routes [{hostname, target, serverStatus, serverType?, serverVersion?, autoScaleUp?, autoScaleDown?, discoveredByRouter?}], image?, autoScale? {up, down, downAfter?, asleepMotd?}, resolver? {hostIp?, hostIps}}, avahi, playit?, tailscale? {running, dnsName, tailnetIPv4, consoleUrl, proxyProtocol}}`; `discoveredByRouter` is absent when mc-router or its management API `127.0.0.1:25580/routes` is unreadable, and for stopped routes while global `AUTO_SCALE_UP` is off |
+| GET | `/api/router/status` | `{router {name, status, health, port, uptime?, uptimeSeconds?, mode: "--in-docker (auto-discovery)", routes [{hostname, target, serverStatus, serverType?, serverVersion?, autoScaleUp?, autoScaleDown?, discoveredByRouter?}], image?, autoScale? {up, down, downAfter?, asleepMotd?}, resolver? {hostIp?, hostIps}}, avahi, playit?, tailscale? {running, dnsName, tailnetIPv4, consoleUrl, proxyProtocol, proxyProtocolPending}}`; `discoveredByRouter` is absent when mc-router or its management API `127.0.0.1:25580/routes` is unreadable, and for stopped routes while global `AUTO_SCALE_UP` is off |
 | GET | `/api/router/status/stream` | SSE `router-status` (on connect, then only on change; `uptimeSeconds` ignored), `router-status-error {timestamp}`; `?interval=` 1000-60000 (5000) |
 | GET | `/api/router/logs/stream` | SSE `connected`, `router-log {ts?, kind: connect/wake/error/info, hostname?, target?, player?, raw}`, `end {code, error?}`; `?tail=` 1-500 (100) |
 | POST | `/api/router/restart` | `docker compose restart router` → `{success, message}`; 500 `{error, message}`; audit `router.restart`; the console shows the button to admins only |
