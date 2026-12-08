@@ -215,6 +215,42 @@ describe('patchRouterCompose', () => {
     });
   });
 
+  // Tailscale finds the router by this label only: without it PROXY stays pending (#941)
+  describe('router role label (#674, #941)', () => {
+    const LABEL_TEMPLATE = TEMPLATE.replace(
+      '    container_name: mc-router\n',
+      '    container_name: mc-router\n    # mcctl finds its containers by this label, not by name (#674)\n    labels:\n      io.mcctl.role: "router"\n',
+    );
+    const router = (content: string) =>
+      (yaml.load(content) as { services: Record<string, Record<string, unknown>> }).services['router']!;
+
+    it('adds the template label, with its comment, to a router without labels and keeps everything else', () => {
+      const r = patchRouterCompose(OLD, LABEL_TEMPLATE);
+      expect(r.skipped).toBeUndefined();
+      expect(r.changes).toContain('router.labels added');
+      expect(router(r.content)['labels']).toEqual({ 'io.mcctl.role': 'router' });
+      expect(r.content).toContain(
+        '    # mcctl finds its containers by this label, not by name (#674)\n    labels:\n      io.mcctl.role: "router"\n    networks:\n      - minecraft-net\n\n  # my own service',
+      );
+      expect(patchRouterCompose(r.content, LABEL_TEMPLATE).changes).not.toContain('router.labels added');
+    });
+
+    it('leaves labels the user already has alone', () => {
+      const user = OLD.replace('    container_name: mc-router\n', '    container_name: mc-router\n    labels:\n      traefik.enable: "false"\n');
+      const r = patchRouterCompose(user, LABEL_TEMPLATE);
+      expect(r.changes).not.toContain('router.labels added');
+      expect(router(r.content)['labels']).toEqual({ 'traefik.enable': 'false' });
+    });
+
+    it('brings a compose written before #674 to the bundled template label', () => {
+      const bundled = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../templates/docker-compose.yml'), 'utf-8');
+      const r = patchRouterCompose(OLD, bundled);
+      expect(r.skipped).toBeUndefined();
+      expect(r.changes).toContain('router.labels added');
+      expect(router(r.content)['labels']).toEqual({ 'io.mcctl.role': 'router' });
+    });
+  });
+
   describe('PROXY protocol router env (#900)', () => {
     const ENV_TEMPLATE = TEMPLATE.replace(
       '      IN_DOCKER: "true"\n',
