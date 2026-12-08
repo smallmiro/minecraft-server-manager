@@ -71,10 +71,14 @@ function newer(a: string, b: string): boolean {
 
 const isVersion = (t: string) => /^\d+(\.\d+)*$/.test(t);
 
-/** Service keys added from the template's router when the user's service has none (logging: #662). */
+/**
+ * Service keys added from the template's router when the user's service has none (logging: #662).
+ * labels: Tailscale finds the router only by io.mcctl.role (#674, #941); a router with its own labels is left alone.
+ */
 const ADDED: Array<[service: string, key: string]> = [
   ['router', 'group_add'],
   ['router', 'logging'],
+  ['router', 'labels'],
   ['playit', 'logging'],
 ];
 /** Service keys this patch manages: compared with the template, everything else must stay as it was. */
