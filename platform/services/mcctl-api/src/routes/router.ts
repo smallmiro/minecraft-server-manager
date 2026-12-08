@@ -86,7 +86,7 @@ export async function buildRouterStatusPayload(
           const env = files.readEnv();
           const tsAgent = container.tailscaleAgent();
           const agent = await tsAgent.status();
-          const proxy = await tailscaleProxyState({ agent: tsAgent, files });
+          const proxy = await tailscaleProxyState({ agent: tsAgent, files }, agent);
           tailscale = {
             running: agent.containerStatus === 'running' && agent.backendState === 'Running',
             dnsName: agent.dnsName,

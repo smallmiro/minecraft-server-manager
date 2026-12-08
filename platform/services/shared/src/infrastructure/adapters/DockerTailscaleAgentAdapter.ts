@@ -45,6 +45,7 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
       tailnetIPv4: null,
       certDomain: null,
       serveConfigured: false,
+      serveProxyProtocol: false,
       online: false,
     };
     if (container?.state !== 'running') return status;
@@ -53,7 +54,14 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
       this.query(['exec', container.name, 'tailscale', 'status', '--json']),
       this.query(['exec', container.name, 'tailscale', 'serve', 'status', '--json']),
     ]);
-    return { ...status, ...parseTailscaleStatus(raw), serveConfigured: Object.keys(parseObject(serve) ?? {}).length > 0 };
+    const config = parseObject(serve) ?? {};
+    const tcp = (config['TCP'] ?? {}) as Record<string, { ProxyProtocol?: unknown } | null>;
+    return {
+      ...status,
+      ...parseTailscaleStatus(raw),
+      serveConfigured: Object.keys(config).length > 0,
+      serveProxyProtocol: Object.values(tcp).some((h) => Boolean(h?.ProxyProtocol)),
+    };
   }
 
   async logs(tail: number, since?: Date): Promise<string> {

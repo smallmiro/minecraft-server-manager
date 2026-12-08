@@ -195,15 +195,15 @@ export async function runTailscaleSetup(
  *   consoleUrl: string|null,      // https://<dnsName>
  *   httpsCertificates: boolean,   // tailnet HTTPS enabled
  *   serveConfigured: boolean,
- *   proxyProtocol: boolean,       // wanted in .env AND the running router accepts the sidecar
- *   proxyProtocolPending: boolean, // wanted, but mc-router does not accept the sidecar yet
+ *   proxyProtocol: boolean,       // wanted in .env, serve sends it AND the running router accepts the sidecar
+ *   proxyProtocolPending: boolean, // wanted, but not active yet
  *   online: boolean,
  *   authUrl?: string              // only while NeedsLogin
  * }
  */
 async function handleStatus(services: TailscaleServices, json: boolean): Promise<number> {
   const s = await services.agent.status();
-  const proxy = await tailscaleProxyState(services);
+  const proxy = await tailscaleProxyState(services, s);
   const view = {
     setUp: services.files.loadConfig()?.tailscaleEnabled === true,
     container: s.containerStatus,
@@ -235,7 +235,7 @@ async function handleStatus(services: TailscaleServices, json: boolean): Promise
   console.log(`  HTTPS certs:   ${yn(view.httpsCertificates)}`);
   console.log(`  Serve:         ${yn(view.serveConfigured)}`);
   console.log(`  PROXY protocol: ${proxyLabel(view)}`);
-  if (view.proxyProtocolPending) console.log(`  PROXY protocol waits for mc-router: turn it on with ${colors.bold('mcctl tailscale start --recreate-router')}`);
+  if (view.proxyProtocolPending) console.log(`  PROXY protocol is not active yet: run ${colors.bold('mcctl tailscale start')}, which turns it on or says what mc-router needs`);
   if (view.authUrl) console.log(`  Log in at:     ${colors.cyan(view.authUrl)}`);
   console.log('');
   return 0;

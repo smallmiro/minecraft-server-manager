@@ -255,9 +255,9 @@ export function TailscaleSection({
   proxyProtocolPending,
 }: {
   isAdmin?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocol` (effective: the router accepts the sidecar) */
+  /** From /api/router/status `tailscale.proxyProtocol` (effective: serve sends it and the router accepts the sidecar) */
   proxyProtocol?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocolPending` (wanted, router not ready) */
+  /** From /api/router/status `tailscale.proxyProtocolPending` (wanted, not active yet) */
   proxyProtocolPending?: boolean;
 }) {
   const { data, isLoading, error } = useTailscaleStatus();
@@ -446,7 +446,7 @@ export function TailscaleSection({
         </Box>
         {isAdmin && !proxyProtocol && proxyProtocolPending && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            PROXY protocol waits for mc-router. Turn it on with <code>mcctl tailscale start --recreate-router</code>.
+            PROXY protocol is not active yet. Run <code>mcctl tailscale start</code>: it turns it on or says what mc-router needs.
           </Alert>
         )}
       </CardContent>
