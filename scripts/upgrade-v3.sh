@@ -337,7 +337,7 @@ prefix_of() { (cd "$(dirname "$1")/.." 2>/dev/null && pwd -P); }
 # check_npm_prefix [PM2 Node major]
 check_npm_prefix() {
   local first np interp hint
-  first=$(printf '%s\n' "$MCCTL_INSTALLS" | head -n 1)
+  first=$(head -n 1 <<<"$MCCTL_INSTALLS")
   np=$(capture npm prefix -g | tail -n 1)
   if [ -z "$np" ] || [ ! -d "$np" ]; then return 0; fi
   np=$(cd "$np" && pwd -P)
@@ -395,8 +395,8 @@ step0_precheck() {
     if [ -n "$t" ]; then
       say "PM2 apps (name status node kill_timeout):"
       say "$(printf '%s\n' "$t" | sed 's/^/      /')"
-      pm2_major=$(printf '%s\n' "$t" | awk '$3 != "?" { split($3, a, "."); print a[1]; exit }')
-      n=$(printf '%s\n' "$t" | awk -v m="$major_shell" '$3 != "?" { split($3, a, "."); if (a[1] != m) { print $3; exit } }')
+      pm2_major=$(awk '$3 != "?" { split($3, a, "."); print a[1]; exit }' <<<"$t")
+      n=$(awk -v m="$major_shell" '$3 != "?" { split($3, a, "."); if (a[1] != m) { print $3; exit } }' <<<"$t")
       if [ -n "$n" ]; then
         add_warning "PM2 runs Node $n but this shell has Node $(capture node --version): switch with 'nvm use <major>' before continuing (native better-sqlite3 ABI)"
       fi
@@ -675,7 +675,7 @@ eco_apply() {
     after=$(eco_state "$e") || after=""
     if [ -n "$after" ] && [ "$(state_get "$after" others)" = "$(state_get "$before" others)" ]; then
       for kv in $expect; do
-        printf '%s\n' "$after" | grep -qxF "$kv" || { after=""; break; }
+        grep -qxF "$kv" <<<"$after" || { after=""; break; }
       done
       if [ -n "$after" ]; then
         rm -f "$pre"
@@ -1001,7 +1001,7 @@ EOF
     # PM2 keeps the kill_timeout it registered; the file counts only after a restart
     if [ -f "$ROOT/ecosystem.config.cjs" ]; then
       want=$(state_get "$(eco_state "$ROOT/ecosystem.config.cjs")" kill)
-      have=$(printf '%s\n' "$apps" | awk '$1 == "mcctl-api" { print $4; exit }')
+      have=$(awk '$1 == "mcctl-api" { print $4; exit }' <<<"$apps")
       if [ -n "$want" ] && [ -n "$have" ]; then
         if [ "$have" = "$want" ]; then say "PM2 mcctl-api kill_timeout: $have (ok)"; else
           say "PM2 mcctl-api kill_timeout: $have, but ecosystem.config.cjs has $want (restart with: $RESTART_CMD)"
