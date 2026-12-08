@@ -4,6 +4,7 @@ import { requireAuth, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import { UserServerRepository } from '@/adapters/UserServerRepository';
 import { UserServerService } from '@/services/UserServerService';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
  */
 function getUserContext(session: { user: { name?: string | null; email: string; role?: string | null } }): UserContext {
   return {
-    username: session.user.name || session.user.email,
+    username: apiUserHeader(session.user),
     role: session.user.role || 'user',
   };
 }

@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createMcctlApiClient, McctlApiError } from '@/adapters/McctlApiAdapter';
 import { requireServerPermission, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
     const session = await requireServerPermission(await headers(), name, 'manage');
 
     const client = createMcctlApiClient({
-      username: session.user.name || session.user.email,
+      username: apiUserHeader(session.user),
       role: session.user.role || 'user',
     });
     return NextResponse.json(await client.applyHostnames(name));

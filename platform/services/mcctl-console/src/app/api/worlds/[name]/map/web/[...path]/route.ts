@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     upstream = await fetch(targetUrl, {
       headers: {
         'X-API-Key': apiKey,
-        'X-User': session.user.name || session.user.email,
+        'X-User': apiUserHeader(session.user),
         'X-Role': session.user.role || 'user',
       },
     });

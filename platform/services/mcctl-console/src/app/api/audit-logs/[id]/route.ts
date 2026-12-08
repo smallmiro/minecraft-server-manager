@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { apiUserHeader } from '@/lib/api-user-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export async function GET(
       {
         headers: {
           'X-API-Key': apiKey,
-          'X-User': session.user.name || session.user.email,
+          'X-User': apiUserHeader(session.user),
           'X-Role': session.user.role || 'user',
         },
       }
