@@ -525,7 +525,10 @@ export interface RouterTailscale {
   dnsName: string | null;
   tailnetIPv4: string | null;
   consoleUrl: string | null;
+  /** Effective: true only when the running router accepts the sidecar */
   proxyProtocol: boolean;
+  /** Wanted but waiting for mc-router (older APIs omit it) */
+  proxyProtocolPending?: boolean;
 }
 
 export interface RouterPlayitSummary {
