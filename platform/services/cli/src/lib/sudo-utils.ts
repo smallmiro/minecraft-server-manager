@@ -43,10 +43,13 @@ export async function promptSudoPasswordIfNeeded(
   // avahi is installed but no password provided - prompt user
   p.log.info('avahi-daemon detected. mDNS hostname registration uses sudo.');
 
-  const password = await p.password({
-    message: 'Enter sudo password (or press Enter to try sudo without a password):',
-    mask: '*',
-  });
+  // No terminal (script, CI): clack cannot prompt (#943), so go on as if Enter was pressed
+  const password = process.stdin.isTTY
+    ? await p.password({
+        message: 'Enter sudo password (or press Enter to try sudo without a password):',
+        mask: '*',
+      })
+    : '';
 
   // No password (Enter or cancel): the registrar runs `sudo -n`, which works with
   // NOPASSWD or cached credentials; otherwise the registration is skipped.
