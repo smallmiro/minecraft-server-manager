@@ -361,7 +361,7 @@ describe('mcctl tailscale', () => {
     wantProxy();
     await tailscaleCommand({ root, subCommand: 'status' });
     expect(out).toMatch(/PROXY protocol:\s+waiting for mc-router/);
-    expect(out).toContain('mcctl tailscale start');
+    expect(out).toContain('mcctl tailscale start --recreate-router');
     out = '';
     await tailscaleCommand({ root, subCommand: 'status', json: true });
     expect(JSON.parse(out)).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
