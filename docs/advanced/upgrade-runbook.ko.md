@@ -174,7 +174,7 @@ v3.0.0은 Bash 스크립트를 모두 없앱니다(#715). `mcctl`은 더 이상 
 
 사이드카는 선택 사항이며 업그레이드가 자동으로 추가하지 않습니다. 업그레이드 후 추가하려면 다음과 같이 합니다.
 
-1. 먼저 `mcctl upgrade`를 실행합니다. `docker-compose.yml`의 라우터 서비스에 `RECEIVE_PROXY_PROTOCOL`과 `TRUSTED_PROXIES`를 추가합니다(기본 꺼짐, 기존 값은 건드리지 않음). 두 항목이 없는 라우터는 PROXY protocol을 받을 수 없으며, 이 경우 `mcctl tailscale setup`은 켜지 않고 경고합니다.
+1. 먼저 `mcctl upgrade`를 실행합니다. `docker-compose.yml`의 라우터 서비스에 `RECEIVE_PROXY_PROTOCOL`과 `TRUSTED_PROXIES`를 추가합니다(기본 꺼짐, 기존 값은 건드리지 않음). 두 환경 변수가 없는 라우터는 PROXY protocol을 받을 수 없으며, 이 경우 `mcctl tailscale setup`은 켜지 않고 경고합니다. 라우터에 레이블이 없으면 `io.mcctl.role: "router"` 레이블도 추가합니다. Tailscale은 이 레이블로만 라우터를 찾으므로, 레이블이 없으면 PROXY가 계속 대기 상태로 남습니다.
 2. Tailscale 관리 콘솔에서 MagicDNS와 HTTPS Certificates를 켜고 태그가 붙은 auth key를 만듭니다.
 3. `mcctl tailscale setup --auth-key <key>`를 실행합니다. `docker-compose.yml`을 백업하고 `tailscale` 서비스를 추가하고 사이드카를 시작하며 tailnet IP를 `HOST_IPS`에 추가합니다. 실행 중인 서버는 목록으로만 보여 줍니다. 새 nip.io 호스트명을 받도록 한가한 시간에 서버마다 `mcctl stop <server> && mcctl start <server>`로 재생성하세요. PROXY protocol을 위해 라우터를 재생성해야 하면 `mcctl tailscale start --recreate-router`가 처리합니다(접속 중인 플레이어는 몇 초간 끊깁니다).
 4. 사이드카가 콘솔을 HTTPS로 제공하면 `setup`이 `TAILSCALE_CONSOLE_URL`을 설정합니다. 콘솔이 약 10초 안에 이 값을 다시 읽으므로 해당 주소의 로그인을 위해 재시작할 필요는 없습니다.

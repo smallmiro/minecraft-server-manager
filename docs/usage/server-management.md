@@ -262,7 +262,7 @@ The auto-scale settings are in the `environment:` of the `router` service in `<r
       AUTO_SCALE_ASLEEP_MOTD: "§e§lServer is sleeping§r\n§7Connect to wake up!"   # MOTD of a stopped server
 ```
 
-Apply a change with `mcctl router start` (`docker compose up -d router` recreates the container). `mcctl router restart` keeps the old values. `mcctl upgrade` patches only the router `image` and `group_add`, so these edits survive an upgrade.
+Apply a change with `mcctl router start` (`docker compose up -d router` recreates the container). `mcctl router restart` keeps the old values. `mcctl upgrade` only changes the router image tag and adds missing keys (`group_add`, `logging`, the `io.mcctl.role` label, the PROXY environment entries), never changing existing values, so these edits survive an upgrade.
 
 !!! note "New images and stopped servers"
     mc-router starts the existing container of a sleeping server, so after `mcctl update` pulls a new image, a stopped server keeps waking up on its old image until its container is recreated. `mcctl update` offers to do this (see [`mcctl update`](../cli/commands.md#mcctl-update)); by hand, run `docker compose up --no-start --no-deps mc-<server>` from the platform directory.

@@ -35,7 +35,7 @@ mcctl create
 6. **화이트리스트** - 기본값은 꺼짐이며, 켜면 플레이어를 추가할 수 있습니다
 7. **playit.gg 도메인** - playit.gg를 활성화한 경우에만
 
-`/etc/avahi/hosts`가 있으면(avahi-daemon이 설치된 경우) `<name>.local` 등록을 위해 먼저 sudo 비밀번호를 묻습니다(Enter를 누르면 비밀번호 없이 sudo를 시도합니다).
+`/etc/avahi/hosts`가 있으면(avahi-daemon이 설치된 경우) `<name>.local` 등록을 위해 먼저 sudo 비밀번호를 묻습니다(Enter를 누르면 비밀번호 없이 sudo를 시도합니다. 터미널이 없으면 묻지 않고 `sudo -n`을 시도하며, 실패하면 경고와 함께 건너뜁니다).
 
 ### CLI 모드 (자동화용)
 

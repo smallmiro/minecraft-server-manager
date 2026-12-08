@@ -147,7 +147,7 @@ The auto-scale settings are in the `environment:` of the `router` service in `<r
       AUTO_SCALE_ASLEEP_MOTD: "§e§lServer is sleeping§r\n§7Connect to wake up!"   # MOTD of a stopped server
 ```
 
-Apply a change with `mcctl router start` (`docker compose up -d router` recreates the container). `mcctl router restart` keeps the old values. `mcctl upgrade` patches only the router `image` and `group_add`, so these edits survive an upgrade.
+Apply a change with `mcctl router start` (`docker compose up -d router` recreates the container). `mcctl router restart` keeps the old values. `mcctl upgrade` only changes the router image tag and adds missing keys (`group_add`, `logging`, the `io.mcctl.role` label, the PROXY environment entries), never changing existing values, so these edits survive an upgrade.
 
 ---
 
@@ -477,7 +477,7 @@ mcctl upgrade [options]
 !!! warning "Existing containers keep their old settings"
     A container keeps the stop timeout, log settings and labels it was created with. Until you recreate it, it uses Docker's 10 second stop timeout and the old log settings. When a server is idle, run the command the upgrade prints: `docker stop -t 90 mc-<name> && mcctl start <name>`. Servers without labels are still found through the compose project. If you raised `STOP_DURATION` (or `STOP_SERVER_ANNOUNCE_DELAY`) of a server above 90 seconds, raise its `stop_grace_period` as well.
 
-**docker-compose.yml router patch:** the `router` service's `image` tag and `group_add` entry are aligned with the bundled template, and the `router` and `playit` services get the `logging` block when they have none. Other services, ports, comments, and line endings are kept.
+**docker-compose.yml router patch:** the `router` service's `image` tag and `group_add` entry are aligned with the bundled template, and the `router` and `playit` services get the `logging` block when they have none. The `router` service also gets the `io.mcctl.role: "router"` label when it has no `labels:` (the Tailscale sidecar finds mc-router by this label) and the `RECEIVE_PROXY_PROTOCOL` and `TRUSTED_PROXIES` environment entries when missing (off by default). Apart from the image tag, existing values are never changed. Other services, ports, comments, and line endings are kept.
 
 - A line diff is shown, then you are asked to confirm (`--non-interactive` applies without asking, `--dry-run` shows the diff only)
 - The original file is backed up as `docker-compose.yml.bak-<timestamp>` and restored if writing fails
@@ -548,7 +548,7 @@ New servers get 4G of memory (6G for modpack types) and the `itzg/minecraft-serv
     - Environment variable: `MCCTL_SUDO_PASSWORD`
     - CLI option: `--sudo-password`
 
-    If avahi-daemon is installed and no password is provided, you will be prompted interactively.
+    If avahi-daemon is installed and no password is provided, you are prompted only when stdin is a terminal. Without a terminal (a script, CI, `</dev/null`), there is no prompt: mcctl tries `sudo -n` (`NOPASSWD` or cached credentials), and if that fails it skips the mDNS step with a warning. The server is still created or deleted.
 
 **Examples:**
 

@@ -127,7 +127,7 @@ mcctl status router
 mcctl router start
 ```
 
-`mcctl router restart`는 이전 설정을 그대로 사용합니다. `mcctl router start`는 편집한 파일로 컨테이너를 다시 만듭니다. `mcctl upgrade`는 이 파일에서 router의 `image`와 `group_add`만 바꾸므로 편집한 내용은 유지됩니다. 한 서버만 자동 스케일링을 끄려면 그 서버의 [server.yaml](server-yaml.ko.md)에서 `routing.autoScale`을 설정합니다.
+`mcctl router restart`는 이전 설정을 그대로 사용합니다. `mcctl router start`는 편집한 파일로 컨테이너를 다시 만듭니다. `mcctl upgrade`는 이 파일에서 router의 이미지 태그만 바꾸고 없는 키(`group_add`, `logging`, `io.mcctl.role` 레이블, PROXY 환경 변수)만 추가하며 기존 값은 바꾸지 않으므로 편집한 내용은 유지됩니다. 한 서버만 자동 스케일링을 끄려면 그 서버의 [server.yaml](server-yaml.ko.md)에서 `routing.autoScale`을 설정합니다.
 
 ### 서버 속성 변경
 

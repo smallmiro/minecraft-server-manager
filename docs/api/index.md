@@ -166,7 +166,7 @@ Authentication failures:
 
 ### User and role headers { #user-headers }
 
-When the Web Console forwards a request that needs them, it adds the signed-in user's name and role as `X-User` and `X-Role`. Other clients send the same headers to use these routes:
+When the Web Console forwards a request that needs them, it adds the signed-in user's name and role as `X-User` and `X-Role`. If the name is not printable ASCII (for example a Korean name), `X-User` carries the user's email instead. Other clients send the same headers to use these routes:
 
 | Header | Used by |
 |--------|---------|

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Console requests for users with non-ASCII names** (#915) - The console sent the signed-in user's display name as the `X-User` header, and a name such as `오준환` made the request fail. `X-User` is now the name when it is printable ASCII and the user's email otherwise.
+- **`mcctl upgrade` adds the router role label** (#941) - On installs from before the `io.mcctl.*` labels, the router had no `io.mcctl.role: "router"` label, so the Tailscale sidecar could not find mc-router and PROXY protocol stayed pending. `mcctl upgrade` now adds the label when the router has no `labels:`. Existing values are never changed.
+- **Tailscale PROXY status** (#942) - `mcctl tailscale status` (and `--json`), `GET /api/router/status` (`tailscale.proxyProtocol`, new `tailscale.proxyProtocolPending`) and the console Routing page said PROXY was on from `.env` alone. They now show it as on only while `.env` wants it, the sidecar's live serve config sends it and the running mc-router accepts the sidecar. Otherwise they show "waiting for mc-router" with a hint to run `mcctl tailscale start`.
+- **`mcctl create` / `delete` without a terminal** (#943) - When `/etc/avahi/hosts` exists and no sudo password is given, the commands crashed at the password prompt in a script, CI or with `</dev/null`. They now ask only when stdin is a terminal; otherwise they try `sudo -n` and skip the mDNS step with a warning if that fails. The server is still created or deleted.
+
 ## [3.2.0] - 2026-12-07
 
 > **Upgrade notes.**
