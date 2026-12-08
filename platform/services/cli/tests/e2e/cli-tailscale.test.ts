@@ -16,7 +16,7 @@ const STATUS = JSON.stringify({
 const FAKE_DOCKER = `#!/bin/sh
 echo "$@" >> "$MCCTL_ROOT/docker.log"
 case "$1" in
-  ps) printf 'mcctl-tailscale\\trunning\\n';;
+  ps) case "$*" in *role=router*) ;; *) printf 'mcctl-tailscale\\trunning\\n';; esac;; # no mc-router container
   exec) case "$*" in *serve*) echo '{"TCP":{"443":{}}}';; *) echo '${STATUS}';; esac;;
   network) echo '[{"Subnet":"172.28.0.0/16"}]';;
   compose) exit 0;;
@@ -52,7 +52,8 @@ describe('mcctl tailscale', () => {
   });
 
   it('status --json reports the sidecar in the documented shape', () => {
-    writeFileSync(join(root, '.env'), 'ROUTER_RECEIVE_PROXY_PROTOCOL=true\n');
+    // PROXY wanted, but no router accepts the sidecar: pending, not on (#942)
+    writeFileSync(join(root, '.env'), 'ROUTER_RECEIVE_PROXY_PROTOCOL=true\nTAILSCALE_IPV4=172.28.255.254\n');
     const { status, stdout } = run(['tailscale', 'status', '--json']);
     expect(status).toBe(0);
     expect(JSON.parse(stdout)).toEqual({
@@ -65,7 +66,8 @@ describe('mcctl tailscale', () => {
       consoleUrl: 'https://mcctl.tail1.ts.net',
       httpsCertificates: true,
       serveConfigured: true,
-      proxyProtocol: true,
+      proxyProtocol: false,
+      proxyProtocolPending: true,
       online: true,
     });
   });
