@@ -107,6 +107,21 @@ describe('TailscaleSection', () => {
       expect(screen.getByText('On')).toBeInTheDocument();
     });
 
+    it('shows Waiting for mc-router while PROXY is pending', () => {
+      mockStatus(configured());
+      render(<TailscaleSection isAdmin proxyProtocol={false} proxyProtocolPending />);
+      expect(screen.getByText('Waiting for mc-router')).toBeInTheDocument();
+      expect(screen.queryByText('On')).not.toBeInTheDocument();
+      expect(screen.getByText(/mcctl tailscale start --recreate-router/)).toBeInTheDocument();
+    });
+
+    it('shows Off when PROXY is neither on nor pending', () => {
+      mockStatus(configured());
+      render(<TailscaleSection isAdmin proxyProtocol={false} />);
+      expect(screen.getByText('Off')).toBeInTheDocument();
+      expect(screen.queryByText('Waiting for mc-router')).not.toBeInTheDocument();
+    });
+
     it('stop asks for confirmation', () => {
       mockStatus(configured());
       render(<TailscaleSection isAdmin />);
