@@ -235,7 +235,7 @@ async function handleStatus(services: TailscaleServices, json: boolean): Promise
   console.log(`  HTTPS certs:   ${yn(view.httpsCertificates)}`);
   console.log(`  Serve:         ${yn(view.serveConfigured)}`);
   console.log(`  PROXY protocol: ${proxyLabel(view)}`);
-  if (view.proxyProtocolPending) console.log(`  PROXY protocol waits for mc-router: start it, then run ${colors.bold('mcctl tailscale start')}`);
+  if (view.proxyProtocolPending) console.log(`  PROXY protocol waits for mc-router: turn it on with ${colors.bold('mcctl tailscale start --recreate-router')}`);
   if (view.authUrl) console.log(`  Log in at:     ${colors.cyan(view.authUrl)}`);
   console.log('');
   return 0;

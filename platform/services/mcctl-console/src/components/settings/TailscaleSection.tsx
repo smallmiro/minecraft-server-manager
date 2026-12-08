@@ -441,14 +441,14 @@ export function TailscaleSection({
                   {proxyProtocol ? 'On' : proxyProtocolPending ? 'Waiting for mc-router' : 'Off'}
                 </Row>
               )}
-              {isAdmin && !proxyProtocol && proxyProtocolPending && (
-                <Alert severity="info">
-                  Run `mcctl tailscale start --recreate-router` (or tick &apos;Recreate mc-router now&apos; in setup) to turn it on.
-                </Alert>
-              )}
             </TableBody>
           </Table>
         </Box>
+        {isAdmin && !proxyProtocol && proxyProtocolPending && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            PROXY protocol waits for mc-router. Turn it on with <code>mcctl tailscale start --recreate-router</code>.
+          </Alert>
+        )}
       </CardContent>
       {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />}
       <Dialog open={stopOpen} onClose={stop.isPending ? undefined : () => setStopOpen(false)} aria-labelledby="ts-stop-title">
