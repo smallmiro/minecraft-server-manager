@@ -124,6 +124,7 @@ describe('DockerTailscaleAgentAdapter.status (#898)', () => {
       tailnetIPv4: '100.101.102.103',
       certDomain: 'mcctl.tail1234.ts.net',
       serveConfigured: true,
+      serveProxyProtocol: false,
       online: true,
     });
     // found by the role label, not by a hard-coded name
@@ -131,6 +132,12 @@ describe('DockerTailscaleAgentAdapter.status (#898)', () => {
       'ps', '-a', '--filter', 'label=io.mcctl.role=tailscale', '--format', '{{.Names}}\t{{.State}}',
     ]);
     expect(calls().filter((c) => c.args[0] === 'exec').map((c) => c.args[1])).toEqual(['mcctl-tailscale', 'mcctl-tailscale']);
+  });
+
+  it('running: serveProxyProtocol is true while TCP 25565 sends PROXY protocol (#942)', async () => {
+    const serve = JSON.stringify({ TCP: { '25565': { TCPForward: 'mc-router:25565', ProxyProtocol: 2 }, '443': { HTTPS: true } } });
+    scenario({ containers: [SIDECAR], status: fixture('status-running.json'), serve });
+    expect(await adapter.status()).toMatchObject({ serveConfigured: true, serveProxyProtocol: true });
   });
 
   it('needs-login: reports the auth URL and no tailnet identity', async () => {
@@ -143,6 +150,7 @@ describe('DockerTailscaleAgentAdapter.status (#898)', () => {
       tailnetIPv4: null,
       certDomain: null,
       serveConfigured: false,
+      serveProxyProtocol: false,
       online: false,
       authUrl: 'https://login.tailscale.com/a/1a2b3c4d5e6f',
     });
@@ -158,6 +166,7 @@ describe('DockerTailscaleAgentAdapter.status (#898)', () => {
       tailnetIPv4: null,
       certDomain: null,
       serveConfigured: false,
+      serveProxyProtocol: false,
       online: false,
     });
     expect(calls().some((c) => c.args[0] === 'exec')).toBe(false);

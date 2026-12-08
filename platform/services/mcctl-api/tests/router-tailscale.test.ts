@@ -24,6 +24,7 @@ const agentStatus = {
   tailnetIPv4: '100.64.0.1',
   certDomain: null,
   serveConfigured: true,
+  serveProxyProtocol: true,
   online: true,
 };
 
@@ -81,6 +82,11 @@ describe('router status tailscale summary (#902)', () => {
     routerEnv.mockResolvedValue({ running: true, receive: false, trusted: [] });
     expect((await get()).tailscale).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
     routerEnv.mockResolvedValue(null);
+    expect((await get()).tailscale).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
+  });
+
+  it('PROXY is pending while serve does not send it yet, even when the router accepts (#942)', async () => {
+    status.mockResolvedValue({ ...agentStatus, serveProxyProtocol: false });
     expect((await get()).tailscale).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
   });
 

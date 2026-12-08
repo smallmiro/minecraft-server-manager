@@ -17,6 +17,7 @@ const RUNNING: TailscaleStatus = {
   tailnetIPv4: '100.64.0.5',
   certDomain: 'mcctl.tail1.ts.net',
   serveConfigured: true,
+  serveProxyProtocol: true,
   online: true,
 };
 
@@ -361,7 +362,8 @@ describe('mcctl tailscale', () => {
     wantProxy();
     await tailscaleCommand({ root, subCommand: 'status' });
     expect(out).toMatch(/PROXY protocol:\s+waiting for mc-router/);
-    expect(out).toContain('mcctl tailscale start --recreate-router');
+    expect(out).toContain('mcctl tailscale start');
+    expect(out).not.toContain('--recreate-router');
     out = '';
     await tailscaleCommand({ root, subCommand: 'status', json: true });
     expect(JSON.parse(out)).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
