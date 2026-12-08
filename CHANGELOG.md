@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-09
+
+> **Upgrade notes.**
+> - Run `mcctl update`, then `mcctl upgrade`.
+> - On an install from before the `io.mcctl.*` labels that uses Tailscale, `mcctl upgrade` now adds the router label. Then run `mcctl tailscale start`, because PROXY protocol was stuck pending before.
+> - `mcctl tailscale status` now shows PROXY as on only when it is really active.
+
 ### Fixed
 - **Console requests for users with non-ASCII names** (#915) - The console sent the signed-in user's display name as the `X-User` header, and a name such as `오준환` made the request fail. `X-User` is now the name when it is printable ASCII and the user's email otherwise.
 - **`mcctl upgrade` adds the router role label** (#941) - On installs from before the `io.mcctl.*` labels, the router had no `io.mcctl.role: "router"` label, so the Tailscale sidecar could not find mc-router and PROXY protocol stayed pending. `mcctl upgrade` now adds the label when the router has no `labels:`. Existing values are never changed.

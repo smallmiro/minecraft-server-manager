@@ -1,6 +1,6 @@
 {
-  "release": "3.2.0",
-  "checkedAt": "2026-12-07",
+  "release": "3.2.1",
+  "checkedAt": "2026-12-08",
   "images": [
     {
       "image": "eclipse-temurin:25-jre",

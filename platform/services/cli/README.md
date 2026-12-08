@@ -91,6 +91,12 @@ mcctl logs myserver
 
 ## Changelog
 
+### v3.2.1 (2026-12-09)
+- **fix(console)**: console calls no longer fail for users with a non-ASCII display name (#915)
+- **fix(upgrade)**: `mcctl upgrade` adds the router `io.mcctl.role` label so Tailscale PROXY no longer stays pending; then run `mcctl tailscale start` (#941)
+- **fix(tailscale)**: `mcctl tailscale status` shows PROXY as on only when it is really active (#942)
+- **fix(cli)**: `mcctl create` / `delete` no longer ask for a sudo password without a terminal (#943)
+
 ### v3.2.0 (2026-12-07)
 - **feat(tailscale, preview)**: `mcctl tailscale setup|start|stop|status` runs a Tailscale sidecar; console over HTTPS inside your tailnet, tailnet players through mc-router, real player IPs on Paper/Purpur/Folia (`mcctl config <server> --proxy-protocol on`); Remote Access card on the console Routing page (#895-#904)
 - **security**: console SSE proxy hardening and admin-only checks on state-changing API routes; update to 3.2.0, especially before exposing the console on a tailnet

@@ -1,7 +1,7 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.2.0
-> **Last Updated**: 2026-12-07
+> **Version**: 3.2.1
+> **Last Updated**: 2026-12-09
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
 ---
@@ -3215,6 +3215,12 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.2.1 (2026-12-09) - Bug fixes
+
+Upgrade: run `mcctl update`, then `mcctl upgrade`. On an install from before the `io.mcctl.*` labels that uses Tailscale, `mcctl upgrade` adds the router `io.mcctl.role` label; then run `mcctl tailscale start` (PROXY protocol was stuck pending before).
+
+**Fixed:** console calls fail for users with a non-ASCII display name (#915, `X-User` is now the name if printable ASCII, else the email); `mcctl tailscale status`, `GET /api/router/status` and the console show PROXY as on only when it is really active, with a new `tailscale.proxyProtocolPending` field (#942); `mcctl create` / `delete` no longer prompt for sudo without a terminal (#943).
+
 ### Version 3.2.0 (2026-12-07) - Tailscale Remote Access (preview)
 
 Upgrade: run `mcctl update`, then `mcctl upgrade` (template mc-router image 1.47.1 -> 1.57.2; `mcctl upgrade` patches a tagged router image and recreates the router; an untagged `itzg/mc-router` must be pinned by hand). Tailscale is opt-in: nothing changes until `mcctl tailscale setup`.
@@ -3752,4 +3758,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.2.0, last updated 2026-12-07.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.2.1, last updated 2026-12-09.*
