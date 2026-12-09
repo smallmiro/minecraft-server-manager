@@ -8,7 +8,7 @@ import { headers } from 'next/headers';
 import { EXISTING_SERVER_NAME_PATTERN } from '@minecraft-docker/shared/naming';
 import { requireAuth, requireServerPermission, AuthError } from '@/lib/auth-utils';
 import { apiUserHeader } from '@/lib/api-user-header';
-import { linkAbort, createProxyStream } from '@/lib/sse-proxy';
+import { linkAbort, createProxyStream, CLIENT_CLOSED_STATUS } from '@/lib/sse-proxy';
 
 export const dynamic = 'force-dynamic';
 
@@ -135,6 +135,8 @@ export async function GET(
       },
     });
   } catch (error) {
+    // Client left before mcctl-api answered: not a failure
+    if (upstream.signal.aborted) return new Response(null, { status: CLIENT_CLOSED_STATUS });
     console.error('SSE proxy error:', error);
     return new Response('Failed to connect to SSE endpoint', { status: 500 });
   }

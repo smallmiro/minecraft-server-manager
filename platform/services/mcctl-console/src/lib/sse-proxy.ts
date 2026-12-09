@@ -65,3 +65,9 @@ export function createProxyStream(response: Response, upstream: AbortController)
     },
   });
 }
+
+/**
+ * Status for a request whose client already left (never seen by the client).
+ * 499 is nginx's "client closed request".
+ */
+export const CLIENT_CLOSED_STATUS = 499;
