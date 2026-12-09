@@ -258,6 +258,30 @@ describe('SSE Proxy Route', () => {
       expect(upstreamSignal.aborted).toBe(true);
     });
 
+    it('GET logs nothing when the client aborts while mcctl-api has not answered yet', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const abort = new AbortController();
+      (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(() => {
+        abort.abort();
+        return Promise.reject(new DOMException('This operation was aborted', 'AbortError'));
+      });
+
+      const request = new NextRequest('http://localhost:5000/api/sse/router/logs/stream', { signal: abort.signal });
+      await GET(request, { params: { path: ['router', 'logs', 'stream'] } });
+
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it('GET still logs a real fetch failure and returns 500', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new TypeError('fetch failed'));
+
+      const request = new NextRequest('http://localhost:5000/api/sse/router/logs/stream');
+      const response = await GET(request, { params: { path: ['router', 'logs', 'stream'] } });
+
+      expect(response.status).toBe(500);
+      expect(errorSpy).toHaveBeenCalled();
+    });
   });
 
   describe('GET', () => {
