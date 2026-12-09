@@ -182,7 +182,7 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/smallmiro/minecraft-server-manager
     - icon: material/web
-      link: https://www.mirolab.dev/mcctl/
+      link: https://www.mirolab.dev/mcctl/?utm_source=readthedocs&utm_id=mcctl
       name: Website
 
 copyright: Copyright &copy; 2025 smallmiro
