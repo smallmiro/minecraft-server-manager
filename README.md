@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/github/license/smallmiro/minecraft-server-manager)](https://github.com/smallmiro/minecraft-server-manager/blob/main/LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/smallmiro)
 
-> **Official Website:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/)  
+> **Official Website:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/?utm_source=github&utm_medium=readme&utm_id=mcctl)  
 > **Documentation:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/)
 
 Docker-based Minecraft server manager with automatic idle shutdown and web console.
