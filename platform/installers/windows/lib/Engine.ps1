@@ -41,6 +41,16 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
             else { $state.$key = [string]$Options[$key] }
         }
     }
+    # Keep schema 1 checkpoints written by the original six-step installer usable.
+    foreach ($item in @{ MemoryGB=0; KeepAwake=$false; PublicNetwork=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
+        if (!$state.PSObject.Properties[$item.Key]) { $state | Add-Member NoteProperty $item.Key $item.Value }
+    }
+    foreach ($key in 'MemoryGB','KeepAwake','PublicNetwork') {
+        if ($Options.ContainsKey($key)) {
+            if ($key -eq 'MemoryGB') { $state.MemoryGB = [int]$Options.MemoryGB }
+            else { $state.$key = [bool]$Options[$key] }
+        }
+    }
     if (!$state.McctlSpec) {
         # A source checkout uses its project version; release packaging can supply -McctlSpec.
         $manifest = Join-Path $InstallerRoot '../../../package.json'
