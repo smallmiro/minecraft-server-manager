@@ -9,7 +9,7 @@
 | **Node.js** | >= 18.0.0 | 20 LTS | mcctl CLI에 필요 |
 | **Docker Engine** | >= 24.0.0 | 최신 | 컨테이너 런타임 |
 | **Docker Compose** | >= 2.20.0 | 최신 | `include` 기능 필요 |
-| **OS** | Linux, macOS | Ubuntu 22.04+ | Windows는 WSL2 사용 |
+| **OS** | Linux, macOS, Windows 11 22H2 이상 | Ubuntu 22.04+ | [WSL 2를 통한 Windows 설치(미리 보기)](windows.md) |
 | **git** | >= 2.31 | 최신 | GitHub 월드 백업에만 필요 |
 | **PM2** | >= 6.0.0 | 최신 | 웹 콘솔에만 필요: `mcctl console init`은 `PATH`에 `pm2`가 있어야 함 (`npm install -g pm2`) |
 

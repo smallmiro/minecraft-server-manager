@@ -52,6 +52,7 @@ plugins:
             Home: 홈
             Overview: 개요
             Installation: 설치
+            Windows setup: Windows 설치
             Quick Start: 빠른 시작
             Guides: 가이드
             Servers: 서버
@@ -117,6 +118,7 @@ nav:
       - Home: index.md
       - Overview: getting-started/index.md
       - Installation: getting-started/installation.md
+      - Windows setup: getting-started/windows.md
       - Quick Start: getting-started/quickstart.md
   - Guides:
       - Servers:

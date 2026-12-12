@@ -138,7 +138,7 @@ mcctl backup restore
 
 | Requirement | Minimum | Recommended |
 |-------------|---------|-------------|
-| OS | Linux, macOS | Linux (Ubuntu 22.04+) |
+| OS | Linux, macOS, Windows 11 22H2+ | Linux (Ubuntu 22.04+) |
 | Node.js | 18.0.0+ | 20.0.0+ |
 | Docker | 24.0+ | Latest |
 | Docker Compose | v2.20+ | Latest |
@@ -146,7 +146,7 @@ mcctl backup restore
 | Storage | 10GB | 50GB+ SSD |
 
 !!! note "Windows Support"
-    Windows is not officially supported. Use WSL2 with Ubuntu for Windows environments.
+    For Windows 11, follow the [WSL 2 installer guide](windows.md). The installer is in preview.
 
 ## Next Steps
 

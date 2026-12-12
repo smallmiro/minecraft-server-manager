@@ -15,7 +15,7 @@ pnpm monorepo. 패키지는 `platform/services/` 아래에 있고, 상세 구조
 
 ## System Requirements
 
-- **Runtime**: Node.js >= 18, Docker Engine >= 24, Docker Compose >= 2.20 (`include` required), PM2 >= 6. Linux and macOS only.
+- **Runtime**: Node.js >= 18, Docker Engine >= 24, Docker Compose >= 2.20 (`include` required), PM2 >= 6. Native hosts run Linux or macOS. Windows 11 uses the [WSL 2 installer preview](docs/getting-started/windows.md).
 - **Development**: pnpm >= 8, TypeScript >= 5.3.
 - `mcctl console init` requires PM2 on `PATH` and stops otherwise (`shared/src/prerequisite/PrerequisiteChecker.ts`). The `pm2` dependency bundled with `mcctl` is used only by `mcctl console service` (`cli/src/infrastructure/pm2-cli.ts`).
 - `better-sqlite3` is a native module, so a build toolchain (gcc, make, python) may be required.
