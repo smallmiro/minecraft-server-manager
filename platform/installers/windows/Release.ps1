@@ -37,7 +37,7 @@ function Assert-PreviewPayload($Source, $Target, $Version, $Entry) {
         throw 'Incorrect version.txt supplied to the wizard.'
     }
     $payload = @('Wizard.ps1','install.ps1','uninstall.ps1','mcctl-boot.ps1','privacy.txt',
-        'wsl\provision.sh','wsl\rootfs.json')
+        'wsl\provision.sh','wsl\rootfs.json','mcctl-components.txt','mcctl-LICENSE.txt')
     foreach ($folder in 'lib','steps') {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Source $folder) -File -Filter '*.ps1') {
             $payload += Join-Path $folder $file.Name
@@ -45,8 +45,9 @@ function Assert-PreviewPayload($Source, $Target, $Version, $Entry) {
     }
     foreach ($relative in $payload) {
         $installed = Join-Path $Target $relative
+        $original = if ($relative -eq 'mcctl-LICENSE.txt') { '../../../LICENSE' } else { $relative }
         if (!(Test-Path -LiteralPath $installed -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Source $relative)).Hash) {
+            (Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Source $original)).Hash) {
             throw "Missing or modified installer file: $relative"
         }
     }

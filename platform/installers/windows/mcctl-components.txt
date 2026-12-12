@@ -1,0 +1,20 @@
+mcctl Windows installer components
+
+mcctl (Apache-2.0)
+The wizard, PowerShell scripts, provisioner, Ubuntu image manifest and
+offline notices come from the mcctl project. The project license is
+installed alongside this file as mcctl-LICENSE.txt.
+https://github.com/smallmiro/minecraft-server-manager
+
+NSIS and zlib (Zlib)
+The installer and uninstaller use the Unicode NSIS runtime and zlib
+compression. The setup script uses the NSIS FileFunc header to read
+command-line options.
+https://nsis.sourceforge.io/License
+
+Installation dependencies
+The setup program uses Windows PowerShell and WSL on the host. For a
+new distribution it downloads the Ubuntu image separately and verifies
+its SHA-256. The Linux provisioner obtains Docker, Node.js, PM2 and the
+mcctl CLI separately as needed. Their licenses and those of software
+downloaded when starting servers are separate from the installer.

@@ -9,6 +9,7 @@ on:
       - 'platform/services/cli/src/lib/telemetry-notice.ts'
       - 'website/**'
       - 'CODE_SIGNING_POLICY.md'
+      - 'LICENSE'
   workflow_call:
 
 permissions:

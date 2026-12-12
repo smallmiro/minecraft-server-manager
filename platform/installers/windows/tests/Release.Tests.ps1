@@ -32,9 +32,10 @@ Describe 'Packaged preview inspection' {
     BeforeEach {
         $target=Join-Path $TestDrive ([guid]::NewGuid().ToString())
         $null=New-Item -ItemType Directory -Path $target
-        foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','mcctl-boot.ps1','privacy.txt','lib','steps','wsl') {
+        foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','steps','wsl') {
             Copy-Item -LiteralPath (Join-Path $installer $path) -Destination $target -Recurse
         }
+        Copy-Item -LiteralPath "$installer/../../../LICENSE" -Destination "$target/mcctl-LICENSE.txt"
         [IO.File]::WriteAllText("$target/version.txt",'3.2.1')
         $uninstall=Join-Path $target 'uninstall.exe'
         [IO.File]::WriteAllText($uninstall,'uninstaller placeholder')
@@ -49,6 +50,18 @@ Describe 'Packaged preview inspection' {
     It 'detects a changed script or resource in the extracted package' {
         [IO.File]::AppendAllText("$target/lib/Engine.ps1",'# different')
         { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*Engine.ps1*'
+    }
+    It 'rejects a missing project license' {
+        Remove-Item -LiteralPath "$target/mcctl-LICENSE.txt" -ErrorAction Stop
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*mcctl-LICENSE.txt*'
+    }
+    It 'compares the project license with the repository copy' {
+        [IO.File]::WriteAllText("$target/mcctl-LICENSE.txt",'truncated')
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw 'Missing or modified*mcctl-LICENSE.txt*'
+    }
+    It 'rejects a missing component inventory' {
+        Remove-Item -LiteralPath "$target/mcctl-components.txt" -ErrorAction Stop
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*mcctl-components.txt*'
     }
     It 'requires an intact Ubuntu provision script' {
         Remove-Item -LiteralPath "$target/wsl/provision.sh"
