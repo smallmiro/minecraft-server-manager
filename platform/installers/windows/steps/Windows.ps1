@@ -87,10 +87,15 @@ function Invoke-WslAdminBatch($Context) {
     return 0
 }
 
+function Get-ResumeCommand($Context) {
+    $entry = if ($Context.WizardInput) { 'Wizard.ps1' } else { 'install.ps1' }
+    $script = Join-Path $Context.InstallerRoot $entry
+    return 'powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File ' + (ConvertTo-NativeArgument $script) + ' -Resume'
+}
+
 function Register-InstallResume($Context) {
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
-    $script = Join-Path $Context.InstallerRoot 'install.ps1'
-    $command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File ' + (ConvertTo-NativeArgument $script) + ' -Resume'
+    $command = Get-ResumeCommand $Context
     if ($command.Length -gt 260) { throw 'Installer path too long for RunOnce. Move the installer to a shorter path and rerun.' }
     if (!(Test-Path -LiteralPath $key)) { New-Item -Path $key | Out-Null }
     New-ItemProperty -Path $key -Name 'mcctlInstall' -PropertyType String -Value $command -Force | Out-Null

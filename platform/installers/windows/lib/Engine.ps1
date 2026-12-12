@@ -42,10 +42,10 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         }
     }
     # Keep schema 1 checkpoints written by the original six-step installer usable.
-    foreach ($item in @{ MemoryGB=0; KeepAwake=$false; PublicNetwork=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
+    foreach ($item in @{ MemoryGB=0; NoAutoStart=$false; KeepAwake=$false; PublicNetwork=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
         if (!$state.PSObject.Properties[$item.Key]) { $state | Add-Member NoteProperty $item.Key $item.Value }
     }
-    foreach ($key in 'MemoryGB','KeepAwake','PublicNetwork') {
+    foreach ($key in 'MemoryGB','NoAutoStart','KeepAwake','PublicNetwork') {
         if ($Options.ContainsKey($key)) {
             if ($key -eq 'MemoryGB') { $state.MemoryGB = [int]$Options.MemoryGB }
             else { $state.$key = [bool]$Options[$key] }
@@ -60,6 +60,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         State = $state; Directory = $Directory; InstallerRoot = $InstallerRoot
         Password = $null; PlayitKey = $Options.PlayitKey; RebootRequired = $false
         ConfirmChanges = [bool]$Options.Yes; PlanShown = $false
+        WizardInput = [bool]$Options.WizardInput
     }
 }
 

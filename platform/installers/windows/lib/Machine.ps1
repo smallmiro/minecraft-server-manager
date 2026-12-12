@@ -31,19 +31,19 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove) {
         throw 'The LAN address is no longer assigned to this computer.'
     }
     if ($owner) {
-        foreach ($field in 'Distro','DistroId','Mode','HostIp','PublicNetwork','KeepAwake') {
+        foreach ($field in 'Distro','DistroId','Mode','HostIp','PublicNetwork','KeepAwake','NoAutoStart') {
             if ($owner.$field -ne $Config.$field) { throw "Cannot change $field while integration is installed." }
         }
     } else {
         $owner = [pscustomobject]@{
             Id=$Config.Id; Sid=$Config.Sid; Distro=$Config.Distro; DistroId=$Config.DistroId
             Mode=$Config.Mode; HostIp=$Config.HostIp; PublicNetwork=$Config.PublicNetwork
-            KeepAwake=$Config.KeepAwake; Power=$null; Tasks=@(); Rules=@(); Ports=@(); Ready=$false
+            KeepAwake=$Config.KeepAwake; NoAutoStart=$Config.NoAutoStart; Power=$null; Tasks=@(); Rules=@(); Ports=@(); Ready=$false
         }
     }
     $owner.Ready = $false
     Save-MachineState $owner
-    Install-BootFiles $owner $Root
+    if (!$owner.NoAutoStart) { Install-BootFiles $owner $Root }
     Set-McctlStartup $owner
     Set-McctlForward $owner $Config.Destination
     Set-McctlFirewall $owner

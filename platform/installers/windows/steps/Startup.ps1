@@ -53,6 +53,7 @@ function Register-LoginJob($Owner, $Name, [switch]$Forward) {
 }
 
 function Set-McctlStartup($Owner) {
+    if ($Owner.NoAutoStart) { return }
     foreach ($name in 'mcctl-boot','mcctl-forward') {
         $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
         if ($task) {

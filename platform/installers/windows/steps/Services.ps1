@@ -76,10 +76,13 @@ function Install-McctlServices($Context) {
         Assert-UnattendedCli $Context
         if (!(Test-InitFiles $Context $dataRoot @('docker-compose.yml','.mcctl.json'))) {
             $init = @('mcctl', 'init', '--host-ip', $Context.State.HostIp)
-            if ($Context.PlayitKey) { $init += @('--playit-key', $Context.PlayitKey) }
-            else { $init += '--no-playit' }
             if ($Context.State.NoTelemetry) { $init += '--no-telemetry' }
-            Invoke-Linux $Context $init | Out-Null
+            if ($Context.PlayitKey) {
+                Invoke-Linux $Context ($init + '--playit-key-stdin') -InputLine $Context.PlayitKey | Out-Null
+                $Context.PlayitKey = $null
+            } else {
+                Invoke-Linux $Context ($init + '--no-playit') | Out-Null
+            }
         }
         if (!(Test-InitFiles $Context $dataRoot @('.mcctl-admin.yml','ecosystem.config.cjs'))) {
             if (!$Context.State.AdminEmail -or !$Context.State.AdminName) { throw 'Supply -AdminEmail and -AdminName for console init.' }

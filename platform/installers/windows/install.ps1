@@ -26,6 +26,8 @@ param(
     [string]$HostIp,
     [string]$PlayitKey,
     [switch]$NoTelemetry,
+    [switch]$NoAutoStart,
+    [switch]$WizardInput,
     [ValidateRange(1,4096)][int]$MemoryGB,
     [switch]$PublicNetwork,
     [switch]$KeepAwake,
@@ -61,6 +63,15 @@ try {
         if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot $asset) -PathType Leaf)) { throw "Missing installer asset: $asset" }
     }
     [Console]::InputEncoding = New-Object Text.UTF8Encoding($false)
+    if ($WizardInput) {
+        [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+        if (![Console]::IsInputRedirected) { throw 'The setup wizard requires redirected input.' }
+        try { $secretInput = [Console]::ReadLine() | ConvertFrom-Json -ErrorAction Stop }
+        catch { throw 'Cannot read wizard input.' }
+        $context.Password = $secretInput.Password
+        $context.PlayitKey = $secretInput.PlayitKey
+        $secretInput = $null
+    }
     Restore-RebootCredentials $context
     Invoke-InstallWorkflow $context
     [IO.File]::Delete((Join-Path $directory 'resume.clixml'))
@@ -70,7 +81,14 @@ try {
         if ([Console]::IsInputRedirected -and !$context.Password) { $context.Password = [Console]::ReadLine() }
         Save-RebootCredentials $context
         $code = 3010
-    } else { $code = 1 }
+    } else {
+        $code = 1
+        $cause = $_.Exception
+        while ($cause) {
+            if ($cause.NativeErrorCode -eq 1223) { $code = 1223; break }
+            $cause = $cause.InnerException
+        }
+    }
     Write-Error -Message $_.Exception.Message -ErrorAction Continue
 } finally {
     Close-AdminBatch $context
