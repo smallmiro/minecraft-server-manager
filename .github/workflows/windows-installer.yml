@@ -58,3 +58,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest website/test_build.py
+      - name: Test partial upload recovery without a token
+        working-directory: platform/installers/windows
+        run: python3 -m unittest discover -s tests -p test_preview.py

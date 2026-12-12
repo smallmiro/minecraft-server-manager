@@ -254,10 +254,29 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  windows-tag:
+    name: Check Windows version format
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      numeric: ${{ steps.tag.outputs.numeric }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: tag
+        working-directory: platform/installers/windows
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, preview
+          print("numeric=" + str(preview.numeric_tag(os.environ["GITHUB_REF_NAME"])).lower())
+          PY
+
   windows-build:
     name: Build Windows preview
-    needs: ci
-    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    needs: [ci, windows-tag]
+    if: needs.windows-tag.outputs.numeric == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/windows-installer.yml
@@ -269,6 +288,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: platform/installers/windows
       - uses: actions/download-artifact@v4
         with:
           name: windows-unsigned-preview
@@ -277,14 +300,7 @@ jobs:
         working-directory: preview
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          exe="mcctl-setup-${GITHUB_REF_NAME#v}.exe"
-          test -s "$exe"
-          test "$(sha256sum -- "$exe")" = "$(cat SHA256SUMS)"
-          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            "$exe#Windows unsigned preview (SmartScreen may warn) - $exe" SHA256SUMS
+        run: python3 ../platform/installers/windows/preview.py
 
   deploy-docs:
     name: Deploy Documentation
