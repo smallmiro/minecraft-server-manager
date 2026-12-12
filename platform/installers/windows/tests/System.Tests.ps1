@@ -500,3 +500,54 @@ Describe 'Windows resource journal and verification' {
         Test-LoginJob $owner $task 'mcctl-boot' | Should -BeFalse
     }
 }
+
+Describe 'Single elevation batch' {
+    BeforeAll {
+        . "$installer/steps/Integration.ps1"
+        . "$installer/lib/Batch.ps1"
+        . "$installer/steps/Network.ps1"
+    }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1' }
+        $ctx.State.HostIp='192.168.10.15'
+        $ctx.State.DistroId=[guid]::NewGuid().ToString('B')
+        Mock Get-GuestAddress { '172.27.102.69' }
+        Mock Get-MachineState { if ($ctx.State.Integration.Id) {
+            [pscustomobject]@{Id=$ctx.State.Integration.Id; DistroId=$ctx.State.DistroId; Ready=$true}
+        } }
+        Mock Set-WslSettings {}
+    }
+    AfterEach { Close-AdminBatch $ctx }
+    It 'keeps a single elevated process across guest preparation when WSL needs no reboot' {
+        Mock Start-SystemBatch {
+            $ctx.Batch.View.Write(0,[byte]1)
+            $fake = [pscustomobject]@{ ExitCode=0; HasExited=$false }
+            $fake | Add-Member ScriptMethod WaitForExit {}
+            return $fake
+        }
+        Install-WslFeature $ctx
+        Install-McctlIntegration $ctx
+        Should -Invoke Start-SystemBatch -Times 1 -Exactly
+        $ctx.Batch.View.ReadByte(0) | Should -Be 2
+        $config = [pscustomobject]@{DistroId=$null;Destination=$null}
+        Read-BatchRequest $ctx.Batch.View $config
+        $config.DistroId | Should -Be $ctx.State.DistroId
+        $config.Destination | Should -Be '172.27.102.69'
+    }
+    It 'releases the waiting elevated process on failed guest preparation' {
+        $ctx.Batch = New-AdminBatch
+        $reader = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($ctx.Batch.Name)
+        $view = $reader.CreateViewAccessor()
+        try {
+            Close-AdminBatch $ctx
+            $view.ReadByte(0) | Should -Be 3
+        } finally { $view.Dispose(); $reader.Dispose() }
+    }
+    It 'requests reboot resume when the final batch returns 3010' {
+        Mock Register-InstallResume {}
+        Mock Invoke-SystemBatch { 3010 }
+        { Install-McctlIntegration $ctx } | Should -Throw '*reboot*'
+        $ctx.RebootRequired | Should -BeTrue
+        Should -Invoke Register-InstallResume -Times 1 -Exactly
+    }
+}

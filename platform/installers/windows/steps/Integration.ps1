@@ -14,20 +14,38 @@ function Test-ManagedProxy($Context, $Address, $Port) {
     return $entry -and (Get-ForwardTarget $Address $Port) -eq "$($entry.Destination)/$Port"
 }
 
-function Invoke-SystemBatch($Context, [ValidateSet('Install','Remove')]$Action, $Address) {
+function Initialize-IntegrationId($Context) {
+    if (!$Context.State.Integration) {
+        $Context.State.Integration = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Power=$null }
+        Save-InstallState $Context
+    }
+}
+
+function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Remove')]$Action, $Address) {
     $script = Join-Path $Context.InstallerRoot 'lib/Admin.ps1'
     $state = $Context.State
     $options = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$script,'-Action',$Action,
         '-Id',$state.Integration.Id,'-Sid',[Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
-    if ($Action -eq 'Install') {
-        $options += @('-Distro',$state.Distro,'-DistroId',$state.DistroId,'-Mode',$state.Mode,
-            '-HostIp',$state.HostIp,'-Destination',$Address)
+    if ($Action -ne 'Remove') {
+        $options += @('-Distro',$state.Distro,'-Mode',$state.Mode,'-HostIp',$state.HostIp)
+        if ($Action -eq 'Prepare') { $options += @('-Channel',$Context.Batch.Name) }
+        else { $options += @('-DistroId',$state.DistroId,'-Destination',$Address) }
         if ($state.KeepAwake) { $options += '-KeepAwake' }
         if ($state.PublicNetwork) { $options += '-PublicNetwork' }
     }
     $arguments = $options | ForEach-Object { ConvertTo-NativeArgument $_ }
     $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    $process = Start-Process -FilePath $powershell -Verb RunAs -Wait -PassThru -ArgumentList $arguments
+    return Start-Process -FilePath $powershell -Verb RunAs -PassThru -ArgumentList $arguments
+}
+
+function Invoke-SystemBatch($Context, [ValidateSet('Install','Remove')]$Action, $Address) {
+    if ($Context.Batch -and $Action -eq 'Install') {
+        $process = $Context.Batch.Process
+        Send-BatchRequest $Context $Address
+    } else {
+        $process = Start-SystemBatch $Context $Action $Address
+    }
+    $process.WaitForExit()
     return $process.ExitCode
 }
 
@@ -56,7 +74,7 @@ function Test-SystemResources($Context, $Owner, $Address) {
 }
 
 function Test-McctlIntegration($Context) {
-    if (!$Context.State.Integration.Id) { return $false }
+    if ($Context.Batch -or !$Context.State.Integration.Id) { return $false }
     $owner = Get-MachineState
     if (!$owner -or $owner.Id -ne $Context.State.Integration.Id -or $owner.DistroId -ne $Context.State.DistroId) { return $false }
     Set-WslSettings $Context
@@ -70,13 +88,15 @@ function Install-McctlIntegration($Context) {
         throw 'Another mcctl installation owns the Windows integration.'
     }
     $address = Get-GuestAddress $Context
-    if (!$state.Integration) {
-        $state.Integration = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Power=$null }
-        Save-InstallState $Context
-    }
+    Initialize-IntegrationId $Context
     Set-WslSettings $Context
     Write-StepProgress $Context 'WSL settings take effect on the next WSL virtual machine start.'
     $code = Invoke-SystemBatch $Context Install $address
+    if ($code -eq 3010) {
+        Register-InstallResume $Context
+        $Context.RebootRequired = $true
+        throw 'Windows requires a reboot. Installation resumes at the next sign-in.'
+    }
     if ($code -ne 0) { throw "Windows integration failed (exit $code). Review the elevated output and retry." }
     $owner = Get-MachineState
     if (!$owner.Ready -or $owner.Id -ne $state.Integration.Id) { throw 'Windows integration did not complete.' }

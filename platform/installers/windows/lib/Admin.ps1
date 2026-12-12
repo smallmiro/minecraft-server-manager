@@ -1,8 +1,8 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Features','Install','Remove')][string]$Action = 'Features',
-    [string]$Id, [string]$Sid, [string]$Distro, [string]$DistroId,
+    [ValidateSet('Features','Prepare','Install','Remove')][string]$Action = 'Features',
+    [string]$Channel, [string]$Id, [string]$Sid, [string]$Distro, [string]$DistroId,
     [ValidateSet('existing','new')][string]$Mode,
     [string]$HostIp, [string]$Destination, [switch]$KeepAwake, [switch]$PublicNetwork
 )
@@ -35,5 +35,9 @@ if ($feature.State -ne 'Enabled' -or $LASTEXITCODE -ne 0) {
 }
 & "$env:SystemRoot/System32/wsl.exe" --update
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-if ($Action -eq 'Install') { Invoke-MachineSetup $config $root }
+if ($Action -eq 'Prepare') {
+    . "$PSScriptRoot/Batch.ps1"
+    Wait-BatchRequest $Channel $config
+}
+if ($Action -in 'Install','Prepare') { Invoke-MachineSetup $config $root }
 exit 0

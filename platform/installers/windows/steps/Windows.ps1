@@ -73,12 +73,18 @@ function Test-WslFeature($Context) {
 }
 
 function Invoke-WslAdminBatch($Context) {
-    $script = Join-Path $Context.InstallerRoot 'lib/Admin.ps1'
-    $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    $process = Start-Process -FilePath $powershell -Verb RunAs -Wait -PassThru -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-NativeArgument $script)
-    )
-    return $process.ExitCode
+    Initialize-IntegrationId $Context
+    $Context.Batch = New-AdminBatch
+    $process = Start-SystemBatch $Context Prepare
+    $Context.Batch.Process = $process
+    while ($Context.Batch.View.ReadByte(0) -eq 0) {
+        if ($process.HasExited) {
+            if ($process.ExitCode -eq 0) { throw 'The WSL batch exited before setup completed.' }
+            return $process.ExitCode
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    return 0
 }
 
 function Register-InstallResume($Context) {

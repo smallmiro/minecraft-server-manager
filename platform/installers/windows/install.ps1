@@ -38,6 +38,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Run install.ps1 from Windows 11.' }
 . "$PSScriptRoot/lib/Engine.ps1"
+. "$PSScriptRoot/lib/Batch.ps1"
 . "$PSScriptRoot/steps/Windows.ps1"
 . "$PSScriptRoot/steps/Distro.ps1"
 . "$PSScriptRoot/steps/Services.ps1"
@@ -71,5 +72,8 @@ try {
         $code = 3010
     } else { $code = 1 }
     Write-Error -Message $_.Exception.Message -ErrorAction Continue
-} finally { $lock.Dispose() }
+} finally {
+    Close-AdminBatch $context
+    $lock.Dispose()
+}
 exit $code
