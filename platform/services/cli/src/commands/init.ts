@@ -32,6 +32,7 @@ export async function initCommand(options: {
   reconfigure?: boolean;
   upgrade?: boolean;
   playitKey?: string;
+  playitKeyStdin?: boolean;
   noPlayit?: boolean;
   tailscaleKey?: string;
   noTailscale?: boolean;
@@ -109,12 +110,21 @@ export async function initCommand(options: {
       return 1;
     }
   }
+  if (options.playitKeyStdin && (options.playitKey !== undefined || options.noPlayit)) {
+    log.error('--playit-key-stdin cannot be combined with --playit-key or --no-playit');
+    return 1;
+  }
+  const suppliedPlayitKey = options.playitKeyStdin ? await input.readLine() : options.playitKey;
+  if (options.playitKeyStdin && !suppliedPlayitKey?.trim()) {
+    log.error('Supply a playit.gg key on stdin');
+    return 1;
+  }
   if (!input.isTerminal) {
     if (!hostIps) {
       log.error('Supply --host-ip when stdin is not a terminal');
       return 1;
     }
-    if (!options.playitKey && !options.noPlayit) {
+    if (!suppliedPlayitKey && !options.noPlayit) {
       log.error('Supply --no-playit or --playit-key when stdin is not a terminal');
       return 1;
     }
@@ -237,11 +247,11 @@ export async function initCommand(options: {
   let playitSecretKey: string | undefined;
 
   // Determine playit setup from options or prompt
-  if (options.playitKey) {
-    // Non-interactive: --playit-key provided
+  if (suppliedPlayitKey) {
+    // Non-interactive initialization
     playitEnabled = true;
-    playitSecretKey = options.playitKey;
-    console.log('  ✓ playit.gg enabled (via --playit-key)');
+    playitSecretKey = suppliedPlayitKey;
+    console.log('  ✓ playit.gg enabled');
   } else if (options.noPlayit) {
     // Non-interactive: --no-playit provided
     playitEnabled = false;
