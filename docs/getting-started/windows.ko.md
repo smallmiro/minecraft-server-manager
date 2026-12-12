@@ -49,9 +49,11 @@ $LASTEXITCODE
 
 [Minecraft EULA](https://www.minecraft.net/eula)를 검토하고 콘솔에서 서버를 만드세요. 신뢰하는 개인 네트워크를 사용하세요. 서버 이름이 `survival`이고 Windows 주소가 `192.168.1.42`라면 다른 기기의 브라우저에서 `http://192.168.1.42:5000`을 여세요. Minecraft Java Edition에서 **멀티플레이 → 직접 연결**을 선택하고 **`survival.192.168.1.42.nip.io:25565`**를 입력하세요. 서버와 버전을 맞추고 본인의 Minecraft 계정으로 접속하세요. 라우터가 서버를 찾으려면 주소에 서버 이름이 필요합니다. 잠든 서버가 깨어나는 데 1분 정도 걸릴 수 있습니다.
 
-인터넷에서 플레이하려면 새로 설치할 때 선택 항목인 playit.gg 키를 입력할 수 있습니다. 할당된 게임 주소만 공유하세요. HTTP 콘솔은 신뢰하는 네트워크에서만 사용하고 API는 루프백에 유지하세요.
+기존 환경을 사용한다면 `HOST_IP` 또는 `HOST_IPS`, 라우터 호스트 이름, API 수신 주소를 확인하세요. 설치기는 초기화를 건너뛰고 기존 값을 유지합니다. 가능하면 공유기에서 Windows LAN 주소를 예약하세요. Repair는 WSL 대상 주소가 바뀌면 갱신할 수 있지만 설정된 Windows LAN 주소는 교체할 수 없습니다.
 
-업데이트 전에 월드를 백업하세요. 배포판 이름이 다르면 아래 `mcctl` 중 `-d` 뒤의 이름을 바꾸세요.
+인터넷에서 플레이하려면 새로 설치할 때 선택 항목인 playit.gg 키를 입력할 수 있습니다. [외부 접속 가이드](../advanced/external-access.md)를 따라 에이전트와 터널, 도메인을 설정하세요. 할당된 게임 주소만 공유하세요. HTTP 콘솔은 신뢰하는 네트워크에서만 사용하고 API는 루프백에 유지하세요.
+
+업데이트 전에 월드를 백업하세요. 설치기는 `/usr/local`의 전역 CLI를 root 권한으로 관리합니다. 먼저 최신 버전에 맞는 Windows 설치기에서 **Repair**를 실행하세요. 그런 다음 일반 Linux 사용자로 서비스를 업데이트하세요. 전역 CLI 업데이트를 다시 제안하면 취소하고 설치기 버전을 확인하세요. 배포판 이름이 다르면 `-d` 뒤의 이름을 바꾸세요.
 
 ```powershell
 wsl -d mcctl -- mcctl update
@@ -68,7 +70,7 @@ wsl -d mcctl -- mcctl status
 | 기존 배포판 | systemd를 켜고 Docker Engine, Compose, Node.js 22, mcctl, PM2, PM2 부팅 서비스를 설치할 수 있습니다. | 배포판, 월드, Docker, Node.js, systemd 설정을 유지합니다. 설치기가 추가한 것으로 확인된 CLI, PM2 앱, 시작 서비스만 조건에 따라 제거합니다. |
 | `%USERPROFILE%\.wslconfig` | 모든 배포판에 적용되는 `[general] instanceIdleTimeout=-1`과 선택 항목인 `[wsl2] memory`를 설정합니다. 다음 WSL VM 시작 때 적용됩니다. | 설치 값과 일치하면 이전 값을 복원하거나 추가한 항목을 지웁니다. 그 밖의 변경은 보존합니다. |
 | 방화벽 | 선택한 주소의 TCP 5000과 25565에 `mcctl-console`, `mcctl-router` 규칙을 만듭니다. 기본은 개인 네트워크입니다. 명령행에서 `-PublicNetwork`를 지정하면 공용도 허용합니다. | 기록한 규칙을 제거합니다. |
-| 포트 전달 | IPv4 portproxy로 두 LAN 포트를 WSL에 전달합니다. API 5001은 로컬에 유지합니다. | 설치 기록과 일치하는 전달 항목을 지웁니다. |
+| 포트 전달 | IPv4 portproxy로 두 LAN 포트를 WSL에 전달합니다. Windows는 API 5001을 전달하지 않습니다. 새 설치에서는 루프백에서만 수신합니다. | 설치 기록과 일치하는 전달 항목을 지웁니다. |
 | 로그인 | 선택 시 사용자 로그인 후 `mcctl-boot`가 WSL을 시작하고 관리자 권한의 `mcctl-forward`가 전달 주소를 갱신합니다. 부팅 스크립트는 Program Files 아래에 있습니다. | 설치한 작업과 부팅 스크립트를 지웁니다. Windows 자동 로그인은 설정하지 않습니다. |
 | AC 전원 | 선택 시 현재 전원 관리 옵션의 AC 절전 및 최대 절전 대기 시간을 해제합니다. 배터리 설정은 유지합니다. | 대기 시간이 여전히 0이면 기록해 둔 AC 값을 복원합니다. |
 | 설치 파일 | 스크립트는 `%LOCALAPPDATA%\Programs\mcctl`, 진행 상태는 `%LOCALAPPDATA%\mcctl\installer`에 둡니다. 재부팅 복구 파일은 Windows 사용자 계정으로 보호합니다. | 설치 상태와 재개 예약을 삭제합니다. 패키지 제거 시 설치한 스크립트와 앱 항목도 지웁니다. 진단 로그는 남을 수 있습니다. |

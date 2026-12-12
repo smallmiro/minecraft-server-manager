@@ -49,9 +49,11 @@ Enter a unique password at the masked prompt. Automation can send one UTF-8 line
 
 Create a server in the console after reviewing the [Minecraft EULA](https://www.minecraft.net/eula). Use a trusted Private LAN. For a server named `survival` and Windows address `192.168.1.42`, another device opens `http://192.168.1.42:5000`. In Minecraft Java Edition use **Multiplayer → Direct Connection** and enter **`survival.192.168.1.42.nip.io:25565`**. Match the server version and use your Minecraft account. The router needs the server name. Joining a sleeping server can take a minute.
 
-For internet play you can enter an optional playit.gg key during new setup. Share only the assigned game address. Keep the HTTP console on your trusted network and the API on loopback.
+For a reused platform, verify the existing `HOST_IP` or `HOST_IPS`, router hostnames and API bind address. Setup skips initialization and retains the previous settings. Reserve the Windows LAN address on your router if possible. Repair can refresh the WSL destination when it changes. It cannot replace the configured Windows LAN address.
 
-Back up the worlds before updating. Replace `mcctl` with your distribution name if needed.
+For internet play you can enter an optional playit.gg key during new setup. Follow the [external access guide](../advanced/external-access.md) to configure the agent, tunnel and domain. Share only the assigned game address. Keep the HTTP console on your trusted network and the API on loopback.
+
+Back up the worlds before updating. The installer manages the global CLI under `/usr/local` as root. Run **Repair** from the latest matching Windows setup first. Then run the service update as the usual Linux user. If it offers another global CLI update, cancel and check the installer version. Replace `mcctl` after `-d` with your distribution name if needed.
 
 ```powershell
 wsl -d mcctl -- mcctl update
@@ -68,7 +70,7 @@ Run setup again for **Repair** or **Uninstall**. For a packaged installation, us
 | Reused distro | Can enable systemd and install Docker Engine, Compose, Node.js 22, mcctl, PM2 and a PM2 boot service. | Keeps the distro, worlds, Docker, Node.js and systemd settings. Removes only identified installer-owned CLI, PM2 apps and startup unit when ownership checks pass. |
 | `%USERPROFILE%\.wslconfig` | Sets `[general] instanceIdleTimeout=-1` and optional `[wsl2] memory` for all distros. Applies on the next WSL VM start. | Restores previous values or removes entries added by setup when they still match. Keeps unrelated edits. |
 | Firewall | Adds `mcctl-console` and `mcctl-router` for TCP 5000 and 25565 on the selected address. Private by default. Headless `-PublicNetwork` also allows Public. | Removes recorded rules. |
-| Port forwarding | Forwards the two LAN ports to WSL via IPv4 portproxy. API 5001 stays local. | Removes matching installer mappings. |
+| Port forwarding | Forwards the two LAN ports to WSL via IPv4 portproxy. Windows does not forward API 5001. New installations bind it to loopback. | Removes matching installer mappings. |
 | Sign-in | Optional `mcctl-boot` starts WSL after user sign-in. Elevated `mcctl-forward` refreshes forwarding. Boot scripts live under Program Files. | Removes owned tasks and boot scripts. No automatic Windows sign-in. |
 | AC power | Optionally disables AC sleep and hibernation timeouts on the active plan. Battery settings stay unchanged. | Restores recorded AC timeouts if still set to zero. |
 | Setup files | Saves scripts in `%LOCALAPPDATA%\Programs\mcctl` and checkpoints in `%LOCALAPPDATA%\mcctl\installer`. Restart recovery uses a temporary Windows user-protected file. | Clears installer state and pending resume. Packaged removal clears installed scripts and the app entry. Diagnostic logs can remain. |
