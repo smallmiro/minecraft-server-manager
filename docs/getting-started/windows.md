@@ -26,6 +26,8 @@ Get-AuthenticodeSignature -FilePath $file
 - Use WSL 2 NAT networking. Reserve TCP 5000 and 25565 and identify the Windows LAN IPv4 address with `ipconfig`.
 - Back up worlds and save your work. Checking a registered distribution can start it. Provisioning can restart it and close its shells.
 
+If you reuse a distribution, setup keeps its enabled PM2 startup unit. If setup reports a disabled unit, inspect it in that distribution with `systemctl cat "pm2-$(id -un)"` as the default Linux user. Enable it only if you want those services to start at boot, then retry. Choose a dedicated distribution to leave the unit disabled.
+
 ## Use the wizard
 
 1. Open the verified installer. Resolve each failed check and select **Recheck**.
