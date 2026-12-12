@@ -392,13 +392,26 @@ Describe 'Data-safe removal' {
 
 Describe 'Guest ownership capture' {
     BeforeAll { . "$installer/steps/Guest.ps1" }
+    It 'reads an empty PM2 inventory even when the first query starts the daemon' {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
+        Mock Invoke-Linux {
+            if ($Command -notcontains 'pm2 --silent "$1" | node -e "$2"') {
+                throw 'A new PM2 home printed its startup banner before the JSON array.'
+            }
+            return '[]'
+        }
+        @(Get-GuestApps $ctx).Count | Should -Be 0
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $Command -contains 'jlist' -and $Command -contains 'pipefail'
+        }
+    }
     It 'records only newly created PM2 resources and trims guest environment data' {
         $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
         $ctx.State.LinuxRoot='/data'
         Mock Get-GuestFileStamp { 'existing' }
         Mock Invoke-Linux {
             if ($Command -contains 'jlist') {
-                if ($Command -notcontains 'pm2 "$1" | node -e "$2"') { throw 'Unfiltered PM2 environment' }
+                if ($Command -notcontains 'pm2 --silent "$1" | node -e "$2"') { throw 'Unfiltered PM2 environment' }
                 return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/data","created_at":10}}]'
             }
             return [pscustomobject]@{ ExitCode=0 }
