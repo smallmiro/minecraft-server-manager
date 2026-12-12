@@ -12,7 +12,8 @@ function Get-GuestApps($Context) {
     $filter = 'const apps = JSON.parse(require("fs").readFileSync(0, "utf8"));
         console.log(JSON.stringify(apps.map(({name, pm2_env: e}) =>
             ({name, pm2_env: {created_at:e.created_at, pm_cwd:e.pm_cwd}}))))'
-    $json = Invoke-Linux $Context @('bash','-o','pipefail','-c','pm2 "$1" | node -e "$2"','--','jlist',$filter)
+    # On first use the PM2 daemon prints a banner on stdout unless silenced.
+    $json = Invoke-Linux $Context @('bash','-o','pipefail','-c','pm2 --silent "$1" | node -e "$2"','--','jlist',$filter)
     if (!$json.TrimStart().StartsWith('[')) { throw 'Cannot inspect PM2 applications.' }
     foreach ($app in ($json | ConvertFrom-Json -ErrorAction Stop)) {
         if ($app) { [pscustomobject]@{ Name=$app.name; Created=$app.pm2_env.created_at; Root=$app.pm2_env.pm_cwd } }
