@@ -160,6 +160,7 @@ function Invoke-InstallWorkflow($Context) {
     Invoke-InstallStep $Context 'Provision' { Test-Provisioned $Context } { Install-Provision $Context }
     Invoke-InstallStep $Context 'Services' { Test-McctlServices $Context } { Install-McctlServices $Context }
     Invoke-InstallStep $Context 'Verify' { Test-McctlHealth $Context } { Wait-McctlHealth $Context }
+    Invoke-InstallStep $Context 'System' { Test-McctlIntegration $Context } { Install-McctlIntegration $Context }
 }
 
 function Save-RebootCredentials($Context) {

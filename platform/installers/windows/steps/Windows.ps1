@@ -37,7 +37,8 @@ function Test-WindowsHost($Context) {
         $target = Find-Distribution $Context.State.Distro
         if ($target -and ($Context.State.Mode -eq 'existing' -or $Context.State.DistroId -eq $target.Id)) {
             $otherProcess = $listeners | Where-Object {
-                (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -notin 'wslrelay','wslhost'
+                !(Test-ManagedProxy $Context $_.LocalAddress $port) -and
+                    (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -notin 'wslrelay','wslhost'
             }
             if (!$otherProcess -and (Test-ManagedListener $Context $port)) { continue }
         }
@@ -60,8 +61,9 @@ function Test-WindowsHost($Context) {
 }
 
 function Test-WslFeature($Context) {
-    if ($Context.State.Completed -notcontains 'WSL') { return $false }
-    return (Invoke-Wsl @('--status') -AllowFailure).ExitCode -eq 0
+    # A working WSL installation can combine its update with the final system batch.
+    return (Invoke-Wsl @('--status') -AllowFailure).ExitCode -eq 0 -and
+        (Invoke-Wsl @('--version') -AllowFailure).ExitCode -eq 0
 }
 
 function Invoke-WslAdminBatch($Context) {

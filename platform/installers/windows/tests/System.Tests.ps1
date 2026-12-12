@@ -232,3 +232,55 @@ Describe 'Logon orchestration' {
         Should -Invoke Set-McctlForward -Times 0
     }
 }
+
+Describe 'Installation and repair' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Integration.ps1"
+    }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.1' }
+        $ctx.State.HostIp = '192.168.10.15'
+        $ctx.State.DistroId = [guid]::NewGuid().ToString('B')
+        Mock Get-MachineState { $null }
+        Mock Get-GuestAddress { '172.27.102.69' }
+        Mock Invoke-SystemBatch { 0 }
+        Mock Set-WslSettings {}
+        Mock Test-SystemResources { $true }
+    }
+    It 'keeps a repair token after a failed batch and never checkpoints success' {
+        Mock Invoke-SystemBatch { 1 }
+        { Install-McctlIntegration $ctx } | Should -Throw '*integration*'
+        $ctx.State.Integration.Id | Should -Not -BeNullOrEmpty
+        $ctx.State.Completed | Should -Not -Contain 'System'
+        (New-InstallContext $ctx.Directory $installer @{}).State.Integration.Id | Should -Be $ctx.State.Integration.Id
+    }
+    It 'preserves prior power values and skips a second batch on a healthy repair' {
+        Mock Get-MachineState {
+            if ($ctx.State.Integration) {
+                [pscustomobject]@{ Id=$ctx.State.Integration.Id; DistroId=$ctx.State.DistroId; Ready=$true; Power=@{ STANDBYIDLE=901 } }
+            }
+        }
+        Install-McctlIntegration $ctx
+        $ctx.State.Integration.Power.STANDBYIDLE | Should -Be 901
+        Test-McctlIntegration $ctx | Should -BeTrue
+        Should -Invoke Invoke-SystemBatch -Times 1 -Exactly
+        Mock Test-SystemResources { $false }
+        Test-McctlIntegration $ctx | Should -BeFalse
+    }
+    It 'rejects a different install with the same ports' {
+        Mock Get-MachineState { [pscustomobject]@{ Id='other' } }
+        { Install-McctlIntegration $ctx } | Should -Throw '*another*'
+        Should -Invoke Invoke-SystemBatch -Times 0
+    }
+    It 'allows a managed portproxy in preflight only on its recorded listener' {
+        $ctx.State.Integration = [pscustomobject]@{Id='current'}
+        Mock Get-MachineState { [pscustomobject]@{ Id='current'; HostIp='192.168.10.15'; Ports=@(@{Port=5000;Destination='172.27.102.69'}) } }
+        Mock Get-ForwardTarget { '172.27.102.69/5000' }
+        Test-ManagedProxy $ctx '192.168.10.15' 5000 | Should -BeTrue
+        Test-ManagedProxy $ctx '0.0.0.0' 5000 | Should -BeFalse
+        Test-ManagedProxy $ctx '192.168.10.15' 25565 | Should -BeFalse
+        Mock Get-ForwardTarget { '172.27.100.79/5000' }
+        Test-ManagedProxy $ctx '192.168.10.15' 5000 | Should -BeFalse
+    }
+}

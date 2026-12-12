@@ -6,6 +6,12 @@ Installs or repairs mcctl in WSL 2 for the current Windows user.
 Run from an unelevated Windows PowerShell session. The console password is
 read as one UTF-8 line on stdin, or entered at a masked prompt. Exit code
 3010 means that WSL requires a reboot. Sign in as the same user to resume.
+.PARAMETER MemoryGB
+Optional global WSL memory cap in GiB. Existing memory settings are preserved when omitted.
+.PARAMETER PublicNetwork
+Opt in to public as well as private network firewall rules for TCP 5000 and 25565.
+.PARAMETER KeepAwake
+Opt in to disabling AC sleep and hibernation on the active Windows power plan.
 .PARAMETER McctlSpec
 CLI version (defaults to the source checkout version) or a tarball path inside WSL.
 .PARAMETER UseExistingDistro
@@ -20,6 +26,9 @@ param(
     [string]$HostIp,
     [string]$PlayitKey,
     [switch]$NoTelemetry,
+    [ValidateRange(1,4096)][int]$MemoryGB,
+    [switch]$PublicNetwork,
+    [switch]$KeepAwake,
     [string]$UseExistingDistro,
     [string]$DistroName,
     [switch]$Yes,
@@ -32,6 +41,10 @@ if ($env:OS -ne 'Windows_NT') { throw 'Run install.ps1 from Windows 11.' }
 . "$PSScriptRoot/steps/Windows.ps1"
 . "$PSScriptRoot/steps/Distro.ps1"
 . "$PSScriptRoot/steps/Services.ps1"
+. "$PSScriptRoot/steps/Settings.ps1"
+. "$PSScriptRoot/steps/Network.ps1"
+. "$PSScriptRoot/steps/Startup.ps1"
+. "$PSScriptRoot/steps/Integration.ps1"
 
 $directory = Join-Path $env:LOCALAPPDATA 'mcctl/installer'
 [IO.Directory]::CreateDirectory($directory) | Out-Null

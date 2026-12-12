@@ -1,15 +1,38 @@
 #requires -Version 5.1
-# Single elevation boundary. WSL distros and HKCU settings belong to the
-# unelevated installer; this batch only configures machine-wide features.
+[CmdletBinding()]
+param(
+    [ValidateSet('Features','Install','Remove')][string]$Action = 'Features',
+    [string]$Id, [string]$Sid, [string]$Distro, [string]$DistroId,
+    [ValidateSet('existing','new')][string]$Mode,
+    [string]$HostIp, [string]$Destination, [switch]$KeepAwake, [switch]$PublicNetwork
+)
+# Guest provisioning and HKCU stay in the ordinary user process.
 $ErrorActionPreference = 'Stop'
 $env:WSL_UTF8 = '1'
+if ($Action -ne 'Features') {
+    $root = Split-Path $PSScriptRoot
+    . "$root/steps/Network.ps1"
+    . "$root/steps/Power.ps1"
+    . "$root/steps/Startup.ps1"
+    . "$root/lib/Machine.ps1"
+    $config = [pscustomobject]@{
+        Id=([guid]$Id).ToString(); Sid=$Sid; Distro=$Distro; DistroId=$DistroId; Mode=$Mode
+        HostIp=$HostIp; Destination=$Destination; KeepAwake=[bool]$KeepAwake; PublicNetwork=[bool]$PublicNetwork
+    }
+    if ($Action -eq 'Remove') {
+        Invoke-MachineSetup $config $root -Remove
+        exit 0
+    }
+}
 $feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
 if ($feature.State -eq 'EnablePending') { exit 3010 }
-& wsl.exe --version *> $null
+& "$env:SystemRoot/System32/wsl.exe" --version *> $null
 if ($feature.State -ne 'Enabled' -or $LASTEXITCODE -ne 0) {
-    & wsl.exe --install --no-distribution
+    & "$env:SystemRoot/System32/wsl.exe" --install --no-distribution
     if ($LASTEXITCODE -notin 0,3010) { exit $LASTEXITCODE }
     if ($feature.State -ne 'Enabled' -or $LASTEXITCODE -eq 3010) { exit 3010 }
 }
-& wsl.exe --update
-exit $LASTEXITCODE
+& "$env:SystemRoot/System32/wsl.exe" --update
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if ($Action -eq 'Install') { Invoke-MachineSetup $config $root }
+exit 0
