@@ -192,3 +192,43 @@ Describe 'Login startup' {
         Should -Invoke Unregister-ScheduledTask -Times 0
     }
 }
+
+Describe 'Logon orchestration' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/mcctl-boot.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Distro='mcctl'; DistroId='{test}' }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{test}' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ Output='1.0.0.0 via 172.27.96.1 dev eth0 src 172.27.102.69 uid 1001' } }
+        Mock Publish-BootAddress {}
+        Mock Test-BootConsole { $true }
+        Mock Read-BootAddress { '172.27.102.69' }
+        Mock Test-WslNatPeer { $true }
+        Mock Set-McctlForward {}
+        Mock Start-Sleep {}
+    }
+    It 'starts the registered distribution, publishes its route and waits for the console' {
+        Invoke-BootSession $owner
+        Should -Invoke Invoke-Wsl -ParameterFilter { $Arguments -contains 'mcctl' -and $Arguments -contains 'route' } -Times 1
+        Should -Invoke Publish-BootAddress -ParameterFilter { $Address -eq '172.27.102.69' } -Times 1
+        Should -Invoke Test-BootConsole -Times 1
+        Should -Invoke Set-McctlForward -Times 0
+    }
+    It 'does not touch a different registration with the old name' {
+        $owner.DistroId='{other}'
+        { Invoke-BootSession $owner } | Should -Throw '*registration*'
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+    It 'updates forwarding without invoking WSL in the elevated job' {
+        Invoke-BootForward $owner
+        Should -Invoke Set-McctlForward -ParameterFilter { $Destination -eq '172.27.102.69' } -Times 1
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+    It 'refuses to forward an unverified target' {
+        Mock Test-WslNatPeer { $false }
+        { Invoke-BootForward $owner -Attempts 2 } | Should -Throw '*NAT*'
+        Should -Invoke Set-McctlForward -Times 0
+    }
+}
