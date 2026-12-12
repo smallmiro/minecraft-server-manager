@@ -284,3 +284,78 @@ Describe 'Installation and repair' {
         Test-ManagedProxy $ctx '192.168.10.15' 5000 | Should -BeFalse
     }
 }
+
+Describe 'Data-safe removal' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Integration.ps1"
+        . "$installer/steps/Removal.ps1"
+    }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.1' }
+        $ctx.State.DistroId = '{test}'
+        $ctx.State.LinuxUser = 'tester'
+        $ctx.State.LinuxRoot = '/srv/mcctl'
+        $ctx.State.Completed = @('WSL','Distribution','Provision','Services','Verify','System')
+        $ctx.State.Integration = [pscustomobject]@{ Id='test-install'; Mode='new' }
+        Mock Get-MachineState { $null }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{test}' } }
+        Mock Invoke-Wsl { throw 'unexpected distro operation' }
+        Mock Invoke-SystemBatch { 0 }
+        Mock Restore-WslSettings {}
+        Mock Invoke-Linux { throw 'unexpected guest change' }
+        Mock Read-Host { '' }
+    }
+    It 'keeps a dedicated distro by default and still restores Windows settings' {
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Restore-WslSettings -Times 1
+        Should -Invoke Read-Host -Times 1
+    }
+    It 'aborts on failed backup and never unregisters' {
+        Mock Read-Host { 'mcctl' }
+        Mock Invoke-Wsl { throw 'export failed' } -ParameterFilter { $Arguments[0] -eq '--export' }
+        { Remove-McctlInstallation $ctx -ExportPath (Join-Path $TestDrive 'backup.tar') } | Should -Throw '*export failed*'
+        Should -Invoke Invoke-Wsl -Times 0 -ParameterFilter { $Arguments[0] -eq '--unregister' }
+        Should -Invoke Restore-WslSettings -Times 0
+    }
+    It 'offers export before deleting a dedicated distro with two explicit choices' {
+        Mock Read-Host { 'mcctl' } -ParameterFilter { $Prompt -like 'Type*' }
+        Mock Read-Host { 'SKIP' } -ParameterFilter { $Prompt -like 'Backup*' }
+        Mock Invoke-Wsl {} -ParameterFilter { $Arguments[0] -eq '--unregister' }
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Wsl -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '--unregister' -and $Arguments[1] -eq 'mcctl' }
+    }
+    It 'preserves an existing distro and unrelated PM2 services' {
+        $ctx.State.Mode='existing'
+        $ctx.State.Integration.Mode='existing'
+        Mock Invoke-Linux {
+            if ($Command -contains 'jlist') {
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/srv/mcctl"}},{"name":"other"}]'
+            }
+        }
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command -contains 'delete' -and $Command -contains 'mcctl-api' }
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'unstartup' -or $Command -contains 'other' }
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command -contains 'uninstall' -and $Command -contains '@minecraft-docker/mcctl' }
+    }
+    It 'fails closed on conflicting modes, a replaced registration or an unrecognized machine owner' {
+        $ctx.State.Integration.Mode='existing'
+        { Remove-McctlInstallation $ctx } | Should -Throw '*mode*'
+        $ctx.State.Integration.Mode='new'
+        Mock Find-Distribution { [pscustomobject]@{ Id='{different}' } }
+        { Remove-McctlInstallation $ctx } | Should -Throw '*registration*'
+        Mock Get-MachineState { [pscustomobject]@{ Id='unrelated' } }
+        { Remove-McctlInstallation $ctx } | Should -Throw '*owner*'
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Invoke-SystemBatch -Times 0
+    }
+    It 'does not remove guest services or settings if elevation fails' {
+        Mock Get-MachineState { [pscustomobject]@{ Id='test-install'; DistroId='{test}'; Mode='new' } }
+        Mock Invoke-SystemBatch { 1 }
+        { Remove-McctlInstallation $ctx -KeepDistro } | Should -Throw '*removal*'
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Restore-WslSettings -Times 0
+    }
+}
