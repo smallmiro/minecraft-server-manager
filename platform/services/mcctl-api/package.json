@@ -60,7 +60,7 @@
     "@minecraft-docker/shared": "workspace:*",
     "@sinclair/typebox": "^0.34.52",
     "bcrypt": "^6.0.0",
-    "dotenv": "^16.4.7",
+    "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
     "fastify-plugin": "^5.1.0",
     "ip-range-check": "^0.2.1",
