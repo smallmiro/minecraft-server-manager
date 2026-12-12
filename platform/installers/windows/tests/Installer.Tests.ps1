@@ -197,12 +197,12 @@ Describe 'Windows native WSL argument transport' {
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 foreach ($arg in $args) { [Console]::WriteLine($arg) }
-[Console]::WriteLine([Console]::ReadLine())
+[Console]::WriteLine("stdin:" + [Console]::ReadLine())
 '@ | Set-Content -LiteralPath $scriptPath -Encoding ASCII
         $line = [string][char]0x263A + ' password'
         $arguments = @('-NoProfile', '-NonInteractive', '-File', $scriptPath, 'admin "one"', 'C:\has space\')
         $result = Invoke-Wsl $arguments -InputLine $line -Executable $exe
-        ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', $line)
+        ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', "stdin:$line")
     }
 }
 
