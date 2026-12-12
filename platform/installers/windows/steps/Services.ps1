@@ -44,11 +44,14 @@ function Test-McctlHealth($Context) {
     return (Test-ConsoleHttp) -and (Test-Router $Context) -and (Get-ServiceReport $Context).healthy -eq $true
 }
 
+function Test-Pm2StartupEnabled($Context) {
+    $unit = 'pm2-' + $Context.State.LinuxUser
+    return (Invoke-Linux $Context @('systemctl', 'is-enabled', '--quiet', $unit) -User root -AllowFailure).ExitCode -eq 0
+}
+
 function Test-McctlServices($Context) {
     if ($Context.State.Completed -notcontains 'Services') { return $false }
-    $unit = 'pm2-' + $Context.State.LinuxUser
-    return (Test-McctlHealth $Context) -and
-        (Invoke-Linux $Context @('systemctl', 'is-enabled', '--quiet', $unit) -User root -AllowFailure).ExitCode -eq 0
+    return (Test-McctlHealth $Context) -and (Test-Pm2StartupEnabled $Context)
 }
 
 function Assert-UnattendedCli($Context) {
