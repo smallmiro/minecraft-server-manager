@@ -32,6 +32,26 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('unattended platform init', () => {
+  it.runIf(process.platform === 'linux' && !!process.getuid?.() && !!process.getgid?.())(
+    'passes the platform owner to new servers and leaves configured IDs alone on re-init (#956)',
+    () => {
+      const args = [...init, '--host-ip', '192.168.0.10', '--no-playit'];
+      const first = run(args);
+      expect(first.status, first.output).toBe(0);
+      const envPath = join(root, '.env');
+      const env = readFileSync(envPath, 'utf8');
+      const keys = readFileSync(join(root, 'servers/global.env'), 'utf8').split(/\r?\n/);
+      expect(keys).toEqual(expect.arrayContaining(['UID', 'GID']));
+      expect(env.split(/\r?\n/)).toEqual(expect.arrayContaining([
+        `UID=${process.getuid!()}`, `GID=${process.getgid!()}`,
+      ]));
+      const customized = env.replace(/^UID=.*/m, 'UID=2345').replace(/^GID=.*/m, 'GID=3456');
+      writeFileSync(envPath, customized);
+      expect(run(args).status).toBe(0);
+      expect(readFileSync(envPath, 'utf8')).toBe(customized);
+    },
+  );
+
   it.each(['192.168.0.10', '192.168.0.10,100.64.0.5'])('writes host addresses %s and opts out of analytics', (addresses) => {
     const result = run([...init, '--host-ip', addresses, '--no-playit', '--no-telemetry']);
     expect(result.status, result.output).toBe(0);
