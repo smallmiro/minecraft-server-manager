@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · mcctl</title>
+  <style>
+    :root { color-scheme: light dark }
+    body { max-width: 43rem; margin: auto; padding: 3rem 1.3rem; font: 1.05rem/1.65 system-ui, sans-serif }
+    a { color: #08705c; text-underline-offset: .2em }
+    h1, h2 { line-height: 1.2; letter-spacing: -.025em; margin-top: 1.6em }
+    code { overflow-wrap: anywhere; padding: .08rem .23rem; background: #80808020 }
+    @media (prefers-color-scheme: dark) { a { color: #90debf } }
+  </style>
+</head>
+<body>
+<main>
+  <a href="https://mcctl.mirolab.dev/">mcctl home</a>
+  <h1>Privacy policy</h1>
+  <p>mcctl runs on your computer. The production web console and project website each use Google Analytics to understand which pages and features people use. The two have separate controls.</p>
+  <h2>Self-hosted console</h2>
+  <p>When analytics is enabled, the browser sends page views to Google with a random installation ID, version and normalized page paths. The console replaces the host and server name in server routes and omits query strings and fragments. The ID can link visits to one installation. Google receives network and browser information when the browser connects.</p>
+  <h2>Turn off console analytics</h2>
+  <ul>
+    <li>Clear the usage analytics checkbox in Windows setup before creating the platform, or use <code>install.ps1 -NoTelemetry</code>. Existing platforms keep their preferences.</li>
+    <li>With the CLI use <code>mcctl init --no-telemetry</code>.</li>
+    <li>For an existing platform, set <code>"telemetry": false</code> in its <code>.mcctl.json</code> or set <code>DO_NOT_TRACK=1</code> in the console service environment. Restart the console.</li>
+  </ul>
+  <h2>Project website</h2>
+  <p>The landing page can send page addresses, language, scrolling, section views, FAQ interactions and clicked link text and URLs to Google Analytics. Google tags can use browser cookies. Use your browser’s tracking protection or block the analytics tag to prevent requests. Console settings apply only to the console. This policy page loads no analytics scripts.</p>
+  <h2>Installation and other services</h2>
+  <p>Windows setup keeps a local progress log and configuration checkpoint. For a required reboot it temporarily stores credentials protected by the current Windows account. Setup downloads software from its providers. Minecraft authentication, package registries and optional tools such as playit.gg have their own data practices.</p>
+  <p>See <a href="https://policies.google.com/privacy">Google’s privacy policy</a> and the <a href="https://github.com/smallmiro/minecraft-server-manager/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a>. For questions, contact the <a href="https://github.com/smallmiro">project maintainer</a>. Keep passwords and private logs out of public issues.</p>
+</main>
+</body>
+</html>

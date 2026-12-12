@@ -1243,6 +1243,9 @@ See [CHANGELOG.md](CHANGELOG.md) for full version history.
 
 ## Links
 
+- [Code signing policy](CODE_SIGNING_POLICY.md)
+- [Privacy policy](https://mcctl.mirolab.dev/privacy.html)
+
 - **Documentation**: https://minecraft-server-manager.readthedocs.io/
 - **GitHub**: https://github.com/smallmiro/minecraft-server-manager
 - **Sponsor**: https://github.com/sponsors/smallmiro
