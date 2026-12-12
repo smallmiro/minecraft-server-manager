@@ -443,3 +443,60 @@ Describe 'Repair after interruption' {
         Should -Invoke Test-ManagedListener -Times 0
     }
 }
+
+Describe 'Windows resource journal and verification' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Startup.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid='S-1-5-21-1234'; Tasks=@(); Rules=@(); Ports=@(); HostIp='192.168.10.15'; PublicNetwork=$false }
+        Mock Save-MachineState { throw 'journal unavailable' }
+        Mock Invoke-PortProxy {}
+        Mock New-NetFirewallRule {}
+        Mock Register-LoginJob {}
+        Mock Get-ForwardTarget { $null }
+        Mock Get-NetTCPConnection { @() }
+        Mock Get-NetFirewallRule { $null }
+        Mock Get-ScheduledTask { $null }
+    }
+    It 'journals before touching machine resources' {
+        { Set-McctlForward $owner '172.27.102.69' } | Should -Throw '*journal*'
+        { Set-McctlFirewall $owner } | Should -Throw '*journal*'
+        { Set-McctlStartup $owner } | Should -Throw '*journal*'
+        Should -Invoke New-NetFirewallRule -Times 0
+        Should -Invoke Register-LoginJob -Times 0
+        Should -Invoke Invoke-PortProxy -Times 0
+    }
+    It 'recovers ownership of an exact pending port mapping on removal' {
+        $owner.Ports=@([pscustomobject]@{Port=5000;Destination='172.27.102.60';Pending='172.27.102.69'})
+        Mock Get-ForwardTarget { '172.27.102.69/5000' }
+        Remove-McctlForward $owner
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'delete' }
+    }
+    It 'rejects a widened public rule and checks both the address and port' {
+        $rule = [pscustomobject]@{Description=$owner.Id;Enabled='True';Profile='Private';Direction='Inbound';Action='Allow'}
+        Mock Get-McctlRuleFilters { @{ Port=@{Protocol='TCP';LocalPort='5000'}; Address=@{LocalAddress='192.168.10.15'} } }
+        Test-McctlRule $owner $rule 5000 | Should -BeTrue
+        Test-McctlRule $owner $rule 25565 | Should -BeFalse
+        $rule.Profile='Private, Public'
+        Test-McctlRule $owner $rule 5000 | Should -BeFalse
+        $owner.PublicNetwork=$true
+        Test-McctlRule $owner $rule 5000 | Should -BeTrue
+        $rule.Enabled='False'
+        Test-McctlRule $owner $rule 5000 | Should -BeFalse
+    }
+    It 'rejects changed or disabled startup actions' {
+        $task=[pscustomobject]@{ Description=$owner.Id; State='Ready'
+            Actions=@([pscustomobject]@{Execute="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; Arguments=(Get-LoginArguments $owner)})
+            Principal=[pscustomobject]@{UserId=$owner.Sid; LogonType='Interactive'; RunLevel='Limited'}
+            Triggers=@([pscustomobject]@{UserId=$owner.Sid; Enabled=$true; CimClass=@{CimClassName='MSFT_TaskLogonTrigger'}})
+        }
+        Test-LoginJob $owner $task 'mcctl-boot' | Should -BeTrue
+        $task.State='Disabled'
+        Test-LoginJob $owner $task 'mcctl-boot' | Should -BeFalse
+        $task.State='Ready'
+        $task.Actions[0].Arguments=''
+        Test-LoginJob $owner $task 'mcctl-boot' | Should -BeFalse
+    }
+}

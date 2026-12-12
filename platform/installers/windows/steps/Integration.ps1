@@ -39,11 +39,12 @@ function Test-SystemResources($Context, $Owner, $Address) {
     }
     foreach ($name in 'mcctl-console','mcctl-router') {
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
-        if (!$rule -or $rule.Description -ne $Owner.Id -or $rule.Enabled -ne 'True') { return $false }
+        $port = if ($name -eq 'mcctl-console') { 5000 } else { 25565 }
+        if (!(Test-McctlRule $Owner $rule $port)) { return $false }
     }
     foreach ($name in 'mcctl-boot','mcctl-forward') {
         $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
-        if (!$task -or $task.Description -ne $Owner.Id -or $task.State -eq 'Disabled') { return $false }
+        if (!(Test-LoginJob $Owner $task $name)) { return $false }
     }
     $directory = Get-BootDirectory $Owner
     foreach ($file in 'mcctl-boot.ps1','steps/Network.ps1','lib/Engine.ps1','steps/Windows.ps1','steps/Services.ps1') {

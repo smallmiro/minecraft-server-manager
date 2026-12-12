@@ -14,6 +14,7 @@ if ($Action -ne 'Features') {
     . "$root/steps/Network.ps1"
     . "$root/steps/Power.ps1"
     . "$root/steps/Startup.ps1"
+    . "$root/steps/Integration.ps1"
     . "$root/lib/Machine.ps1"
     $config = [pscustomobject]@{
         Id=([guid]$Id).ToString(); Sid=$Sid; Distro=$Distro; DistroId=$DistroId; Mode=$Mode

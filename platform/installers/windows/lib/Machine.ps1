@@ -49,5 +49,7 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove) {
     Set-McctlFirewall $owner
     Set-McctlPower $owner
     $owner.Ready = $true
+    $probe = @{ State=$owner; InstallerRoot=$Root }
+    if (!(Test-SystemResources $probe $owner $Config.Destination)) { throw 'Windows integration verification failed.' }
     Save-MachineState $owner
 }

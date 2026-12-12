@@ -54,26 +54,46 @@ function Invoke-PortProxy($Operation, $Address, $Port, $Destination) {
     if ($LASTEXITCODE -ne 0) { throw "Port forwarding failed for TCP $Port." }
 }
 
+function Test-RecordedTarget($Entry, $Target) {
+    return $Entry -and $Target -and (
+        ($Entry.Destination -and $Target -eq "$($Entry.Destination)/$($Entry.Port)") -or
+        ($Entry.Pending -and $Target -eq "$($Entry.Pending)/$($Entry.Port)"))
+}
+
 function Set-McctlForward($Owner, $Destination) {
     $pending = @()
     foreach ($port in 5000,25565) {
         $entry = $Owner.Ports | Where-Object Port -eq $port
         $target = Get-ForwardTarget $Owner.HostIp $port
         if ((Get-ForwardTarget '0.0.0.0' $port) -or
-            ($target -and (!$entry -or $target -ne "$($entry.Destination)/$port"))) {
+            ($target -and !(Test-RecordedTarget $entry $target))) {
             throw "Another portproxy owns port $port."
         }
         if (!$target -and (Get-NetTCPConnection -LocalAddress $Owner.HostIp,'0.0.0.0' -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
             throw "TCP port $port is already in use."
         }
-        if ($target -eq "$Destination/$port") { continue }
+        if ($target -eq "$Destination/$port") {
+            if ($entry.Pending) {
+                $entry.Destination = $Destination
+                $entry.Pending = $null
+                Save-MachineState $Owner
+            }
+            continue
+        }
         $operation = if ($target) { 'set' } else { 'add' }
         $pending += @{ Operation=$operation; Port=$port; Address=$Owner.HostIp; Destination=$Destination }
     }
     foreach ($change in $pending) {
+        $entry = $Owner.Ports | Where-Object Port -eq $change.Port
+        if (!$entry) {
+            $entry = [pscustomobject]@{ Port=$change.Port; Destination=$null }
+            $Owner.Ports += $entry
+        }
+        $entry | Add-Member NoteProperty Pending $Destination -Force
+        Save-MachineState $Owner
         Invoke-PortProxy @change
-        $Owner.Ports = @($Owner.Ports | Where-Object Port -ne $change.Port) +
-            @([pscustomobject]@{ Port=$change.Port; Destination=$Destination })
+        $entry.Destination = $Destination
+        $entry.Pending = $null
         Save-MachineState $Owner
     }
 }
@@ -81,10 +101,30 @@ function Set-McctlForward($Owner, $Destination) {
 function Remove-McctlForward($Owner) {
     foreach ($entry in $Owner.Ports) {
         if ($entry.Port -notin 5000,25565) { throw 'Unknown port in ownership journal.' }
-        if ((Get-ForwardTarget $Owner.HostIp $entry.Port) -eq "$($entry.Destination)/$($entry.Port)") {
+        if (Test-RecordedTarget $entry (Get-ForwardTarget $Owner.HostIp $entry.Port)) {
             Invoke-PortProxy delete $Owner.HostIp $entry.Port
         }
     }
+}
+
+function Get-McctlRuleFilters($Rule) {
+    return @{
+        Port=(Get-NetFirewallPortFilter -AssociatedNetFirewallRule $Rule)
+        Address=(Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $Rule)
+    }
+}
+
+function Test-McctlRule($Owner, $Rule, $Port) {
+    if (!$Rule -or $Rule.Description -ne $Owner.Id -or $Rule.Enabled -ne 'True' -or
+        $Rule.Direction -ne 'Inbound' -or $Rule.Action -ne 'Allow') { return $false }
+    $profiles = ([string]$Rule.Profile -split ',\s*' | Sort-Object) -join ','
+    $expected = if ($Owner.PublicNetwork) { 'Private,Public' } else { 'Private' }
+    if ($profiles -ne $expected) { return $false }
+    $filters = Get-McctlRuleFilters $Rule
+    $portFilter = $filters.Port
+    $addressFilter = $filters.Address
+    return $portFilter.Protocol -eq 'TCP' -and ($portFilter.LocalPort -join ',') -eq "$Port" -and
+        ($addressFilter.LocalAddress -join ',') -eq $Owner.HostIp
 }
 
 function Set-McctlFirewall($Owner) {
@@ -94,10 +134,11 @@ function Set-McctlFirewall($Owner) {
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
         if ($rule) {
             if ($name -notin $Owner.Rules -or $rule.Description -ne $Owner.Id) { throw "Firewall rule $name already exists." }
-            continue
+            if (Test-McctlRule $Owner $rule $port) { continue }
+            Remove-NetFirewallRule -Name $name
         }
-        New-NetFirewallRule -Name $name -DisplayName $name -Description $Owner.Id -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -LocalAddress $Owner.HostIp -Profile $profile | Out-Null
         if ($name -notin $Owner.Rules) { $Owner.Rules += $name; Save-MachineState $Owner }
+        New-NetFirewallRule -Name $name -DisplayName $name -Description $Owner.Id -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -LocalAddress $Owner.HostIp -Profile $profile | Out-Null
     }
 }
 

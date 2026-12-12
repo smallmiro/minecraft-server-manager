@@ -16,11 +16,35 @@ function Install-BootFiles($Owner, $Root) {
     }
 }
 
-function Register-LoginJob($Owner, $Name, [switch]$Forward) {
+function Get-LoginArguments($Owner, [switch]$Forward) {
     $script = Join-Path (Get-BootDirectory $Owner) 'mcctl-boot.ps1'
     $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $script + '"'
-    $level = 'Limited'
-    if ($Forward) { $arguments += ' -Forward'; $level = 'Highest' }
+    if ($Forward) { $arguments += ' -Forward' }
+    return $arguments
+}
+
+function Test-LoginIdentity($Account, $Sid) {
+    if ($Account -eq $Sid) { return $true }
+    try { return ([Security.Principal.NTAccount]$Account).Translate([Security.Principal.SecurityIdentifier]).Value -eq $Sid }
+    catch { return $false }
+}
+
+function Test-LoginJob($Owner, $Task, $Name) {
+    $forward = $Name -eq 'mcctl-forward'
+    $level = if ($forward) { 'Highest' } else { 'Limited' }
+    return $Task -and $Task.Description -eq $Owner.Id -and $Task.State -ne 'Disabled' -and
+        $Task.Actions.Count -eq 1 -and $Task.Triggers.Count -eq 1 -and $Task.Triggers[0].Enabled -and
+        $Task.Actions[0].Execute -eq "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -and
+        $Task.Actions[0].Arguments -ceq (Get-LoginArguments $Owner -Forward:$forward) -and
+        $Task.Principal.LogonType -eq 'Interactive' -and $Task.Principal.RunLevel -eq $level -and
+        (Test-LoginIdentity $Task.Principal.UserId $Owner.Sid) -and
+        $Task.Triggers[0].CimClass.CimClassName -eq 'MSFT_TaskLogonTrigger' -and
+        (Test-LoginIdentity $Task.Triggers[0].UserId $Owner.Sid)
+}
+
+function Register-LoginJob($Owner, $Name, [switch]$Forward) {
+    $arguments = Get-LoginArguments $Owner -Forward:$Forward
+    $level = if ($Forward) { 'Highest' } else { 'Limited' }
     $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument $arguments
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $Owner.Sid
     $principal = New-ScheduledTaskPrincipal -UserId $Owner.Sid -LogonType Interactive -RunLevel $level
@@ -33,10 +57,11 @@ function Set-McctlStartup($Owner) {
         $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
         if ($task) {
             if ($name -notin $Owner.Tasks -or $task.Description -ne $Owner.Id) { throw "Scheduled task $name already exists." }
-            continue
+            if (Test-LoginJob $Owner $task $name) { continue }
+            Unregister-ScheduledTask -TaskName $name -TaskPath '\' -Confirm:$false
         }
-        Register-LoginJob $Owner $name -Forward:($name -eq 'mcctl-forward')
         if ($name -notin $Owner.Tasks) { $Owner.Tasks += $name; Save-MachineState $Owner }
+        Register-LoginJob $Owner $name -Forward:($name -eq 'mcctl-forward')
     }
 }
 
