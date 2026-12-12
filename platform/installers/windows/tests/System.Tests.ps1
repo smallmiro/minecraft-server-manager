@@ -289,6 +289,7 @@ Describe 'Data-safe removal' {
     BeforeAll {
         . "$installer/steps/Network.ps1"
         . "$installer/steps/Integration.ps1"
+        . "$installer/steps/Guest.ps1"
         . "$installer/steps/Removal.ps1"
     }
     BeforeEach {
@@ -326,14 +327,36 @@ Describe 'Data-safe removal' {
         Remove-McctlInstallation $ctx
         Should -Invoke Invoke-Wsl -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '--unregister' -and $Arguments[1] -eq 'mcctl' }
     }
+    It 'leaves existing and legacy guest services in place without an ownership record' {
+        $ctx.State.Mode='existing'
+        $ctx.State.ExistingInstall=$true
+        $ctx.State.Integration.Mode='existing'
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Linux -Times 0
+    }
+    It 'does not uninstall a replacement package or PM2 service' {
+        $ctx.State.Mode='existing'
+        $ctx.State.Integration.Mode='existing'
+        $ctx.State | Add-Member NoteProperty Guest ([pscustomobject]@{ Cli='first'; Unit='old'; Apps=@(@{ Name='mcctl-api'; Created=101 }) })
+        Mock Invoke-Linux {
+            if ($Command -contains 'jlist') {
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/srv/mcctl","created_at":501}}]'
+            }
+            return 'replaced'
+        }
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'uninstall' -or $Command -contains 'delete' -or $Command -contains 'unstartup' }
+    }
     It 'preserves an existing distro and unrelated PM2 services' {
         $ctx.State.Mode='existing'
         $ctx.State.Integration.Mode='existing'
         Mock Invoke-Linux {
             if ($Command -contains 'jlist') {
-                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/srv/mcctl"}},{"name":"other"}]'
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/srv/mcctl","created_at":101}},{"name":"other"}]'
             }
+            return 'stamp'
         }
+        $ctx.State | Add-Member NoteProperty Guest ([pscustomobject]@{ Cli='stamp'; Unit='stamp'; Apps=@(@{ Name='mcctl-api'; Created=101 }) })
         Remove-McctlInstallation $ctx
         Should -Invoke Invoke-Wsl -Times 0
         Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command -contains 'delete' -and $Command -contains 'mcctl-api' }
@@ -357,5 +380,33 @@ Describe 'Data-safe removal' {
         { Remove-McctlInstallation $ctx -KeepDistro } | Should -Throw '*removal*'
         Should -Invoke Invoke-Wsl -Times 0
         Should -Invoke Restore-WslSettings -Times 0
+    }
+}
+
+Describe 'Guest ownership capture' {
+    BeforeAll { . "$installer/steps/Guest.ps1" }
+    It 'records only newly created PM2 resources and trims guest environment data' {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
+        $ctx.State.LinuxRoot='/data'
+        Mock Get-GuestFileStamp { 'existing' }
+        Mock Invoke-Linux {
+            if ($Command -contains 'jlist') {
+                if ($Command -notcontains 'pm2 "$1" | node -e "$2"') { throw 'Unfiltered PM2 environment' }
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/data","created_at":10}}]'
+            }
+            return [pscustomobject]@{ ExitCode=0 }
+        }
+        Initialize-GuestRecord $ctx
+        $ctx.State.Guest.ExistingCli | Should -BeTrue
+        Mock Get-GuestApps { @(
+            [pscustomobject]@{Name='mcctl-api';Created=10;Root='/data'}
+            [pscustomobject]@{Name='mcctl-console';Created=20;Root='/data'}
+        ) }
+        Save-GuestServices $ctx
+        $ctx.State.Guest.Apps.Count | Should -Be 1
+        $ctx.State.Guest.Apps[0].Name | Should -Be 'mcctl-console'
+        $ctx.State.Guest.Unit | Should -BeNullOrEmpty
+        Mock Get-GuestApps { throw 'Repair attempted to adopt replacement apps' }
+        Save-GuestServices $ctx
     }
 }

@@ -13,6 +13,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/Engine.ps1"
 . "$PSScriptRoot/steps/Windows.ps1"
 . "$PSScriptRoot/steps/Settings.ps1"
+. "$PSScriptRoot/steps/Guest.ps1"
 . "$PSScriptRoot/steps/Network.ps1"
 . "$PSScriptRoot/steps/Integration.ps1"
 . "$PSScriptRoot/steps/Removal.ps1"

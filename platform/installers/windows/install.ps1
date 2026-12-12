@@ -42,6 +42,7 @@ if ($env:OS -ne 'Windows_NT') { throw 'Run install.ps1 from Windows 11.' }
 . "$PSScriptRoot/steps/Distro.ps1"
 . "$PSScriptRoot/steps/Services.ps1"
 . "$PSScriptRoot/steps/Settings.ps1"
+. "$PSScriptRoot/steps/Guest.ps1"
 . "$PSScriptRoot/steps/Network.ps1"
 . "$PSScriptRoot/steps/Startup.ps1"
 . "$PSScriptRoot/steps/Integration.ps1"

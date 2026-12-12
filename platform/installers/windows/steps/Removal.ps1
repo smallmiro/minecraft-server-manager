@@ -1,29 +1,28 @@
 function Remove-ExistingServices($Context) {
     $state = $Context.State
-    if ($state.Completed -notcontains 'Provision') { return }
+    $record = $state.Guest
+    # Legacy checkpoints have no ownership evidence. Keep their existing resources.
+    if (!$record -or $state.Completed -notcontains 'Provision') { return }
     if (!$state.LinuxRoot -or $state.LinuxUser -notmatch '^[a-z_][a-z0-9_-]*[$]?$' -or $state.LinuxUser -eq 'root') {
         throw 'Cannot verify the Linux service owner.'
     }
-    $json = Invoke-Linux $Context @('pm2','jlist')
-    if ($json.TrimStart() -notlike '[[]*') { throw 'Cannot inspect PM2 applications.' }
-    $apps = @($json | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_ })
-    $managed = @($apps | Where-Object { $_.name -in 'mcctl-api','mcctl-console' })
-    foreach ($app in $managed) {
-        if ($app.pm2_env.pm_cwd -cne $state.LinuxRoot) { throw 'A PM2 service belongs to another installation.' }
+    $apps = @(Get-GuestApps $Context)
+    $removed = 0
+    foreach ($app in $apps) {
+        if ($app.Name -notin 'mcctl-api','mcctl-console' -or $app.Root -cne $state.LinuxRoot -or !$app.Created) { continue }
+        if (!($record.Apps | Where-Object { $_.Name -eq $app.Name -and $_.Created -eq $app.Created })) { continue }
+        if (@($apps | Where-Object Name -eq $app.Name).Count -ne 1) { continue }
+        Invoke-Linux $Context @('pm2','delete',$app.Name) | Out-Null
+        $removed++
     }
-    foreach ($app in $managed) {
-        Invoke-Linux $Context @('pm2','delete',$app.name) | Out-Null
+    if ($removed) { Invoke-Linux $Context @('pm2','save','--force') | Out-Null }
+    if ($removed -eq $apps.Count -and $record.Unit -and (Get-GuestFileStamp $Context Unit) -ceq $record.Unit) {
+        Invoke-Linux $Context @('/usr/bin/env','PATH=/usr/bin:/usr/local/bin:/usr/sbin:/bin:/sbin',
+            'pm2','unstartup','systemd','-u',$state.LinuxUser) -User root | Out-Null
     }
-    if ($managed.Count) { Invoke-Linux $Context @('pm2','save','--force') | Out-Null }
-    if ($managed.Count -eq $apps.Count -and $state.Completed -contains 'Services') {
-        $unit = "pm2-$($state.LinuxUser)"
-        $enabled = Invoke-Linux $Context @('systemctl','is-enabled','--quiet',$unit) -User root -AllowFailure
-        if ($enabled.ExitCode -eq 0) {
-            Invoke-Linux $Context @('/usr/bin/env','PATH=/usr/bin:/usr/local/bin:/usr/sbin:/bin:/sbin',
-                'pm2','unstartup','systemd','-u',$state.LinuxUser) -User root | Out-Null
-        }
+    if ($record.Cli -and (Get-GuestFileStamp $Context Cli) -ceq $record.Cli) {
+        Invoke-Linux $Context @('/usr/bin/npm','uninstall','-g','--prefix','/usr/local','@minecraft-docker/mcctl') -User root | Out-Null
     }
-    Invoke-Linux $Context @('/usr/bin/npm','uninstall','-g','--prefix','/usr/local','@minecraft-docker/mcctl') -User root | Out-Null
 }
 
 function Confirm-DistroRemoval($Context, $ExportPath) {

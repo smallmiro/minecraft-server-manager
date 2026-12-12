@@ -157,8 +157,18 @@ function Invoke-InstallWorkflow($Context) {
     Invoke-InstallStep $Context 'Preflight' { Test-WindowsHost $Context } { throw 'Preflight failed.' }
     Invoke-InstallStep $Context 'WSL' { Test-WslFeature $Context } { Install-WslFeature $Context }
     Invoke-InstallStep $Context 'Distribution' { Test-Distribution $Context } { Set-Distribution $Context }
+    Initialize-GuestRecord $Context
+    $firstProvision = $Context.State.Completed -notcontains 'Provision'
     Invoke-InstallStep $Context 'Provision' { Test-Provisioned $Context } { Install-Provision $Context }
-    Invoke-InstallStep $Context 'Services' { Test-McctlServices $Context } { Install-McctlServices $Context }
+    $record = $Context.State.Guest
+    if ($firstProvision -and $record -and !$record.ExistingCli) {
+        $record.Cli = Get-GuestFileStamp $Context Cli
+        Save-InstallState $Context
+    }
+    Invoke-InstallStep $Context 'Services' { Test-McctlServices $Context } {
+        Install-McctlServices $Context
+        Save-GuestServices $Context
+    }
     Invoke-InstallStep $Context 'Verify' { Test-McctlHealth $Context } { Wait-McctlHealth $Context }
     Invoke-InstallStep $Context 'System' { Test-McctlIntegration $Context } { Install-McctlIntegration $Context }
 }

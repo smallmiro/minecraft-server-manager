@@ -4,6 +4,7 @@ BeforeAll {
     . "$installer/steps/Windows.ps1"
     . "$installer/steps/Distro.ps1"
     . "$installer/steps/Services.ps1"
+    . "$installer/steps/Guest.ps1"
     . "$installer/steps/Network.ps1"
     . "$installer/steps/Settings.ps1"
     . "$installer/steps/Integration.ps1"
