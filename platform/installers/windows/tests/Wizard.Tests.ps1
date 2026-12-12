@@ -3,6 +3,7 @@ BeforeAll {
     . "$installer/lib/Engine.ps1"
     . "$installer/steps/Windows.ps1"
     . "$installer/steps/Distro.ps1"
+    . "$installer/steps/Integration.ps1"
     . "$installer/steps/Services.ps1"
     . "$installer/lib/Wizard.ps1"
 }
@@ -11,7 +12,7 @@ Describe 'Wizard selection, settings and input' {
     BeforeEach {
         $values=@{
             HostIp='192.168.0.1'; MemoryGB=4; AdminEmail='a@example.com'; AdminName='Alex "Game"'
-            Password='test-only-secret'; PlayitKey='test-only-token'; Telemetry=$false
+            Password='Test-only-secret9'; PlayitKey='test-only-token'; Telemetry=$false
             StartAtLogin=$false; KeepAwake=$false; Consent=$false
         }
         $target=[pscustomobject]@{ Name='mcctl'; Existing=$false; ExistingInstall=$false; Eligible=$true }
@@ -110,5 +111,120 @@ Describe 'Wizard resume and startup choices' {
         $choice.Eligible | Should -BeFalse
         $choice.Details | Should -Match 'non-root'
         Should -Invoke Invoke-ProvisionScript -Times 0
+    }
+}
+
+Describe 'Windows setup pages' {
+    BeforeAll {
+        . "$installer/lib/WizardForm.ps1"
+        $ui=New-SetupForm '3.2.1'
+    }
+    AfterAll { if ($ui) { $ui.Window.Dispose() } }
+    It 'has five pages with masked credentials and conservative defaults' {
+        $ui.Pages.Count | Should -Be 5
+        $ui.Password.UseSystemPasswordChar | Should -BeTrue
+        $ui.PlayitKey.UseSystemPasswordChar | Should -BeTrue
+        $ui.StartAtLogin.Checked | Should -BeTrue
+        $ui.KeepAwake.Checked | Should -BeFalse
+        $ui.Consent.Checked | Should -BeFalse
+        $ui.Notice.Text | Should -Match 'anonymous install ID'
+        $ui.Notice.Text | Should -Match 'Google Analytics'
+    }
+    It 'hides both credentials and input labels when the platform already exists' {
+        Set-WizardExisting $ui $true
+        $ui.Credentials.Enabled | Should -BeFalse
+        Set-WizardExisting $ui $false
+        $ui.Credentials.Enabled | Should -BeTrue
+    }
+    It 'matches the CLI password policy before modifying a distro' {
+        $target=@{Eligible=$true; Name='mcctl'}
+        $values=@{AdminName='User'; AdminEmail='admin@example.com';Password='weakpassword';HostIp='192.168.0.1'}
+        { Get-WizardOptions $target $values '3.2.1' } | Should -Throw '*password*'
+    }
+}
+
+Describe 'Setup shell and progress' {
+    BeforeAll { . "$installer/lib/WizardForm.ps1" }
+    It 'ships a per-user shell with matching file metadata, uninstall entry and the step assets' {
+        $source=Get-Content -LiteralPath "$installer/installer.nsi" -Raw
+        foreach ($item in 'RequestExecutionLevel user','ProductName','ProductVersion','UninstallString','uninstall.ps1','Wizard.ps1','rootfs.json','provision.sh') {
+            $source | Should -Match ([regex]::Escape($item))
+        }
+        $source | Should -Not -Match '(?i)-Password|-PlayitKey'
+    }
+    It 'shows completion only after all steps have run' {
+        $ui=New-SetupForm '3.2.1'
+        try {
+            Update-SetupProgress $ui 'Done: Preflight'
+            $ui.Progress.Value | Should -Be 1
+            Update-SetupProgress $ui 'Stopped: WSL'
+            $ui.Progress.Value | Should -Be 1
+            Update-SetupProgress $ui 'Done: System'
+            $ui.Progress.Value | Should -Be 7
+        } finally { $ui.Window.Dispose() }
+    }
+    It 'marks a running step complete only when the workflow advances' {
+        $ui=New-SetupForm '3.2.1'
+        try {
+            Update-SetupProgress $ui 'Running: WSL'
+            $ui.StepLabels[1].Text | Should -Match 'Running'
+            Update-SetupProgress $ui 'Running: Distribution'
+            $ui.StepLabels[1].Text | Should -Match 'Done'
+        } finally { $ui.Window.Dispose() }
+    }
+    It 'can check an existing install when WSL is listening before target selection' {
+        Mock Get-Process { [pscustomobject]@{ ProcessName='wslrelay' } }
+        Mock Test-ManagedListener { $false }
+        Mock Test-ManagedProxy { $false }
+        $listeners=@([pscustomobject]@{ OwningProcess=100; LocalAddress='127.0.0.1' })
+        Test-InstallerListeners @{} 5000 $listeners -BeforeSelection | Should -BeTrue
+        Test-InstallerListeners @{} 5000 $listeners | Should -BeFalse
+        Mock Get-Process { [pscustomobject]@{ ProcessName='unrelated' } }
+        Test-InstallerListeners @{} 5000 $listeners -BeforeSelection | Should -BeFalse
+    }
+    It 'exposes the same usage notice as the CLI' {
+        $source=Get-Content -LiteralPath "$installer/../../services/cli/src/lib/telemetry-notice.ts" -Raw -Encoding UTF8
+        $ui=New-SetupForm '3.2.1'
+        try { $source.Contains($ui.Notice.Text) | Should -BeTrue } finally { $ui.Window.Dispose() }
+    }
+}
+
+Describe 'Wizard process boundary' {
+    It 'passes Unicode over redirected stdin and retains no cleartext secrets in setup files' {
+        $copy = Join-Path $TestDrive 'setup files'
+        New-Item -ItemType Directory -Path $copy | Out-Null
+        foreach ($asset in 'lib','steps','wsl') {
+            Copy-Item -LiteralPath (Join-Path $installer $asset) -Destination $copy -Recurse
+        }
+        # Replace the workflow call in the disposable child. Never run the host installer.
+        $script = [IO.File]::ReadAllText((Join-Path $installer 'install.ps1'))
+        $fake = @'
+    if ($context.Password -cne ('Password1 ' + [char]0x263a) -or $context.PlayitKey -cne 'input-892') { throw 'Input mismatch' }
+    if ($context.State.AdminName -cne 'Alex "Game"') { throw 'Argument mismatch' }
+    Save-InstallState $context
+    Write-StepProgress $context 'Done: Preflight'
+'@
+        $script=$script.Replace('Invoke-InstallWorkflow $context',$fake)
+        if ($script -match 'Invoke-InstallWorkflow') { throw 'Cannot isolate the workflow' }
+        [IO.File]::WriteAllText((Join-Path $copy 'install.ps1'),$script)
+        $options=@{McctlSpec='3.2.1';AdminName='Alex "Game"';Password='Password1';PlayitKey='input-892'}
+        $child=New-Object Diagnostics.Process
+        $child.StartInfo=New-SetupProcessInfo $copy $options
+        $child.StartInfo.EnvironmentVariables['LOCALAPPDATA']=$TestDrive
+        try {
+            $child.StartInfo.Arguments | Should -Not -Match 'Password1|input-892'
+            $child.Start() | Out-Null
+            $stdout=$child.StandardOutput.ReadToEndAsync()
+            $stderr=$child.StandardError.ReadToEndAsync()
+            $options.Password+=' '+[char]0x263a
+            $bytes=[Text.Encoding]::UTF8.GetBytes((Get-WizardInput @{} $options)+[char]10)
+            $child.StandardInput.BaseStream.Write($bytes,0,$bytes.Length)
+            $child.StandardInput.Close()
+            $child.WaitForExit(20000) | Should -BeTrue
+            $child.ExitCode | Should -Be 0 -Because $stderr.Result
+            $stdout.Result | Should -Match 'Done: Preflight'
+            $disk=Get-Content "$TestDrive/mcctl/installer/state.json","$TestDrive/mcctl/installer/install.log" -Raw
+            ($stdout.Result+$stderr.Result+($disk -join '')) | Should -Not -Match 'Password1|input-892'
+        } finally { $child.Dispose() }
     }
 }

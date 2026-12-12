@@ -1,0 +1,10 @@
+mcctl console usage analytics
+
+The production console can send page views to Google Analytics with a random installation ID, the mcctl version and normalized current and previous paths. It substitutes a placeholder host, omits query strings and fragments and replaces the server name under /servers/. The browser connects to Google to send these events.
+
+Clear the analytics checkbox before creating a new platform to disable this collection. To disable it later, set "telemetry" to false in the platform's .mcctl.json and restart the console. You can also set DO_NOT_TRACK=1 in the console service environment. Existing installations keep their preferences.
+
+This preference controls the console. The project website has its own analytics. Installing packages, downloading Minecraft and choosing optional services such as Playit involve separate connections to their providers.
+
+Project information and support
+https://github.com/smallmiro/minecraft-server-manager

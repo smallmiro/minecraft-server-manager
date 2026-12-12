@@ -21,7 +21,10 @@ function Get-WizardOptions($Target, $Values, $Version) {
         if ($Values.AdminEmail -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$' -or !$Values.AdminName.Trim()) {
             throw 'Enter a valid administrator email and name.'
         }
-        if (!$Values.Password -or $Values.Password.Length -lt 8) { throw 'Use a password with at least eight characters.' }
+        if (!$Values.Password -or $Values.Password.Length -lt 8 -or $Values.Password -cnotmatch '[A-Z]' -or
+            $Values.Password -cnotmatch '[a-z]' -or $Values.Password -notmatch '[0-9]') {
+            throw 'Use a password with eight or more characters including uppercase, lowercase and a digit.'
+        }
         $options.AdminEmail=$Values.AdminEmail
         $options.AdminName=$Values.AdminName
     }

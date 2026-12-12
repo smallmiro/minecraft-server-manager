@@ -14,17 +14,19 @@ function Test-LocalAdminGroup([string[]]$GroupCsv) {
     return $null -ne ($groups | Where-Object Sid -eq 'S-1-5-32-544' | Select-Object -First 1)
 }
 
-function Test-InstallerListeners($Context, $Port, $Listeners) {
+function Test-InstallerListeners($Context, $Port, $Listeners, [switch]$BeforeSelection) {
     $guest = @($Listeners | Where-Object { !(Test-ManagedProxy $Context $_.LocalAddress $Port) })
     if (!$guest.Count) { return $true }
     foreach ($listener in $guest) {
         $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
         if ($process.ProcessName -notin 'wslrelay','wslhost') { return $false }
     }
+    # Only the wizard's first page defers WSL ownership to the selected target.
+    if ($BeforeSelection) { return $true }
     return Test-ManagedListener $Context $Port
 }
 
-function Test-WindowsHost($Context) {
+function Test-WindowsHost($Context, [switch]$BeforeSelection) {
     $os = Get-CimInstance Win32_OperatingSystem
     if ([int]$os.BuildNumber -lt 22621 -or $os.ProductType -ne 1) { throw 'Windows 11 22H2 (build 22621) or later is required.' }
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -44,6 +46,7 @@ function Test-WindowsHost($Context) {
     foreach ($port in 25565,5000) {
         $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
         if (!$listeners.Count) { continue }
+        if ($BeforeSelection -and (Test-InstallerListeners $Context $port $listeners -BeforeSelection)) { continue }
         $target = Find-Distribution $Context.State.Distro
         if ($target -and ($Context.State.Mode -eq 'existing' -or $Context.State.DistroId -eq $target.Id)) {
             if (Test-InstallerListeners $Context $port $listeners) { continue }
