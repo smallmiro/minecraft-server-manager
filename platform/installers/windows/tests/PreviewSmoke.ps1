@@ -52,7 +52,7 @@ Write-Host 'Preflight closed without creating installation state.'
 # has no test distro. Only the registration and both network peers are fixtures.
 # Use loopback for both sides, never the runner's LAN address.
 . "$target/lib/Engine.ps1"
-foreach ($step in 'Windows','Network','Settings','Startup','Integration') {
+foreach ($step in 'Windows','Network','Settings','Startup','Integration','Power') {
     . "$target/steps/$step.ps1"
 }
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -78,13 +78,13 @@ $settingsPath = Join-Path $HOME '.wslconfig'
 $baseline = if (Test-Path -LiteralPath $settingsPath) { (Get-FileHash -LiteralPath $settingsPath).Hash }
 $id = [guid]::NewGuid().ToString()
 $ctx = New-InstallContext $state $target @{
-    DistroName="mcctl-ci-$id"; HostIp='127.0.0.1'; McctlSpec=$version; MemoryGB=2
+    DistroName="mcctl-ci-$id"; HostIp='127.0.0.1'; McctlSpec=$version; MemoryGB=2; KeepAwake=$true
 }
 if (Find-Distribution $ctx.State.Distro) { throw 'Test name was unexpectedly registered.' }
 $ctx.State.DistroId = [guid]::NewGuid().ToString('B')
 $journal = [pscustomobject]@{
     Id=$id; Sid=$identity.User.Value; Distro=$ctx.State.Distro; DistroId=$ctx.State.DistroId
-    Mode='new'; HostIp=$ctx.State.HostIp; PublicNetwork=$false; KeepAwake=$false
+    Mode='new'; HostIp=$ctx.State.HostIp; PublicNetwork=$false; KeepAwake=$ctx.State.KeepAwake
     NoAutoStart=$false; Power=$null; Tasks=@(); Rules=@(); Ports=@(); Ready=$false
 }
 $bootFolder = Get-BootDirectory $journal
@@ -95,35 +95,72 @@ Install-BootFiles $journal $target
 Set-McctlStartup $journal
 Set-McctlFirewall $journal
 Set-McctlForward $journal '127.0.0.2'
-$journal.Ready = $true
-Save-MachineState $journal
-if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.2')) { throw 'Initial Windows resources failed verification.' }
-Set-McctlForward $journal '127.0.0.3'
-if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) { throw 'Loopback destination refresh failed.' }
-if (Get-ForwardTarget $journal.HostIp 5001) { throw 'Unexpected API forwarding.' }
-Save-InstallState $ctx
-Write-Host 'Registered and verified two login tasks, two Private firewall rules and refreshed two loopback mappings.'
+# Exercise power opt-in on an isolated copy. Seed values with sub-minute
+# precision so a rounded or no-op restore cannot pass on an always-on runner.
+$powercfg = Join-Path $env:SystemRoot 'System32/powercfg.exe'
+$originalScheme = Get-ActivePowerScheme
+$scheme = [guid]::NewGuid().ToString()
+& $powercfg /duplicatescheme $originalScheme $scheme | Out-Null
+if ($LASTEXITCODE) { throw 'Cannot copy the runner power scheme.' }
+try {
+    Set-AcTimeout $scheme STANDBYIDLE 1801
+    Set-AcTimeout $scheme HIBERNATEIDLE 3602
+    & $powercfg /setactive $scheme | Out-Null
+    if ($LASTEXITCODE -or (Get-ActivePowerScheme) -ne $scheme) { throw 'Cannot activate the test power scheme.' }
+    $journal.Ready = $true
+    Save-MachineState $journal
+    if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.2')) { throw 'Initial Windows resources failed verification.' }
+    Set-McctlForward $journal '127.0.0.3'
+    if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) { throw 'Loopback destination refresh failed.' }
+    if (Get-ForwardTarget $journal.HostIp 5001) { throw 'Unexpected API forwarding.' }
+    Set-McctlPower $journal
+    if ($journal.Power.Scheme -ne $scheme -or (Get-AcTimeout $scheme STANDBYIDLE) -ne 0 -or
+        (Get-AcTimeout $scheme HIBERNATEIDLE) -ne 0) { throw 'AC sleep opt-in did not take effect.' }
+    Save-InstallState $ctx
+    $checkpoint = (Get-FileHash -LiteralPath "$state/state.json").Hash
+    Set-WslSettings $ctx
+    Set-McctlStartup $journal
+    Set-McctlFirewall $journal
+    Set-McctlForward $journal '127.0.0.3'
+    Set-McctlPower $journal
+    Save-InstallState $ctx
+    if ((Get-FileHash -LiteralPath "$state/state.json").Hash -ne $checkpoint -or
+        !(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) {
+        throw 'Repeated adapter setup did not preserve the checkpoint and managed resources.'
+    }
+    Write-Host 'Repeated the packaged Windows adapters and verified an unchanged checkpoint.'
+    Write-Host 'Registered and verified two login tasks, two Private firewall rules and refreshed two loopback mappings.'
 
-# A user-owned file in the application directory must survive shell removal.
-$marker = Join-Path $target 'unrelated.txt'
-[IO.File]::WriteAllText($marker,'preserve')
-$remove = Start-Process -FilePath $entry.UninstallString.Trim('"') -WindowStyle Hidden -PassThru
-if (!$remove.WaitForExit(20000) -or $remove.ExitCode -ne 0) { throw 'Uninstall launcher failed.' }
-# NSIS relaunches its uninstaller from a temporary location.
-$deadline = [DateTime]::UtcNow.AddSeconds(60)
-do {
-    $left = @(Get-ChildItem -LiteralPath $target -Force | Where-Object FullName -ne $marker)
-    if (!$left.Count -and !(Test-Path -LiteralPath $key)) { break }
-    if ([DateTime]::UtcNow -gt $deadline) { throw 'The package entry or setup files remain after uninstall.' }
-    Start-Sleep -Milliseconds 250
-} while ($true)
-if ([IO.File]::ReadAllText($marker) -cne 'preserve') { throw 'Unrelated data changed during removal.' }
-if ((Get-FileHash -LiteralPath $exe.FullName).Hash -ne $original) { throw 'Installer bytes changed during the test.' }
-Write-Host 'Removed the registered package and preserved the unrelated file.'
-Assert-NoPreviewResources
-if ((Test-Path -LiteralPath "$state/state.json") -or (Test-Path -LiteralPath $bootFolder)) {
-    throw 'Installer state or protected boot files remain after uninstall.'
+    # A user-owned file in the application directory must survive shell removal.
+    $marker = Join-Path $target 'unrelated.txt'
+    [IO.File]::WriteAllText($marker,'preserve')
+    $remove = Start-Process -FilePath $entry.UninstallString.Trim('"') -WindowStyle Hidden -PassThru
+    if (!$remove.WaitForExit(20000) -or $remove.ExitCode -ne 0) { throw 'Uninstall launcher failed.' }
+    # NSIS relaunches its uninstaller from a temporary location.
+    $deadline = [DateTime]::UtcNow.AddSeconds(60)
+    do {
+        $left = @(Get-ChildItem -LiteralPath $target -Force | Where-Object FullName -ne $marker)
+        if (!$left.Count -and !(Test-Path -LiteralPath $key)) { break }
+        if ([DateTime]::UtcNow -gt $deadline) { throw 'The package entry or setup files remain after uninstall.' }
+        Start-Sleep -Milliseconds 250
+    } while ($true)
+    if ([IO.File]::ReadAllText($marker) -cne 'preserve') { throw 'Unrelated data changed during removal.' }
+    if ((Get-FileHash -LiteralPath $exe.FullName).Hash -ne $original) { throw 'Installer bytes changed during the test.' }
+    Write-Host 'Removed the registered package and preserved the unrelated file.'
+    Assert-NoPreviewResources
+    if ((Test-Path -LiteralPath "$state/state.json") -or (Test-Path -LiteralPath $bootFolder)) {
+        throw 'Installer state or protected boot files remain after uninstall.'
+    }
+    $after = if (Test-Path -LiteralPath $settingsPath) { (Get-FileHash -LiteralPath $settingsPath).Hash }
+    if ($baseline -ne $after) { throw 'The WSL configuration was not restored.' }
+    Write-Host 'Uninstall restored WSL settings and removed tasks, forwarding, firewall rules, setup state and boot files.'
+    if ((Get-AcTimeout $scheme STANDBYIDLE) -ne 1801 -or (Get-AcTimeout $scheme HIBERNATEIDLE) -ne 3602) {
+        throw 'Uninstall did not restore the original AC sleep settings.'
+    }
+    Write-Host 'Uninstall restored both non-zero AC timeouts to the exact second.'
+} finally {
+    & $powercfg /setactive $originalScheme | Out-Null
+    if ($LASTEXITCODE -or (Get-ActivePowerScheme) -ne $originalScheme) { throw 'Cannot restore the original power scheme.' }
+    & $powercfg /delete $scheme | Out-Null
+    if ($LASTEXITCODE) { throw 'Cannot delete the temporary power scheme.' }
 }
-$after = if (Test-Path -LiteralPath $settingsPath) { (Get-FileHash -LiteralPath $settingsPath).Hash }
-if ($baseline -ne $after) { throw 'The WSL configuration was not restored.' }
-Write-Host 'Uninstall restored WSL settings and removed tasks, forwarding, firewall rules, setup state and boot files.'
