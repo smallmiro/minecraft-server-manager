@@ -14,6 +14,16 @@ function Test-LocalAdminGroup([string[]]$GroupCsv) {
     return $null -ne ($groups | Where-Object Sid -eq 'S-1-5-32-544' | Select-Object -First 1)
 }
 
+function Test-InstallerListeners($Context, $Port, $Listeners) {
+    $guest = @($Listeners | Where-Object { !(Test-ManagedProxy $Context $_.LocalAddress $Port) })
+    if (!$guest.Count) { return $true }
+    foreach ($listener in $guest) {
+        $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+        if ($process.ProcessName -notin 'wslrelay','wslhost') { return $false }
+    }
+    return Test-ManagedListener $Context $Port
+}
+
 function Test-WindowsHost($Context) {
     $os = Get-CimInstance Win32_OperatingSystem
     if ([int]$os.BuildNumber -lt 22621 -or $os.ProductType -ne 1) { throw 'Windows 11 22H2 (build 22621) or later is required.' }
@@ -36,11 +46,7 @@ function Test-WindowsHost($Context) {
         if (!$listeners.Count) { continue }
         $target = Find-Distribution $Context.State.Distro
         if ($target -and ($Context.State.Mode -eq 'existing' -or $Context.State.DistroId -eq $target.Id)) {
-            $otherProcess = $listeners | Where-Object {
-                !(Test-ManagedProxy $Context $_.LocalAddress $port) -and
-                    (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -notin 'wslrelay','wslhost'
-            }
-            if (!$otherProcess -and (Test-ManagedListener $Context $port)) { continue }
+            if (Test-InstallerListeners $Context $port $listeners) { continue }
         }
         throw "Port $port is in use on Windows. Free the port before installing."
     }

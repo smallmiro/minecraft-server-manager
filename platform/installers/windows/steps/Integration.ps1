@@ -46,7 +46,7 @@ function Test-SystemResources($Context, $Owner, $Address) {
         if (!$task -or $task.Description -ne $Owner.Id -or $task.State -eq 'Disabled') { return $false }
     }
     $directory = Get-BootDirectory $Owner
-    foreach ($file in 'mcctl-boot.ps1','steps/Network.ps1','lib/Engine.ps1','steps/Windows.ps1') {
+    foreach ($file in 'mcctl-boot.ps1','steps/Network.ps1','lib/Engine.ps1','steps/Windows.ps1','steps/Services.ps1') {
         $path = Join-Path $directory (Split-Path -Leaf $file)
         if (!(Test-Path -LiteralPath $path -PathType Leaf) -or
             (Get-FileHash -LiteralPath $path).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Context.InstallerRoot $file)).Hash) { return $false }

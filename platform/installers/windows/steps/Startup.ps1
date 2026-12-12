@@ -7,7 +7,7 @@ function Install-BootFiles($Owner, $Root) {
     if (!(Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory | Out-Null }
     $dir = Get-Item -LiteralPath $directory
     if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected link in boot directory.' }
-    foreach ($file in 'mcctl-boot.ps1','steps/Network.ps1','lib/Engine.ps1','steps/Windows.ps1') {
+    foreach ($file in 'mcctl-boot.ps1','steps/Network.ps1','lib/Engine.ps1','steps/Windows.ps1','steps/Services.ps1') {
         $dest = Join-Path $directory (Split-Path -Leaf $file)
         if ([IO.File]::Exists($dest) -and ((Get-Item -LiteralPath $dest).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw 'Unexpected link in boot files.'

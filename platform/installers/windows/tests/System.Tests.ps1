@@ -216,6 +216,13 @@ Describe 'Logon orchestration' {
         Should -Invoke Test-BootConsole -Times 1
         Should -Invoke Set-McctlForward -Times 0
     }
+    It 'starts unhealthy console services before publishing a route' {
+        Mock Test-BootConsole { $false }
+        Mock Start-BootServices {}
+        { Invoke-BootSession $owner } | Should -Throw '*ready*'
+        Should -Invoke Start-BootServices -Times 1 -Exactly
+        Should -Invoke Publish-BootAddress -Times 0
+    }
     It 'does not touch a different registration with the old name' {
         $owner.DistroId='{other}'
         { Invoke-BootSession $owner } | Should -Throw '*registration*'
@@ -408,5 +415,31 @@ Describe 'Guest ownership capture' {
         $ctx.State.Guest.Unit | Should -BeNullOrEmpty
         Mock Get-GuestApps { throw 'Repair attempted to adopt replacement apps' }
         Save-GuestServices $ctx
+    }
+}
+
+Describe 'Repair after interruption' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Integration.ps1"
+    }
+    It 'restores the original memory after a failed second replacement' {
+        $dir = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $dir $installer @{MemoryGB=6;McctlSpec='3.2.1'}
+        $file = Join-Path $dir '.wslconfig'
+        [IO.File]::WriteAllText($file, "[wsl2]`nmemory=2GB`n")
+        Set-WslSettings $ctx $file
+        $ctx.State.MemoryGB=8
+        Mock Write-WslDocument { throw 'simulated disk error' } -ParameterFilter { ($Doc.Lines -join '') -match 'memory=8GB' }
+        { Set-WslSettings $ctx $file } | Should -Throw '*disk error*'
+        Restore-WslSettings (New-InstallContext $dir $installer @{}) $file
+        [IO.File]::ReadAllText($file) | Should -BeExactly "[wsl2]`nmemory=2GB`n"
+    }
+    It 'permits a known portproxy listener to remain while the guest is down' {
+        Mock Test-ManagedProxy { $true }
+        Mock Test-ManagedListener { $false }
+        $listeners=@([pscustomobject]@{ LocalAddress='192.168.10.15'; OwningProcess=4 })
+        Test-InstallerListeners @{} 5000 $listeners | Should -BeTrue
+        Should -Invoke Test-ManagedListener -Times 0
     }
 }

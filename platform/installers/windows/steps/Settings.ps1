@@ -74,7 +74,7 @@ function Set-WslSettings($Context, $Path = (Join-Path $HOME '.wslconfig')) {
         $entry = $settings.Entries | Where-Object Key -eq $key
         if ($pos.Value -eq $item.Value) { continue }
         $old = if ($pos.Index -ge 0) { $doc.Lines[$pos.Index] } else { $null }
-        if ($entry -and $old -cne $entry.Written -and $old -cne $entry.Original) {
+        if ($entry -and $old -cne $entry.Written -and $old -cne $entry.Previous -and $old -cne $entry.Original) {
             throw "The user changed $key. Review .wslconfig before repair."
         }
         if (!$entry) {
@@ -84,6 +84,8 @@ function Set-WslSettings($Context, $Path = (Join-Path $HOME '.wslconfig')) {
             }
             $settings.Entries += $entry
         }
+        # Journal the last applied line until the replacement has succeeded.
+        $entry | Add-Member NoteProperty Previous $old -Force
         if ($pos.Index -ge 0) {
             $entry.Written = $pos.Prefix + $item.Value + $pos.Suffix
             $doc.Lines[$pos.Index] = $entry.Written
@@ -100,6 +102,8 @@ function Set-WslSettings($Context, $Path = (Join-Path $HOME '.wslconfig')) {
     $Context.State.Settings = $settings
     Save-InstallState $Context
     Write-WslDocument $doc $Path
+    foreach ($item in $settings.Entries) { $item.PSObject.Properties.Remove('Previous') }
+    Save-InstallState $Context
 }
 
 function Restore-WslSettings($Context, $Path = (Join-Path $HOME '.wslconfig')) {
@@ -109,7 +113,8 @@ function Restore-WslSettings($Context, $Path = (Join-Path $HOME '.wslconfig')) {
     for ($i=$settings.Entries.Count-1; $i -ge 0; $i--) {
         $entry = $settings.Entries[$i]
         $pos = Find-WslEntry $doc $entry.Section $entry.Key
-        if ($pos.Index -lt 0 -or $doc.Lines[$pos.Index] -cne $entry.Written) { continue }
+        if ($pos.Index -lt 0 -or ($doc.Lines[$pos.Index] -cne $entry.Written -and
+            $doc.Lines[$pos.Index] -cne $entry.Previous)) { continue }
         if ($null -ne $entry.Original) {
             $doc.Lines[$pos.Index] = $entry.Original
         } else {

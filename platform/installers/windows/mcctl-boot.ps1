@@ -17,11 +17,24 @@ function Read-BootAddress($Owner) {
     if ($age -ge 0 -and $age -lt [TimeSpan]::FromMinutes(3).Ticks) { return $Matches[2] }
 }
 
-function Test-BootConsole {
-    try {
-        $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5000' -TimeoutSec 3 -MaximumRedirection 0
-        return $r.StatusCode -eq 200
-    } catch { return $false }
+function Get-BootContext($Owner) {
+    $ctx = New-InstallContext (Join-Path $env:LOCALAPPDATA 'mcctl/installer') $PSScriptRoot @{ Resume=$true }
+    if ($ctx.State.DistroId -ne $Owner.DistroId -or $ctx.State.Distro -ne $Owner.Distro) {
+        throw 'Boot registration mismatch.'
+    }
+    return $ctx
+}
+
+function Test-BootConsole($Owner) {
+    try { return Test-McctlHealth (Get-BootContext $Owner) } catch { return $false }
+}
+
+function Start-BootServices($Owner) {
+    $ctx = Get-BootContext $Owner
+    if (!(Test-Router $ctx)) { Invoke-Linux $ctx @('mcctl','router','start') | Out-Null }
+    if (!(Get-ServiceReport $ctx).healthy) {
+        Invoke-Linux $ctx @('mcctl','console','service','start','--console') | Out-Null
+    }
 }
 
 function Invoke-BootSession($Owner) {
@@ -29,9 +42,12 @@ function Invoke-BootSession($Owner) {
     if (!$registration -or $registration.Id -ne $Owner.DistroId) { throw 'WSL registration changed.' }
     $route = Invoke-Wsl @('-d',$Owner.Distro,'--cd','/','--exec','ip','-4','route','get','1')
     $address = Get-RouteSource $route.Output
-    Publish-BootAddress $Owner $address
-    for ($i=0; $i -lt 45; $i++) {
-        if (Test-BootConsole) { return }
+    for ($i=0; $i -lt 30; $i++) {
+        if (Test-BootConsole $Owner) {
+            Publish-BootAddress $Owner $address
+            return
+        }
+        if ($i -eq 3) { Start-BootServices $Owner }
         Start-Sleep -Seconds 2
     }
     throw 'Console did not become ready.'
@@ -66,6 +82,7 @@ if ($Forward) {
 
 . "$PSScriptRoot/Engine.ps1"
 . "$PSScriptRoot/Windows.ps1"
+. "$PSScriptRoot/Services.ps1"
 $log = Join-Path $env:LOCALAPPDATA 'mcctl/installer/boot.log'
 try {
     Invoke-BootSession $owner

@@ -4,7 +4,7 @@ function Remove-BootFiles($Owner) {
     if ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint) {
         throw 'Unexpected link in boot directory.'
     }
-    foreach ($file in 'mcctl-boot.ps1','Network.ps1','Engine.ps1','Windows.ps1') {
+    foreach ($file in 'mcctl-boot.ps1','Network.ps1','Engine.ps1','Windows.ps1','Services.ps1') {
         [IO.File]::Delete((Join-Path $folder $file))
     }
     if (!(Get-ChildItem -LiteralPath $folder -Force)) { [IO.Directory]::Delete($folder) }
