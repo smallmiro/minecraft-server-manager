@@ -2,6 +2,28 @@
 
 WSL 2 안에서 mcctl을 실행하고 Windows 브라우저로 서버를 관리합니다. 설치기가 Linux에 Docker Engine을 구성합니다. 다른 배포판에서는 Docker Desktop을 계속 사용할 수 있습니다.
 
+## 한 줄로 설치 마법사 시작하기
+
+먼저 아래의 설치 전 준비 사항을 확인하고 월드를 백업하세요. 일반 권한으로 Windows에서 실행하세요. 아래 명령은 내려받은 스크립트를 실행합니다. 저장소와 릴리스를 신뢰할 때만 사용하세요. 파일을 먼저 확인하려면 아래의 **다운로드 및 검증** 절차를 따르세요.
+
+사용하는 셸에 따라 **하나만** 실행하세요. 최신 릴리스에 선택한 스크립트와 Windows 실행 파일, `SHA256SUMS`가 있어야 합니다. 스크립트가 없는 이전 릴리스에서는 HTTP 404가 표시됩니다.
+
+**Windows PowerShell 또는 PowerShell 7**
+
+```powershell
+curl.exe -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.ps1 | powershell.exe -NoProfile -NonInteractive -STA -Command -
+```
+
+**Windows용 Git Bash**
+
+```bash
+curl -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.sh | sh
+```
+
+특정 버전을 설치하려면 명령의 `/releases/latest/download/`를 `/releases/download/vX.Y.Z/`로 바꾸세요. `vX.Y.Z`에는 [GitHub Releases](https://github.com/smallmiro/minecraft-server-manager/releases)에 표시된 실제 태그를 넣으세요. Git Bash 명령은 Windows에서 실행하세요. Linux나 WSL 안에서는 사용할 수 없습니다.
+
+스크립트는 같은 태그의 설치 파일과 체크섬을 내려받아 스크립트에 고정된 SHA-256 해시와 대조하고 제품명과 버전을 확인합니다. 체크섬만으로 게시자의 신원을 확인할 수는 없습니다. 미서명 미리 보기의 실행 확인 창은 기본값이 **아니요**입니다. 해당 빌드를 시험할 때만 **예**를 선택하세요. 시스템 변경은 설치 마법사에서 다시 확인합니다. 내려받기나 검증에 실패하면 실행을 중단하고 릴리스 파일을 확인하세요.
+
 ## 다운로드 및 검증
 
 [GitHub Releases에서 Windows 설치 파일 확인](https://github.com/smallmiro/minecraft-server-manager/releases)

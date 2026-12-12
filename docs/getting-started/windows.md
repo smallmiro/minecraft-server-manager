@@ -2,6 +2,28 @@
 
 Run mcctl in WSL 2 and manage the servers from your Windows browser. The installer sets up Docker Engine inside Linux. You can keep using Docker Desktop for other distributions.
 
+## Start the setup wizard with one command
+
+Use a normal, non-elevated Windows session. Review the [installation requirements](#before-installation) and back up your worlds first. These commands execute a downloaded script. Use them only if you trust this repository and the release. For a manual check, [download and verify the installer](#download-and-verify) instead.
+
+Choose **one** command. The latest release must include the launcher you choose, the Windows executable and `SHA256SUMS`. Older releases without launchers return HTTP 404.
+
+**Windows PowerShell or PowerShell 7**
+
+```powershell
+curl.exe -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.ps1 | powershell.exe -NoProfile -NonInteractive -STA -Command -
+```
+
+**Git Bash on Windows**
+
+```bash
+curl -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.sh | sh
+```
+
+For a specific release, replace `/releases/latest/download/` with `/releases/download/vX.Y.Z/`, using the exact tag from [GitHub Releases](https://github.com/smallmiro/minecraft-server-manager/releases). Run the command on the Windows host. The Git Bash launcher does not install mcctl in a Linux shell or WSL.
+
+The launcher downloads the executable and checksum from the same tag, checks SHA-256 against the value built into the launcher, and checks the Windows product and file versions. This detects mismatched files. A checksum alone cannot identify the publisher. An unsigned preview asks for confirmation with **No** selected. Only choose **Yes** if you intend to test that build. The wizard still asks before making system changes. If a download or verification fails, stop and check the release assets.
+
 ## Download and verify
 
 [Check GitHub Releases for the Windows installer](https://github.com/smallmiro/minecraft-server-manager/releases)
