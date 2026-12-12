@@ -129,3 +129,66 @@ Describe 'Private LAN and forwarding ownership' {
         Should -Invoke Invoke-PortProxy -Times 0 -ParameterFilter { $Operation -eq 'delete' -and $Port -eq 25565 }
     }
 }
+
+Describe 'AC sleep and hibernation' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Power.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ KeepAwake=$false; Power=$null }
+        Mock Save-MachineState {}
+        Mock Get-ActivePowerScheme { '381b4222-f694-41f0-9685-ff5bb260df2e' }
+        Mock Get-AcTimeout { 1801 }
+        Mock Set-AcTimeout {}
+        Mock Update-ActivePowerScheme {}
+    }
+    It 'does not alter default power settings' {
+        Set-McctlPower $owner
+        Should -Invoke Set-AcTimeout -Times 0
+        Should -Invoke Get-ActivePowerScheme -Times 0
+    }
+    It 'stores AC seconds once and restores only unchanged installer settings' {
+        $owner.KeepAwake = $true
+        Set-McctlPower $owner
+        $owner.Power.STANDBYIDLE | Should -Be 1801
+        Should -Invoke Set-AcTimeout -Times 2 -Exactly -ParameterFilter { $Seconds -eq 0 }
+        Mock Get-AcTimeout { 0 }
+        Set-McctlPower $owner
+        Mock Get-AcTimeout { 600 } -ParameterFilter { $Name -eq 'HIBERNATEIDLE' }
+        Restore-McctlPower $owner
+        Should -Invoke Set-AcTimeout -Times 1 -Exactly -ParameterFilter { $Seconds -eq 1801 -and $Name -eq 'STANDBYIDLE' }
+        Should -Invoke Set-AcTimeout -Times 0 -ParameterFilter { $Seconds -eq 1801 -and $Name -eq 'HIBERNATEIDLE' }
+    }
+    It 'parses localized output using the AC and DC indices at the end' {
+        ConvertFrom-AcTimeout @('maximum: 0xffffffff','AC: 0x00000708','DC: 0x00000005') | Should -Be 1800
+        { ConvertFrom-AcTimeout @('invalid') } | Should -Throw
+    }
+}
+
+Describe 'Login startup' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Startup.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid='S-1-5-21-1234'; Tasks=@() }
+        Mock Save-MachineState {}
+        Mock Register-LoginJob {}
+        Mock Unregister-ScheduledTask {}
+        Mock Get-ScheduledTask { $null }
+    }
+    It 'runs WSL with a limited interactive token and separates forwarding' {
+        Set-McctlStartup $owner
+        $owner.Tasks.Count | Should -Be 2
+        Should -Invoke Register-LoginJob -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctl-boot' -and !$Forward }
+        Should -Invoke Register-LoginJob -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctl-forward' -and $Forward }
+    }
+    It 'refuses an existing task and preserves a replacement task' {
+        Mock Get-ScheduledTask { [pscustomobject]@{ Description='not ours' } }
+        { Set-McctlStartup $owner } | Should -Throw '*already*'
+        $owner.Tasks = @('mcctl-boot')
+        Remove-McctlStartup $owner
+        Should -Invoke Unregister-ScheduledTask -Times 0
+    }
+}
