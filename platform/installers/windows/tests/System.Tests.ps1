@@ -69,3 +69,63 @@ Describe 'WSL settings' {
         [IO.File]::ReadAllText($file) | Should -BeExactly ''
     }
 }
+
+Describe 'Private LAN and forwarding ownership' {
+    BeforeAll { . "$installer/steps/Network.ps1" }
+    BeforeEach {
+        $owner = [pscustomobject]@{ HostIp='192.168.10.15'; Id=[guid]::NewGuid().ToString(); PublicNetwork=$false; Ports=@(); Rules=@() }
+        Mock Save-MachineState {}
+        Mock Get-ForwardTarget { $null }
+        Mock Invoke-PortProxy {}
+        Mock Get-NetTCPConnection { @() }
+        Mock Get-NetFirewallRule { $null }
+        Mock New-NetFirewallRule {}
+        Mock Remove-NetFirewallRule {}
+    }
+
+    It 'derives the WSL source from the route and rejects malformed addresses' {
+        Get-RouteSource '1.0.0.0 via 172.20.0.1 dev eth0 src 172.20.0.8 uid 1001' | Should -Be '172.20.0.8'
+        { Get-RouteSource 'dev docker0 src 10.0.0.999' } | Should -Throw
+        { Get-RouteSource 'src 127.0.0.1' } | Should -Throw
+    }
+    It 'restricts the refresh target to the active WSL NAT subnet' {
+        Mock Get-NetIPAddress { [pscustomobject]@{ InterfaceAlias='vEthernet (WSL (Hyper-V firewall))'; IPAddress='172.27.96.1'; PrefixLength=20 } }
+        Test-WslNatPeer '172.27.102.69' | Should -BeTrue
+        Test-WslNatPeer '172.27.96.1' | Should -BeFalse
+        Test-WslNatPeer '172.27.1.2' | Should -BeFalse
+        Test-WslNatPeer '192.168.10.15' | Should -BeFalse
+    }
+    It 'opens only the two Private ports and leaves API loopback alone' {
+        Set-McctlFirewall $owner
+        Should -Invoke New-NetFirewallRule -Times 2 -Exactly
+        Should -Invoke New-NetFirewallRule -Times 1 -Exactly -ParameterFilter {
+            $Name -eq 'mcctl-router' -and $LocalPort -eq 25565 -and $Profile -eq 'Private' -and $Direction -eq 'Inbound'
+        }
+        Should -Invoke New-NetFirewallRule -Times 1 -Exactly -ParameterFilter {
+            $Name -eq 'mcctl-console' -and $LocalPort -eq 5000 -and $Profile -eq 'Private' -and $LocalAddress -eq '192.168.10.15'
+        }
+    }
+    It 'refuses a pre-existing rule and never adopts it' {
+        Mock Get-NetFirewallRule { [pscustomobject]@{ Description='other app' } }
+        { Set-McctlFirewall $owner } | Should -Throw '*already*'
+        $owner.Rules.Count | Should -Be 0
+    }
+    It 'preflights both ports before changing either' {
+        Mock Get-ForwardTarget { '10.0.0.5/25565' } -ParameterFilter { $Port -eq 25565 }
+        { Set-McctlForward $owner '172.27.102.69' } | Should -Throw '*25565*'
+        Should -Invoke Invoke-PortProxy -Times 0
+    }
+    It 'uses the LAN address, refreshes changed targets and never touches a replacement on removal' {
+        Set-McctlForward $owner '172.27.102.69'
+        Should -Invoke Invoke-PortProxy -Times 2 -Exactly -ParameterFilter { $Operation -eq 'add' -and $Address -eq '192.168.10.15' -and $Port -in 5000,25565 }
+        Mock Get-ForwardTarget { "172.27.102.69/$Port" } -ParameterFilter { $Address -ne '0.0.0.0' }
+        Set-McctlForward $owner '172.27.102.69'
+        Should -Invoke Invoke-PortProxy -Times 2 -Exactly
+        Set-McctlForward $owner '172.27.102.70'
+        Should -Invoke Invoke-PortProxy -Times 2 -Exactly -ParameterFilter { $Operation -eq 'set' -and $Destination -eq '172.27.102.70' }
+        Mock Get-ForwardTarget { '172.27.102.70/5000' } -ParameterFilter { $Port -eq 5000 }
+        Remove-McctlForward $owner
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'delete' -and $Port -eq 5000 }
+        Should -Invoke Invoke-PortProxy -Times 0 -ParameterFilter { $Operation -eq 'delete' -and $Port -eq 25565 }
+    }
+}
