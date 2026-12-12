@@ -14,6 +14,8 @@ Docker-based Minecraft server manager with automatic idle shutdown and web conso
 
 A multi-server Minecraft management system using `itzg/minecraft-server` with `itzg/mc-router` for automatic scaling and hostname-based routing.
 
+[Install on Windows 11](#windows-11-preview) · [Windows 설치 가이드](docs/getting-started/windows.ko.md) · [Install on Linux or macOS](#linux-and-macos)
+
 ## System Requirements
 
 | Component | Minimum Version | Recommended | Notes |
@@ -60,13 +62,29 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 
 ### Windows 11 preview
 
-Once [the latest release](https://github.com/smallmiro/minecraft-server-manager/releases/latest) includes `install.ps1`, review the [Windows setup guide](docs/getting-started/windows.md) and back up your worlds. Run this in a normal PowerShell window only if you trust the downloaded script. The launcher asks before opening an unsigned installer.
+> **Check the [latest release](https://github.com/smallmiro/minecraft-server-manager/releases/latest) before running these commands.** Version `v3.2.1` has no Windows installer. If the script you choose is missing from **Assets**, the command returns **HTTP 404**. Wait for a release that includes the script, `mcctl-setup-<version>.exe` and `SHA256SUMS`.
+
+On Windows 11 22H2 or later, the wizard sets up Node.js, Docker Engine, Docker Compose and PM2 inside WSL 2. Enable hardware virtualization and back up your worlds first.
+
+Sign in with a Windows administrator account and open a normal, non-elevated terminal. Choose **one** command below. It runs a downloaded script, so use it only if you trust the release.
+
+**Windows PowerShell or PowerShell 7**
 
 ```powershell
 curl.exe -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.ps1 | powershell.exe -NoProfile -NonInteractive -STA -Command -
 ```
 
-For Git Bash, a specific version or manual verification, see the [Windows instructions](docs/getting-started/windows.md).
+**Git Bash on Windows**
+
+```bash
+curl -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.sh | sh
+```
+
+1. The launcher checks the installer version and SHA-256 checksum. For an unsigned preview, it asks whether to open the wizard. Choose **No** if you are unsure about the source.
+2. In the wizard, choose **New distribution** for an isolated Ubuntu environment or select an existing supported WSL 2 distribution. For a new installation, create a console administrator account and check the LAN address.
+3. Review the changes and select **Install**. If prompted to restart, sign back in with the same Windows account. Open [localhost:5000](http://localhost:5000) and sign in to the console.
+
+For manual verification, a specific release or troubleshooting, see the Windows setup guide in [English](docs/getting-started/windows.md) or [한국어](docs/getting-started/windows.ko.md).
 
 ### Linux and macOS
 
@@ -344,6 +362,7 @@ See [CLI Commands Reference](docs/cli/commands.md) for complete documentation.
 | Document | Description |
 |----------|-------------|
 | [Installation](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/installation/) | Install mcctl and prerequisites |
+| Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) | Install with WSL 2, connect over LAN and troubleshoot setup |
 | [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/) | Create your first server |
 | [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/cli/commands/) | Complete command reference |
 
