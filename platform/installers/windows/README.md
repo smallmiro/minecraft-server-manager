@@ -7,6 +7,7 @@ The Windows 11 installer uses the Unicode NSIS stub with zlib compression. This 
 - `installer.nsi` packages the scripts in `%LOCALAPPDATA%\Programs\mcctl`, sets the product name and release version, and connects Installed apps to the uninstaller. The 32-bit stub starts the native Windows PowerShell via Sysnative.
 - `Wizard.ps1` and `lib/Wizard*.ps1` implement the five Windows Forms pages. `privacy.txt` is readable offline.
 - `install.ps1`, `steps/` and `lib/Engine.ps1` run the same checks for the wizard and the headless installer. The engine requests UAC for system work. Start setup from a normal Windows session with a local administrator account.
+- `mcctl-LICENSE.txt` is a copy of the repository [LICENSE](../../../LICENSE). [mcctl-components.txt](mcctl-components.txt) describes the packaged code and the dependencies obtained during setup. Both files are installed next to the wizard and verified during the CI smoke test.
 - `wsl/rootfs.json` pins the Ubuntu images. `wsl/provision.sh --check` checks eligibility before any provisioning. Checking a registered distribution can start it. Close running shells and back up data before consenting to changes.
 - `uninstall.ps1` removes recorded integration. A reused distribution is always kept. Deleting a dedicated distribution requires a separate confirmation.
 - `%LOCALAPPDATA%\mcctl\installer` holds the checkpoint and step log. After exit 3010, sign in as the same user to resume. The wizard sends secrets on redirected stdin. Reboot recovery uses a temporary user-protected CLIXML file.

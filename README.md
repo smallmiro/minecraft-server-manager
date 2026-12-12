@@ -22,7 +22,7 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 | **Docker Engine** | >= 24.0.0 | Latest | Container runtime |
 | **Docker Compose** | >= 2.20.0 | Latest | `include` feature required |
 | **PM2** | >= 6.0.0 | Latest | Install globally (`npm install -g pm2`) before `mcctl console init`; runs the Console services |
-| **OS** | Linux, macOS | Ubuntu 22.04+ | Windows via WSL2 |
+| **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [Windows setup via WSL 2 (preview)](docs/getting-started/windows.md) |
 
 ## Features
 
@@ -1242,6 +1242,9 @@ See [CHANGELOG.md](CHANGELOG.md) for full version history.
 ---
 
 ## Links
+
+- [Code signing policy](CODE_SIGNING_POLICY.md)
+- [Privacy policy](https://mcctl.mirolab.dev/privacy.html)
 
 - **Documentation**: https://minecraft-server-manager.readthedocs.io/
 - **GitHub**: https://github.com/smallmiro/minecraft-server-manager

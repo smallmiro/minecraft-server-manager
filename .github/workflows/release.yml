@@ -254,6 +254,54 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  windows-tag:
+    name: Check Windows version format
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      numeric: ${{ steps.tag.outputs.numeric }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: tag
+        working-directory: platform/installers/windows
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, preview
+          print("numeric=" + str(preview.numeric_tag(os.environ["GITHUB_REF_NAME"])).lower())
+          PY
+
+  windows-build:
+    name: Build Windows preview
+    needs: [ci, windows-tag]
+    if: needs.windows-tag.outputs.numeric == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-installer.yml
+
+  windows-upload:
+    name: Attach unsigned Windows preview
+    needs: [windows-build, create-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: platform/installers/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned-preview
+          path: preview
+      - name: Verify and attach the two CI assets
+        working-directory: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ../platform/installers/windows/preview.py
+
   deploy-docs:
     name: Deploy Documentation
     runs-on: ubuntu-latest

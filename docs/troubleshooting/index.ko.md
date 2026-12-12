@@ -2,6 +2,21 @@
 
 mcctl과 Minecraft Docker Server 플랫폼 사용 시 발생하는 일반적인 문제와 해결 방법을 다룹니다.
 
+## Windows {#windows}
+
+[Windows 설치 가이드](../getting-started/windows.md)를 먼저 확인하세요. 아래 명령에서 `-d` 뒤의 `mcctl`은 사용하는 배포판 이름으로 바꾸세요.
+
+| 증상 | 확인할 항목 |
+| --- | --- |
+| SmartScreen 또는 앱 제어가 설치 차단 | 릴리스 표시, SHA256SUMS, 파일 서명을 대조하세요. Windows 보호 기능을 유지하세요. 파일이 서명되지 않았거나 정책으로 차단되면 승인된 소스 설치 방법을 사용하거나 검증된 릴리스를 기다리세요. |
+| 가상화 또는 WSL 오류 | **작업 관리자 → 성능 → CPU → 가상화**를 확인하세요. 필요하면 펌웨어에서 가상화를 켜고 `wsl --status`와 `wsl --version`을 실행하세요. 종료 코드가 3010이면 Windows를 재부팅하고 설치한 계정으로 로그인하세요. |
+| 포트 사용 중 | `Get-NetTCPConnection -State Listen -LocalPort 5000,25565`에서 `OwningProcess`를 찾아 `Get-Process -Id <PID>`로 소유자를 확인한 뒤 중지 여부를 결정하세요. 이 설치가 사용하는 포트라면 Repair를 선택하세요. |
+| LAN 시간 초과 또는 Java의 getsockopt 오류 | 호스트에서 먼저 `http://localhost:5000`을 여세요. LAN IPv4, 신뢰하는 개인 네트워크, NAT 모드, 공유기의 기기 간 통신 차단 여부와 전체 서버 주소를 확인하세요. 다른 Windows PC에서 서버 이름과 주소를 바꿔 `Test-NetConnection survival.192.168.1.42.nip.io -Port 25565`를 실행하세요. 조회된 IP와 Java Edition 버전을 확인하세요. 웹 접속과 게임 입장은 따로 확인해야 합니다. |
+| 부팅 또는 유휴 상태에서 서버 중단 | 설치 계정으로 로그인하세요. 자동 시작을 켰다면 mcctl 로그인 작업 두 개를 확인하세요. `wsl -l -v`, `wsl -d mcctl -- mcctl status router`, `netsh interface portproxy show all`을 확인하고 WSL 주소가 바뀌었으면 Repair를 실행하세요. Windows LAN 주소는 설치할 때와 같은지 확인하세요. WSL 설정은 다음 VM 시작 때 적용됩니다. 호스트는 절전 상태에 들어갈 수 있습니다. 유휴 게임 서버는 플레이어가 접속하면 깨어납니다. |
+| 콘솔 로그가 안 보임 | `wsl -d mcctl -- mcctl console service status`와 `wsl -d mcctl -- mcctl logs survival -n 100`을 확인하세요. `survival`은 실제 서버 이름으로 바꾸세요. API 5001은 로컬에 유지하세요. |
+
+`%LOCALAPPDATA%\mcctl\installer\install.log`와 같은 폴더의 `boot.log`를 확인하세요. 로그 일부를 공유할 때 개인정보를 지우세요. 복구 파일, 자격 증명, 월드 백업은 공유하지 마세요.
+
 ## 빠른 진단
 
 특정 문제를 살펴보기 전에 다음 명령어로 정보를 수집하세요:

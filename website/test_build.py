@@ -111,6 +111,16 @@ class RealSite(unittest.TestCase):
                 f = a[0] or a[1]
                 self.assertTrue(os.path.exists(os.path.join(self.out, f.lstrip("/"))), f)
 
+    def test_signing_and_privacy(self):
+        for rel in ("index.html", "ko/index.html", "ja/index.html"):
+            page = self.read(rel)
+            self.assertIn("blob/main/CODE_SIGNING_POLICY.md", page)
+            self.assertIn("https://mcctl.mirolab.dev/privacy.html", page)
+        privacy = self.read("privacy.html")
+        for detail in ("Google Analytics", "DO_NOT_TRACK=1", "telemetry", "Windows", "installation ID"):
+            self.assertIn(detail, privacy)
+        self.assertNotIn("googletagmanager.com", privacy)
+
     def test_copy_excludes(self):
         for n in ("build.py", "wrangler.jsonc", "redirect.js", "test_build.py", "mirolab-layout.json", "_site"):
             self.assertFalse(os.path.exists(os.path.join(self.out, n)), n)

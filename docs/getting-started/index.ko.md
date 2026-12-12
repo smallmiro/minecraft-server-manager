@@ -138,7 +138,7 @@ mcctl backup restore
 
 | 요구사항 | 최소 | 권장 |
 |---------|------|------|
-| OS | Linux, macOS | Linux (Ubuntu 22.04+) |
+| OS | Linux, macOS, Windows 11 22H2+ | Linux (Ubuntu 22.04+) |
 | Node.js | 18.0.0+ | 20.0.0+ |
 | Docker | 24.0+ | 최신 |
 | Docker Compose | v2.20+ | 최신 |
@@ -146,7 +146,7 @@ mcctl backup restore
 | 스토리지 | 10GB | 50GB+ SSD |
 
 !!! note "Windows 지원"
-    Windows는 공식적으로 지원되지 않습니다. Windows 환경에서는 Ubuntu가 설치된 WSL2를 사용하세요.
+    Windows 11은 [WSL 2 설치 가이드](windows.md)를 따르세요. 설치기는 미리 보기 단계입니다.
 
 ## 다음 단계
 

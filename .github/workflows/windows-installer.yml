@@ -1,0 +1,65 @@
+name: Windows installer
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-installer.yml'
+      - '.github/workflows/release.yml'
+      - 'platform/installers/windows/**'
+      - 'platform/services/cli/src/lib/telemetry-notice.ts'
+      - 'website/**'
+      - 'CODE_SIGNING_POLICY.md'
+      - 'LICENSE'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the installer on Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path platform/installers/windows/tests -CI
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --version=3.11 -y --no-progress --allow-downgrade
+      - name: Build and verify unsigned preview
+        shell: powershell
+        working-directory: platform/installers/windows
+        run: |
+          . ./Release.ps1
+          $version = Get-SetupVersion (Get-Content ../../../package.json -Raw | ConvertFrom-Json).version (Get-Content ../../services/cli/package.json -Raw | ConvertFrom-Json).version $env:GITHUB_REF
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
+          & $compiler /V3 "/DVERSION=$version" installer.nsi
+          if ($LASTEXITCODE) { throw 'NSIS compilation failed.' }
+          $exe = Get-Item -LiteralPath "mcctl-setup-$version.exe"
+          Assert-SetupMetadata $exe.VersionInfo $version (Get-AuthenticodeSignature -FilePath $exe.FullName).Status.ToString()
+          & ./tests/PreviewSmoke.ps1 -Setup $exe.FullName
+          Write-SetupChecksum $exe.FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned-preview
+          if-no-files-found: error
+          path: |
+            platform/installers/windows/mcctl-setup-*.exe
+            platform/installers/windows/SHA256SUMS
+
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest website/test_build.py
+      - name: Test partial upload recovery without a token
+        working-directory: platform/installers/windows
+        run: python3 -m unittest discover -s tests -p test_preview.py
