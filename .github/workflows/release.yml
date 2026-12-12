@@ -254,6 +254,38 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  windows-build:
+    name: Build Windows preview
+    needs: ci
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-installer.yml
+
+  windows-upload:
+    name: Attach unsigned Windows preview
+    needs: [windows-build, create-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned-preview
+          path: preview
+      - name: Verify and attach the two CI assets
+        working-directory: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          exe="mcctl-setup-${GITHUB_REF_NAME#v}.exe"
+          test -s "$exe"
+          test "$(sha256sum -- "$exe")" = "$(cat SHA256SUMS)"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            "$exe#Windows unsigned preview (SmartScreen may warn) - $exe" SHA256SUMS
+
   deploy-docs:
     name: Deploy Documentation
     runs-on: ubuntu-latest
