@@ -66,7 +66,9 @@ try {
     if ($WizardInput) {
         [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
         if (![Console]::IsInputRedirected) { throw 'The setup wizard requires redirected input.' }
-        try { $secretInput = [Console]::ReadLine() | ConvertFrom-Json -ErrorAction Stop }
+        # With a UTF-8 console the redirected StreamWriter can prefix a BOM.
+        # Strip it only at the JSON envelope boundary, never inside credentials.
+        try { $secretInput = [Console]::ReadLine().TrimStart([char]0xFEFF) | ConvertFrom-Json -ErrorAction Stop }
         catch { throw 'Cannot read wizard input.' }
         if ($UseExistingDistro) {
             if ($secretInput.PlanHash -notmatch '^[a-fA-F0-9]{64}$') { throw 'Review the distribution changes first.' }
