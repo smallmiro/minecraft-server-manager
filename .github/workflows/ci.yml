@@ -31,6 +31,9 @@ jobs:
       # e2e needs live api/console; it runs in e2e.yml
       - run: pnpm -r --filter '!e2e' test
       - run: pnpm --filter e2e test:unit
+      - name: Test Windows installer guest ownership with the locked PM2
+        working-directory: platform/services/cli
+        run: pnpm exec pwsh -NoProfile -File ../../installers/windows/tests/GuestPm2.ps1
       # the cli tarball ships docker/bluemap/Dockerfile and no scripts/ (#648, #736)
       - run: pnpm --filter @minecraft-docker/mcctl run --if-present verify:package
 

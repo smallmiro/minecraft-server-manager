@@ -44,11 +44,14 @@ function Test-McctlHealth($Context) {
     return (Test-ConsoleHttp) -and (Test-Router $Context) -and (Get-ServiceReport $Context).healthy -eq $true
 }
 
+function Test-Pm2StartupEnabled($Context) {
+    $unit = 'pm2-' + $Context.State.LinuxUser
+    return (Invoke-Linux $Context @('systemctl', 'is-enabled', '--quiet', $unit) -User root -AllowFailure).ExitCode -eq 0
+}
+
 function Test-McctlServices($Context) {
     if ($Context.State.Completed -notcontains 'Services') { return $false }
-    $unit = 'pm2-' + $Context.State.LinuxUser
-    return (Test-McctlHealth $Context) -and
-        (Invoke-Linux $Context @('systemctl', 'is-enabled', '--quiet', $unit) -User root -AllowFailure).ExitCode -eq 0
+    return (Test-McctlHealth $Context) -and (Test-Pm2StartupEnabled $Context)
 }
 
 function Assert-UnattendedCli($Context) {
@@ -67,6 +70,13 @@ function Test-InitFiles($Context, $DataRoot, [string[]]$Files) {
 }
 
 function Install-McctlServices($Context) {
+    # pm2 startup rewrites the unit even when it is already enabled. Preserve
+    # user customizations and the original ownership stamp across repairs.
+    $reuseUnit = $Context.State.Mode -eq 'existing' -and (Test-Pm2StartupEnabled $Context)
+    if ($Context.State.Mode -eq 'existing' -and !$reuseUnit -and (Get-GuestFileStamp $Context Unit)) {
+        $unit = 'pm2-' + $Context.State.LinuxUser
+        throw "Existing $unit is not enabled. Review it with systemctl cat $unit and enable it before retrying, or use a dedicated distribution."
+    }
     $account = Invoke-Linux $Context @('getent', 'passwd', $Context.State.LinuxUser)
     $userHome = ($account -split ':')[5]
     if (!$userHome -or !$userHome.StartsWith('/')) { throw 'Could not resolve the mcctl Linux home directory.' }
@@ -93,8 +103,10 @@ function Install-McctlServices($Context) {
     }
     Invoke-Linux $Context @('mcctl','router','start') | Out-Null
     Invoke-Linux $Context @('mcctl','console','service','start','--console') | Out-Null
-    Invoke-Linux $Context @('/usr/bin/env','PATH=/usr/bin:/usr/local/bin:/usr/sbin:/bin:/sbin',
-        'pm2','startup','systemd','-u',$Context.State.LinuxUser,'--hp',$userHome) -User root | Out-Null
+    if (!$reuseUnit) {
+        Invoke-Linux $Context @('/usr/bin/env','PATH=/usr/bin:/usr/local/bin:/usr/sbin:/bin:/sbin',
+            'pm2','startup','systemd','-u',$Context.State.LinuxUser,'--hp',$userHome) -User root | Out-Null
+    }
 }
 
 function Wait-McctlHealth($Context) {

@@ -1,0 +1,151 @@
+# The elevated batch keeps the authoritative ownership journal in HKLM.
+# The user state file is never a source of elevated command paths or port numbers.
+function Get-MachineState {
+    $key = Get-Item -LiteralPath 'HKLM:\SOFTWARE\mcctl\Installer' -ErrorAction SilentlyContinue
+    if ($key -and $key.GetValue('State')) { return ($key.GetValue('State') | ConvertFrom-Json) }
+}
+
+function Save-MachineState($Owner) {
+    $path = 'HKLM:\SOFTWARE\mcctl\Installer'
+    if (!(Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null }
+    Set-ItemProperty -LiteralPath $path -Name State -Value ($Owner | ConvertTo-Json -Depth 6 -Compress)
+}
+
+function Get-RouteSource([string]$Route) {
+    if ($Route -notmatch '(?:^|\s)src\s+((?:\d{1,3}\.){3}\d{1,3})(?:\s|$)') { throw 'No WSL IPv4 route.' }
+    $ip = $null
+    if (![Net.IPAddress]::TryParse($Matches[1], [ref]$ip) -or
+        $ip.IPAddressToString -notmatch '^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)') {
+        throw 'Expected a private WSL NAT address.'
+    }
+    return $ip.IPAddressToString
+}
+
+function Test-WslNatPeer([string]$Address) {
+    if ($Address -notmatch '^(?:\d{1,3}\.){3}\d{1,3}$') { return $false }
+    $ip = $null
+    if (![Net.IPAddress]::TryParse($Address, [ref]$ip) -or $ip.IPAddressToString -cne $Address) { return $false }
+    $target = $ip.GetAddressBytes()
+    foreach ($iface in Get-NetIPAddress -AddressFamily IPv4) {
+        if ($iface.InterfaceAlias -notlike 'vEthernet (WSL*' -or $iface.IPAddress -eq $Address) { continue }
+        $gateway = ([Net.IPAddress]$iface.IPAddress).GetAddressBytes()
+        $prefix = [int]$iface.PrefixLength
+        if ($prefix -lt 8 -or $prefix -gt 30) { continue }
+        $same = $true
+        for ($i=0; $i -lt 4; $i++) {
+            $bits = [Math]::Max(0, [Math]::Min(8, $prefix-8*$i))
+            $mask = (255 -shl (8-$bits)) -band 255
+            if (($target[$i] -band $mask) -ne ($gateway[$i] -band $mask)) { $same=$false; break }
+        }
+        if ($same) { return $true }
+    }
+    return $false
+}
+
+function Get-ForwardTarget($Address, $Port) {
+    $key = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\PortProxy\v4tov4\tcp' -ErrorAction SilentlyContinue
+    if ($key) { return $key.GetValue("$Address/$Port") }
+}
+
+function Invoke-PortProxy($Operation, $Address, $Port, $Destination) {
+    $options = @('interface','portproxy',$Operation,'v4tov4',"listenaddress=$Address","listenport=$Port")
+    if ($Operation -ne 'delete') { $options += @("connectaddress=$Destination","connectport=$Port") }
+    & "$env:SystemRoot\System32\netsh.exe" @options | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Port forwarding failed for TCP $Port." }
+}
+
+function Test-RecordedTarget($Entry, $Target) {
+    return $Entry -and $Target -and (
+        ($Entry.Destination -and $Target -eq "$($Entry.Destination)/$($Entry.Port)") -or
+        ($Entry.Pending -and $Target -eq "$($Entry.Pending)/$($Entry.Port)"))
+}
+
+function Set-McctlForward($Owner, $Destination) {
+    $pending = @()
+    foreach ($port in 5000,25565) {
+        $entry = $Owner.Ports | Where-Object Port -eq $port
+        $target = Get-ForwardTarget $Owner.HostIp $port
+        if ((Get-ForwardTarget '0.0.0.0' $port) -or
+            ($target -and !(Test-RecordedTarget $entry $target))) {
+            throw "Another portproxy owns port $port."
+        }
+        if (!$target -and (Get-NetTCPConnection -LocalAddress $Owner.HostIp,'0.0.0.0' -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
+            throw "TCP port $port is already in use."
+        }
+        if ($target -eq "$Destination/$port") {
+            if ($entry.Pending) {
+                $entry.Destination = $Destination
+                $entry.Pending = $null
+                Save-MachineState $Owner
+            }
+            continue
+        }
+        $operation = if ($target) { 'set' } else { 'add' }
+        $pending += @{ Operation=$operation; Port=$port; Address=$Owner.HostIp; Destination=$Destination }
+    }
+    foreach ($change in $pending) {
+        $entry = $Owner.Ports | Where-Object Port -eq $change.Port
+        if (!$entry) {
+            $entry = [pscustomobject]@{ Port=$change.Port; Destination=$null }
+            $Owner.Ports += $entry
+        }
+        $entry | Add-Member NoteProperty Pending $Destination -Force
+        Save-MachineState $Owner
+        Invoke-PortProxy @change
+        $entry.Destination = $Destination
+        $entry.Pending = $null
+        Save-MachineState $Owner
+    }
+}
+
+function Remove-McctlForward($Owner) {
+    foreach ($entry in $Owner.Ports) {
+        if ($entry.Port -notin 5000,25565) { throw 'Unknown port in ownership journal.' }
+        if (Test-RecordedTarget $entry (Get-ForwardTarget $Owner.HostIp $entry.Port)) {
+            Invoke-PortProxy delete $Owner.HostIp $entry.Port
+        }
+    }
+}
+
+function Get-McctlRuleFilters($Rule) {
+    return @{
+        Port=(Get-NetFirewallPortFilter -AssociatedNetFirewallRule $Rule)
+        Address=(Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $Rule)
+    }
+}
+
+function Test-McctlRule($Owner, $Rule, $Port) {
+    if (!$Rule -or $Rule.Description -ne $Owner.Id -or $Rule.Enabled -ne 'True' -or
+        $Rule.Direction -ne 'Inbound' -or $Rule.Action -ne 'Allow') { return $false }
+    $profiles = ([string]$Rule.Profile -split ',\s*' | Sort-Object) -join ','
+    $expected = if ($Owner.PublicNetwork) { 'Private,Public' } else { 'Private' }
+    if ($profiles -ne $expected) { return $false }
+    $filters = Get-McctlRuleFilters $Rule
+    $portFilter = $filters.Port
+    $addressFilter = $filters.Address
+    return $portFilter.Protocol -eq 'TCP' -and ($portFilter.LocalPort -join ',') -eq "$Port" -and
+        ($addressFilter.LocalAddress -join ',') -eq $Owner.HostIp
+}
+
+function Set-McctlFirewall($Owner) {
+    $profile = if ($Owner.PublicNetwork) { @('Private','Public') } else { 'Private' }
+    foreach ($port in 5000,25565) {
+        $name = if ($port -eq 5000) { 'mcctl-console' } else { 'mcctl-router' }
+        $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
+        if ($rule) {
+            if ($name -notin $Owner.Rules -or $rule.Description -ne $Owner.Id) { throw "Firewall rule $name already exists." }
+            if (Test-McctlRule $Owner $rule $port) { continue }
+            Remove-NetFirewallRule -Name $name
+        }
+        if ($name -notin $Owner.Rules) { $Owner.Rules += $name; Save-MachineState $Owner }
+        New-NetFirewallRule -Name $name -DisplayName $name -Description $Owner.Id -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -LocalAddress $Owner.HostIp -Profile $profile | Out-Null
+    }
+}
+
+function Remove-McctlFirewall($Owner) {
+    foreach ($name in $Owner.Rules) {
+        if ($name -notin 'mcctl-console','mcctl-router') { throw 'Unknown firewall rule in ownership journal.' }
+        $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
+        if ($rule -and $rule.Description -eq $Owner.Id) { Remove-NetFirewallRule -Name $name }
+    }
+}

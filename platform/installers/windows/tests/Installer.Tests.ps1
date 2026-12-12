@@ -4,6 +4,10 @@ BeforeAll {
     . "$installer/steps/Windows.ps1"
     . "$installer/steps/Distro.ps1"
     . "$installer/steps/Services.ps1"
+    . "$installer/steps/Guest.ps1"
+    . "$installer/steps/Network.ps1"
+    . "$installer/steps/Settings.ps1"
+    . "$installer/steps/Integration.ps1"
 }
 
 Describe 'Installer state and repair' {
@@ -151,12 +155,13 @@ Describe 'Installation workflow' {
         Mock Test-Provisioned { $true }
         Mock Test-McctlServices { $true }
         Mock Test-McctlHealth { $true }
+        Mock Test-McctlIntegration { $true }
     }
 
-    It 'rechecks six completed steps on a second install without invoking their actions' {
+    It 'rechecks seven completed steps on a second install without invoking their actions' {
         Invoke-InstallWorkflow $ctx
         (Get-Content "$($ctx.Directory)/state.json" -Raw | ConvertFrom-Json).Completed | Should -Be @(
-            'Preflight','WSL','Distribution','Provision','Services','Verify'
+            'Preflight','WSL','Distribution','Provision','Services','Verify','System'
         )
         $timestamp = (Get-Item "$($ctx.Directory)/state.json").LastWriteTimeUtc
         Invoke-InstallWorkflow $ctx

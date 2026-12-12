@@ -1,0 +1,606 @@
+BeforeAll {
+    $installer = Split-Path $PSScriptRoot
+    . "$installer/lib/Engine.ps1"
+    . "$installer/steps/Windows.ps1"
+    . "$installer/steps/Services.ps1"
+    . "$installer/steps/Settings.ps1"
+}
+
+Describe 'WSL settings' {
+    BeforeEach {
+        $dir = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $dir $installer @{ McctlSpec = '3.2.1'; MemoryGB = 6 }
+        $file = Join-Path $dir '.wslconfig'
+    }
+
+    It 'merges keys and restores the original bytes across repairs and a state reload' {
+        $text = "# custom`r`n[WSL2]`r`n  memory = 3GB  # old`r`nprocessors=2`r`n[general]`r`nfoo=true"
+        [IO.File]::WriteAllText($file, $text, [Text.Encoding]::UTF8)
+        $original = (Get-FileHash $file).Hash
+        Set-WslSettings $ctx $file
+        $new = [IO.File]::ReadAllText($file)
+        $new | Should -Match '(?m)^  memory = 6GB  # old'
+        $new | Should -Match '(?m)^instanceIdleTimeout=-1'
+        $new | Should -Match 'processors=2'
+        $again = New-InstallContext $dir $installer @{}
+        Set-WslSettings $again $file
+        [IO.File]::ReadAllText($file) | Should -BeExactly $new
+        Restore-WslSettings $again $file
+        (Get-FileHash $file).Hash | Should -BeExactly $original
+    }
+
+    It 'removes only the temporary file it created and leaves memory alone by default' {
+        $other = New-InstallContext (Join-Path $dir 'other') $installer @{ McctlSpec = '3.2.1' }
+        Set-WslSettings $other $file
+        [IO.File]::ReadAllText($file) | Should -Not -Match 'memory'
+        Restore-WslSettings $other $file
+        Test-Path $file | Should -BeFalse
+    }
+
+    It 'keeps later user edits and unrelated settings, including another added section' {
+        [IO.File]::WriteAllText($file, "[wsl2]`nmemory=2GB`n# custom`n")
+        Set-WslSettings $ctx $file
+        $edited = [IO.File]::ReadAllText($file).Replace('memory=6GB','memory=8GB')
+        [IO.File]::WriteAllText($file, $edited + "[experimental]`nsetting=true`n")
+        Restore-WslSettings $ctx $file
+        $restored = [IO.File]::ReadAllText($file)
+        $restored | Should -Match 'memory=8GB'
+        $restored | Should -Match '# custom'
+        $restored | Should -Match 'setting=true'
+        $restored | Should -Not -Match 'instanceIdleTimeout|\[general\]'
+    }
+
+    It 'rejects ambiguous settings without changing the file' {
+        $text = "[general]`ninstanceIdleTimeout=9`ninstanceIdleTimeout=12`n"
+        [IO.File]::WriteAllText($file,$text)
+        { Set-WslSettings $ctx $file } | Should -Throw '*duplicate*'
+        [IO.File]::ReadAllText($file) | Should -BeExactly $text
+    }
+
+    It 'refuses to override a different networking mode' {
+        [IO.File]::WriteAllText($file, "[wsl2]`nnetworkingMode=mirrored`n")
+        { Set-WslSettings $ctx $file } | Should -Throw '*NAT*'
+    }
+
+    It 'preserves a pre-existing empty file on removal' {
+        [IO.File]::WriteAllText($file, '')
+        Set-WslSettings $ctx $file
+        Restore-WslSettings $ctx $file
+        [IO.File]::ReadAllText($file) | Should -BeExactly ''
+    }
+}
+
+Describe 'Private LAN and forwarding ownership' {
+    BeforeAll { . "$installer/steps/Network.ps1" }
+    BeforeEach {
+        $owner = [pscustomobject]@{ HostIp='192.168.10.15'; Id=[guid]::NewGuid().ToString(); PublicNetwork=$false; Ports=@(); Rules=@() }
+        Mock Save-MachineState {}
+        Mock Get-ForwardTarget { $null }
+        Mock Invoke-PortProxy {}
+        Mock Get-NetTCPConnection { @() }
+        Mock Get-NetFirewallRule { $null }
+        Mock New-NetFirewallRule {}
+        Mock Remove-NetFirewallRule {}
+    }
+
+    It 'derives the WSL source from the route and rejects malformed addresses' {
+        Get-RouteSource '1.0.0.0 via 172.20.0.1 dev eth0 src 172.20.0.8 uid 1001' | Should -Be '172.20.0.8'
+        { Get-RouteSource 'dev docker0 src 10.0.0.999' } | Should -Throw
+        { Get-RouteSource 'src 127.0.0.1' } | Should -Throw
+    }
+    It 'restricts the refresh target to the active WSL NAT subnet' {
+        Mock Get-NetIPAddress { [pscustomobject]@{ InterfaceAlias='vEthernet (WSL (Hyper-V firewall))'; IPAddress='172.27.96.1'; PrefixLength=20 } }
+        Test-WslNatPeer '172.27.102.69' | Should -BeTrue
+        Test-WslNatPeer '172.27.96.1' | Should -BeFalse
+        Test-WslNatPeer '172.27.1.2' | Should -BeFalse
+        Test-WslNatPeer '192.168.10.15' | Should -BeFalse
+    }
+    It 'opens only the two Private ports and leaves API loopback alone' {
+        Set-McctlFirewall $owner
+        Should -Invoke New-NetFirewallRule -Times 2 -Exactly
+        Should -Invoke New-NetFirewallRule -Times 1 -Exactly -ParameterFilter {
+            $Name -eq 'mcctl-router' -and $LocalPort -eq 25565 -and $Profile -eq 'Private' -and $Direction -eq 'Inbound'
+        }
+        Should -Invoke New-NetFirewallRule -Times 1 -Exactly -ParameterFilter {
+            $Name -eq 'mcctl-console' -and $LocalPort -eq 5000 -and $Profile -eq 'Private' -and $LocalAddress -eq '192.168.10.15'
+        }
+    }
+    It 'refuses a pre-existing rule and never adopts it' {
+        Mock Get-NetFirewallRule { [pscustomobject]@{ Description='other app' } }
+        { Set-McctlFirewall $owner } | Should -Throw '*already*'
+        $owner.Rules.Count | Should -Be 0
+    }
+    It 'preflights both ports before changing either' {
+        Mock Get-ForwardTarget { '10.0.0.5/25565' } -ParameterFilter { $Port -eq 25565 }
+        { Set-McctlForward $owner '172.27.102.69' } | Should -Throw '*25565*'
+        Should -Invoke Invoke-PortProxy -Times 0
+    }
+    It 'uses the LAN address, refreshes changed targets and never touches a replacement on removal' {
+        Set-McctlForward $owner '172.27.102.69'
+        Should -Invoke Invoke-PortProxy -Times 2 -Exactly -ParameterFilter { $Operation -eq 'add' -and $Address -eq '192.168.10.15' -and $Port -in 5000,25565 }
+        Mock Get-ForwardTarget { "172.27.102.69/$Port" } -ParameterFilter { $Address -ne '0.0.0.0' }
+        Set-McctlForward $owner '172.27.102.69'
+        Should -Invoke Invoke-PortProxy -Times 2 -Exactly
+        Set-McctlForward $owner '172.27.102.70'
+        Should -Invoke Invoke-PortProxy -Times 2 -Exactly -ParameterFilter { $Operation -eq 'set' -and $Destination -eq '172.27.102.70' }
+        Mock Get-ForwardTarget { '172.27.102.70/5000' } -ParameterFilter { $Port -eq 5000 }
+        Remove-McctlForward $owner
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'delete' -and $Port -eq 5000 }
+        Should -Invoke Invoke-PortProxy -Times 0 -ParameterFilter { $Operation -eq 'delete' -and $Port -eq 25565 }
+    }
+}
+
+Describe 'AC sleep and hibernation' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Power.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ KeepAwake=$false; Power=$null }
+        Mock Save-MachineState {}
+        Mock Get-ActivePowerScheme { '381b4222-f694-41f0-9685-ff5bb260df2e' }
+        Mock Get-AcTimeout { 1801 }
+        Mock Set-AcTimeout {}
+        Mock Update-ActivePowerScheme {}
+    }
+    It 'does not alter default power settings' {
+        Set-McctlPower $owner
+        Should -Invoke Set-AcTimeout -Times 0
+        Should -Invoke Get-ActivePowerScheme -Times 0
+    }
+    It 'stores AC seconds once and restores only unchanged installer settings' {
+        $owner.KeepAwake = $true
+        Set-McctlPower $owner
+        $owner.Power.STANDBYIDLE | Should -Be 1801
+        Should -Invoke Set-AcTimeout -Times 2 -Exactly -ParameterFilter { $Seconds -eq 0 }
+        Mock Get-AcTimeout { 0 }
+        Set-McctlPower $owner
+        Mock Get-AcTimeout { 600 } -ParameterFilter { $Name -eq 'HIBERNATEIDLE' }
+        Restore-McctlPower $owner
+        Should -Invoke Set-AcTimeout -Times 1 -Exactly -ParameterFilter { $Seconds -eq 1801 -and $Name -eq 'STANDBYIDLE' }
+        Should -Invoke Set-AcTimeout -Times 0 -ParameterFilter { $Seconds -eq 1801 -and $Name -eq 'HIBERNATEIDLE' }
+    }
+    It 'parses localized output using the AC and DC indices at the end' {
+        ConvertFrom-AcTimeout @('maximum: 0xffffffff','AC: 0x00000708','DC: 0x00000005') | Should -Be 1800
+        { ConvertFrom-AcTimeout @('invalid') } | Should -Throw
+    }
+}
+
+Describe 'Login startup' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Startup.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid='S-1-5-21-1234'; Tasks=@() }
+        Mock Save-MachineState {}
+        Mock Register-LoginJob {}
+        Mock Unregister-ScheduledTask {}
+        Mock Get-ScheduledTask { $null }
+    }
+    It 'runs WSL with a limited interactive token and separates forwarding' {
+        Set-McctlStartup $owner
+        $owner.Tasks.Count | Should -Be 2
+        Should -Invoke Register-LoginJob -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctl-boot' -and !$Forward }
+        Should -Invoke Register-LoginJob -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctl-forward' -and $Forward }
+    }
+    It 'refuses an existing task and preserves a replacement task' {
+        Mock Get-ScheduledTask { [pscustomobject]@{ Description='not ours' } }
+        { Set-McctlStartup $owner } | Should -Throw '*already*'
+        $owner.Tasks = @('mcctl-boot')
+        Remove-McctlStartup $owner
+        Should -Invoke Unregister-ScheduledTask -Times 0
+    }
+}
+
+Describe 'Logon orchestration' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/mcctl-boot.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Distro='mcctl'; DistroId='{test}' }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{test}' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ Output='1.0.0.0 via 172.27.96.1 dev eth0 src 172.27.102.69 uid 1001' } }
+        Mock Publish-BootAddress {}
+        Mock Test-BootConsole { $true }
+        Mock Read-BootAddress { '172.27.102.69' }
+        Mock Test-WslNatPeer { $true }
+        Mock Set-McctlForward {}
+        Mock Start-Sleep {}
+    }
+    It 'starts the registered distribution, publishes its route and waits for the console' {
+        Invoke-BootSession $owner
+        Should -Invoke Invoke-Wsl -ParameterFilter { $Arguments -contains 'mcctl' -and $Arguments -contains 'route' } -Times 1
+        Should -Invoke Publish-BootAddress -ParameterFilter { $Address -eq '172.27.102.69' } -Times 1
+        Should -Invoke Test-BootConsole -Times 1
+        Should -Invoke Set-McctlForward -Times 0
+    }
+    It 'starts unhealthy console services before publishing a route' {
+        Mock Test-BootConsole { $false }
+        Mock Start-BootServices {}
+        { Invoke-BootSession $owner } | Should -Throw '*ready*'
+        Should -Invoke Start-BootServices -Times 1 -Exactly
+        Should -Invoke Publish-BootAddress -Times 0
+    }
+    It 'does not touch a different registration with the old name' {
+        $owner.DistroId='{other}'
+        { Invoke-BootSession $owner } | Should -Throw '*registration*'
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+    It 'updates forwarding without invoking WSL in the elevated job' {
+        Invoke-BootForward $owner
+        Should -Invoke Set-McctlForward -ParameterFilter { $Destination -eq '172.27.102.69' } -Times 1
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+    It 'refuses to forward an unverified target' {
+        Mock Test-WslNatPeer { $false }
+        { Invoke-BootForward $owner -Attempts 2 } | Should -Throw '*NAT*'
+        Should -Invoke Set-McctlForward -Times 0
+    }
+}
+
+Describe 'Installation and repair' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Integration.ps1"
+    }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.1' }
+        $ctx.State.HostIp = '192.168.10.15'
+        $ctx.State.DistroId = [guid]::NewGuid().ToString('B')
+        Mock Get-MachineState { $null }
+        Mock Get-GuestAddress { '172.27.102.69' }
+        Mock Invoke-SystemBatch { 0 }
+        Mock Set-WslSettings {}
+        Mock Test-SystemResources { $true }
+    }
+    It 'keeps a repair token after a failed batch and never checkpoints success' {
+        Mock Invoke-SystemBatch { 1 }
+        { Install-McctlIntegration $ctx } | Should -Throw '*integration*'
+        $ctx.State.Integration.Id | Should -Not -BeNullOrEmpty
+        $ctx.State.Completed | Should -Not -Contain 'System'
+        (New-InstallContext $ctx.Directory $installer @{}).State.Integration.Id | Should -Be $ctx.State.Integration.Id
+    }
+    It 'preserves prior power values and skips a second batch on a healthy repair' {
+        Mock Get-MachineState {
+            if ($ctx.State.Integration) {
+                [pscustomobject]@{ Id=$ctx.State.Integration.Id; DistroId=$ctx.State.DistroId; Ready=$true; Power=@{ STANDBYIDLE=901 } }
+            }
+        }
+        Install-McctlIntegration $ctx
+        $ctx.State.Integration.Power.STANDBYIDLE | Should -Be 901
+        Test-McctlIntegration $ctx | Should -BeTrue
+        Should -Invoke Invoke-SystemBatch -Times 1 -Exactly
+        Mock Test-SystemResources { $false }
+        Test-McctlIntegration $ctx | Should -BeFalse
+    }
+    It 'rejects a different install with the same ports' {
+        Mock Get-MachineState { [pscustomobject]@{ Id='other' } }
+        { Install-McctlIntegration $ctx } | Should -Throw '*another*'
+        Should -Invoke Invoke-SystemBatch -Times 0
+    }
+    It 'allows a managed portproxy in preflight only on its recorded listener' {
+        $ctx.State.Integration = [pscustomobject]@{Id='current'}
+        Mock Get-MachineState { [pscustomobject]@{ Id='current'; HostIp='192.168.10.15'; Ports=@(@{Port=5000;Destination='172.27.102.69'}) } }
+        Mock Get-ForwardTarget { '172.27.102.69/5000' }
+        Test-ManagedProxy $ctx '192.168.10.15' 5000 | Should -BeTrue
+        Test-ManagedProxy $ctx '0.0.0.0' 5000 | Should -BeFalse
+        Test-ManagedProxy $ctx '192.168.10.15' 25565 | Should -BeFalse
+        Mock Get-ForwardTarget { '172.27.100.79/5000' }
+        Test-ManagedProxy $ctx '192.168.10.15' 5000 | Should -BeFalse
+    }
+}
+
+Describe 'Data-safe removal' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Integration.ps1"
+        . "$installer/steps/Guest.ps1"
+        . "$installer/steps/Removal.ps1"
+    }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.1' }
+        $ctx.State.DistroId = '{test}'
+        $ctx.State.LinuxUser = 'tester'
+        $ctx.State.LinuxRoot = '/srv/mcctl'
+        $ctx.State.Completed = @('WSL','Distribution','Provision','Services','Verify','System')
+        $ctx.State.Integration = [pscustomobject]@{ Id='test-install'; Mode='new' }
+        Mock Get-MachineState { $null }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{test}' } }
+        Mock Invoke-Wsl { throw 'unexpected distro operation' }
+        Mock Invoke-SystemBatch { 0 }
+        Mock Restore-WslSettings {}
+        Mock Invoke-Linux { throw 'unexpected guest change' }
+        Mock Read-Host { '' }
+    }
+    It 'keeps a dedicated distro by default and still restores Windows settings' {
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Restore-WslSettings -Times 1
+        Should -Invoke Read-Host -Times 1
+    }
+    It 'aborts on failed backup and never unregisters' {
+        Mock Read-Host { 'mcctl' }
+        Mock Invoke-Wsl { throw 'export failed' } -ParameterFilter { $Arguments[0] -eq '--export' }
+        { Remove-McctlInstallation $ctx -ExportPath (Join-Path $TestDrive 'backup.tar') } | Should -Throw '*export failed*'
+        Should -Invoke Invoke-Wsl -Times 0 -ParameterFilter { $Arguments[0] -eq '--unregister' }
+        Should -Invoke Restore-WslSettings -Times 0
+    }
+    It 'offers export before deleting a dedicated distro with two explicit choices' {
+        Mock Read-Host { 'mcctl' } -ParameterFilter { $Prompt -like 'Type*' }
+        Mock Read-Host { 'SKIP' } -ParameterFilter { $Prompt -like 'Backup*' }
+        Mock Invoke-Wsl {} -ParameterFilter { $Arguments[0] -eq '--unregister' }
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Wsl -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '--unregister' -and $Arguments[1] -eq 'mcctl' }
+    }
+    It 'leaves existing and legacy guest services in place without an ownership record' {
+        $ctx.State.Mode='existing'
+        $ctx.State.ExistingInstall=$true
+        $ctx.State.Integration.Mode='existing'
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Linux -Times 0
+    }
+    It 'does not uninstall a replacement package or PM2 service' {
+        $ctx.State.Mode='existing'
+        $ctx.State.Integration.Mode='existing'
+        $ctx.State | Add-Member NoteProperty Guest ([pscustomobject]@{ Cli='first'; Unit='old'; Apps=@(@{ Name='mcctl-api'; Created=101 }) })
+        Mock Invoke-Linux {
+            if ($Command -contains 'jlist') {
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/srv/mcctl","created_at":501}}]'
+            }
+            return 'replaced'
+        }
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'uninstall' -or $Command -contains 'delete' -or $Command -contains 'unstartup' }
+    }
+    It 'preserves an existing distro and unrelated PM2 services' {
+        $ctx.State.Mode='existing'
+        $ctx.State.Integration.Mode='existing'
+        Mock Invoke-Linux {
+            if ($Command -contains 'jlist') {
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/srv/mcctl","created_at":101}},{"name":"other"}]'
+            }
+            return 'stamp'
+        }
+        $ctx.State | Add-Member NoteProperty Guest ([pscustomobject]@{ Cli='stamp'; Unit='stamp'; Apps=@(@{ Name='mcctl-api'; Created=101 }) })
+        Remove-McctlInstallation $ctx
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command -contains 'delete' -and $Command -contains 'mcctl-api' }
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'unstartup' -or $Command -contains 'other' }
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command -contains 'uninstall' -and $Command -contains '@minecraft-docker/mcctl' }
+    }
+    It 'fails closed on conflicting modes, a replaced registration or an unrecognized machine owner' {
+        $ctx.State.Integration.Mode='existing'
+        { Remove-McctlInstallation $ctx } | Should -Throw '*mode*'
+        $ctx.State.Integration.Mode='new'
+        Mock Find-Distribution { [pscustomobject]@{ Id='{different}' } }
+        { Remove-McctlInstallation $ctx } | Should -Throw '*registration*'
+        Mock Get-MachineState { [pscustomobject]@{ Id='unrelated' } }
+        { Remove-McctlInstallation $ctx } | Should -Throw '*owner*'
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Invoke-SystemBatch -Times 0
+    }
+    It 'does not remove guest services or settings if elevation fails' {
+        Mock Get-MachineState { [pscustomobject]@{ Id='test-install'; DistroId='{test}'; Mode='new' } }
+        Mock Invoke-SystemBatch { 1 }
+        { Remove-McctlInstallation $ctx -KeepDistro } | Should -Throw '*removal*'
+        Should -Invoke Invoke-Wsl -Times 0
+        Should -Invoke Restore-WslSettings -Times 0
+    }
+}
+
+Describe 'Guest startup unit ownership across repair' {
+    BeforeAll { . "$installer/steps/Guest.ps1" }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
+        $ctx.State.ExistingInstall = $true
+        $ctx.State.LinuxUser = 'alex'
+        Mock Invoke-Linux {
+            if ($Command[0] -eq 'getent') { return 'alex:x:1000:1000::/home/alex:/bin/bash' }
+            if ($Command[0] -eq 'systemctl') { return @{ ExitCode=0 } }
+        }
+        Mock Get-GuestFileStamp { 'original unit' }
+    }
+
+    It 'does not rewrite an enabled user unit or invalidate a captured unit stamp on repair' {
+        Install-McctlServices $ctx
+        $ctx.State | Add-Member NoteProperty Guest ([pscustomobject]@{ Unit='original unit'; Captured=$true })
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'startup' }
+        Should -Invoke Invoke-Linux -Times 2 -Exactly -ParameterFilter {
+            $Command -contains 'is-enabled' -and $Command -contains 'pm2-alex'
+        }
+        Should -Invoke Invoke-Linux -Times 2 -Exactly -ParameterFilter { $Command -contains 'router' }
+    }
+
+    It 'leaves a disabled custom unit intact and stops before starting services' {
+        Mock Invoke-Linux { @{ ExitCode=1 } } -ParameterFilter { $Command[0] -eq 'systemctl' }
+        { Install-McctlServices $ctx } | Should -Throw '*pm2-alex*'
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'startup' -or $Command -contains 'start' }
+    }
+
+    It 'still creates a startup unit for a reused distribution with no service' {
+        Mock Invoke-Linux { @{ ExitCode=1 } } -ParameterFilter { $Command[0] -eq 'systemctl' }
+        Mock Get-GuestFileStamp { $null }
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $Command -contains 'startup' -and $Command -contains '/home/alex'
+        }
+    }
+}
+
+Describe 'Guest ownership capture' {
+    BeforeAll { . "$installer/steps/Guest.ps1" }
+    It 'reads an empty PM2 inventory even when the first query starts the daemon' {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
+        Mock Invoke-Linux {
+            if ($Command -notcontains 'pm2 --silent "$1" | node -e "$2"') {
+                throw 'A new PM2 home printed its startup banner before the JSON array.'
+            }
+            return '[]'
+        }
+        @(Get-GuestApps $ctx).Count | Should -Be 0
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $Command -contains 'jlist' -and $Command -contains 'pipefail'
+        }
+    }
+    It 'records only newly created PM2 resources and trims guest environment data' {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
+        $ctx.State.LinuxRoot='/data'
+        Mock Get-GuestFileStamp { 'existing' }
+        Mock Invoke-Linux {
+            if ($Command -contains 'jlist') {
+                if ($Command -notcontains 'pm2 --silent "$1" | node -e "$2"') { throw 'Unfiltered PM2 environment' }
+                return '[{"name":"mcctl-api","pm2_env":{"pm_cwd":"/data","created_at":10}}]'
+            }
+            return [pscustomobject]@{ ExitCode=0 }
+        }
+        Initialize-GuestRecord $ctx
+        $ctx.State.Guest.ExistingCli | Should -BeTrue
+        Mock Get-GuestApps { @(
+            [pscustomobject]@{Name='mcctl-api';Created=10;Root='/data'}
+            [pscustomobject]@{Name='mcctl-console';Created=20;Root='/data'}
+        ) }
+        Save-GuestServices $ctx
+        $ctx.State.Guest.Apps.Count | Should -Be 1
+        $ctx.State.Guest.Apps[0].Name | Should -Be 'mcctl-console'
+        $ctx.State.Guest.Unit | Should -BeNullOrEmpty
+        Mock Get-GuestApps { throw 'Repair attempted to adopt replacement apps' }
+        Save-GuestServices $ctx
+    }
+}
+
+Describe 'Repair after interruption' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Integration.ps1"
+    }
+    It 'restores the original memory after a failed second replacement' {
+        $dir = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $dir $installer @{MemoryGB=6;McctlSpec='3.2.1'}
+        $file = Join-Path $dir '.wslconfig'
+        [IO.File]::WriteAllText($file, "[wsl2]`nmemory=2GB`n")
+        Set-WslSettings $ctx $file
+        $ctx.State.MemoryGB=8
+        Mock Write-WslDocument { throw 'simulated disk error' } -ParameterFilter { ($Doc.Lines -join '') -match 'memory=8GB' }
+        { Set-WslSettings $ctx $file } | Should -Throw '*disk error*'
+        Restore-WslSettings (New-InstallContext $dir $installer @{}) $file
+        [IO.File]::ReadAllText($file) | Should -BeExactly "[wsl2]`nmemory=2GB`n"
+    }
+    It 'permits a known portproxy listener to remain while the guest is down' {
+        Mock Test-ManagedProxy { $true }
+        Mock Test-ManagedListener { $false }
+        $listeners=@([pscustomobject]@{ LocalAddress='192.168.10.15'; OwningProcess=4 })
+        Test-InstallerListeners @{} 5000 $listeners | Should -BeTrue
+        Should -Invoke Test-ManagedListener -Times 0
+    }
+}
+
+Describe 'Windows resource journal and verification' {
+    BeforeAll {
+        . "$installer/steps/Network.ps1"
+        . "$installer/steps/Startup.ps1"
+    }
+    BeforeEach {
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid='S-1-5-21-1234'; Tasks=@(); Rules=@(); Ports=@(); HostIp='192.168.10.15'; PublicNetwork=$false }
+        Mock Save-MachineState { throw 'journal unavailable' }
+        Mock Invoke-PortProxy {}
+        Mock New-NetFirewallRule {}
+        Mock Register-LoginJob {}
+        Mock Get-ForwardTarget { $null }
+        Mock Get-NetTCPConnection { @() }
+        Mock Get-NetFirewallRule { $null }
+        Mock Get-ScheduledTask { $null }
+    }
+    It 'journals before touching machine resources' {
+        { Set-McctlForward $owner '172.27.102.69' } | Should -Throw '*journal*'
+        { Set-McctlFirewall $owner } | Should -Throw '*journal*'
+        { Set-McctlStartup $owner } | Should -Throw '*journal*'
+        Should -Invoke New-NetFirewallRule -Times 0
+        Should -Invoke Register-LoginJob -Times 0
+        Should -Invoke Invoke-PortProxy -Times 0
+    }
+    It 'recovers ownership of an exact pending port mapping on removal' {
+        $owner.Ports=@([pscustomobject]@{Port=5000;Destination='172.27.102.60';Pending='172.27.102.69'})
+        Mock Get-ForwardTarget { '172.27.102.69/5000' }
+        Remove-McctlForward $owner
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'delete' }
+    }
+    It 'rejects a widened public rule and checks both the address and port' {
+        $rule = [pscustomobject]@{Description=$owner.Id;Enabled='True';Profile='Private';Direction='Inbound';Action='Allow'}
+        Mock Get-McctlRuleFilters { @{ Port=@{Protocol='TCP';LocalPort='5000'}; Address=@{LocalAddress='192.168.10.15'} } }
+        Test-McctlRule $owner $rule 5000 | Should -BeTrue
+        Test-McctlRule $owner $rule 25565 | Should -BeFalse
+        $rule.Profile='Private, Public'
+        Test-McctlRule $owner $rule 5000 | Should -BeFalse
+        $owner.PublicNetwork=$true
+        Test-McctlRule $owner $rule 5000 | Should -BeTrue
+        $rule.Enabled='False'
+        Test-McctlRule $owner $rule 5000 | Should -BeFalse
+    }
+    It 'rejects changed or disabled startup actions' {
+        $task=[pscustomobject]@{ Description=$owner.Id; State='Ready'
+            Actions=@([pscustomobject]@{Execute="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; Arguments=(Get-LoginArguments $owner)})
+            Principal=[pscustomobject]@{UserId=$owner.Sid; LogonType='Interactive'; RunLevel='Limited'}
+            Triggers=@([pscustomobject]@{UserId=$owner.Sid; Enabled=$true; CimClass=@{CimClassName='MSFT_TaskLogonTrigger'}})
+        }
+        Test-LoginJob $owner $task 'mcctl-boot' | Should -BeTrue
+        $task.State='Disabled'
+        Test-LoginJob $owner $task 'mcctl-boot' | Should -BeFalse
+        $task.State='Ready'
+        $task.Actions[0].Arguments=''
+        Test-LoginJob $owner $task 'mcctl-boot' | Should -BeFalse
+    }
+}
+
+Describe 'Single elevation batch' {
+    BeforeAll {
+        . "$installer/steps/Integration.ps1"
+        . "$installer/lib/Batch.ps1"
+        . "$installer/steps/Network.ps1"
+    }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1' }
+        $ctx.State.HostIp='192.168.10.15'
+        $ctx.State.DistroId=[guid]::NewGuid().ToString('B')
+        Mock Get-GuestAddress { '172.27.102.69' }
+        Mock Get-MachineState { if ($ctx.State.Integration.Id) {
+            [pscustomobject]@{Id=$ctx.State.Integration.Id; DistroId=$ctx.State.DistroId; Ready=$true}
+        } }
+        Mock Set-WslSettings {}
+    }
+    AfterEach { Close-AdminBatch $ctx }
+    It 'keeps a single elevated process across guest preparation when WSL needs no reboot' {
+        Mock Start-SystemBatch {
+            $ctx.Batch.View.Write(0,[byte]1)
+            $fake = [pscustomobject]@{ ExitCode=0; HasExited=$false }
+            $fake | Add-Member ScriptMethod WaitForExit {}
+            return $fake
+        }
+        Install-WslFeature $ctx
+        Install-McctlIntegration $ctx
+        Should -Invoke Start-SystemBatch -Times 1 -Exactly
+        $ctx.Batch.View.ReadByte(0) | Should -Be 2
+        $config = [pscustomobject]@{DistroId=$null;Destination=$null}
+        Read-BatchRequest $ctx.Batch.View $config
+        $config.DistroId | Should -Be $ctx.State.DistroId
+        $config.Destination | Should -Be '172.27.102.69'
+    }
+    It 'releases the waiting elevated process on failed guest preparation' {
+        $ctx.Batch = New-AdminBatch
+        $reader = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($ctx.Batch.Name)
+        $view = $reader.CreateViewAccessor()
+        try {
+            Close-AdminBatch $ctx
+            $view.ReadByte(0) | Should -Be 3
+        } finally { $view.Dispose(); $reader.Dispose() }
+    }
+    It 'requests reboot resume when the final batch returns 3010' {
+        Mock Register-InstallResume {}
+        Mock Invoke-SystemBatch { 3010 }
+        { Install-McctlIntegration $ctx } | Should -Throw '*reboot*'
+        $ctx.RebootRequired | Should -BeTrue
+        Should -Invoke Register-InstallResume -Times 1 -Exactly
+    }
+}

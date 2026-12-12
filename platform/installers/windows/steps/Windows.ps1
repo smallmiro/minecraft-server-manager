@@ -14,6 +14,16 @@ function Test-LocalAdminGroup([string[]]$GroupCsv) {
     return $null -ne ($groups | Where-Object Sid -eq 'S-1-5-32-544' | Select-Object -First 1)
 }
 
+function Test-InstallerListeners($Context, $Port, $Listeners) {
+    $guest = @($Listeners | Where-Object { !(Test-ManagedProxy $Context $_.LocalAddress $Port) })
+    if (!$guest.Count) { return $true }
+    foreach ($listener in $guest) {
+        $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+        if ($process.ProcessName -notin 'wslrelay','wslhost') { return $false }
+    }
+    return Test-ManagedListener $Context $Port
+}
+
 function Test-WindowsHost($Context) {
     $os = Get-CimInstance Win32_OperatingSystem
     if ([int]$os.BuildNumber -lt 22621 -or $os.ProductType -ne 1) { throw 'Windows 11 22H2 (build 22621) or later is required.' }
@@ -36,10 +46,7 @@ function Test-WindowsHost($Context) {
         if (!$listeners.Count) { continue }
         $target = Find-Distribution $Context.State.Distro
         if ($target -and ($Context.State.Mode -eq 'existing' -or $Context.State.DistroId -eq $target.Id)) {
-            $otherProcess = $listeners | Where-Object {
-                (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -notin 'wslrelay','wslhost'
-            }
-            if (!$otherProcess -and (Test-ManagedListener $Context $port)) { continue }
+            if (Test-InstallerListeners $Context $port $listeners) { continue }
         }
         throw "Port $port is in use on Windows. Free the port before installing."
     }
@@ -60,17 +67,24 @@ function Test-WindowsHost($Context) {
 }
 
 function Test-WslFeature($Context) {
-    if ($Context.State.Completed -notcontains 'WSL') { return $false }
-    return (Invoke-Wsl @('--status') -AllowFailure).ExitCode -eq 0
+    # A working WSL installation can combine its update with the final system batch.
+    return (Invoke-Wsl @('--status') -AllowFailure).ExitCode -eq 0 -and
+        (Invoke-Wsl @('--version') -AllowFailure).ExitCode -eq 0
 }
 
 function Invoke-WslAdminBatch($Context) {
-    $script = Join-Path $Context.InstallerRoot 'lib/Admin.ps1'
-    $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    $process = Start-Process -FilePath $powershell -Verb RunAs -Wait -PassThru -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-NativeArgument $script)
-    )
-    return $process.ExitCode
+    Initialize-IntegrationId $Context
+    $Context.Batch = New-AdminBatch
+    $process = Start-SystemBatch $Context Prepare
+    $Context.Batch.Process = $process
+    while ($Context.Batch.View.ReadByte(0) -eq 0) {
+        if ($process.HasExited) {
+            if ($process.ExitCode -eq 0) { throw 'The WSL batch exited before setup completed.' }
+            return $process.ExitCode
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    return 0
 }
 
 function Register-InstallResume($Context) {
