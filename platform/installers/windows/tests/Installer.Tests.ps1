@@ -4,6 +4,10 @@ BeforeAll {
     . "$installer/steps/Windows.ps1"
     . "$installer/steps/Distro.ps1"
     . "$installer/steps/Services.ps1"
+    . "$installer/steps/Guest.ps1"
+    . "$installer/steps/Network.ps1"
+    . "$installer/steps/Settings.ps1"
+    . "$installer/steps/Integration.ps1"
 }
 
 Describe 'Installer state and repair' {
@@ -151,12 +155,13 @@ Describe 'Installation workflow' {
         Mock Test-Provisioned { $true }
         Mock Test-McctlServices { $true }
         Mock Test-McctlHealth { $true }
+        Mock Test-McctlIntegration { $true }
     }
 
-    It 'rechecks six completed steps on a second install without invoking their actions' {
+    It 'rechecks seven completed steps on a second install without invoking their actions' {
         Invoke-InstallWorkflow $ctx
         (Get-Content "$($ctx.Directory)/state.json" -Raw | ConvertFrom-Json).Completed | Should -Be @(
-            'Preflight','WSL','Distribution','Provision','Services','Verify'
+            'Preflight','WSL','Distribution','Provision','Services','Verify','System'
         )
         $timestamp = (Get-Item "$($ctx.Directory)/state.json").LastWriteTimeUtc
         Invoke-InstallWorkflow $ctx
@@ -189,22 +194,20 @@ Describe 'Installation workflow' {
 
 Describe 'Windows native WSL argument transport' {
     It 'passes quotes, spaces, trailing backslashes and Unicode passwords through their intended channels' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') {
-        $exe = Join-Path $TestDrive 'wsl.exe'
-        Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition @'
-using System;
-using System.Text;
-class ArgEcho {
-    static void Main(string[] args) {
-        Console.InputEncoding = new UTF8Encoding(false);
-        Console.OutputEncoding = new UTF8Encoding(false);
-        foreach (string arg in args) Console.WriteLine(arg);
-        Console.WriteLine(Console.ReadLine());
-    }
-}
-'@
+        # Application Control can block an unsigned, locally compiled test executable.
+        # Keep the native process boundary using the inbox Windows PowerShell host.
+        $exe = Join-Path $PSHOME 'powershell.exe'
+        $scriptPath = Join-Path $TestDrive 'echo arguments.ps1'
+        @'
+[Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+foreach ($arg in $args) { [Console]::WriteLine($arg) }
+[Console]::WriteLine("stdin:" + [Console]::ReadLine())
+'@ | Set-Content -LiteralPath $scriptPath -Encoding ASCII
         $line = [string][char]0x263A + ' password'
-        $result = Invoke-Wsl @('admin "one"','C:\has space\') -InputLine $line -Executable $exe
-        ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', $line)
+        $arguments = @('-NoProfile', '-NonInteractive', '-File', $scriptPath, 'admin "one"', 'C:\has space\')
+        $result = Invoke-Wsl $arguments -InputLine $line -Executable $exe
+        ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', "stdin:$line")
     }
 }
 

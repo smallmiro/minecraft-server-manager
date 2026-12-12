@@ -22,6 +22,12 @@ import { rerenderServers } from '../lib/server-config.js';
 import { ensurePlayitService } from './playit.js';
 import { tailscaleDeps, runTailscaleSetup } from './tailscale.js';
 
+/** The server image needs the Linux user's IDs to write the bind-mounted worlds directory. */
+export function serverOwnerEnv(platform: NodeJS.Platform, uid?: number, gid?: number) {
+  if (platform !== 'linux' || !uid || !gid) return undefined;
+  return { UID: String(uid), GID: String(gid) };
+}
+
 /**
  * Initialize the platform
  */
@@ -32,6 +38,7 @@ export async function initCommand(options: {
   reconfigure?: boolean;
   upgrade?: boolean;
   playitKey?: string;
+  playitKeyStdin?: boolean;
   noPlayit?: boolean;
   tailscaleKey?: string;
   noTailscale?: boolean;
@@ -109,12 +116,21 @@ export async function initCommand(options: {
       return 1;
     }
   }
+  if (options.playitKeyStdin && (options.playitKey !== undefined || options.noPlayit)) {
+    log.error('--playit-key-stdin cannot be combined with --playit-key or --no-playit');
+    return 1;
+  }
+  const suppliedPlayitKey = options.playitKeyStdin ? await input.readLine() : options.playitKey;
+  if (options.playitKeyStdin && !suppliedPlayitKey?.trim()) {
+    log.error('Supply a playit.gg key on stdin');
+    return 1;
+  }
   if (!input.isTerminal) {
     if (!hostIps) {
       log.error('Supply --host-ip when stdin is not a terminal');
       return 1;
     }
-    if (!options.playitKey && !options.noPlayit) {
+    if (!suppliedPlayitKey && !options.noPlayit) {
       log.error('Supply --no-playit or --playit-key when stdin is not a terminal');
       return 1;
     }
@@ -155,12 +171,17 @@ export async function initCommand(options: {
   // Step 3: Copy template files
   console.log(colors.cyan('[3/6] Copying template files...'));
 
+  const owner = serverOwnerEnv(process.platform, process.getuid?.(), process.getgid?.());
   const templateFiles: Array<{ src: string; dest: string; transform?: (content: string) => string }> = [
     { src: 'docker-compose.yml', dest: 'docker-compose.yml' },
     { src: '.env.example', dest: '.env', transform: randomizeRconPassword },
     { src: 'gitignore.template', dest: '.gitignore' },
     { src: 'servers/compose.template.yml', dest: 'servers/compose.yml' },
-    { src: 'servers/global.env', dest: 'servers/global.env' },
+    {
+      src: 'servers/global.env', dest: 'servers/global.env',
+      // Keep UID out of the platform .env: Bash reserves it as a read-only variable.
+      transform: content => owner ? `${content.trimEnd()}\nUID=${owner.UID}\nGID=${owner.GID}\n` : content,
+    },
     { src: 'servers/_template/docker-compose.yml', dest: 'servers/_template/docker-compose.yml' },
     { src: 'servers/_template/config.env', dest: 'servers/_template/config.env' },
   ];
@@ -237,11 +258,11 @@ export async function initCommand(options: {
   let playitSecretKey: string | undefined;
 
   // Determine playit setup from options or prompt
-  if (options.playitKey) {
-    // Non-interactive: --playit-key provided
+  if (suppliedPlayitKey) {
+    // Non-interactive initialization
     playitEnabled = true;
-    playitSecretKey = options.playitKey;
-    console.log('  ✓ playit.gg enabled (via --playit-key)');
+    playitSecretKey = suppliedPlayitKey;
+    console.log('  ✓ playit.gg enabled');
   } else if (options.noPlayit) {
     // Non-interactive: --no-playit provided
     playitEnabled = false;

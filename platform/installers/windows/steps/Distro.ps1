@@ -75,6 +75,11 @@ function Test-Distribution($Context) {
             throw 'The saved distribution registration has changed. Check the installed distros before repairing.'
         }
         if ($target.Version -ne 2) { throw 'This distribution must run WSL 2.' }
+        if ($Context.WizardInput -and $Context.State.Mode -eq 'existing') {
+            $report=Get-ProvisionReport $Context
+            Assert-ProvisionEligible $report
+            Assert-ReviewedPlan $Context $target $report
+        }
         return $true
     }
     if ($target -and $Context.State.Mode -eq 'new') {
@@ -83,7 +88,28 @@ function Test-Distribution($Context) {
     return $false
 }
 
+function Get-ProvisionPlanHash($Context, $Target, $Report) {
+    $state=$Context.State
+    $plan=[ordered]@{
+        Id=$Target.Id; Distro=$state.Distro; User=$state.LinuxUser; Root=$state.LinuxRoot
+        Spec=$state.McctlSpec; Existing=$Report.existingInstall
+        Warnings=@($Report.warnings); Changes=@($Report.changes)
+    } | ConvertTo-Json -Depth 4 -Compress
+    $hash=[Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($plan))).Replace('-','') }
+    finally { $hash.Dispose() }
+}
+
+function Assert-ReviewedPlan($Context, $Target, $Report) {
+    if ($Context.WizardInput -and $Context.State.Mode -eq 'existing' -and
+        (!$Target -or !$Context.State.PlanHash -or
+        (Get-ProvisionPlanHash $Context $Target $Report) -ne $Context.State.PlanHash)) {
+        throw 'The distribution or planned changes differ. Review the current plan again.'
+    }
+}
+
 function Confirm-ProvisionPlan($Context, $Report, [bool]$Consent) {
+    Assert-ReviewedPlan $Context (Find-Distribution $Context.State.Distro) $Report
     foreach ($warning in $report.warnings) { Write-Warning $warning }
     foreach ($change in $report.changes) { Write-Host "Planned: $change" }
     Write-Warning 'Provisioning restarts this distribution and closes its running shells.'

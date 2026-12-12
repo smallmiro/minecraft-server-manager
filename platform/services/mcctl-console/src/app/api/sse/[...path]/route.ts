@@ -94,9 +94,10 @@ export async function GET(
 
   const targetUrl = buildTargetUrl(request, stream.path);
 
-  // Get API key
-  const apiKey = process.env.MCCTL_API_KEY || '';
-  if (!apiKey) {
+  // Internal mode uses the API's loopback allowlist instead of an API key.
+  const apiKey = process.env.MCCTL_API_KEY;
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(targetUrl).hostname);
+  if (!apiKey && !local) {
     return new Response('API key not configured', { status: 500 });
   }
 
@@ -105,8 +106,9 @@ export async function GET(
   try {
     // Fetch SSE stream from mcctl-api
     const response = await fetch(targetUrl, {
+      redirect: apiKey ? 'follow' : 'error',
       headers: {
-        'X-API-Key': apiKey,
+        ...(apiKey && { 'X-API-Key': apiKey }),
         'X-User': apiUserHeader(session.user),
         'X-Role': session.user.role || 'user',
       },
