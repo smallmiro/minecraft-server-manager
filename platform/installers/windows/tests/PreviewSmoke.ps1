@@ -48,13 +48,69 @@ if (!$wizard.CloseMainWindow() -or !$launcher.WaitForExit(20000) -or $launcher.E
 if (Test-Path -LiteralPath "$state/state.json") { throw 'Preflight created installation state.' }
 Write-Host 'Preflight closed without creating installation state.'
 
+# Exercise the installed Windows adapters on this disposable runner. The VM
+# has no test distro. Only the registration and both network peers are fixtures.
+# Use loopback for both sides, never the runner's LAN address.
+. "$target/lib/Engine.ps1"
+foreach ($step in 'Windows','Network','Settings','Startup','Integration') {
+    . "$target/steps/$step.ps1"
+}
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+if (!([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'The hosted runner cannot exercise the Windows adapters.'
+}
+$taskNames = 'mcctl-boot','mcctl-forward'
+$rules = 'mcctl-console','mcctl-router'
+function Assert-NoPreviewResources {
+    foreach ($name in $taskNames) {
+        if (Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue) { throw "Unexpected scheduled task $name" }
+    }
+    foreach ($name in $rules) {
+        if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) { throw "Unexpected firewall rule $name" }
+    }
+    foreach ($port in 5000,5001,25565) {
+        if (Get-ForwardTarget '127.0.0.1' $port) { throw "Unexpected loopback forwarding on $port" }
+    }
+    if (Get-MachineState) { throw 'Unexpected machine ownership journal.' }
+}
+Assert-NoPreviewResources
+$settingsPath = Join-Path $HOME '.wslconfig'
+$baseline = if (Test-Path -LiteralPath $settingsPath) { (Get-FileHash -LiteralPath $settingsPath).Hash }
+$id = [guid]::NewGuid().ToString()
+$ctx = New-InstallContext $state $target @{
+    DistroName="mcctl-ci-$id"; HostIp='127.0.0.1'; McctlSpec=$version; MemoryGB=2
+}
+if (Find-Distribution $ctx.State.Distro) { throw 'Test name was unexpectedly registered.' }
+$ctx.State.DistroId = [guid]::NewGuid().ToString('B')
+$journal = [pscustomobject]@{
+    Id=$id; Sid=$identity.User.Value; Distro=$ctx.State.Distro; DistroId=$ctx.State.DistroId
+    Mode='new'; HostIp=$ctx.State.HostIp; PublicNetwork=$false; KeepAwake=$false
+    NoAutoStart=$false; Power=$null; Tasks=@(); Rules=@(); Ports=@(); Ready=$false
+}
+$bootFolder = Get-BootDirectory $journal
+if (Test-Path -LiteralPath $bootFolder) { throw 'Unexpected existing boot directory.' }
+$ctx.State.Integration = $journal
+Set-WslSettings $ctx
+Install-BootFiles $journal $target
+Set-McctlStartup $journal
+Set-McctlFirewall $journal
+Set-McctlForward $journal '127.0.0.2'
+$journal.Ready = $true
+Save-MachineState $journal
+if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.2')) { throw 'Initial Windows resources failed verification.' }
+Set-McctlForward $journal '127.0.0.3'
+if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) { throw 'Loopback destination refresh failed.' }
+if (Get-ForwardTarget $journal.HostIp 5001) { throw 'Unexpected API forwarding.' }
+Save-InstallState $ctx
+Write-Host 'Registered and verified two login tasks, two Private firewall rules and refreshed two loopback mappings.'
+
 # A user-owned file in the application directory must survive shell removal.
 $marker = Join-Path $target 'unrelated.txt'
 [IO.File]::WriteAllText($marker,'preserve')
 $remove = Start-Process -FilePath $entry.UninstallString.Trim('"') -WindowStyle Hidden -PassThru
 if (!$remove.WaitForExit(20000) -or $remove.ExitCode -ne 0) { throw 'Uninstall launcher failed.' }
 # NSIS relaunches its uninstaller from a temporary location.
-$deadline = [DateTime]::UtcNow.AddSeconds(30)
+$deadline = [DateTime]::UtcNow.AddSeconds(60)
 do {
     $left = @(Get-ChildItem -LiteralPath $target -Force | Where-Object FullName -ne $marker)
     if (!$left.Count -and !(Test-Path -LiteralPath $key)) { break }
@@ -64,3 +120,10 @@ do {
 if ([IO.File]::ReadAllText($marker) -cne 'preserve') { throw 'Unrelated data changed during removal.' }
 if ((Get-FileHash -LiteralPath $exe.FullName).Hash -ne $original) { throw 'Installer bytes changed during the test.' }
 Write-Host 'Removed the registered package and preserved the unrelated file.'
+Assert-NoPreviewResources
+if ((Test-Path -LiteralPath "$state/state.json") -or (Test-Path -LiteralPath $bootFolder)) {
+    throw 'Installer state or protected boot files remain after uninstall.'
+}
+$after = if (Test-Path -LiteralPath $settingsPath) { (Get-FileHash -LiteralPath $settingsPath).Hash }
+if ($baseline -ne $after) { throw 'The WSL configuration was not restored.' }
+Write-Host 'Uninstall restored WSL settings and removed tasks, forwarding, firewall rules, setup state and boot files.'
