@@ -189,21 +189,19 @@ Describe 'Installation workflow' {
 
 Describe 'Windows native WSL argument transport' {
     It 'passes quotes, spaces, trailing backslashes and Unicode passwords through their intended channels' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') {
-        $exe = Join-Path $TestDrive 'wsl.exe'
-        Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition @'
-using System;
-using System.Text;
-class ArgEcho {
-    static void Main(string[] args) {
-        Console.InputEncoding = new UTF8Encoding(false);
-        Console.OutputEncoding = new UTF8Encoding(false);
-        foreach (string arg in args) Console.WriteLine(arg);
-        Console.WriteLine(Console.ReadLine());
-    }
-}
-'@
+        # Application Control can block an unsigned, locally compiled test executable.
+        # Keep the native process boundary using the inbox Windows PowerShell host.
+        $exe = Join-Path $PSHOME 'powershell.exe'
+        $scriptPath = Join-Path $TestDrive 'echo arguments.ps1'
+        @'
+[Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+foreach ($arg in $args) { [Console]::WriteLine($arg) }
+[Console]::WriteLine([Console]::ReadLine())
+'@ | Set-Content -LiteralPath $scriptPath -Encoding ASCII
         $line = [string][char]0x263A + ' password'
-        $result = Invoke-Wsl @('admin "one"','C:\has space\') -InputLine $line -Executable $exe
+        $arguments = @('-NoProfile', '-NonInteractive', '-File', $scriptPath, 'admin "one"', 'C:\has space\')
+        $result = Invoke-Wsl $arguments -InputLine $line -Executable $exe
         ($result.Output -split '\r?\n') | Should -Be @('admin "one"','C:\has space\', $line)
     }
 }
