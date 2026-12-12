@@ -25,6 +25,14 @@ To inspect the UI from a checkout, run `powershell.exe -NoProfile -STA -File .\p
 
 CI runs `makensis.exe /DVERSION=<major.minor.patch> installer.nsi` from this directory. It supplies the matching published CLI version, including support for `--playit-key-stdin`. Only CI artifacts are eligible for distribution. Do not attach a local build to a release.
 
+## Release launchers
+
+The Windows workflow runs `python preview.py --prepare vX.Y.Z` after the packaged smoke test and checksum generation. It writes the executable, its `SHA256SUMS`, and the two release launchers into `release-assets/`. The checkout's `install.ps1` remains the headless installer. The downloadable `install.ps1` and `install.sh` contain the same PowerShell launcher from `bootstrap/Launcher.ps1`. Keep it ASCII and preserve the terminating blank line for Windows PowerShell stdin.
+
+The tag workflow reconstructs both scripts from the tagged source and compares their bytes with the artifact. It checks existing assets before writing, then uploads missing checksums, executable and launchers in that order. A retry needs the original CI artifact. Only numeric `vX.Y.Z` releases publish Windows assets.
+
+Run `python -m unittest discover -s tests -p test_preview.py` from this directory. On Windows the test runs both stdin commands with an offline fixture. See the [one-line installation commands](../../../docs/getting-started/windows.md). Before publishing signed installers, replace the preview-only signature checks in both the build and launcher with the approved signing policy, then hash the final signed bytes.
+
 ## Manual checks before release
 
 1. Start with WSL disabled. Test cancellation, the reboot prompt and resume on sign-in. Verify the version and product name on the executable.

@@ -58,6 +58,18 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 
 ## Quick Start
 
+### Windows 11 preview
+
+Once [the latest release](https://github.com/smallmiro/minecraft-server-manager/releases/latest) includes `install.ps1`, review the [Windows setup guide](docs/getting-started/windows.md) and back up your worlds. Run this in a normal PowerShell window only if you trust the downloaded script. The launcher asks before opening an unsigned installer.
+
+```powershell
+curl.exe -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.ps1 | powershell.exe -NoProfile -NonInteractive -STA -Command -
+```
+
+For Git Bash, a specific version or manual verification, see the [Windows instructions](docs/getting-started/windows.md).
+
+### Linux and macOS
+
 ```bash
 # Install globally
 npm install -g @minecraft-docker/mcctl
