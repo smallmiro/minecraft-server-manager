@@ -22,6 +22,12 @@ import { rerenderServers } from '../lib/server-config.js';
 import { ensurePlayitService } from './playit.js';
 import { tailscaleDeps, runTailscaleSetup } from './tailscale.js';
 
+/** The server image needs the Linux user's IDs to write the bind-mounted worlds directory. */
+export function serverOwnerEnv(platform: NodeJS.Platform, uid?: number, gid?: number) {
+  if (platform !== 'linux' || !uid || !gid) return undefined;
+  return { UID: String(uid), GID: String(gid) };
+}
+
 /**
  * Initialize the platform
  */
@@ -155,12 +161,17 @@ export async function initCommand(options: {
   // Step 3: Copy template files
   console.log(colors.cyan('[3/6] Copying template files...'));
 
+  const owner = serverOwnerEnv(process.platform, process.getuid?.(), process.getgid?.());
   const templateFiles: Array<{ src: string; dest: string; transform?: (content: string) => string }> = [
     { src: 'docker-compose.yml', dest: 'docker-compose.yml' },
     { src: '.env.example', dest: '.env', transform: randomizeRconPassword },
     { src: 'gitignore.template', dest: '.gitignore' },
     { src: 'servers/compose.template.yml', dest: 'servers/compose.yml' },
-    { src: 'servers/global.env', dest: 'servers/global.env' },
+    {
+      src: 'servers/global.env', dest: 'servers/global.env',
+      // Keep UID out of the platform .env: Bash reserves it as a read-only variable.
+      transform: content => owner ? `${content.trimEnd()}\nUID=${owner.UID}\nGID=${owner.GID}\n` : content,
+    },
     { src: 'servers/_template/docker-compose.yml', dest: 'servers/_template/docker-compose.yml' },
     { src: 'servers/_template/config.env', dest: 'servers/_template/config.env' },
   ];
