@@ -150,6 +150,18 @@ describe('SSE Proxy Route', () => {
       expect(upstreamHeaders()).toEqual({ 'X-API-Key': 'test-api-key', 'X-User': 'bob', 'X-Role': 'admin' });
     });
 
+    it('preserves the API key and user identity on a configured remote API', async () => {
+      process.env.MCCTL_API_URL = 'https://api.example.com';
+      vi.mocked(fetch).mockResolvedValue(new Response('', { headers: { 'Content-Type': 'text/event-stream' } }));
+
+      const response = await GET(new NextRequest('http://localhost:5000/api/sse/servers-status'), {
+        params: { path: ['servers-status'] },
+      });
+
+      expect(response.status).toBe(200);
+      expect(upstreamHeaders()).toEqual({ 'X-API-Key': 'test-api-key', 'X-User': 'alice', 'X-Role': 'user' });
+    });
+
     it('falls back to the email and the user role when name and role are empty', async () => {
       requireAuthMock.mockResolvedValue({ user: { id: 'u3', name: '', email: 'carol@example.com', role: null } });
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
