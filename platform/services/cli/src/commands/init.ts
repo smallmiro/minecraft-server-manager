@@ -169,8 +169,8 @@ export async function initCommand(options: {
     { src: 'servers/compose.template.yml', dest: 'servers/compose.yml' },
     {
       src: 'servers/global.env', dest: 'servers/global.env',
-      // Only forward the two keys when init can supply a non-root pair.
-      transform: content => owner ? `${content.trimEnd()}\nUID\nGID\n` : content,
+      // Keep UID out of the platform .env: Bash reserves it as a read-only variable.
+      transform: content => owner ? `${content.trimEnd()}\nUID=${owner.UID}\nGID=${owner.GID}\n` : content,
     },
     { src: 'servers/_template/docker-compose.yml', dest: 'servers/_template/docker-compose.yml' },
     { src: 'servers/_template/config.env', dest: 'servers/_template/config.env' },
@@ -233,7 +233,7 @@ export async function initCommand(options: {
   const primaryIp = addresses[0];
   if (!primaryIp) log.warn('IP selection cancelled. Using auto-detection.');
   if (existsSync(paths.envFile)) {
-    const updates: Record<string, string> = { HOST_IP: primaryIp ?? '', ...owner };
+    const updates: Record<string, string> = { HOST_IP: primaryIp ?? '' };
     if (addresses.length > 1) updates['HOST_IPS'] = addresses.join(',');
     await config.updateEnv(updates);
     if (primaryIp) console.log(`  ✓ Set HOST_IP=${primaryIp}`);

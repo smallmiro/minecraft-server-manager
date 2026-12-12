@@ -40,15 +40,18 @@ describe('unattended platform init', () => {
       expect(first.status, first.output).toBe(0);
       const envPath = join(root, '.env');
       const env = readFileSync(envPath, 'utf8');
-      const keys = readFileSync(join(root, 'servers/global.env'), 'utf8').split(/\r?\n/);
-      expect(keys).toEqual(expect.arrayContaining(['UID', 'GID']));
-      expect(env.split(/\r?\n/)).toEqual(expect.arrayContaining([
+      const bash = spawnSync('bash', ['-ec', 'source "$1"', 'bash', envPath], { encoding: 'utf8' });
+      expect(bash.status, bash.stderr).toBe(0);
+      expect(env).not.toMatch(/^(UID|GID)=/m);
+      const serverEnvPath = join(root, 'servers/global.env');
+      const serverEnv = readFileSync(serverEnvPath, 'utf8');
+      expect(serverEnv.split(/\r?\n/)).toEqual(expect.arrayContaining([
         `UID=${process.getuid!()}`, `GID=${process.getgid!()}`,
       ]));
-      const customized = env.replace(/^UID=.*/m, 'UID=2345').replace(/^GID=.*/m, 'GID=3456');
-      writeFileSync(envPath, customized);
+      const customized = serverEnv.replace(/^UID=.*/m, 'UID=2345').replace(/^GID=.*/m, 'GID=3456');
+      writeFileSync(serverEnvPath, customized);
       expect(run(args).status).toBe(0);
-      expect(readFileSync(envPath, 'utf8')).toBe(customized);
+      expect(readFileSync(serverEnvPath, 'utf8')).toBe(customized);
     },
   );
 
