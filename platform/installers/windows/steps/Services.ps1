@@ -70,6 +70,13 @@ function Test-InitFiles($Context, $DataRoot, [string[]]$Files) {
 }
 
 function Install-McctlServices($Context) {
+    # pm2 startup rewrites the unit even when it is already enabled. Preserve
+    # user customizations and the original ownership stamp across repairs.
+    $reuseUnit = $Context.State.Mode -eq 'existing' -and (Test-Pm2StartupEnabled $Context)
+    if ($Context.State.Mode -eq 'existing' -and !$reuseUnit -and (Get-GuestFileStamp $Context Unit)) {
+        $unit = 'pm2-' + $Context.State.LinuxUser
+        throw "Existing $unit is not enabled. Review it with systemctl cat $unit and enable it before retrying, or use a dedicated distribution."
+    }
     $account = Invoke-Linux $Context @('getent', 'passwd', $Context.State.LinuxUser)
     $userHome = ($account -split ':')[5]
     if (!$userHome -or !$userHome.StartsWith('/')) { throw 'Could not resolve the mcctl Linux home directory.' }
@@ -96,8 +103,10 @@ function Install-McctlServices($Context) {
     }
     Invoke-Linux $Context @('mcctl','router','start') | Out-Null
     Invoke-Linux $Context @('mcctl','console','service','start','--console') | Out-Null
-    Invoke-Linux $Context @('/usr/bin/env','PATH=/usr/bin:/usr/local/bin:/usr/sbin:/bin:/sbin',
-        'pm2','startup','systemd','-u',$Context.State.LinuxUser,'--hp',$userHome) -User root | Out-Null
+    if (!$reuseUnit) {
+        Invoke-Linux $Context @('/usr/bin/env','PATH=/usr/bin:/usr/local/bin:/usr/sbin:/bin:/sbin',
+            'pm2','startup','systemd','-u',$Context.State.LinuxUser,'--hp',$userHome) -User root | Out-Null
+    }
 }
 
 function Wait-McctlHealth($Context) {
