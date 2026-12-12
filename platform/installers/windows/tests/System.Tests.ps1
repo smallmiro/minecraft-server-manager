@@ -390,6 +390,46 @@ Describe 'Data-safe removal' {
     }
 }
 
+Describe 'Guest startup unit ownership across repair' {
+    BeforeAll { . "$installer/steps/Guest.ps1" }
+    BeforeEach {
+        $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec='3.2.1'; UseExistingDistro='test' }
+        $ctx.State.ExistingInstall = $true
+        $ctx.State.LinuxUser = 'alex'
+        Mock Invoke-Linux {
+            if ($Command[0] -eq 'getent') { return 'alex:x:1000:1000::/home/alex:/bin/bash' }
+            if ($Command[0] -eq 'systemctl') { return @{ ExitCode=0 } }
+        }
+        Mock Get-GuestFileStamp { 'original unit' }
+    }
+
+    It 'does not rewrite an enabled user unit or invalidate a captured unit stamp on repair' {
+        Install-McctlServices $ctx
+        $ctx.State | Add-Member NoteProperty Guest ([pscustomobject]@{ Unit='original unit'; Captured=$true })
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'startup' }
+        Should -Invoke Invoke-Linux -Times 2 -Exactly -ParameterFilter {
+            $Command -contains 'is-enabled' -and $Command -contains 'pm2-alex'
+        }
+        Should -Invoke Invoke-Linux -Times 2 -Exactly -ParameterFilter { $Command -contains 'router' }
+    }
+
+    It 'leaves a disabled custom unit intact and stops before starting services' {
+        Mock Invoke-Linux { @{ ExitCode=1 } } -ParameterFilter { $Command[0] -eq 'systemctl' }
+        { Install-McctlServices $ctx } | Should -Throw '*pm2-alex*'
+        Should -Invoke Invoke-Linux -Times 0 -ParameterFilter { $Command -contains 'startup' -or $Command -contains 'start' }
+    }
+
+    It 'still creates a startup unit for a reused distribution with no service' {
+        Mock Invoke-Linux { @{ ExitCode=1 } } -ParameterFilter { $Command[0] -eq 'systemctl' }
+        Mock Get-GuestFileStamp { $null }
+        Install-McctlServices $ctx
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $Command -contains 'startup' -and $Command -contains '/home/alex'
+        }
+    }
+}
+
 Describe 'Guest ownership capture' {
     BeforeAll { . "$installer/steps/Guest.ps1" }
     It 'reads an empty PM2 inventory even when the first query starts the daemon' {
