@@ -27,3 +27,43 @@ Describe 'Windows release contract' {
         [IO.File]::ReadAllText("$TestDrive/SHA256SUMS") | Should -BeExactly "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  mcctl-setup-3.2.1.exe`n"
     }
 }
+
+Describe 'Packaged preview inspection' {
+    BeforeEach {
+        $target=Join-Path $TestDrive ([guid]::NewGuid().ToString())
+        $null=New-Item -ItemType Directory -Path $target
+        foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','mcctl-boot.ps1','privacy.txt','lib','steps','wsl') {
+            Copy-Item -LiteralPath (Join-Path $installer $path) -Destination $target -Recurse
+        }
+        [IO.File]::WriteAllText("$target/version.txt",'3.2.1')
+        $uninstall=Join-Path $target 'uninstall.exe'
+        [IO.File]::WriteAllText($uninstall,'uninstaller placeholder')
+        $entry=[pscustomobject]@{
+            DisplayName='mcctl'; DisplayVersion='3.2.1'
+            InstallLocation=$target; UninstallString='"' + $uninstall + '"'
+        }
+    }
+    It 'accepts the exact payload and the per-user Installed apps entry' {
+        Assert-PreviewPayload $installer $target '3.2.1' $entry
+    }
+    It 'detects a changed script or resource in the extracted package' {
+        [IO.File]::AppendAllText("$target/lib/Engine.ps1",'# different')
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*Engine.ps1*'
+    }
+    It 'requires an intact Ubuntu provision script' {
+        Remove-Item -LiteralPath "$target/wsl/provision.sh"
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*provision.sh*'
+    }
+    It 'rejects unexpected bundled files' {
+        [IO.File]::WriteAllText("$target/other.txt",'unexpected')
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*other.txt*'
+    }
+    It 'rejects an uninstaller outside the package directory' {
+        $entry.UninstallString='"C:\other\uninstall.exe"'
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*Installed apps*'
+    }
+    It 'checks the version supplied to the wizard independently of registry metadata' {
+        [IO.File]::WriteAllText("$target/version.txt",'3.1.0')
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*version.txt*'
+    }
+}

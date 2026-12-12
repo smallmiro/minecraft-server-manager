@@ -42,6 +42,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'NSIS compilation failed.' }
           $exe = Get-Item -LiteralPath "mcctl-setup-$version.exe"
           Assert-SetupMetadata $exe.VersionInfo $version (Get-AuthenticodeSignature -FilePath $exe.FullName).Status.ToString()
+          & ./tests/PreviewSmoke.ps1 -Setup $exe.FullName
           Write-SetupChecksum $exe.FullName
       - uses: actions/upload-artifact@v4
         with:
