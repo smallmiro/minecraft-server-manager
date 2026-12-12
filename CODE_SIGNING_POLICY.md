@@ -12,6 +12,17 @@ The Windows installer is in development. Treat the first public builds as **unsi
 
 Maintainers must use MFA on GitHub and on SignPath when enrolled. The maintainer must verify enrollment and permissions before applying. The application requires a human maintainer to accept the terms and provide their own contact details.
 
+## Windows installer components
+
+Review the [component list](platform/installers/windows/mcctl-components.txt) with the [NSIS script](platform/installers/windows/installer.nsi) before signing. CI compares the installed notices and payload files with the checkout and rejects unexpected files.
+
+| Component | Evidence |
+| --- | --- |
+| mcctl scripts, manifest and notices | The installer includes the [project license](LICENSE) as `mcctl-LICENSE.txt` ([Apache-2.0](https://opensource.org/license/apache-2.0)). |
+| NSIS installer and uninstaller, FileFunc header and zlib compressor | The build selects zlib explicitly. See the [NSIS license notes](https://nsis.sourceforge.io/License) and [Zlib license](https://opensource.org/license/zlib). |
+
+The Ubuntu image and Linux packages are obtained separately. For any change to the compiler, compression, plug-ins or payload, check the upstream notices and the [Foundation conditions](https://signpath.org/terms) again. The maintainer must confirm the license and commercial dual-licensing status of the release components before applying.
+
 ## Release checks
 
 1. Review the source, bundled licenses, change notices, privacy controls and uninstaller. Verify the clean Windows installation and removal checklist in the [installer guide](platform/installers/windows/README.md).
