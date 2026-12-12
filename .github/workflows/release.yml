@@ -296,7 +296,7 @@ jobs:
         with:
           name: windows-unsigned-preview
           path: preview
-      - name: Verify and attach the two CI assets
+        - name: Verify and attach the Windows installer, checksum and launchers
         working-directory: preview
         env:
           GH_TOKEN: ${{ github.token }}

@@ -32,6 +32,9 @@ jobs:
       - name: Install NSIS
         shell: pwsh
         run: choco install nsis --version=3.11 -y --no-progress --allow-downgrade
+      - name: Test PowerShell and Git Bash stdin launchers offline
+        working-directory: platform/installers/windows
+        run: python -m unittest discover -s tests -p test_preview.py
       - name: Build and verify unsigned preview
         shell: powershell
         working-directory: platform/installers/windows
@@ -45,13 +48,17 @@ jobs:
           Assert-SetupMetadata $exe.VersionInfo $version (Get-AuthenticodeSignature -FilePath $exe.FullName).Status.ToString()
           & ./tests/PreviewSmoke.ps1 -Setup $exe.FullName
           Write-SetupChecksum $exe.FullName
+          python preview.py --prepare "v$version"
+          if ($LASTEXITCODE) { throw 'Release launcher generation failed.' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-unsigned-preview
           if-no-files-found: error
           path: |
-            platform/installers/windows/mcctl-setup-*.exe
-            platform/installers/windows/SHA256SUMS
+            platform/installers/windows/release-assets/mcctl-setup-*.exe
+            platform/installers/windows/release-assets/SHA256SUMS
+            platform/installers/windows/release-assets/install.ps1
+            platform/installers/windows/release-assets/install.sh
 
   website:
     runs-on: ubuntu-latest
