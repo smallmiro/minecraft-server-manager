@@ -4,7 +4,7 @@ param(
     [ValidateSet('Features','Prepare','Install','Remove')][string]$Action = 'Features',
     [string]$Channel, [string]$Id, [string]$Sid, [string]$Distro, [string]$DistroId,
     [ValidateSet('existing','new')][string]$Mode,
-    [string]$HostIp, [string]$Destination, [switch]$KeepAwake, [switch]$PublicNetwork
+    [string]$HostIp, [string]$Destination, [switch]$KeepAwake, [switch]$PublicNetwork, [switch]$NoAutoStart
 )
 # Guest provisioning and HKCU stay in the ordinary user process.
 $ErrorActionPreference = 'Stop'
@@ -18,6 +18,7 @@ if ($Action -ne 'Features') {
     . "$root/lib/Machine.ps1"
     $config = [pscustomobject]@{
         Id=([guid]$Id).ToString(); Sid=$Sid; Distro=$Distro; DistroId=$DistroId; Mode=$Mode
+        NoAutoStart=[bool]$NoAutoStart
         HostIp=$HostIp; Destination=$Destination; KeepAwake=[bool]$KeepAwake; PublicNetwork=[bool]$PublicNetwork
     }
     if ($Action -eq 'Remove') {

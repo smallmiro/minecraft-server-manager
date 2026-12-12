@@ -27,7 +27,8 @@ try {
     Remove-McctlInstallation $context -KeepDistro:$KeepDistro -ExportPath $ExportPath
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
     $resume = Get-ItemPropertyValue -LiteralPath $key -Name 'mcctlInstall' -ErrorAction SilentlyContinue
-    if ($resume -and $resume.Contains((Join-Path $PSScriptRoot 'install.ps1'))) {
+    if ($resume -and ($resume.Contains((Join-Path $PSScriptRoot 'install.ps1')) -or
+        $resume.Contains((Join-Path $PSScriptRoot 'Wizard.ps1')))) {
         Remove-ItemProperty -LiteralPath $key -Name 'mcctlInstall'
     }
     [IO.File]::Delete((Join-Path $directory 'resume.clixml'))
