@@ -150,6 +150,18 @@ describe('SSE Proxy Route', () => {
       expect(upstreamHeaders()).toEqual({ 'X-API-Key': 'test-api-key', 'X-User': 'bob', 'X-Role': 'admin' });
     });
 
+    it('preserves the API key and user identity on a configured remote API', async () => {
+      process.env.MCCTL_API_URL = 'https://api.example.com';
+      vi.mocked(fetch).mockResolvedValue(new Response('', { headers: { 'Content-Type': 'text/event-stream' } }));
+
+      const response = await GET(new NextRequest('http://localhost:5000/api/sse/servers-status'), {
+        params: { path: ['servers-status'] },
+      });
+
+      expect(response.status).toBe(200);
+      expect(upstreamHeaders()).toEqual({ 'X-API-Key': 'test-api-key', 'X-User': 'alice', 'X-Role': 'user' });
+    });
+
     it('falls back to the email and the user role when name and role are empty', async () => {
       requireAuthMock.mockResolvedValue({ user: { id: 'u3', name: '', email: 'carol@example.com', role: null } });
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(okStream());
@@ -285,7 +297,50 @@ describe('SSE Proxy Route', () => {
   });
 
   describe('GET', () => {
-    it('should return 500 if API key is not configured', async () => {
+    it.each([
+      ['http://127.0.0.1:5001', 'logs'],
+      ['http://127.0.0.1:5001', 'status'],
+      ['http://localhost:5001', 'logs'],
+      ['http://[::1]:5001', 'status'],
+    ])('streams from the internal API at %s without a key (%s)', async (url, stream) => {
+      process.env.MCCTL_API_URL = url;
+      delete process.env.MCCTL_API_KEY;
+      vi.mocked(fetch).mockResolvedValue(new Response('data: {}\n\n', {
+        headers: { 'Content-Type': 'text/event-stream' },
+      }));
+
+      const path = ['servers', 'test', stream];
+      const response = await GET(new NextRequest(`http://localhost:5000/api/sse/${path.join('/')}`), {
+        params: { path },
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe('data: {}\n\n');
+      expect(requireServerPermissionMock).toHaveBeenCalledWith(expect.any(Headers), 'test', 'view');
+      expect(fetch).toHaveBeenCalledWith(`${url}/api/servers/test/${stream}?follow=true`, expect.objectContaining({
+        redirect: 'error',
+        headers: { 'X-User': 'alice', 'X-Role': 'user' },
+      }));
+    });
+
+    it('does not contact a keyless internal API without view permission', async () => {
+      delete process.env.MCCTL_API_KEY;
+      requireServerPermissionMock.mockRejectedValue(new MockAuthError('Forbidden', 403));
+      const request = new NextRequest('http://localhost:5000/api/sse/servers/test/logs');
+
+      const response = await GET(request, { params: { path: ['servers', 'test', 'logs'] } });
+
+      expect(response.status).toBe(403);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      'https://api.example.com',
+      'http://192.168.1.2:5001',
+      'http://localhost.example.com',
+      'http://127.0.0.1@example.com',
+    ])('rejects a missing API key for a non-local target %s', async (url) => {
+      process.env.MCCTL_API_URL = url;
       process.env.MCCTL_API_KEY = '';
 
       const request = new NextRequest('http://localhost:5000/api/sse/servers/test/logs');
@@ -295,6 +350,7 @@ describe('SSE Proxy Route', () => {
 
       expect(response.status).toBe(500);
       expect(await response.text()).toBe('API key not configured');
+      expect(fetch).not.toHaveBeenCalled();
     });
 
     it('should build correct target URL', async () => {
