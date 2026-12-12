@@ -62,6 +62,29 @@ describe('unattended platform init', () => {
     expect(isTelemetryEnabled(config, {})).toBe(false);
   });
 
+  it.runIf(process.platform === 'linux' && !!process.getuid?.() && !!process.getgid?.())(
+    'passes the platform owner to new servers and leaves configured IDs alone on re-init (#956)',
+    () => {
+      const args = [...init, '--host-ip', '192.168.0.10', '--no-playit'];
+      const first = run(args);
+      expect(first.status, first.output).toBe(0);
+      const envPath = join(root, '.env');
+      const env = readFileSync(envPath, 'utf8');
+      const bash = spawnSync('bash', ['-ec', 'source "$1"', 'bash', envPath], { encoding: 'utf8' });
+      expect(bash.status, bash.stderr).toBe(0);
+      expect(env).not.toMatch(/^(UID|GID)=/m);
+      const serverEnvPath = join(root, 'servers/global.env');
+      const serverEnv = readFileSync(serverEnvPath, 'utf8');
+      expect(serverEnv.split(/\r?\n/)).toEqual(expect.arrayContaining([
+        `UID=${process.getuid!()}`, `GID=${process.getgid!()}`,
+      ]));
+      const customized = serverEnv.replace(/^UID=.*/m, 'UID=2345').replace(/^GID=.*/m, 'GID=3456');
+      writeFileSync(serverEnvPath, customized);
+      expect(run(args).status).toBe(0);
+      expect(readFileSync(serverEnvPath, 'utf8')).toBe(customized);
+    },
+  );
+
   it.each([
     [['--host-ip', '10.0.0.1,256.0.0.1', '--no-playit'], '--host-ip'],
     [['--no-playit'], '--host-ip'],
