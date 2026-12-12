@@ -1,7 +1,7 @@
 import { Paths, log, colors } from '@minecraft-docker/shared';
 import { existsSync, readdirSync, statSync, copyFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import * as tar from 'tar';
+import { readArchiveIndex, tar } from '../infrastructure/server-archive.js';
 import * as readline from 'node:readline';
 
 export interface ServerRestoreOptions {
@@ -42,26 +42,12 @@ function getBackupDir(paths: Paths, serverName: string): string {
  * Read manifest from backup file
  */
 async function readManifest(backupPath: string): Promise<BackupManifest | null> {
-  return new Promise((resolve) => {
-    let manifest: BackupManifest | null = null;
-
-    tar.list({
-      file: backupPath,
-      onentry: (entry) => {
-        if (entry.path === 'manifest.json') {
-          const chunks: Buffer[] = [];
-          entry.on('data', (chunk: Buffer) => chunks.push(chunk));
-          entry.on('end', () => {
-            try {
-              manifest = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
-            } catch {
-              // Ignore parse errors
-            }
-          });
-        }
-      }
-    }).then(() => resolve(manifest)).catch(() => resolve(null));
-  });
+  try {
+    const { manifest } = await readArchiveIndex(backupPath);
+    return manifest ? JSON.parse(manifest) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

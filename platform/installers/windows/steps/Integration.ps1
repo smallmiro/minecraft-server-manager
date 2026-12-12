@@ -30,6 +30,7 @@ function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Remove')]
         $options += @('-Distro',$state.Distro,'-Mode',$state.Mode,'-HostIp',$state.HostIp)
         if ($Action -eq 'Prepare') { $options += @('-Channel',$Context.Batch.Name) }
         else { $options += @('-DistroId',$state.DistroId,'-Destination',$Address) }
+        if ($state.NoAutoStart) { $options += '-NoAutoStart' }
         if ($state.KeepAwake) { $options += '-KeepAwake' }
         if ($state.PublicNetwork) { $options += '-PublicNetwork' }
     }
@@ -60,6 +61,8 @@ function Test-SystemResources($Context, $Owner, $Address) {
         $port = if ($name -eq 'mcctl-console') { 5000 } else { 25565 }
         if (!(Test-McctlRule $Owner $rule $port)) { return $false }
     }
+    if ([bool]$Owner.NoAutoStart -ne [bool]$Context.State.NoAutoStart) { return $false }
+    if ($Owner.NoAutoStart) { return !$Owner.Tasks.Count }
     foreach ($name in 'mcctl-boot','mcctl-forward') {
         $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
         if (!(Test-LoginJob $Owner $task $name)) { return $false }

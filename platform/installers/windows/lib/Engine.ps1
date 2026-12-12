@@ -35,6 +35,14 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         $state.Mode = $mode
         $state.Distro = $name
     }
+    # A submitted settings page replaces earlier choices. A resume or repair without
+    # a settings page uses the checkpoint, including the original privacy preference.
+    if ($Options.WizardInput -and $Options.HostIp) {
+        $state.NoTelemetry = $false
+        foreach ($key in 'NoAutoStart','KeepAwake','MemoryGB') {
+            if ($state.PSObject.Properties[$key]) { $state.$key = if ($key -eq 'MemoryGB') { 0 } else { $false } }
+        }
+    }
     foreach ($key in 'AdminEmail','AdminName','HostIp','McctlSpec','NoTelemetry','Yes') {
         if ($Options.ContainsKey($key)) {
             if ($key -in 'NoTelemetry','Yes') { $state.$key = [bool]$Options[$key] }
@@ -42,10 +50,10 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         }
     }
     # Keep schema 1 checkpoints written by the original six-step installer usable.
-    foreach ($item in @{ MemoryGB=0; KeepAwake=$false; PublicNetwork=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
+    foreach ($item in @{ MemoryGB=0; NoAutoStart=$false; KeepAwake=$false; PublicNetwork=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
         if (!$state.PSObject.Properties[$item.Key]) { $state | Add-Member NoteProperty $item.Key $item.Value }
     }
-    foreach ($key in 'MemoryGB','KeepAwake','PublicNetwork') {
+    foreach ($key in 'MemoryGB','NoAutoStart','KeepAwake','PublicNetwork') {
         if ($Options.ContainsKey($key)) {
             if ($key -eq 'MemoryGB') { $state.MemoryGB = [int]$Options.MemoryGB }
             else { $state.$key = [bool]$Options[$key] }
@@ -60,6 +68,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         State = $state; Directory = $Directory; InstallerRoot = $InstallerRoot
         Password = $null; PlayitKey = $Options.PlayitKey; RebootRequired = $false
         ConfirmChanges = [bool]$Options.Yes; PlanShown = $false
+        WizardInput = [bool]$Options.WizardInput
     }
 }
 
@@ -84,7 +93,12 @@ function Write-StepProgress($Context, $Message) {
 }
 
 function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$Invoke) {
-    if (& $Test) {
+    try { $done = & $Test }
+    catch {
+        Write-StepProgress $Context "Stopped: $Name"
+        throw
+    }
+    if ($done) {
         Write-StepProgress $Context "Done: $Name"
     } else {
         $Context.State.Completed = @($Context.State.Completed | Where-Object { $_ -ne $Name })

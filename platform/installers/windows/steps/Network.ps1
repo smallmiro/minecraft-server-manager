@@ -2,7 +2,11 @@
 # The user state file is never a source of elevated command paths or port numbers.
 function Get-MachineState {
     $key = Get-Item -LiteralPath 'HKLM:\SOFTWARE\mcctl\Installer' -ErrorAction SilentlyContinue
-    if ($key -and $key.GetValue('State')) { return ($key.GetValue('State') | ConvertFrom-Json) }
+    if ($key -and $key.GetValue('State')) {
+        $owner = $key.GetValue('State') | ConvertFrom-Json
+        if (!$owner.PSObject.Properties['NoAutoStart']) { $owner | Add-Member NoteProperty NoAutoStart $false }
+        return $owner
+    }
 }
 
 function Save-MachineState($Owner) {

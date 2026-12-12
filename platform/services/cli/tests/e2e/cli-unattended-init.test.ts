@@ -32,6 +32,24 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('unattended platform init', () => {
+  it('accepts a Playit key over stdin without echoing it', () => {
+    const secret = 'test-key-892';
+    const result = run([...init, '--host-ip', '10.0.0.1', '--playit-key-stdin'], secret + '\r\nignored\n');
+    expect(result.status, result.output).toBe(0);
+    expect(result.output).not.toContain(secret);
+    expect(readFileSync(join(root, '.env'), 'utf8')).toMatch(/^PLAYIT_SECRET_KEY=test-key-892$/m);
+  });
+
+  it.each([['--no-playit'], ['--playit-key', 'unused'], []])(
+    'rejects missing or conflicting Playit stdin input with %s',
+    (...extra) => {
+      const result = run([...init, '--host-ip', '10.0.0.1', '--playit-key-stdin', ...extra], extra.length ? 'sentinel\n' : '');
+      expect(result.status).toBe(1);
+      expect(result.output).not.toContain('sentinel');
+      expect(existsSync(join(root, 'docker-compose.yml'))).toBe(false);
+    }
+  );
+
   it.each(['192.168.0.10', '192.168.0.10,100.64.0.5'])('writes host addresses %s and opts out of analytics', (addresses) => {
     const result = run([...init, '--host-ip', addresses, '--no-playit', '--no-telemetry']);
     expect(result.status, result.output).toBe(0);
