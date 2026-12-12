@@ -228,3 +228,71 @@ Describe 'Wizard process boundary' {
         } finally { $child.Dispose() }
     }
 }
+
+Describe 'Wizard retries and reviewed plans' {
+    BeforeEach {
+        $ctx=New-InstallContext $TestDrive $installer @{ McctlSpec='4.0.0';UseExistingDistro='Games';WizardInput=$true;Yes=$true }
+        $ctx.State.LinuxUser='player'
+        $ctx.State.LinuxRoot='/home/player/minecraft-servers'
+        $report=[pscustomobject]@{existingInstall=$false;warnings=@();changes=@('Update Node');blockers=@()}
+        Mock Find-Distribution { [pscustomobject]@{ Id='original';Version=2 } }
+        Mock Get-ProvisionReport { $report }
+        Mock Get-DefaultLinuxUser { 'player' }
+        Mock Get-LinuxDataRoot { '/home/player/minecraft-servers' }
+    }
+    It 'clears omitted flags on a new settings submission and preserves them on resume' {
+        $ctx.State.NoAutoStart=$true
+        $ctx.State.KeepAwake=$true
+        $ctx.State.NoTelemetry=$true
+        $ctx.State.MemoryGB=4
+        Save-InstallState $ctx
+        (New-InstallContext $TestDrive $installer @{WizardInput=$true;Resume=$true}).State.KeepAwake | Should -BeTrue
+        $retry=New-InstallContext $TestDrive $installer @{WizardInput=$true;UseExistingDistro='Games';HostIp='192.168.0.1'}
+        $retry.State.KeepAwake | Should -BeFalse
+        $retry.State.NoAutoStart | Should -BeFalse
+        $retry.State.NoTelemetry | Should -BeFalse
+        $retry.State.MemoryGB | Should -Be 0
+    }
+    It 'requires credentials for an unfinished console in a previously empty distro' {
+        $ctx.State.DistroId='original'
+        Save-InstallState $ctx
+        $report.existingInstall=$true
+        Mock Test-InitFiles { $false }
+        $choice=Get-DistributionChoice $TestDrive $installer Games '4.0.0'
+        $choice.Eligible | Should -BeTrue
+        $choice.ExistingInstall | Should -BeFalse
+        $choice.Details | Should -Not -Match 'Both initialization steps are skipped'
+    }
+    It 'rejects a changed registration or different plan after reboot' {
+        $choice=Get-DistributionChoice $TestDrive $installer Games '4.0.0'
+        $inputData=Get-WizardInput $choice @{} | ConvertFrom-Json
+        $inputData.PlanHash | Should -Match '^[a-fA-F0-9]{64}$'
+        $ctx.State | Add-Member NoteProperty PlanHash $inputData.PlanHash -Force
+        Save-InstallState $ctx
+        $resume=New-InstallContext $TestDrive $installer @{WizardInput=$true;Resume=$true}
+        Mock Find-Distribution { [pscustomobject]@{ Id='replacement';Version=2 } }
+        { Set-Distribution $resume } | Should -Throw '*review*'
+        Mock Find-Distribution { [pscustomobject]@{ Id='original';Version=2 } }
+        $report.changes=@('Replace Docker')
+        { Set-Distribution $resume } | Should -Throw '*review*'
+        $report.changes=@('Update Node')
+        Set-Distribution $resume
+        $resume.State.DistroId | Should -Be 'original'
+    }
+    It 'normalizes a logon setting absent from an older ownership record' {
+        . "$installer/steps/Network.ps1"
+        $key=[pscustomobject]@{}
+        $key | Add-Member ScriptMethod GetValue { '{"Id":"record"}' }
+        Mock Get-Item { $key } -ParameterFilter { $LiteralPath -like 'HKLM:*' }
+        $record=Get-MachineState
+        $record.Id | Should -Be 'record'
+        $record.PSObject.Properties.Name | Should -Contain 'NoAutoStart'
+        $record.NoAutoStart | Should -BeFalse
+    }
+    It 'reports a failed precondition by step without echoing arbitrary errors' {
+        { Invoke-InstallStep $ctx Preflight { throw 'test-only-token' } {} } | Should -Throw
+        $log=Get-Content -LiteralPath "$TestDrive/install.log" -Raw
+        $log | Should -Match 'Stopped: Preflight'
+        $log | Should -Not -Match 'test-only-token'
+    }
+}

@@ -35,8 +35,13 @@ function Get-WizardOptions($Target, $Values, $Version) {
 }
 
 function Get-WizardInput($Target, $Values) {
-    if ($Target.ExistingInstall) { return '{}' }
-    return (@{Password=$Values.Password; PlayitKey=$Values.PlayitKey} | ConvertTo-Json -Compress)
+    $line=@{}
+    if ($Target.Existing) { $line.PlanHash=$Target.PlanHash }
+    if (!$Target.ExistingInstall) {
+        $line.Password=$Values.Password
+        $line.PlayitKey=$Values.PlayitKey
+    }
+    return ($line | ConvertTo-Json -Compress)
 }
 
 function New-SetupProcessInfo($Root, $Options) {
@@ -75,12 +80,23 @@ function Get-DistributionChoice($Directory, $Root, $Name, $Version) {
         $target=Find-Distribution $Name
         if (!$target -or $target.Version -ne 2) { throw 'Requires WSL 2.' }
         $check=New-InstallContext $Directory $Root @{UseExistingDistro=$Name;McctlSpec=$Version}
-        $check.State.LinuxUser=Get-DefaultLinuxUser $check
+        if ($check.State.DistroId) {
+            if ($check.State.DistroId -ne $target.Id) { throw 'The saved distribution registration has changed.' }
+        } else {
+            $check.State.LinuxUser=Get-DefaultLinuxUser $check
+            if ($check.State.LinuxUser -and $check.State.LinuxUser -ne 'root') {
+                $check.State.LinuxRoot=Get-LinuxDataRoot $check
+            }
+        }
         if (!$check.State.LinuxUser -or $check.State.LinuxUser -eq 'root') { throw 'Select a distribution with a non-root default user.' }
-        $check.State.LinuxRoot=Get-LinuxDataRoot $check
         $report=Get-ProvisionReport $check
         Assert-ProvisionEligible $report
+        $choice | Add-Member NoteProperty PlanHash (Get-ProvisionPlanHash $check $target $report)
         $choice.ExistingInstall=$report.existingInstall
+        if ($check.State.DistroId) {
+            $choice.ExistingInstall=$check.State.ExistingInstall -or
+                (Test-InitFiles $check $check.State.LinuxRoot @('.mcctl-admin.yml','ecosystem.config.cjs'))
+        }
         $details=@($report.warnings) + @($report.changes)
         $details += 'Setup may install Docker Engine, Node.js 22, mcctl and PM2. It enables systemd and a PM2 boot service, and restarts this distro. Uninstall keeps the distribution, data, Docker, Node.js and systemd.'
         if ($choice.ExistingInstall) { $details += 'Existing mcctl data stays in place. Both initialization steps are skipped.' }

@@ -35,6 +35,14 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         $state.Mode = $mode
         $state.Distro = $name
     }
+    # A submitted settings page replaces earlier choices. A resume or repair without
+    # a settings page uses the checkpoint, including the original privacy preference.
+    if ($Options.WizardInput -and $Options.HostIp) {
+        $state.NoTelemetry = $false
+        foreach ($key in 'NoAutoStart','KeepAwake','MemoryGB') {
+            if ($state.PSObject.Properties[$key]) { $state.$key = if ($key -eq 'MemoryGB') { 0 } else { $false } }
+        }
+    }
     foreach ($key in 'AdminEmail','AdminName','HostIp','McctlSpec','NoTelemetry','Yes') {
         if ($Options.ContainsKey($key)) {
             if ($key -in 'NoTelemetry','Yes') { $state.$key = [bool]$Options[$key] }
@@ -85,7 +93,12 @@ function Write-StepProgress($Context, $Message) {
 }
 
 function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$Invoke) {
-    if (& $Test) {
+    try { $done = & $Test }
+    catch {
+        Write-StepProgress $Context "Stopped: $Name"
+        throw
+    }
+    if ($done) {
         Write-StepProgress $Context "Done: $Name"
     } else {
         $Context.State.Completed = @($Context.State.Completed | Where-Object { $_ -ne $Name })

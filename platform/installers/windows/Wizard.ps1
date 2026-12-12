@@ -106,7 +106,14 @@ function Read-SetupProgress {
         $line=$state.Pending.GetAwaiter().GetResult()
         if ($null -eq $line) { $state.Pending=$null; break }
         Update-SetupProgress $ui $line
-        if ($line -match '^Stopped: ') { $state.Hint=$line }
+        if ($line -match '^Stopped: ') {
+            $state.Hint=switch ($line) {
+                'Stopped: Preflight' { 'Check ports 5000 and 25565 and the selected WSL distribution.' }
+                'Stopped: Distribution' { 'Check the WSL registration and review the current distribution plan again.' }
+                'Stopped: Provision' { 'Review the distribution changes again and check apt and npm connectivity.' }
+                default { $line }
+            }
+        }
         $state.Pending=$state.Child.StandardOutput.ReadLineAsync()
     }
     if (!$state.Pending -and $state.Child.HasExited) {
@@ -169,7 +176,7 @@ function Show-DistroChoices {
 function Test-SetupHost {
     $state.Ready=$false
     $state.Repair=Test-Path -LiteralPath (Join-Path $directory 'state.json')
-    $ui.Remove.Visible=$state.Repair
+    $ui.Remove.Visible=($state.Repair -and !$Resume -and (Test-Path -LiteralPath "$root/uninstall.exe"))
     $ui.Preflight.Text='Checking Windows, memory, storage and ports...'
     $ui.Plan.Text="Setup checks WSL 2, configures Docker Engine and Node.js in Linux, and starts the mcctl services.`r`n`r`nIt merges WSL settings for all distributions. TCP 5000 and 25565 get LAN forwarding and Private firewall rules. Sign-in scheduling and AC power changes are shown before installation. Keep your work saved before any required restart."
     $ui.Window.Refresh()
