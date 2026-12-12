@@ -190,8 +190,8 @@ Describe 'Setup shell and progress' {
 }
 
 Describe 'Wizard process boundary' {
-    It 'passes Unicode over redirected stdin and retains no cleartext secrets in setup files' {
-        $copy = Join-Path $TestDrive 'setup files'
+    It 'passes Unicode on stdin without logging secrets (UTF8 preamble <Bom>)' -ForEach @(@{Bom=$true},@{Bom=$false}) {
+        $copy = Join-Path $TestDrive "setup files $Bom"
         New-Item -ItemType Directory -Path $copy | Out-Null
         foreach ($asset in 'lib','steps','wsl') {
             Copy-Item -LiteralPath (Join-Path $installer $asset) -Destination $copy -Recurse
@@ -218,6 +218,7 @@ Describe 'Wizard process boundary' {
             $stderr=$child.StandardError.ReadToEndAsync()
             $options.Password+=' '+[char]0x263a
             $bytes=[Text.Encoding]::UTF8.GetBytes((Get-WizardInput @{} $options)+[char]10)
+            if ($Bom) { $bytes=[Text.Encoding]::UTF8.GetPreamble()+$bytes }
             $child.StandardInput.BaseStream.Write($bytes,0,$bytes.Length)
             $child.StandardInput.Close()
             $child.WaitForExit(20000) | Should -BeTrue
