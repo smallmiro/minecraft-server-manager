@@ -10,6 +10,40 @@ BeforeAll {
     . "$installer/steps/Integration.ps1"
 }
 
+Describe 'Native guest input' {
+    It 'sends only the requested UTF-8 bytes with streaming set to <Streaming>' -TestCases @(
+        @{ Streaming = $false }
+        @{ Streaming = $true }
+    ) {
+        param([bool]$Streaming)
+
+        $reader = @'
+$bytes = New-Object IO.MemoryStream
+[Console]::OpenStandardInput().CopyTo($bytes)
+[Console]::WriteLine([Convert]::ToBase64String($bytes.ToArray()))
+'@
+        $encodedReader = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($reader))
+        $payload = 'fixture-user:' + [char]0xAC00 + [char]0x30C6
+        $expected = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload + [char]10))
+        $request = @{
+            Executable = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+            Arguments = @('-NoProfile','-NonInteractive','-EncodedCommand',$encodedReader)
+            InputLine = $payload
+        }
+        $lines = [Collections.Generic.List[string]]::new()
+        if ($Streaming) { $request.OnOutputLine = { param($Line) $lines.Add($Line) } }
+
+        $original = [Console]::InputEncoding
+        try {
+            [Console]::InputEncoding = [Text.Encoding]::UTF8
+            $result = Invoke-Wsl @request
+            if ($Streaming) { ($lines -join '') | Should -BeExactly $expected }
+            else { $result.Output | Should -BeExactly $expected }
+            [BitConverter]::ToString([Console]::InputEncoding.GetPreamble()) | Should -BeExactly 'EF-BB-BF'
+        } finally { [Console]::InputEncoding = $original }
+    }
+}
+
 Describe 'Installer state and repair' {
     BeforeEach {
         $directory = Join-Path $TestDrive ([guid]::NewGuid())
