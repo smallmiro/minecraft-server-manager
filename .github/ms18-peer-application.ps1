@@ -62,6 +62,7 @@ Save-LinuxCredential $ctx $secureLinux
 $ctx.Password=$safePassword
 $wslConfig=Join-Path $HOME '.wslconfig'
 $settingsExisted=[IO.File]::Exists($wslConfig)
+$fixtureConfig="[wsl2]`r`nnetworkingMode=nat`r`n"
 [byte[]]$settingsBackup=[byte[]]::new(0)
 if($settingsExisted){$settingsBackup=[IO.File]::ReadAllBytes($wslConfig)}
 $registration=$null
@@ -81,7 +82,7 @@ function Game([string[]]$Command) {
     $result.Output
 }
 try{
-    [IO.File]::WriteAllText($wslConfig,"[wsl2]`r`nnetworkingMode=nat`r`n")
+    [IO.File]::WriteAllText($wslConfig,$fixtureConfig)
     $settingsCreated=$true
     Set-WslSettings $ctx
     Invoke-Wsl -Arguments @('--shutdown') | Out-Null
@@ -235,6 +236,49 @@ print(network.broadcast_address - 5)
         throw "Task runtime recovery incomplete (boot result $($bootTask.LastTaskResult); forwarding result $($forwardTask.LastTaskResult))."
     }
     'Task Scheduler ran both installed owner actions after WSL termination, restored the dashboard, and replaced the stale forwarding destination.'
+    $proof.ManualStart=$false
+    $proof.UninstallKeptDistro=$false
+    $proof.UninstallRestoredWindows=$false
+    Save-Proof
+
+    Invoke-McctlMachineLock { Set-McctlForward (Get-MachineState) $peerIp }
+    Invoke-Wsl -Arguments @('--terminate',$name)|Out-Null
+    'Starting the exact packaged PowerShell entry point on the stopped guest.'
+    & (Join-Path $root 'start.ps1') -Locale en
+    $manualAddress=Get-GuestAddress $ctx
+    if(!(Test-McctlHealth $ctx) -or !(Test-McctlLanResources (Get-MachineState) $manualAddress)){
+        throw 'Packaged start did not restore both the dashboard and Windows forwarding.'
+    }
+    $proof.ManualStart=$true
+    Save-Proof
+
+    $dataDirectory="$guestRoot/servers/ms18-uninstall/world"
+    $dataFile="$dataDirectory/retention-probe.txt"
+    $expectedData=[guid]::NewGuid().ToString('N')
+    Invoke-Linux $ctx @('mkdir','-p',$dataDirectory)|Out-Null
+    Invoke-Linux $ctx @('bash','-c','cat > "$1"','--',$dataFile) -InputLine $expectedData|Out-Null
+    $bootDirectory=Get-BootDirectory (Get-MachineState)
+    Save-LinuxCredential $ctx (ConvertTo-SecureString ('Removal-fixture-'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force)
+    if(!(Test-Path -LiteralPath (Join-Path $stateDir 'credentials.clixml'))){throw 'Missing test DPAPI credential.'}
+    'Running the exact packaged uninstall entry point with KeepDistro.'
+    & (Join-Path $root 'uninstall.ps1') -KeepDistro -Locale en
+    if((Find-Distribution $name).Id -cne $registration.Id -or (Invoke-Linux $ctx @('cat',$dataFile)) -cne $expectedData){
+        throw 'Packaged uninstall removed the disposable registration or its world-path marker.'
+    }
+    $proof.UninstallKeptDistro=$true
+    if((Get-MachineState) -or (Test-Path -LiteralPath $bootDirectory) -or
+        (Get-ScheduledTask -TaskName mcctl-boot,mcctl-forward -ErrorAction SilentlyContinue) -or
+        (Get-NetFirewallRule -Name mcctl-console,mcctl-router -ErrorAction SilentlyContinue) -or
+        (Get-ForwardTarget $hostIp 5000) -or (Get-ForwardTarget $hostIp 25565) -or
+        (Test-Path -LiteralPath (Join-Path $stateDir 'state.json')) -or
+        (Test-Path -LiteralPath (Join-Path $stateDir 'credentials.clixml')) -or
+        [IO.File]::ReadAllText($wslConfig) -cne $fixtureConfig){
+        throw 'Packaged uninstall reported success with an owned resource still present.'
+    }
+    $proof.UninstallRestoredWindows=$true
+    $proof.Removed=$true
+    Save-Proof
+    'The packaged start and keep-distro uninstall completed with intact fixture data and restored Windows resources.'
 }finally{
     try{
         if($owner -and (Get-MachineState).Id -ceq $owner.Id){
