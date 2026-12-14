@@ -66,7 +66,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -UseExisti
 3. インストーラーは systemd を確認し、**WSL 内**で Docker Engine、Docker CLI、containerd、Buildx、Compose v2、Node.js 22 と npm、PM2、CA 証明書、ダウンロード用ツール、`build-essential`、Python 3、リリースに対応する mcctl CLI をインストールまたは再利用します。コンポーネントごとに処理中、待機中、再利用済み、検証済み、失敗を表示します。Docker デーモン、Compose、mcctl のネイティブ SQLite 依存関係も検証します。 選択した Linux ユーザーが `docker` グループに所属していなければ、インストーラーが追加して、そのユーザーで Docker へのアクセスを確認します。このグループにはディストリビューション内で root 相当の権限が与えられます。 [Docker グループの権限](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user)
 4. WSL の有効化に Windows の再起動が必要な場合は、作業を保存して再起動し、**同じ Windows アカウント**でサインインします。保存済みの設定と同じバージョンのインストーラーで再開します。準備ができると [http://localhost:5000](http://localhost:5000) が開きます。ダッシュボード管理者でサインインしてください。以下の接続例を試すには、[Minecraft の EULA](https://www.minecraft.net/eula) を確認してサーバーを作成します。
 
-インストーラーは機密情報を含まない設定と進行状況を `%LOCALAPPDATA%\mcctl\installer\state.json` に保存します。新しい Linux パスワードは別の `credentials.clixml` に保存され、インストールした Windows ユーザーの DPAPI で保護されます。一時的なダッシュボードの資格情報は再起動からの再開に備えて保護され、インストールが完了すると消去されます。アンインストールすると、インストーラーが保持していた資格情報も削除されます。
+インストーラーは機密情報を含まない設定と進行状況を `%LOCALAPPDATA%\mcctl\installer\state.json` に保存します。新しい Linux パスワードは別の `credentials.clixml` に保存され、インストールした Windows ユーザーの DPAPI で保護されます。一時的なダッシュボードの認証情報は再起動からの再開に備えて保護され、ダッシュボードの初期化後に消去されます。アンインストールすると、インストーラーが保持していた認証情報も削除されます。
 
 ## 再起動後に開始する
 
