@@ -10,7 +10,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
     } else {
         if ($Options.Resume) { throw 'Resume requires a saved state.json.' }
         $state = [pscustomobject]@{
-            Schema = 1; Mode = 'new'; Distro = 'mcctl'; DistroId = $null
+            Schema = 1; Mode = 'new'; Distro = 'minecraft-os'; DistroId = $null
             LinuxUser = 'mcctl'; LinuxRoot = ''; ExistingInstall = $false
             AdminName = ''; AdminEmail = ''; HostIp = ''; NoTelemetry = $false
             Yes = $false; McctlSpec = ''; Completed = @()
@@ -125,7 +125,7 @@ function ConvertTo-NativeArgument([string]$Value) {
 }
 
 function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [switch]$AllowFailure,
-    [string]$Executable = (Join-Path $env:SystemRoot 'System32/wsl.exe')) {
+    [string]$Executable = (Join-Path $env:SystemRoot 'System32/wsl.exe'), [scriptblock]$OnOutputLine) {
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $Executable
     $info.Arguments = ($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
@@ -137,31 +137,58 @@ function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [swit
     $info.EnvironmentVariables['WSL_UTF8'] = '1'
     $process = New-Object Diagnostics.Process
     $process.StartInfo = $info
+    $bytes = $null
+    $write = $null
     try {
         $process.Start() | Out-Null
-        $stdout = $process.StandardOutput.ReadToEndAsync()
+        if ($OnOutputLine) { $read = $process.StandardOutput.ReadLineAsync() }
+        else { $stdout = $process.StandardOutput.ReadToEndAsync() }
         $stderr = $process.StandardError.ReadToEndAsync()
         if ($PSBoundParameters.ContainsKey('InputLine')) {
             $bytes = [Text.Encoding]::UTF8.GetBytes($InputLine + [char]10)
-            try { $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length) }
-            finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+            $write = $process.StandardInput.BaseStream.WriteAsync($bytes, 0, $bytes.Length)
         }
-        $process.StandardInput.Close()
+        if (!$write) { $process.StandardInput.Close() }
+        if ($OnOutputLine) {
+            while ($true) {
+                if ($write) {
+                    # Drain output while sending a script, then signal EOF once the write completes.
+                    [Threading.Tasks.Task]::WhenAny([Threading.Tasks.Task[]]@($read, $write)).GetAwaiter().GetResult() | Out-Null
+                    if ($write.IsCompleted) {
+                        $write.GetAwaiter().GetResult()
+                        $process.StandardInput.Close()
+                        $write = $null
+                    }
+                }
+                $line = $read.GetAwaiter().GetResult()
+                if ($null -eq $line) { break }
+                & $OnOutputLine $line | Out-Null
+                $read = $process.StandardOutput.ReadLineAsync()
+            }
+        }
+        if ($write) {
+            $write.GetAwaiter().GetResult()
+            $process.StandardInput.Close()
+        }
         $process.WaitForExit()
-        $output = $stdout.GetAwaiter().GetResult()
+        $output = if ($OnOutputLine) { '' } else { $stdout.GetAwaiter().GetResult() }
         $null = $stderr.GetAwaiter().GetResult()
         if (!$AllowFailure -and $process.ExitCode -ne 0) { throw "WSL exited with code $($process.ExitCode)." }
         return [pscustomobject]@{ ExitCode = $process.ExitCode; Output = $output.TrimEnd() }
-    } finally { $process.Dispose() }
+    } finally {
+        $process.Dispose()
+        if ($bytes) { [Array]::Clear($bytes, 0, $bytes.Length) }
+    }
 }
 
-function Invoke-Linux($Context, [string[]]$Command, $User = $Context.State.LinuxUser, [string]$InputLine, [switch]$AllowFailure) {
+function Invoke-Linux($Context, [string[]]$Command, $User = $Context.State.LinuxUser, [string]$InputLine, [switch]$AllowFailure, [scriptblock]$OnOutputLine) {
     $arguments = @('--distribution', $Context.State.Distro, '--user', $User, '--cd', '~', '--exec')
     if ($Context.State.LinuxRoot -and $User -ne 'root') {
         $arguments += @('/usr/bin/env', ('MCCTL_ROOT=' + $Context.State.LinuxRoot))
     }
     $options = @{ Arguments = $arguments + $Command; AllowFailure = $AllowFailure }
     if ($PSBoundParameters.ContainsKey('InputLine')) { $options.InputLine = $InputLine }
+    if ($OnOutputLine) { $options.OnOutputLine = $OnOutputLine }
     $result = Invoke-Wsl @options
     if ($AllowFailure) { return $result }
     return $result.Output

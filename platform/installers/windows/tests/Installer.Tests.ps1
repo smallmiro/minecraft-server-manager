@@ -52,6 +52,20 @@ Describe 'WSL feature and distro selection' {
         $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
     }
 
+    It 'uses minecraft-os for a new WSL installation' {
+        $ctx.State.Distro | Should -BeExactly 'minecraft-os'
+        $ctx.State.LinuxUser | Should -BeExactly 'mcctl'
+    }
+
+    It 'keeps the original WSL name on resume from an older installation' {
+        $ctx.State.Distro = 'mcctl'
+        $ctx.State.DistroId = '{existing}'
+        Save-InstallState $ctx
+        $resumed = New-InstallContext $ctx.Directory $installer @{ Resume = $true }
+        $resumed.State.Distro | Should -BeExactly 'mcctl'
+        $resumed.State.DistroId | Should -BeExactly '{existing}'
+    }
+
     It 'schedules resume and stops the engine before provisioning on reboot-required' {
         Mock Invoke-WslAdminBatch { 3010 }
         Mock Register-InstallResume {}
@@ -296,5 +310,60 @@ Describe 'Failed package provisioning' {
         $problem | Should -Match 'provision.sh --check'
         $problem | Should -Not -Match 'private-test-token'
         Should -Invoke Invoke-Wsl -Times 0
+    }
+}
+
+Describe 'Provisioning progress' {
+    It 'reports reused prerequisites without applying provisioning to a complete distro' {
+        $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.1' }
+        $ctx.State.Completed = @('Provision')
+        Mock Get-ProvisionReport {
+            [pscustomobject]@{ blockers = @(); warnings = @(); changes = @(); existingInstall = $true }
+        }
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0 } } -ParameterFilter { $Command[0] -eq 'systemctl' }
+        Mock Invoke-ProvisionScript { throw 'Apply was called during verification' }
+        Mock Invoke-ProvisionScript {} -ParameterFilter { $VerifyOnly }
+        Test-Provisioned $ctx | Should -BeTrue
+        Should -Invoke Invoke-ProvisionScript -Times 1 -Exactly -ParameterFilter { $VerifyOnly }
+        Should -Invoke Invoke-ProvisionScript -Times 0 -ParameterFilter { !$VerifyOnly }
+    }
+
+    It 'prints and records only known provisioning events while apply runs' {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $directory $installer @{ McctlSpec = '3.2.1' }
+        Mock Invoke-Linux {
+            if ($Command -notcontains '--progress' -or !$OnOutputLine) { throw 'No progress stream requested' }
+            & $OnOutputLine "MCCTL_PROVISION`tinstalling`tdocker-engine"
+            & $OnOutputLine "repository output private-test-token"
+            & $OnOutputLine "MCCTL_PROVISION`tfailed`tprivate-test-token"
+            & $OnOutputLine "MCCTL_PROVISION`tverified`tdocker-engine"
+        }
+        Invoke-ProvisionScript $ctx | Out-Null
+        $log = Get-Content -LiteralPath "$directory/install.log" -Raw
+        $log | Should -Match 'Installing: docker-engine'
+        $log | Should -Match 'Verified: docker-engine'
+        $log | Should -Not -Match 'private-test-token'
+    }
+
+    It 'delivers output to a consumer before the native child can exit' {
+        $marker = Join-Path $TestDrive 'progress-seen'
+        $quotedMarker = $marker.Replace("'", "''")
+        $child = @"
+[Console]::WriteLine('installing')
+for (`$i = 0; `$i -lt 80; `$i++) {
+    if ([IO.File]::Exists('$quotedMarker')) { exit 0 }
+    Start-Sleep -Milliseconds 50
+}
+exit 31
+"@
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+        $consumer = {
+            param($Line)
+            [IO.File]::WriteAllText($marker, $Line)
+        }.GetNewClosure()
+        $result = Invoke-Wsl -Executable (Join-Path $PSHOME 'powershell.exe') `
+            -Arguments @('-NoProfile','-EncodedCommand',$encoded) -AllowFailure -OnOutputLine $consumer
+        $result.ExitCode | Should -Be 0
+        Get-Content -LiteralPath $marker | Should -Be 'installing'
     }
 }

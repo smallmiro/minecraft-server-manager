@@ -53,7 +53,7 @@ If you reuse a distribution, setup keeps its enabled PM2 startup unit. If setup 
 ## Use the wizard
 
 1. Open the verified installer. Resolve each failed check and select **Recheck**.
-2. Choose **New distribution** for an isolated Ubuntu environment called `mcctl`. To reuse a WSL 2 distribution, choose an eligible Ubuntu 22.04 or 24.04 or Debian 12 installation with a non-root default user. Disable Docker Desktop integration for that distribution. Review the changes and confirm. Setup can replace conflicting Docker packages. It keeps detected mcctl data and skips both initialization commands.
+2. Choose **New distribution** for an isolated Ubuntu environment called `minecraft-os`. To reuse a WSL 2 distribution, choose an eligible Ubuntu 22.04, 24.04, 26.04, or Debian 12 installation with a non-root default user. Disable Docker Desktop integration for that distribution. Review the changes and confirm. Setup can replace conflicting Docker packages. It keeps detected mcctl data and skips both initialization commands.
 3. For a new platform, enter the console administrator email, name and password. Use at least eight characters with an uppercase letter, a lowercase letter and a digit. Check the LAN IPv4 address. Leave the WSL memory cap blank to keep the current setting. Choose sign-in startup and AC sleep behavior. Clear the analytics checkbox to opt out. Existing installations retain their settings.
 4. Select **Install**. If a restart is requested, save your work and sign back in with the same Windows account. Select **Open console** to reach [localhost:5000](http://localhost:5000). Sign in with the administrator account you created.
 
@@ -77,11 +77,11 @@ For a reused platform, verify the existing `HOST_IP` or `HOST_IPS`, router hostn
 
 For internet play you can enter an optional playit.gg key during new setup. Follow the [external access guide](../advanced/external-access.md) to configure the agent, tunnel and domain. Share only the assigned game address. Keep the HTTP console on your trusted network and the API on loopback.
 
-Back up the worlds before updating. The installer manages the global CLI under `/usr/local` as root. Run **Repair** from the latest matching Windows setup first. Then run the service update as the usual Linux user. If it offers another global CLI update, cancel and check the installer version. Replace `mcctl` after `-d` with your distribution name if needed.
+Back up the worlds before updating. The installer manages the global CLI under `/usr/local` as root. Run **Repair** from the latest matching Windows setup first. Then run the service update as the usual Linux user. If it offers another global CLI update, cancel and check the installer version. Use your registered distribution name after `-d` for existing installations.
 
 ```powershell
-wsl -d mcctl -- mcctl update
-wsl -d mcctl -- mcctl status
+wsl -d minecraft-os -- mcctl update
+wsl -d minecraft-os -- mcctl status
 ```
 
 ## Changes and removal

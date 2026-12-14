@@ -53,7 +53,7 @@ Get-AuthenticodeSignature -FilePath $file
 ## 설치 마법사 사용
 
 1. 검증한 설치 파일을 여세요. 실패한 항목을 해결한 뒤 **Recheck**를 선택하세요.
-2. 별도의 Ubuntu 환경 `mcctl`을 만들려면 **New distribution**을 선택하세요. 기존 WSL 2를 쓰려면 기본 사용자가 root가 아닌 Ubuntu 22.04·24.04 또는 Debian 12 중 검사에 통과한 배포판을 고르세요. 해당 배포판의 Docker Desktop 연동을 끄세요. 교체될 수 있는 Docker 패키지 등 변경 사항을 검토한 뒤 동의하세요. 기존 mcctl 데이터를 감지하면 그대로 보존하고 두 초기화 명령을 건너뜁니다.
+2. 별도의 Ubuntu 환경 `minecraft-os`를 만들려면 **New distribution**을 선택하세요. 기존 WSL 2를 쓰려면 기본 사용자가 root가 아닌 Ubuntu 22.04·24.04·26.04 또는 Debian 12 중 검사에 통과한 배포판을 고르세요. 해당 배포판의 Docker Desktop 연동을 끄세요. 교체될 수 있는 Docker 패키지 등 변경 사항을 검토한 뒤 동의하세요. 기존 mcctl 데이터를 감지하면 그대로 보존하고 두 초기화 명령을 건너뜁니다.
 3. 새 환경이면 콘솔 관리자 이메일과 이름, 암호를 입력하세요. 암호는 대문자, 소문자, 숫자를 포함해 8자 이상이어야 합니다. LAN IPv4 주소를 확인하세요. WSL 메모리 제한은 비워 두면 기존 값을 유지합니다. 로그인 시 시작 여부와 전원 연결 시 절전 동작을 선택하세요. 사용 통계 전송을 끄려면 체크를 해제하세요. 기존 설치의 설정은 유지됩니다.
 4. **Install**을 누르세요. 재부팅 요청이 나오면 작업을 저장하고 재부팅한 뒤 같은 Windows 계정으로 로그인하세요. **Open console**을 눌러 [localhost:5000](http://localhost:5000)을 열고 만든 관리자 계정으로 로그인하세요.
 
@@ -80,8 +80,8 @@ $LASTEXITCODE
 업데이트 전에 월드를 백업하세요. 설치기는 `/usr/local`의 전역 CLI를 root 권한으로 관리합니다. 먼저 최신 버전에 맞는 Windows 설치기에서 **Repair**를 실행하세요. 그런 다음 일반 Linux 사용자로 서비스를 업데이트하세요. 전역 CLI 업데이트를 다시 제안하면 취소하고 설치기 버전을 확인하세요. 배포판 이름이 다르면 `-d` 뒤의 이름을 바꾸세요.
 
 ```powershell
-wsl -d mcctl -- mcctl update
-wsl -d mcctl -- mcctl status
+wsl -d minecraft-os -- mcctl update
+wsl -d minecraft-os -- mcctl status
 ```
 
 ## 시스템 변경과 제거

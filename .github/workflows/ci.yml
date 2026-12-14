@@ -57,9 +57,9 @@ jobs:
             digest=$(jq -er --arg arch "$arch" '.architectures[$arch].sha256' rootfs.json)
             curl -fsSL --retry 3 "${url%/*}/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
             curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.gpg" -o "$RUNNER_TEMP/SHA256SUMS.gpg"
-            gpgv --keyring /usr/share/keyrings/ubuntu-cloudimage-keyring.gpg \
+            gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg \
               "$RUNNER_TEMP/SHA256SUMS.gpg" "$RUNNER_TEMP/SHA256SUMS"
-            grep -Fx "$digest  ${url##*/}" "$RUNNER_TEMP/SHA256SUMS"
+            grep -Fx "$digest *${url##*/}" "$RUNNER_TEMP/SHA256SUMS"
           done
 
   compose:

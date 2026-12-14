@@ -321,18 +321,18 @@ Describe 'Data-safe removal' {
         Should -Invoke Read-Host -Times 1
     }
     It 'aborts on failed backup and never unregisters' {
-        Mock Read-Host { 'mcctl' }
+        Mock Read-Host { 'minecraft-os' }
         Mock Invoke-Wsl { throw 'export failed' } -ParameterFilter { $Arguments[0] -eq '--export' }
         { Remove-McctlInstallation $ctx -ExportPath (Join-Path $TestDrive 'backup.tar') } | Should -Throw '*export failed*'
         Should -Invoke Invoke-Wsl -Times 0 -ParameterFilter { $Arguments[0] -eq '--unregister' }
         Should -Invoke Restore-WslSettings -Times 0
     }
     It 'offers export before deleting a dedicated distro with two explicit choices' {
-        Mock Read-Host { 'mcctl' } -ParameterFilter { $Prompt -like 'Type*' }
+        Mock Read-Host { 'minecraft-os' } -ParameterFilter { $Prompt -like 'Type*' }
         Mock Read-Host { 'SKIP' } -ParameterFilter { $Prompt -like 'Backup*' }
         Mock Invoke-Wsl {} -ParameterFilter { $Arguments[0] -eq '--unregister' }
         Remove-McctlInstallation $ctx
-        Should -Invoke Invoke-Wsl -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '--unregister' -and $Arguments[1] -eq 'mcctl' }
+        Should -Invoke Invoke-Wsl -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '--unregister' -and $Arguments[1] -eq 'minecraft-os' }
     }
     It 'leaves existing and legacy guest services in place without an ownership record' {
         $ctx.State.Mode='existing'
