@@ -1,0 +1,40 @@
+name: Milestone 18 WSL Private network profile test
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-private-profile.yml', '.github/ms18-private-profile.ps1']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  private-profile:
+    runs-on: windows-2025
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49351267294
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-preview
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49324467467
+          name: ms18-guest-packages
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ms18-guest-packages
+      - name: Validate the Private-only firewall with an independent WSL IPv4 client
+        shell: powershell
+        run: |
+          & .github/ms18-private-profile.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-preview') -GuestPackages (Join-Path $env:RUNNER_TEMP 'ms18-guest-packages')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-private-profile-receipt
+          path: ${{ runner.temp }}/ms18-private-profile-result.json
+          if-no-files-found: error
