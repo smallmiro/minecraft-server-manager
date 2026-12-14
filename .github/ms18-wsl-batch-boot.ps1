@@ -1,0 +1,138 @@
+#requires -Version 5.1
+param([Parameter(Mandatory)][string]$InstallerRoot)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$token = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if ($env:GITHUB_ACTIONS -cne 'true' -or !$token.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'This test requires a disposable elevated Windows runner.'
+}
+. "$InstallerRoot/lib/Engine.ps1"
+. "$InstallerRoot/steps/Startup.ps1"
+
+$record = Join-Path $env:RUNNER_TEMP 'ms18-wsl-batch-boot-result.json'
+$proof = [ordered]@{ RootfsVerified=$false; BootDefinitions=$false; NoCredentialInDefinitions=$false
+    LimitedBatch=$false; ElevatedBatch=$false; Wsl2InBatch=$false; Cleanup=$false }
+function Save-Proof { [IO.File]::WriteAllText($record, ($proof | ConvertTo-Json), [Text.UTF8Encoding]::new($false)) }
+Save-Proof
+
+$names = @(Get-BootTaskNames)
+$user = 'mcctlbootfixture'
+if ((Get-LocalUser -Name $user -ErrorAction SilentlyContinue) -or
+    (Get-ScheduledTask -TaskName $names -ErrorAction SilentlyContinue)) { throw 'Runner is not isolated.' }
+$lab = Join-Path $env:ProgramData ('mcctl-boot-fixture-' + [guid]::NewGuid().ToString('N'))
+$lab = [IO.Path]::GetFullPath($lab)
+$base = [IO.Path]::GetFullPath($env:ProgramData).TrimEnd('\') + '\'
+if (!$lab.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unexpected fixture root.' }
+$data = Join-Path $lab 'data'
+[IO.Directory]::CreateDirectory($data) | Out-Null
+$credential = $null
+$createdUser = $null
+$bootDir = $null
+$owner = $null
+$ownerServices = $false
+
+function Wait-JobReceipt($Name, $Path) {
+    $deadline = (Get-Date).AddSeconds(150)
+    do {
+        if (Test-Path -LiteralPath $Path) { return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json) }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+    $run = Get-ScheduledTaskInfo -TaskName $Name
+    throw "The batch job did not complete (last task result $($run.LastTaskResult))."
+}
+
+try {
+    $spec = (Get-Content -LiteralPath "$InstallerRoot/wsl/rootfs.json" -Raw | ConvertFrom-Json).architectures.amd64
+    $image = Join-Path $lab 'ubuntu.rootfs'
+    Invoke-WebRequest -Uri $spec.url -OutFile $image -UseBasicParsing
+    if ((Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash -ine $spec.sha256) { throw 'Ubuntu digest mismatch.' }
+    $proof.RootfsVerified=$true
+    Save-Proof
+    $password = ConvertTo-SecureString ('FixtureA1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+    $createdUser = New-LocalUser -Name $user -Password $password
+    Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]'S-1-5-32-544') -Member $createdUser
+    & icacls.exe $data /grant "*$($createdUser.SID.Value):(OI)(CI)(M)" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the synthetic user access to its guest data.' }
+    $credential = [pscredential]::new("$env:COMPUTERNAME\$user", $password)
+    $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid=$createdUser.SID.Value; Tasks=$names }
+    $bootDir = Get-BootDirectory $owner
+    [IO.Directory]::CreateDirectory($bootDir) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image } | ConvertTo-Json))
+    $probe = @'
+param([switch]$Forward, [switch]$AtBoot)
+$ErrorActionPreference='Stop'
+$config=Get-Content -LiteralPath "$PSScriptRoot/fixture.json" -Raw|ConvertFrom-Json
+$sid=[Security.Principal.WindowsIdentity]::GetCurrent()
+$principal=[Security.Principal.WindowsPrincipal]::new($sid)
+$administrator=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$path=Join-Path $config.Data $(if($Forward){'forward.json'}else{'limited.json'})
+$receipt=[ordered]@{ Owner=$sid.User.Value -eq $config.User; SessionZero=(Get-Process -Id $PID).SessionId -eq 0
+    Administrator=$administrator; AtBoot=[bool]$AtBoot; Wsl2=$false; Failure='' }
+$wsl="$env:SystemRoot/System32/wsl.exe"
+$distro='mcctl-batch-wsl-fixture'
+function Run-Wsl([string[]]$Arguments) {
+    $ErrorActionPreference='Continue'
+    & $wsl @Arguments *> $null
+    if($LASTEXITCODE -ne 0){throw "WSL fixture command $($Arguments[0]) returned $LASTEXITCODE."}
+}
+try {
+    if(!$receipt.Owner -or !$AtBoot -or !$receipt.SessionZero -or $administrator -ne [bool]$Forward){
+        throw 'Incorrect Windows owner, privilege, or session.'
+    }
+    if(!$Forward){
+        if(Test-Path "$PSScriptRoot/cleanup"){
+            Run-Wsl @('--unregister',$distro)
+        }else{
+            Run-Wsl @('--import',$distro,(Join-Path $config.Data 'ubuntu'),$config.Image,'--version','2')
+            Run-Wsl @('--distribution',$distro,'--exec','/bin/true')
+            $record=Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' |
+                Where-Object {$_.GetValue('DistributionName') -ceq $distro}
+            $receipt.Wsl2=$record.GetValue('Version') -eq 2
+        }
+    }
+}catch{ $receipt.Failure=$_.Exception.Message }
+[IO.File]::WriteAllText($path, ($receipt|ConvertTo-Json))
+if($receipt.Failure){exit 1}
+'@
+    [IO.File]::WriteAllText((Join-Path $bootDir 'mcctl-boot.ps1'),$probe)
+    Register-BootJob $owner $names[0] $credential
+    Register-BootJob $owner $names[1] $credential -Forward
+    $proof.BootDefinitions=$true
+    $proof.NoCredentialInDefinitions=$true
+    foreach($name in $names){
+        $task = Get-ScheduledTask -TaskName $name -TaskPath '\'
+        if (!(Test-BootJob $owner $task $name)) { $proof.BootDefinitions=$false }
+        $xml=Export-ScheduledTask -TaskName $name -TaskPath '\'
+        if($xml.Contains($credential.GetNetworkCredential().Password)) { $proof.NoCredentialInDefinitions=$false }
+    }
+    Save-Proof
+    if(!$proof.BootDefinitions -or !$proof.NoCredentialInDefinitions) { throw 'Unexpected task definition or exposed credential.' }
+    Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
+    $limited = Wait-JobReceipt $names[0] (Join-Path $data 'limited.json')
+    $proof.LimitedBatch=$limited.Owner -and $limited.SessionZero -and !$limited.Administrator -and $limited.AtBoot
+    $proof.Wsl2InBatch=[bool]$limited.Wsl2
+    Save-Proof
+    if (!$proof.LimitedBatch -or !$proof.Wsl2InBatch) { throw "The limited owner task failed: $($limited.Failure)" }
+    $ownerServices=$true
+    Start-ScheduledTask -TaskName $names[1] -TaskPath '\'
+    $forward = Wait-JobReceipt $names[1] (Join-Path $data 'forward.json')
+    $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
+    Save-Proof
+    if (!$proof.ElevatedBatch) { throw "The elevated owner task failed: $($forward.Failure)" }
+} finally {
+    if ($ownerServices) {
+        [IO.File]::WriteAllText((Join-Path $bootDir 'cleanup'),'')
+        Remove-Item -LiteralPath (Join-Path $data 'limited.json')
+        Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
+        $removed=Wait-JobReceipt $names[0] (Join-Path $data 'limited.json')
+        $proof.Cleanup=!$removed.Failure
+        Save-Proof
+    }
+    if ($owner) { Remove-McctlStartup $owner }
+    if ($createdUser) { Remove-LocalUser -SID $createdUser.SID }
+    if ($bootDir -and $bootDir -ceq (Get-BootDirectory $owner)) {
+        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup') { [IO.File]::Delete((Join-Path $bootDir $name)) }
+        [IO.Directory]::Delete($bootDir)
+    }
+}

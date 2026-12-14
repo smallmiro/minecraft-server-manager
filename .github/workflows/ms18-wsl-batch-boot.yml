@@ -1,0 +1,32 @@
+name: WSL startup owner password task test
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-wsl-batch-boot.yml', '.github/ms18-wsl-batch-boot.ps1']
+
+permissions:
+  contents: read
+
+jobs:
+  batch-boot:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f714043ba29140da44ffb8cc1e8f3b0ac84a8f8b
+          path: feature
+          persist-credentials: false
+      - name: Run real password tasks without an interactive owner session
+        shell: powershell
+        run: |
+          & .github/ms18-wsl-batch-boot.ps1 -InstallerRoot (Join-Path $env:GITHUB_WORKSPACE 'feature/platform/installers/windows')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-wsl-batch-boot-result
+          path: ${{ runner.temp }}/ms18-wsl-batch-boot-result.json
+          if-no-files-found: error
