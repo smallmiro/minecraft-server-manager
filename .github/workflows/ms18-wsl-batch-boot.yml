@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 99e1ecf6ec9a4f21390b5178c5dd1fc0577a80bb
+          ref: 86f78cf3d6ff2409b02373a6790920c6626d1848
           path: feature
           persist-credentials: false
       - name: Run real password tasks without an interactive owner session
