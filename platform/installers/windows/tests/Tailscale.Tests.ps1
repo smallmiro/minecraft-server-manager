@@ -2,6 +2,42 @@ BeforeAll {
     $installer = Split-Path $PSScriptRoot -Parent
     . "$installer/lib/Engine.ps1"
     . "$installer/lib/Tailscale.ps1"
+    . "$installer/mcctl-boot.ps1"
+}
+
+Describe 'Tailscale startup verification' {
+    BeforeEach {
+        $guest = @{ Directory=(Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) }
+        [IO.Directory]::CreateDirectory($guest.Directory) | Out-Null
+        Mock Get-BootContext { $guest }
+        Mock Start-Sleep {}
+    }
+
+    It 'reports an enabled sidecar only after it comes online and configures Serve' {
+        $script:checks = 0
+        Mock Invoke-Linux {
+            $ready = ++$script:checks -ge 2
+            $status = @{ setUp=$true; container='running'; online=$ready; serveConfigured=$ready; authUrl='private-test-url' }
+            [pscustomobject]@{ ExitCode=0; Output=($status | ConvertTo-Json -Compress) }
+        }
+
+        Write-BootTailscaleStatus @{}
+
+        Get-Content "$($guest.Directory)/boot.log" -Raw | Should -Match 'Tailscale ready'
+        Get-Content "$($guest.Directory)/boot.log" -Raw | Should -Not -Match 'private'
+        Should -Invoke Invoke-Linux -Times 2 -Exactly -ParameterFilter { ($Command -join ' ') -eq 'mcctl tailscale status --json' }
+    }
+
+    It 'observes a stopped sidecar without starting it' {
+        Mock Invoke-Linux {
+            [pscustomobject]@{ ExitCode=0; Output='{"setUp":true,"container":"exited","online":false,"serveConfigured":false}' }
+        }
+
+        Write-BootTailscaleStatus @{}
+
+        Get-Content "$($guest.Directory)/boot.log" -Raw | Should -Match 'Tailscale stopped'
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { ($Command -join ' ') -eq 'mcctl tailscale status --json' }
+    }
 }
 
 Describe 'Windows Tailscale facade' {

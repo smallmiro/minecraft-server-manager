@@ -39,6 +39,28 @@ function Start-BootServices($Owner) {
     }
 }
 
+function Write-BootTailscaleStatus($Owner) {
+    try {
+        $ctx = Get-BootContext $Owner
+        for ($i=0; $i -lt 4; $i++) {
+            $result = Invoke-Linux $ctx @('mcctl','tailscale','status','--json') -AllowFailure
+            if ($result.ExitCode -ne 0) { return }
+            $status = $result.Output | ConvertFrom-Json -ErrorAction Stop
+            if ($status.setUp -isnot [bool] -or !$status.setUp) { return }
+            $ready = $status.online -eq $true -and $status.serveConfigured -eq $true
+            if ($ready -or $status.container -notin 'running','restarting') { break }
+            if ($i -lt 3) { Start-Sleep -Seconds 2 }
+        }
+        $message = if ($ready) { 'Tailscale ready' }
+        elseif ($status.container -eq 'exited') { 'Tailscale stopped' }
+        else { 'Tailscale not ready. Check mcctl tailscale status.' }
+        Add-Content -LiteralPath (Join-Path $ctx.Directory 'boot.log') -Encoding UTF8 -Value "$(Get-Date -Format o) $message"
+    } catch {
+        # A sidecar probe cannot interrupt the local console or LAN startup.
+        return
+    }
+}
+
 function Invoke-BootSession($Owner) {
     $registration = Find-Distribution $Owner.Distro
     if (!$registration -or $registration.Id -ne $Owner.DistroId) { throw 'WSL registration changed.' }
@@ -50,6 +72,7 @@ function Invoke-BootSession($Owner) {
                 $address = Get-RouteSource (Invoke-Wsl @('-d',$Owner.Distro,'--cd','/','--exec','ip','-4','route','get','1')).Output
             }
             Publish-BootAddress $Owner $address
+            Write-BootTailscaleStatus $Owner
             return
         }
         if ($i -eq 3) { Start-BootServices $Owner }

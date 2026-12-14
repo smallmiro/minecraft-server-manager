@@ -283,11 +283,13 @@ Describe 'Logon orchestration' {
         Mock Get-MachineState { $owner }
         Mock Invoke-McctlMachineLock { & $Operation }
         Mock Start-Sleep {}
+        Mock Write-BootTailscaleStatus {}
     }
     It 'starts the registered distribution, publishes its route and waits for the console' {
         Invoke-BootSession $owner
         Should -Invoke Invoke-Wsl -ParameterFilter { $Arguments -contains 'mcctl' -and $Arguments -contains 'route' } -Times 1
         Should -Invoke Publish-BootAddress -ParameterFilter { $Address -eq '172.27.102.69' } -Times 1
+        Should -Invoke Write-BootTailscaleStatus -Times 1
         Should -Invoke Test-BootConsole -Times 1
         Should -Invoke Set-McctlForward -Times 0
     }
@@ -297,6 +299,7 @@ Describe 'Logon orchestration' {
         { Invoke-BootSession $owner } | Should -Throw '*ready*'
         Should -Invoke Start-BootServices -Times 1 -Exactly
         Should -Invoke Publish-BootAddress -Times 0
+        Should -Invoke Write-BootTailscaleStatus -Times 0
     }
     It 'starts a stopped Docker service in the guest before recovering the router' {
         $guest = @{ State = [pscustomobject]@{ LinuxUser='builder' } }
