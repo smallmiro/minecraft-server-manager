@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { lastUsableIPv4 } from '@minecraft-docker/shared/domain';
+import { TailscaleFilesAdapter } from '@minecraft-docker/shared/infrastructure';
+
+const [root, subnet] = process.argv.slice(2);
+const ip = lastUsableIPv4(subnet);
+assert(ip, 'Expected a fixed IPv4 address for the sidecar');
+const adapter = new TailscaleFilesAdapter({ root, envFile: path.join(root, '.env') });
+assert.equal(Boolean(adapter.readEnv().get('TAILSCALE_AUTH_KEY')), false, 'Fixture may not use an enrollment key');
+const result = adapter.ensureFiles({ fixedAddress: true, proxyProtocol: false });
+assert.equal(result.composeService, 'added');
+assert.equal(result.fixedAddress, true);
+await adapter.updateEnv({ TAILSCALE_IPV4: ip, TAILSCALE_HOSTNAME: 'ms18-upstream-fixture' });
+const generated = JSON.parse(fs.readFileSync(path.join(root, 'tailscale/config/serve.json'), 'utf8'));
+assert.equal(generated.TCP['25565'].TCPForward, 'mc-router:25565');
+assert.equal(generated.TCP['443'].HTTPS, true);
+assert.equal(generated.Web['${TS_CERT_DOMAIN}:443'].Handlers['/'].Proxy, 'http://host.docker.internal:5000');
+console.log(JSON.stringify({ ...result, ip }));
