@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Artifacts,
@@ -30,7 +30,7 @@ foreach($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','step
     . (Join-Path $root $script)
 }
 $receiptPath=Join-Path $env:RUNNER_TEMP 'ms18-tailscale-upstream-result.json'
-$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;GuestPrerequisites=$false;GuestPasswordApplied=$false;GuestReleaseInstalled=$false;GuestServices=$false;ProductionSidecarConfig=$false;SidecarNotEnrolled=$false;TargetsOnRealSidecar=$false;SidecarDashboardLogin=$false;SidecarMinecraftJoin=$false;PrivateApiInaccessible=$false;GameLog=$false;Removed=$false}
+$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;GuestPrerequisites=$false;GuestPasswordApplied=$false;GuestReleaseInstalled=$false;GuestServices=$false;ProductionSidecarConfig=$false;SidecarNotEnrolled=$false;TargetsOnRealSidecar=$false;SidecarDashboardLogin=$false;SidecarMinecraftJoin=$false;PrivateApiInaccessible=$false;GameLog=$false;OwnedPowerShellStatus=$false;NpmLocalizedStatus=$false;NpmStoppedSidecar=$false;DashboardAfterStop=$false;NoWindowsInboundRules=$false;Removed=$false}
 function Save-Proof {
     [IO.File]::WriteAllText($receiptPath,($proof|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
 }
@@ -255,7 +255,54 @@ exit 1
     $proof.GameLog=$true
     Save-Proof
     'The authenticated dashboard and a live Vanilla world were reached from the real unenrolled Tailscale sidecar network namespace.'
-    Invoke-Linux $ctx @('docker','compose','--project-directory',$guestRoot,'--profile','tailscale','stop','tailscale')|Out-Null
+    $guestAddress=Get-GuestAddress $ctx
+    $owner=[pscustomobject]@{Id=[guid]::NewGuid().ToString();Sid=$identity.User.Value;Distro=$name;DistroId=$registration.Id;Mode='new';HostIp=$hostIp;Destination=$guestAddress;NoAutoStart=$true;KeepAwake=$false;PublicNetwork=$false;DisableLanConsole=$true;DisableLanMinecraft=$true;LanPorts=@()}
+    Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root }
+    $ctx.State.Completed=@('Preflight','WSL','Distribution','Provision','Services','Verify','System')
+    $ctx.State.NoAutoStart=$true
+    $ctx.State.DisableLanConsole=$true
+    $ctx.State.DisableLanMinecraft=$true
+    $ctx.State.Integration=Get-MachineState
+    Save-InstallState $ctx
+
+    $powershell=Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    $facadeArguments=@('-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',(Join-Path $root 'tailscale.ps1'),'-Action','status','-Json')
+    $status=Invoke-Wsl -Executable $powershell -Arguments $facadeArguments -AllowFailure
+    if($status.ExitCode -ne 0){throw ('Packaged PowerShell status failed: '+$status.Output)}
+    $reported=$status.Output|ConvertFrom-Json
+    if($reported.container -cne 'running' -or $reported.online -ne $false -or 'authUrl' -in $reported.PSObject.Properties.Name){
+        throw 'The PowerShell status did not show the owned unenrolled sidecar with filtered fields.'
+    }
+    $proof.OwnedPowerShellStatus=$true
+    Save-Proof
+
+    $npmPackage=Join-Path $Artifacts 'minecraft-docker-mcctl-wsl-3.3.0.tgz'
+    if((Get-FileHash -LiteralPath $npmPackage).Hash -cne '3ECB30E8E20FE22BB94395498897F3A9D2CFF5F35DD6248E95D9B2E565359A2A'){throw 'Unexpected npm candidate digest.'}
+    $env:npm_config_cache=Join-Path $lab 'npm-cache'
+    Push-Location -LiteralPath $lab
+    try {
+        $npmVersion=(npm.cmd exec --yes --ignore-scripts --package $npmPackage -- mcctl-wsl --version) -join [Environment]::NewLine
+        if($LASTEXITCODE -or $npmVersion.Trim() -cne '3.3.0'){throw 'Windows npm candidate failed.'}
+        $installed=@(Get-ChildItem -LiteralPath (Join-Path $env:npm_config_cache '_npx') -Directory | ForEach-Object {
+            Join-Path $_.FullName 'node_modules/@minecraft-docker/mcctl-wsl/src/index.mjs'
+        } | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf})
+        if($installed.Count -ne 1){throw 'Expected a single exact npm candidate.'}
+        $node=(Get-Command node.exe -ErrorAction Stop).Source
+        $npmStatus=Invoke-Wsl -Executable $node -Arguments @($installed[0],'tailscale','status','--locale','ja') -AllowFailure
+        $npmStop=Invoke-Wsl -Executable $node -Arguments @($installed[0],'tailscale','stop','--locale','ko') -AllowFailure
+        if($npmStatus.ExitCode -ne 0 -or $npmStatus.Output -cnotmatch 'Tailscale を設定するには'){throw 'Japanese npm status did not identify the optional unenrolled sidecar.'}
+        $proof.NpmLocalizedStatus=$true
+        if($npmStop.ExitCode -ne 0 -or $npmStop.Output -cnotmatch 'Tailscale을 중지했습니다'){throw 'The Korean npm stop command did not succeed.'}
+    } finally {Pop-Location}
+    $statusAfter=Invoke-Wsl -Executable $powershell -Arguments $facadeArguments -AllowFailure
+    if($statusAfter.ExitCode -ne 0 -or ($statusAfter.Output|ConvertFrom-Json).container -cne 'exited'){throw 'The npm action did not stop the actual sidecar.'}
+    $proof.NpmStoppedSidecar=$true
+    $proof.DashboardAfterStop=[bool](Test-McctlHealth $ctx)
+    $proof.NoWindowsInboundRules=!(Get-NetFirewallRule -Name mcctl-console,mcctl-router -ErrorAction SilentlyContinue) -and
+        !(Get-ForwardTarget $hostIp 5000) -and !(Get-ForwardTarget $hostIp 25565)
+    Save-Proof
+    if(!$proof.DashboardAfterStop -or !$proof.NoWindowsInboundRules){throw 'The Windows Tailscale controls changed local service health or inbound access.'}
+    'The packaged PowerShell and localized npm controls observed and stopped the owned sidecar. Local services stayed ready without Windows inbound rules.'
     Game @('stop',$server)|Out-Null
 }finally{
     try{
@@ -274,7 +321,7 @@ exit 1
             if($live -and $live.Id -ceq $registration.Id){
                 if($peerCreated){GuestRoot @('ip','netns','delete',$namespace)|Out-Null}
                 Invoke-Wsl -Arguments @('--unregister',$name)|Out-Null
-                $proof.Removed=!(Find-Distribution $name)
+                $proof.Removed=!(Find-Distribution $name) -and !(Get-MachineState)
             }
         }catch{$cleanup+=$_.Exception.Message}
     }
