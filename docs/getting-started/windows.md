@@ -179,9 +179,9 @@ fi
 
 Compare the network's IPv4 subnet with the connected routes. A subnet on two bridge interfaces indicates a conflict. For a custom bridge name, check `com.docker.network.bridge.name` in the inspect output. Docker's automatic bridge name for a user-defined bridge generally uses `br-` followed by the first 12 characters of the network ID. If the route to the router selects the competing interface, the subnet needs to change. [Docker bridge options](https://docs.docker.com/engine/network/drivers/bridge/#options)
 
-1. Run `mcctl down` from the affected installation to stop its containers. This preserves world data.
+1. Run `mcctl tailscale stop` first if the installation uses Tailscale. Then run `mcctl down` from the affected installation to stop its containers and preserve the world data.
 2. Choose an unused private IPv4 CIDR and a new Docker network name. Use `docker network create --driver bridge --subnet CIDR NAME`, with your actual CIDR and name. Set `MINECRAFT_NETWORK` and `MINECRAFT_SUBNET` in the installation's `.env` to those values.
-3. Run `mcctl up` and retry the Minecraft server. If this installation uses Tailscale, run `mcctl tailscale start` to refresh its configuration. Check that Vanilla finishes downloading and that a player can enter the world.
+3. Run `mcctl up` and retry the Minecraft server. If this installation uses Tailscale, run `mcctl tailscale setup` to allocate a sidecar address on the new subnet while reusing its saved node state. Add `--no-proxy-protocol` if you had turned off PROXY protocol. Check that Vanilla finishes downloading and that a player can enter the world.
 
 ## Uninstall and keep your worlds
 
