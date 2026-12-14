@@ -96,14 +96,17 @@ function Install-McctlServices($Context) {
         }
         if (!(Test-InitFiles $Context $dataRoot @('.mcctl-admin.yml','ecosystem.config.cjs'))) {
             if (!$Context.State.AdminEmail -or !$Context.State.AdminName) { throw 'Supply -AdminEmail and -AdminName for console init.' }
-            if (!$Context.Password) { $Context.Password = Read-SecretLine 'Console admin password' }
+            if (!$Context.Password) {
+                $prompt = if ($Context.Messages) { $Context.Messages.AdminPassword } else { 'Console admin password' }
+                $Context.Password = Read-SecretLine $prompt
+            }
             if (!$Context.Password) { throw 'A console admin password is required on stdin or at the prompt.' }
             $console = @('mcctl','console','init','--services','api,console','--admin-email',$Context.State.AdminEmail,
                 '--admin-name',$Context.State.AdminName,'--access-mode','internal','--password-stdin')
             Invoke-Linux $Context $console -InputLine $Context.Password | Out-Null
-            $Context.Password = $null
         }
     }
+    Clear-RebootCredentials $Context
     Invoke-Linux $Context @('mcctl','router','start') | Out-Null
     Invoke-Linux $Context @('mcctl','console','service','start','--console') | Out-Null
     if (!$reuseUnit) {

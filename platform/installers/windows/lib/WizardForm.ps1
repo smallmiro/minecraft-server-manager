@@ -123,8 +123,8 @@ function Set-WizardExisting($Ui, [bool]$Existing) {
 function Update-SetupProgress($Ui, $Line) {
     $steps=@('Preflight','WSL','Distribution','Provision','Services','Verify','System')
     $Ui.Log.AppendText($Line+[Environment]::NewLine)
-    if ($Line -match '^(Done|Running|Stopped): (\w+)') {
-        $status=$Matches[1]
+    if ($Line -match '^(Done|Reused|Verified|Running|Stopped): (\w+)') {
+        $status=if ($Matches[1] -in 'Reused','Verified') { 'Done' } else { $Matches[1] }
         $index=[Array]::IndexOf($steps,$Matches[2])
         if ($index -ge 0) {
             for ($prior=0; $prior -lt $index; $prior++) {

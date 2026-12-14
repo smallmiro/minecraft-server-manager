@@ -156,7 +156,10 @@ try {
     do {
         $left = @(Get-ChildItem -LiteralPath $target -Force | Where-Object FullName -ne $marker)
         if (!$left.Count -and !(Test-Path -LiteralPath $key)) { break }
-        if ([DateTime]::UtcNow -gt $deadline) { throw 'The package entry or setup files remain after uninstall.' }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            $entryExists = Test-Path -LiteralPath $key
+            throw "Uninstall left the package entry ($entryExists) or files ($($left.Name -join ', '))."
+        }
         Start-Sleep -Milliseconds 250
     } while ($true)
     if ([IO.File]::ReadAllText($marker) -cne 'preserve') { throw 'Unrelated data changed during removal.' }

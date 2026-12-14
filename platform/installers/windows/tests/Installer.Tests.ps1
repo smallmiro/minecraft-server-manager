@@ -45,6 +45,203 @@ Describe 'Installer state and repair' {
         Set-Content "$directory/state.json" '{partial'
         { New-InstallContext $directory $installer @{} } | Should -Throw
     }
+    It 'keeps a pending version through resume and permits a version change after system setup' {
+        Save-InstallState $ctx
+        { New-InstallContext $directory $installer @{ Resume=$true; McctlSpec='3.3.0' } } | Should -Throw '*saved installer version*'
+        $ctx.State.Completed = @('System')
+        Save-InstallState $ctx
+        (New-InstallContext $directory $installer @{ Resume=$true; McctlSpec='3.3.0' }).State.McctlSpec |
+            Should -BeExactly '3.3.0'
+    }
+
+    It 'keeps a pending reboot credential attached to its chosen distro before registration' {
+        $ctx.Password = 'test-admin-secret'
+        Save-InstallState $ctx
+        Save-RebootCredentials $ctx
+        { New-InstallContext $directory $installer @{ UseExistingDistro='Ubuntu' } } | Should -Throw '*different target*'
+        { New-InstallContext $directory $installer @{ DistroName='other' } } | Should -Throw '*different target*'
+    }
+
+    It 'reports completed changes and reused checks as distinct results' {
+        Mock Write-StepProgress {}
+        Invoke-InstallStep $ctx 'Preflight' { $false } {}
+        Invoke-InstallStep $ctx 'Preflight' { $true } {}
+        Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Verified: Preflight' }
+        Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Reused: Preflight' }
+    }
+    It 'uses only the release version declared by a flat PowerShell ZIP' {
+        $root = Join-Path $TestDrive 'zip'
+        [IO.Directory]::CreateDirectory($root) | Out-Null
+        [IO.File]::WriteAllText((Join-Path $root 'version.txt'), "3.3.0`n")
+        $new = New-InstallContext (Join-Path $TestDrive 'zip-state') $root @{}
+        $new.State.McctlSpec | Should -BeExactly '3.3.0'
+        [IO.File]::WriteAllText((Join-Path $root 'version.txt'), 'latest')
+        { New-InstallContext (Join-Path $TestDrive 'other-zip-state') $root @{} } | Should -Throw '*version.txt*'
+    }
+}
+
+Describe 'Linux account credentials' {
+    BeforeEach {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $directory $installer @{ McctlSpec='3.2.1'; LinuxUser='builder' }
+        $password = 'local-test:' + [char]0xD14C + [char]0xC2A4
+        $secret = ConvertTo-SecureString $password -AsPlainText -Force
+    }
+
+    It 'stores the selected account separately and restores the encrypted record after a reopen' {
+        Save-LinuxCredential $ctx $secret
+        $resumed = New-InstallContext $directory $installer @{ Resume=$true }
+        $credential = Read-LinuxCredential $resumed
+        $credential.UserName | Should -BeExactly 'builder'
+        $credential.GetNetworkCredential().Password | Should -BeExactly $password
+        Get-Content "$directory/state.json","$directory/credentials.clixml" -Raw |
+            Should -Not -Match ([regex]::Escape($password))
+    }
+
+    It 'sets the password over guest stdin once and keeps it off the command line' {
+        Save-LinuxCredential $ctx $secret
+        $ctx.State.DistroId = '{registered-new-distro}'
+        Mock Find-Distribution { [pscustomobject]@{ Id='{registered-new-distro}'; Version=2 } }
+        Mock Invoke-Linux {}
+        Set-NewDistroPassword $ctx
+        $resumed = New-InstallContext $directory $installer @{ Resume=$true }
+        Set-NewDistroPassword $resumed
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $User -eq 'root' -and ($Command -join ' ') -eq '/usr/sbin/chpasswd' -and
+            $InputLine -ceq "builder:$password"
+        }
+        $resumed.State.LinuxPasswordApplied | Should -BeTrue
+    }
+
+    It 'stops before distribution changes when the saved credential cannot be read' {
+        Save-LinuxCredential $ctx $secret
+        [IO.File]::WriteAllText("$directory/credentials.clixml", 'invalid private receipt')
+        Mock Test-WindowsHost { $true }
+        Mock Test-WslFeature { $true }
+        Mock Test-Distribution { throw 'Unexpected distribution access' }
+
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*saved Linux credentials*'
+        Should -Invoke Test-Distribution -Times 0 -Exactly
+        (Test-LinuxCredentialRequired $ctx) | Should -BeTrue
+    }
+
+    It 'accepts credential recovery only before application and for the same owned WSL 2 registration' {
+        Save-LinuxCredential $ctx $secret
+        $ctx.State.DistroId = '{registered-new-distro}'
+        [IO.File]::Delete("$directory/credentials.clixml")
+        Mock Find-Distribution { [pscustomobject]@{ Id='{different}'; Version=2 } }
+
+        { Save-LinuxCredential $ctx $secret } | Should -Throw '*registration*'
+        Mock Find-Distribution { [pscustomobject]@{ Id='{registered-new-distro}'; Version=2 } }
+        Save-LinuxCredential $ctx $secret
+        (Test-LinuxCredentialRequired $ctx) | Should -BeFalse
+        $ctx.State.LinuxPasswordApplied = $true
+        { Save-LinuxCredential $ctx $secret } | Should -Throw '*dedicated*'
+    }
+
+    It 'rejects cross-installation credential reuse' {
+        Save-LinuxCredential $ctx $secret
+        $ctx.State.Distro = 'other-distro'
+        { Read-LinuxCredential $ctx } | Should -Throw '*installation*'
+    }
+
+    It 'keeps an existing WSL account out of the managed credential workflow' {
+        $existing = New-InstallContext $directory $installer @{ McctlSpec='3.2.1'; UseExistingDistro='Ubuntu' }
+        { Save-LinuxCredential $existing $secret } | Should -Throw '*dedicated*'
+        Test-Path -LiteralPath "$directory/credentials.clixml" | Should -BeFalse
+    }
+}
+
+Describe 'Terminal account input' {
+    It 'accepts separate Unicode secrets through native stdin and retains only the encrypted Linux credential' {
+        $copy = Join-Path $TestDrive 'terminal assets'
+        New-Item -ItemType Directory -Path $copy | Out-Null
+        foreach ($asset in 'lib','steps','wsl') {
+            Copy-Item -LiteralPath (Join-Path $installer $asset) -Destination $copy -Recurse
+        }
+        $script = [IO.File]::ReadAllText((Join-Path $installer 'install.ps1'))
+        $fake = @'
+    if ($context.Password -cne 'dashboard-only-secret') { throw 'Wrong dashboard credential' }
+    $credential = Read-LinuxCredential $context
+    if ($credential.UserName -cne 'builder' -or
+        $credential.GetNetworkCredential().Password -cne ('linux-secret:' + [char]0x30C6)) { throw 'Wrong Linux credential' }
+'@
+        [IO.File]::WriteAllText((Join-Path $copy 'install.ps1'), $script.Replace('Invoke-InstallWorkflow $context',$fake))
+        $start = New-Object Diagnostics.ProcessStartInfo
+        $start.FileName = Join-Path $PSHOME 'powershell.exe'
+        $arguments = @('-NoProfile','-ExecutionPolicy','RemoteSigned','-File',(Join-Path $copy 'install.ps1'),
+            '-TerminalInput','-LinuxUser','builder','-McctlSpec','3.2.1')
+        $start.Arguments = ($arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
+        $start.UseShellExecute = $false
+        $start.RedirectStandardInput = $true
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $start.EnvironmentVariables['LOCALAPPDATA'] = $TestDrive
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            $stdout = $process.StandardOutput.ReadToEndAsync()
+            $stderr = $process.StandardError.ReadToEndAsync()
+            $payload = @{ Password='dashboard-only-secret'; LinuxPassword=('linux-secret:' + [char]0x30C6) } |
+                ConvertTo-Json -Compress
+            $bytes = [Text.Encoding]::UTF8.GetBytes($payload + [char]10)
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $process.StandardInput.Close()
+            $process.WaitForExit(15000) | Should -BeTrue
+            $process.ExitCode | Should -Be 0 -Because $stderr.Result
+            $folder = Join-Path $TestDrive 'mcctl/installer'
+            $disk = Get-Content "$folder/state.json","$folder/install.log","$folder/credentials.clixml" -Raw
+            ($stdout.Result + $stderr.Result + ($disk -join '')) | Should -Not -Match 'dashboard-only-secret|linux-secret'
+            Test-Path "$folder/resume.clixml" | Should -BeFalse
+        } finally { $process.Dispose() }
+    }
+}
+
+Describe 'Terminal Windows inspection' {
+    BeforeAll {
+        . "$installer/lib/Wizard.ps1"
+        if (Test-Path "$installer/lib/Inspection.ps1") { . "$installer/lib/Inspection.ps1" }
+    }
+
+    It 'returns safe distro choices, locale, and a reason to avoid a taken default name' {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="Games`nminecraft-os`ndocker-desktop" } }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{other}' } } -ParameterFilter { $Name -eq 'minecraft-os' }
+        Mock Get-DistributionChoice {
+            [pscustomobject]@{ Name=$Name; Eligible=$true; ExistingInstall=$false; Details='Install Docker'; PlanHash='hash' }
+        }
+        $result = Get-WindowsSetupInspection $directory $installer '3.2.1' 'ja'
+        $result.locale | Should -Be 'ja'
+        $result.newAvailable | Should -BeFalse
+        $result.installed | Should -BeFalse
+        $result.distro | Should -Be 'minecraft-os'
+        $result.distributions.name | Should -Be @('Games','minecraft-os')
+        $result.distributions[0].planHash | Should -Be 'hash'
+    }
+}
+
+Describe 'Plain PowerShell localization and recovery' {
+    BeforeAll {
+        if (Test-Path "$installer/lib/InstallerLanguage.ps1") { . "$installer/lib/InstallerLanguage.ps1" }
+    }
+
+    It 'loads matching English, Korean and Japanese recovery messages' {
+        $english = Get-InstallerMessages $installer en
+        $korean = Get-InstallerMessages $installer ko
+        $japanese = Get-InstallerMessages $installer ja
+        $english.RecoverySearch | Should -Be 'Search Google for a fix'
+        $korean.RecoverySearch | Should -Not -Be $english.RecoverySearch
+        $japanese.RecoverySearch | Should -Not -Be $english.RecoverySearch
+        ($japanese.PSObject.Properties.Name | Sort-Object) | Should -Be @($english.PSObject.Properties.Name | Sort-Object)
+    }
+
+    It 'builds a Google recovery query from safe classifications without including raw diagnostics' {
+        $failure = Get-TerminalInstallFailure @{ FailedComponent='package-index' } 1 'apt source failed for private-user at C:\private'
+        $link = Get-InstallerSearchUrl $failure '3.3.0'
+        $link | Should -Match '^https://www\.google\.com/search\?q='
+        [Uri]::UnescapeDataString($link) | Should -Match 'Ubuntu 26\.04.*mcctl 3\.3\.0.*package-index'
+        $link | Should -Not -Match 'private-user|private'
+        Get-InstallerSearchUrl $failure 'C:\private\guest-package.tgz' | Should -Not -Match 'private|guest-package'
+    }
 }
 
 Describe 'WSL feature and distro selection' {
@@ -72,6 +269,40 @@ Describe 'WSL feature and distro selection' {
         { Install-WslFeature $ctx } | Should -Throw '*reboot*'
         $ctx.RebootRequired | Should -BeTrue
         Should -Invoke Register-InstallResume -Times 1
+    }
+
+    It 'requires a WSL release that can import the current Ubuntu image regardless of Windows display language' {
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='ready' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="WSL $([char]0x30D0): 2.4.9.0`nKernel version: 6.18.58.1" } } -ParameterFilter { $Arguments -contains '--version' }
+        Test-WslFeature $ctx | Should -BeFalse
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="WSL $([char]0x30D0): 2.4.10.0`nKernel version: 6.18.58.1" } } -ParameterFilter { $Arguments -contains '--version' }
+        Test-WslFeature $ctx | Should -BeTrue
+    }
+
+    It 'registers a terminal resume against a local copy with the same saved version' {
+        $ctx.TerminalInput = $true
+        Mock New-ItemProperty {}
+        Register-InstallResume $ctx
+        $staged = $ctx.State.ResumeRoot
+        $staged | Should -Not -Be $installer
+        $staged.StartsWith($ctx.Directory + [IO.Path]::DirectorySeparatorChar) | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $staged 'install.ps1') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $staged 'wsl/rootfs.json') | Should -BeTrue
+        $restored = New-InstallContext $ctx.Directory $staged @{ Resume = $true }
+        $restored.State.McctlSpec | Should -Be '3.2.0'
+        Get-ResumeCommand $ctx | Should -Match ([regex]::Escape($staged))
+        Get-ResumeCommand $ctx | Should -Match 'install\.ps1.*-Resume'
+    }
+
+    It 'removes only the installer-owned resume value and tolerates an empty RunOnce key' {
+        Mock Get-ItemProperty { [pscustomobject]@{ AnotherApplication='keep' } }
+        Mock Remove-ItemProperty {}
+        { Remove-InstallResume $ctx } | Should -Not -Throw
+        Should -Invoke Remove-ItemProperty -Times 0 -Exactly
+
+        Mock Get-ItemProperty { [pscustomobject]@{ mcctlInstall=(Get-ResumeCommand $ctx) } }
+        Remove-InstallResume $ctx
+        Should -Invoke Remove-ItemProperty -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctlInstall' }
     }
 
     It 'does not adopt a distro registered by another installer or user' {
@@ -104,6 +335,22 @@ Describe 'WSL feature and distro selection' {
         $ctx.State.DistroId | Should -Be '{user}'
         $ctx.State.LinuxUser | Should -Be 'alex'
         $ctx.State.LinuxRoot | Should -Be '/srv/existing-mcctl'
+    }
+
+    It 'requires an explicit new approval in plain PowerShell when the saved plan changes' {
+        $ctx.State.Mode = 'existing'
+        $ctx.State.DistroId = '{existing}'
+        $ctx.State | Add-Member NoteProperty PlanHash ('a' * 64) -Force
+        $ctx.Messages = @{ ApproveUpdatedPlan = 'Approve the updated plan [y/N]' }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{existing}'; Version=2 } }
+        Mock Read-Host { 'n' }
+        $report = [pscustomobject]@{ existingInstall=$true; warnings=@(); changes=@('Update Node') }
+
+        { Confirm-ProvisionPlan $ctx $report $true } | Should -Throw '*Review the listed changes*'
+        $ctx.State.PlanHash | Should -BeExactly ('a' * 64)
+        Mock Read-Host { 'y' }
+        Confirm-ProvisionPlan $ctx $report $true
+        $ctx.State.PlanHash | Should -BeExactly (Get-ProvisionPlanHash $ctx (Find-Distribution 'existing') $report)
     }
 
     It 'verifies the pinned download before wsl --import' {
@@ -139,6 +386,13 @@ Describe 'mcctl initialization' {
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl console service start --console' }
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl router start' }
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { $User -eq 'root' -and $Command -contains 'startup' -and $Command -contains '/home/alex' }
+    }
+
+    It 'clears reboot credentials once console initialization succeeds even if the router fails' {
+        Save-RebootCredentials $ctx
+        Mock Invoke-Linux { throw 'Test router failed.' } -ParameterFilter { ($Command -join ' ') -eq 'mcctl router start' }
+        { Install-McctlServices $ctx } | Should -Throw '*router failed*'
+        Test-Path -LiteralPath "$($ctx.Directory)/resume.clixml" | Should -BeFalse
     }
 
     It 'skips console init when Linux completed before the Windows checkpoint' {
@@ -203,6 +457,33 @@ Describe 'Installation workflow' {
         Restore-RebootCredentials $ctx
         $ctx.Password | Should -Be 'test-pw'
         $ctx.PlayitKey | Should -Be 'test-playit'
+    }
+
+    It 'uses a newly entered dashboard credential if a stale reboot receipt cannot be opened' {
+        [IO.File]::WriteAllText("$($ctx.Directory)/resume.clixml", 'corrupt old receipt')
+        $ctx.Password = 'new-test-password'
+        { Restore-RebootCredentials $ctx } | Should -Not -Throw
+        $ctx.Password | Should -BeExactly 'new-test-password'
+    }
+
+    It 'lets an interactive resume replace an unreadable receipt and keeps headless errors safe' {
+        [IO.File]::WriteAllText("$($ctx.Directory)/resume.clixml", 'private fixture data')
+        { Restore-RebootCredentials $ctx } | Should -Throw '*saved dashboard resume credentials*'
+        $ctx.Messages = @{ AdminPassword = 'Localized dashboard password' }
+
+        { Restore-RebootCredentials $ctx } | Should -Not -Throw
+        $ctx.Password | Should -BeNullOrEmpty
+    }
+
+    It 'discards an unexpected credential type before restoring any values' {
+        $valid = ConvertTo-SecureString 'valid-test-password' -AsPlainText -Force
+        @{ Password=$valid; PlayitKey='unexpected private data' } |
+            Export-Clixml -LiteralPath "$($ctx.Directory)/resume.clixml"
+        $ctx.Password = 'new-test-password'
+
+        { Restore-RebootCredentials $ctx } | Should -Not -Throw
+        $ctx.Password | Should -BeExactly 'new-test-password'
+        $ctx.PlayitKey | Should -BeNullOrEmpty
     }
 }
 

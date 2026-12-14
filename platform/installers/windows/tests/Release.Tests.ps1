@@ -32,7 +32,7 @@ Describe 'Packaged preview inspection' {
     BeforeEach {
         $target=Join-Path $TestDrive ([guid]::NewGuid().ToString())
         $null=New-Item -ItemType Directory -Path $target
-        foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','steps','wsl') {
+        foreach ($path in 'Wizard.ps1','install.ps1','inspect.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','locales','steps','wsl') {
             Copy-Item -LiteralPath (Join-Path $installer $path) -Destination $target -Recurse
         }
         Remove-Item -LiteralPath "$target/lib/Tailscale.ps1"
