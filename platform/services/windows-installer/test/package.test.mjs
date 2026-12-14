@@ -24,6 +24,7 @@ test('the npm payload includes only runtime files and a failed rebuild preserves
   assert.equal(readFileSync(join(output, 'mcctl-LICENSE.txt'), 'utf8'), 'Apache-2.0');
   assert.equal(readFileSync(join(output, 'version.txt'), 'utf8'), '3.3.0');
   assert(existsSync(join(output, 'tailscale.ps1')));
+  assert(existsSync(join(output, 'startup.ps1')));
   for (const name of ['tests/test.ps1', 'private.env', 'lib/Unknown.ps1']) assert(!existsSync(join(output, name)));
   rmSync(join(source, 'install.ps1'));
   assert.throws(() => copyInstaller(source, output, license, '3.3.1'), /Missing or unexpected installer asset/);

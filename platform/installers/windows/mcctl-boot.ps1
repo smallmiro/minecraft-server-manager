@@ -1,20 +1,30 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Forward)
+param([switch]$Forward, [switch]$AtBoot)
 
-function Publish-BootAddress($Owner, [string]$Address) {
-    # Volatile Environment is per logon. Never put executable data into the request.
+function Publish-BootAddress($Owner, [string]$Address, [switch]$AtBoot) {
+    # The two boot tasks run in separate batch sessions. Exchange only an address and a timestamp.
+    $path = if ($AtBoot) { 'HKCU:\Software\mcctl\Boot' } else { 'HKCU:\Volatile Environment' }
+    if ($AtBoot -and !(Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null }
     $stamp = [DateTime]::UtcNow.Ticks
-    Set-ItemProperty -LiteralPath 'HKCU:\Volatile Environment' -Name "mcctl-$($Owner.Id)" -Value "$stamp $Address"
+    Set-ItemProperty -LiteralPath $path -Name "mcctl-$($Owner.Id)" -Value "$stamp $Address"
 }
 
-function Read-BootAddress($Owner) {
-    $key = Get-Item -LiteralPath 'HKCU:\Volatile Environment' -ErrorAction SilentlyContinue
+function Read-BootAddress($Owner, [switch]$AtBoot) {
+    $path = if ($AtBoot) { 'HKCU:\Software\mcctl\Boot' } else { 'HKCU:\Volatile Environment' }
+    $key = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
     if (!$key) { return }
     $value = $key.GetValue("mcctl-$($Owner.Id)")
     if ($value -isnot [string] -or $value -notmatch '^(\d{18}) ([0-9.]{7,15})$') { return }
-    $age = [DateTime]::UtcNow.Ticks - [long]$Matches[1]
-    if ($age -ge 0 -and $age -lt [TimeSpan]::FromMinutes(3).Ticks) { return $Matches[2] }
+    $stamp = [long]$Matches[1]
+    $address = $Matches[2]
+    $age = [DateTime]::UtcNow.Ticks - $stamp
+    if ($age -lt 0 -or $age -ge [TimeSpan]::FromMinutes(3).Ticks) { return }
+    if ($AtBoot) {
+        $booted = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+        if (!$booted -or $stamp -lt $booted.ToUniversalTime().Ticks) { return }
+    }
+    return $address
 }
 
 function Get-BootContext($Owner) {
@@ -25,8 +35,8 @@ function Get-BootContext($Owner) {
     return $ctx
 }
 
-function Test-BootConsole($Owner) {
-    try { return Test-McctlHealth (Get-BootContext $Owner) } catch { return $false }
+function Test-BootConsole($Owner, [switch]$AtBoot) {
+    try { return Test-McctlHealth (Get-BootContext $Owner) -GuestConsole:$AtBoot } catch { return $false }
 }
 
 function Start-BootServices($Owner) {
@@ -61,17 +71,17 @@ function Write-BootTailscaleStatus($Owner) {
     }
 }
 
-function Invoke-BootSession($Owner) {
+function Invoke-BootSession($Owner, [switch]$AtBoot) {
     $registration = Find-Distribution $Owner.Distro
     if (!$registration -or $registration.Id -ne $Owner.DistroId) { throw 'WSL registration changed.' }
     $route = Invoke-Wsl @('-d',$Owner.Distro,'--cd','/','--exec','ip','-4','route','get','1')
     $address = Get-RouteSource $route.Output
     for ($i=0; $i -lt 30; $i++) {
-        if (Test-BootConsole $Owner) {
+        if (Test-BootConsole $Owner -AtBoot:$AtBoot) {
             if ($i -gt 0) {
                 $address = Get-RouteSource (Invoke-Wsl @('-d',$Owner.Distro,'--cd','/','--exec','ip','-4','route','get','1')).Output
             }
-            Publish-BootAddress $Owner $address
+            Publish-BootAddress $Owner $address -AtBoot:$AtBoot
             Write-BootTailscaleStatus $Owner
             return
         }
@@ -81,9 +91,9 @@ function Invoke-BootSession($Owner) {
     throw 'Console did not become ready.'
 }
 
-function Invoke-BootForward($Owner, $Attempts=90) {
+function Invoke-BootForward($Owner, $Attempts=90, [switch]$AtBoot) {
     for ($i=0; $i -lt $Attempts; $i++) {
-        $address = Read-BootAddress $Owner
+        $address = Read-BootAddress $Owner -AtBoot:$AtBoot
         if ($address -and (Test-WslNatPeer $address)) {
             $updated = Invoke-McctlMachineLock {
                 $installed = Get-MachineState
@@ -92,7 +102,7 @@ function Invoke-BootForward($Owner, $Attempts=90) {
                 }
                 $registration = Find-Distribution $Owner.Distro
                 if (!$registration -or $registration.Id -ne $Owner.DistroId) { throw 'WSL registration changed.' }
-                $latest = Read-BootAddress $installed
+                $latest = Read-BootAddress $installed -AtBoot:$AtBoot
                 if (!$latest -or !(Test-WslNatPeer $latest)) { return $false }
                 Set-McctlForward $installed $latest
                 return $true
@@ -116,7 +126,7 @@ if (!$owner -or $owner.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent(
 }
 if ($Forward) {
     # No guest commands or access to user-selected files in the elevated job.
-    Invoke-BootForward $owner
+    Invoke-BootForward $owner -AtBoot:$AtBoot
     exit 0
 }
 
@@ -128,13 +138,14 @@ try {
     $lock = [IO.File]::Open((Join-Path $directory 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 } catch [IO.IOException] {
     Add-Content -LiteralPath $log -Encoding UTF8 -Value "$(Get-Date -Format o) Startup deferred while another mcctl operation was running."
+    if ($AtBoot) { throw }
     return
 }
 try {
     $current = Get-MachineState
     if (!$current -or $current.Id -ne $owner.Id -or $current.Sid -ne $owner.Sid) { return }
     $null = Get-BootContext $current
-    Invoke-BootSession $current
+    Invoke-BootSession $current -AtBoot:$AtBoot
     Add-Content -LiteralPath $log -Encoding UTF8 -Value "$(Get-Date -Format o) Console ready"
 } catch {
     Add-Content -LiteralPath $log -Encoding UTF8 -Value "$(Get-Date -Format o) Startup failed. Check WSL and console status."

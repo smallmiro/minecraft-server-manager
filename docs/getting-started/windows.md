@@ -87,6 +87,28 @@ For npm, re-enter the same `$Version` in a fresh session. For the ZIP, open the 
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Open
     ```
 
+### Start before Windows sign-in
+
+On a dedicated host, enable startup before sign-in after setup is complete. Run the command from the Windows account that installed mcctl. Approve the administrator prompt and enter the Windows account password in the masked prompt. Task Scheduler stores the credential. Use the account password instead of a Windows Hello PIN.
+
+=== "npm"
+
+    ```powershell
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup enable
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup status
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup disable
+    ```
+
+=== "PowerShell ZIP"
+
+    ```powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\startup.ps1 -Action enable
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\startup.ps1 -Action status
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\startup.ps1 -Action disable
+    ```
+
+Run the enable command again after changing the Windows account password. Use `status` to check the configuration, then reboot and verify the LAN dashboard and Minecraft connection from another device before signing in to Windows. Startup runs while the host is awake and uses the existing LAN settings.
+
 ## Connect from another PC on your LAN
 
 Manage dashboard TCP **5000** and Minecraft Java TCP **25565** separately from Windows. Use a trusted **Private** network profile. Public access is an explicit installer option. The installer creates Windows forwarding only for enabled LAN services. Keep the internal API on TCP **5001** bound to loopback. For a reused distro, verify the API bind address and any existing Windows forwarding rules for that port.

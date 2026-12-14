@@ -87,6 +87,28 @@ npm の場合は新しいセッションで同じ `$Version` を設定します�
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Open
     ```
 
+### Windows サインイン前の自動起動
+
+専用ホストでは、セットアップ後にサインイン前の自動起動を有効にできます。mcctl をインストールした Windows アカウントでコマンドを実行します。管理者の承認を与え、マスク付きのプロンプトに Windows アカウントのパスワードを入力してください。資格情報はタスク スケジューラが保存します。Windows Hello の PIN ではなくアカウントのパスワードを使用します。
+
+=== "npm"
+
+    ```powershell
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup enable
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup status
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup disable
+    ```
+
+=== "PowerShell ZIP"
+
+    ```powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\startup.ps1 -Action enable
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\startup.ps1 -Action status
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\startup.ps1 -Action disable
+    ```
+
+Windows アカウントのパスワードを変更した場合は、有効化のコマンドをもう一度実行してください。`status` で設定を確認したら Windows を再起動し、サインイン前に別の端末からダッシュボードと Minecraft に接続してください。ホストがスリープしていない状態で、既存の LAN 設定を使用して起動します。
+
 ## 同じ LAN の別の PC から接続する
 
 Windows からダッシュボード用の TCP **5000** と Minecraft Java 用の TCP **25565** を個別に管理できます。信頼できる **プライベート** ネットワークプロファイルを使います。パブリックプロファイルでのアクセスはインストーラーで明示的に指定します。Windows のポート転送は LAN アクセスを有効にしたサービスにだけ設定されます。内部 API の TCP **5001** はループバックにバインドします。既存のディストリビューションを再利用した場合は、API のバインド先と、このポートに対する既存の Windows 転送規則を確認します。

@@ -35,10 +35,11 @@ function Install-BootFiles($Owner, $Root) {
     }
 }
 
-function Get-LoginArguments($Owner, [switch]$Forward) {
+function Get-LoginArguments($Owner, [switch]$Forward, [switch]$AtBoot) {
     $script = Join-Path (Get-BootDirectory $Owner) 'mcctl-boot.ps1'
     $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $script + '"'
     if ($Forward) { $arguments += ' -Forward' }
+    if ($AtBoot) { $arguments += ' -AtBoot' }
     return $arguments
 }
 
@@ -85,13 +86,112 @@ function Set-McctlStartup($Owner) {
     }
 }
 
-function Remove-McctlStartup($Owner) {
-    foreach ($name in $Owner.Tasks) {
-        if ($name -notin 'mcctl-boot','mcctl-forward') { throw 'Unknown task in ownership journal.' }
-        $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
-        if ($task -and $task.Description -eq $Owner.Id) {
-            if ($task.State -eq 'Running') { Stop-ScheduledTask -TaskName $name -TaskPath '\' }
-            Unregister-ScheduledTask -TaskName $name -TaskPath '\' -Confirm:$false
-        }
+function Get-BootTaskNames {
+    'mcctl-boot-at-startup', 'mcctl-forward-at-startup'
+}
+
+function Test-BootJob($Owner, $Task, $Name) {
+    $forward = $Name -eq 'mcctl-forward-at-startup'
+    $level = if ($forward) { 'Highest' } else { 'Limited' }
+    return $Task -and $Task.Description -eq $Owner.Id -and $Task.State -ne 'Disabled' -and
+        $Task.Actions.Count -eq 1 -and $Task.Triggers.Count -eq 1 -and $Task.Triggers[0].Enabled -and
+        $Task.Actions[0].Execute -eq "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -and
+        $Task.Actions[0].Arguments -ceq (Get-LoginArguments $Owner -Forward:$forward -AtBoot) -and
+        $Task.Principal.LogonType -eq 'Password' -and $Task.Principal.RunLevel -eq $level -and
+        (Test-LoginIdentity $Task.Principal.UserId $Owner.Sid) -and
+        $Task.Triggers[0].CimClass.CimClassName -eq 'MSFT_TaskBootTrigger'
+}
+
+function Register-BootJob($Owner, $Name, [pscredential]$Credential, [switch]$Forward) {
+    $level = if ($Forward) { 'Highest' } else { 'Limited' }
+    $arguments = Get-LoginArguments $Owner -Forward:$Forward -AtBoot
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument $arguments
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $trigger.Delay = 'PT30S'
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+        -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+    try {
+        Register-ScheduledTask -TaskName $Name -TaskPath '\' -Description $Owner.Id -Action $action -Trigger $trigger `
+            -User $Credential.UserName -Password ($Credential.GetNetworkCredential().Password) -RunLevel $level `
+            -Settings $settings -Force -ErrorAction Stop | Out-Null
+    } catch {
+        throw 'Windows could not register startup. Check the owner account password and its batch logon permission, then retry.'
     }
+}
+
+function Get-McctlBootStartupStatus($Owner) {
+    $expected = @(Get-BootTaskNames)
+    $owned = 0
+    $configured = 0
+    foreach ($name in $expected) {
+        $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
+        if ($name -notin $Owner.Tasks) { continue }
+        $owned++
+        if (Test-BootJob $Owner $task $name) { $configured++ }
+    }
+    if ($configured -eq $expected.Count) { return 'enabled' }
+    if ($owned) { return 'needsRepair' }
+    return 'disabled'
+}
+
+function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
+    if (!(Test-LoginIdentity $Credential.UserName $Owner.Sid) -or !$Credential.Password.Length) {
+        throw 'Supply the installing Windows account password.'
+    }
+    $pending = @()
+    $names = @(Get-BootTaskNames)
+    foreach ($name in $names) {
+        $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
+        if ($task -and ($task.Description -ne $Owner.Id -or $name -notin $Owner.Tasks)) {
+            throw "Scheduled task $name already exists."
+        }
+        if (!$task) { $pending += $name }
+    }
+    Install-BootFiles $Owner $Root
+    try {
+        foreach ($name in $names) {
+            if ($name -notin $Owner.Tasks) {
+                $Owner.Tasks += $name
+                Save-MachineState $Owner
+            }
+            Register-BootJob $Owner $name $Credential -Forward:($name -eq 'mcctl-forward-at-startup')
+        }
+        if ((Get-McctlBootStartupStatus $Owner) -ne 'enabled') { throw 'Boot startup verification failed.' }
+    } catch {
+        # A refresh may already have replaced the credential of an existing task.
+        # Roll back only new tasks and keep the existing pair available for retry.
+        foreach ($name in $pending) {
+            if ($name -in $Owner.Tasks) { Remove-OwnedStartupTask $Owner $name }
+        }
+        $Owner.Tasks = @($Owner.Tasks | Where-Object { $_ -notin $pending })
+        Save-MachineState $Owner
+        throw
+    }
+}
+
+function Remove-OwnedStartupTask($Owner, $Name) {
+    $task = Get-ScheduledTask -TaskName $Name -TaskPath '\' -ErrorAction SilentlyContinue
+    if ($task -and $task.Description -eq $Owner.Id) {
+        if ($task.State -eq 'Running') { Stop-ScheduledTask -TaskName $Name -TaskPath '\' }
+        Unregister-ScheduledTask -TaskName $Name -TaskPath '\' -Confirm:$false
+    }
+}
+
+function Remove-McctlBootStartup($Owner) {
+    $names = @(Get-BootTaskNames)
+    foreach ($name in $Owner.Tasks) {
+        if ($name -in $names) { Remove-OwnedStartupTask $Owner $name }
+    }
+    $Owner.Tasks = @($Owner.Tasks | Where-Object { $_ -notin $names })
+    Save-MachineState $Owner
+    Remove-ItemProperty -LiteralPath 'HKCU:\Software\mcctl\Boot' -Name "mcctl-$($Owner.Id)" -ErrorAction SilentlyContinue
+}
+
+function Remove-McctlStartup($Owner) {
+    $names = @('mcctl-boot', 'mcctl-forward') + @(Get-BootTaskNames)
+    foreach ($name in $Owner.Tasks) {
+        if ($name -notin $names) { throw 'Unknown task in ownership journal.' }
+        Remove-OwnedStartupTask $Owner $name
+    }
+    Remove-ItemProperty -LiteralPath 'HKCU:\Software\mcctl\Boot' -Name "mcctl-$($Owner.Id)" -ErrorAction SilentlyContinue
 }

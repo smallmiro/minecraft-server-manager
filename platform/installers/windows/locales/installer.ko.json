@@ -1,4 +1,13 @@
 {
+  "BootStartupEnabled": "Windows 로그인 전 자동 시작을 켰습니다.",
+  "BootStartupDisabled": "Windows 로그인 전 자동 시작을 껐습니다.",
+  "BootStartupNeedsRepair": "Windows 로그인 전 자동 시작을 복구하려면 현재 Windows 계정 암호로 다시 설정하세요.",
+  "BootStartupElevation": "로그인 전 자동 시작을 변경하려면 Windows 관리자 승인이 필요합니다.",
+  "BootStartupFailed": "로그인 전 자동 시작을 변경할 수 없습니다. 설치한 Windows 계정의 암호와 작업 스케줄러 권한을 확인하세요.",
+  "BootStartupNotReady": "자동 시작을 설정하기 전에 Windows 설치를 완료하세요.",
+  "BootStartupConsole": "Windows 터미널에서 직접 자동 시작을 설정하세요.",
+  "BootStartupPassword": "작업 스케줄러에 등록할 Windows 계정 암호(PIN 제외)",
+  "BootStartupPasswordRequired": "Windows 계정 암호가 필요합니다.",
   "ChooseLanConsole": "개인 LAN에서 대시보드 접근을 허용할까요? [y/N]",
   "ChooseLanMinecraft": "개인 LAN에서 Minecraft Java 접속을 허용할까요? [y/N]",
   "ChooseAutoStart": "Windows에 로그인할 때 mcctl을 시작할까요? [y/N]",

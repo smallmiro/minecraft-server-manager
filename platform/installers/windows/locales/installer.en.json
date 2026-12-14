@@ -1,4 +1,13 @@
 {
+  "BootStartupEnabled": "Startup before Windows sign-in is enabled.",
+  "BootStartupDisabled": "Startup before Windows sign-in is disabled.",
+  "BootStartupNeedsRepair": "Startup before Windows sign-in needs repair. Enable it again with the current Windows account password.",
+  "BootStartupElevation": "Administrator approval is required to change startup before sign-in.",
+  "BootStartupFailed": "Windows could not change startup. Check the installing Windows account password and Task Scheduler permissions.",
+  "BootStartupNotReady": "Finish the Windows installation before configuring startup.",
+  "BootStartupConsole": "Enable startup in an interactive Windows terminal.",
+  "BootStartupPassword": "Windows account password for Task Scheduler (not the PIN)",
+  "BootStartupPasswordRequired": "A Windows account password is required.",
   "ChooseLanConsole": "Allow dashboard access on private LANs? [y/N]",
   "ChooseLanMinecraft": "Allow Minecraft Java access on private LANs? [y/N]",
   "ChooseAutoStart": "Start mcctl when you sign in to Windows? [y/N]",

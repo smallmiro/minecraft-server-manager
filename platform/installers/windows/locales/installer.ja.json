@@ -1,4 +1,13 @@
 {
+  "BootStartupEnabled": "Windows サインイン前の自動起動が有効です。",
+  "BootStartupDisabled": "Windows サインイン前の自動起動は無効です。",
+  "BootStartupNeedsRepair": "Windows サインイン前の自動起動を修復するには、現在の Windows アカウントのパスワードで再度有効にしてください。",
+  "BootStartupElevation": "サインイン前の自動起動を変更するには Windows の管理者の承認が必要です。",
+  "BootStartupFailed": "サインイン前の自動起動を変更できませんでした。インストールした Windows アカウントのパスワードとタスク スケジューラの権限を確認してください。",
+  "BootStartupNotReady": "自動起動を設定する前に Windows のインストールを完了してください。",
+  "BootStartupConsole": "Windows ターミナルを開いて自動起動を設定してください。",
+  "BootStartupPassword": "タスク スケジューラに登録する Windows アカウントのパスワード (PIN は使用できません)",
+  "BootStartupPasswordRequired": "Windows アカウントのパスワードが必要です。",
   "ChooseLanConsole": "プライベート LAN からダッシュボードへのアクセスを許可しますか？ [y/N]",
   "ChooseLanMinecraft": "プライベート LAN から Minecraft Java への接続を許可しますか？ [y/N]",
   "ChooseAutoStart": "Windows へのサインイン時に mcctl を起動しますか？ [y/N]",

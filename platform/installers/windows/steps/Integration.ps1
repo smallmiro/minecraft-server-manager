@@ -79,7 +79,7 @@ function Test-SystemResources($Context, $Owner, $Address) {
         [bool]$Owner.DisableLanMinecraft -ne [bool]$Context.State.DisableLanMinecraft) { return $false }
     if (!(Test-McctlLanResources $Owner $Address)) { return $false }
     if ([bool]$Owner.NoAutoStart -ne [bool]$Context.State.NoAutoStart) { return $false }
-    if ($Owner.NoAutoStart) { return !$Owner.Tasks.Count }
+    if ($Owner.NoAutoStart) { return !(@($Owner.Tasks) | Where-Object { $_ -notin (Get-BootTaskNames) }) }
     foreach ($name in 'mcctl-boot','mcctl-forward') {
         $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
         if (!(Test-LoginJob $Owner $task $name)) { return $false }
