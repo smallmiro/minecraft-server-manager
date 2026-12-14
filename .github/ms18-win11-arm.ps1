@@ -19,6 +19,7 @@ $proof = [ordered]@{
     NodeArm64 = $false; CandidateNpm = $false; ZipChecksumVerified = $false; ZipSha256 = ''; SelectedArm64Image = $false
     VirtualMachinePlatformBefore = ''; WslUsableBefore = $false; FeatureExit = $null
     WebDownloadAttempted = $false; WebDownloadExit = $null
+    MicrosoftMsiVerified = $false; MsiExit = $null
     VirtualMachinePlatformAfter = ''; WslUsableAfter = $false; FeatureRestartRequired = $false
     ArmGuestImported = $false; ArmGuestStarted = $false; FixtureRemoved = $false
 }
@@ -88,6 +89,28 @@ try {
     $proof.VirtualMachinePlatformAfter = [string](Get-WindowsOptionalFeature -Online -FeatureName $featureName).State
     $proof.WslUsableAfter = [bool](Test-WslFeature $state)
     Write-Proof
+    if (!$proof.WslUsableAfter -and !$proof.FeatureRestartRequired) {
+        'Testing the signed Microsoft ARM64 MSI on this disposable runner.'
+        $msi = Join-Path $lab 'wsl.3.0.5.0.arm64.msi'
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/microsoft/WSL/releases/download/3.0.5/wsl.3.0.5.0.arm64.msi' -OutFile $msi
+        if ((Get-FileHash -LiteralPath $msi).Hash -ine '0596d4e3f4df1d7c78eed39ac83576863a9fd663c90fac35f76ba7d2c8d79157') { throw 'Unexpected Microsoft installer checksum.' }
+        $signature = Get-AuthenticodeSignature -LiteralPath $msi
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(?:^|,\s*)(?:O|CN)=Microsoft Corporation(?:,|$)') {
+            throw 'WSL MSI did not have the expected valid Microsoft signature.'
+        }
+        $proof.MicrosoftMsiVerified = $true
+        Write-Proof
+        $msiLog = Join-Path $lab 'msi-test.log'
+        $install = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32/msiexec.exe') -ArgumentList @('/i',('"'+$msi+'"'),'/qn','/norestart','/l*v',('"'+$msiLog+'"')) -WindowStyle Hidden -Wait -PassThru
+        $proof.MsiExit = $install.ExitCode
+        $proof.FeatureRestartRequired = $install.ExitCode -eq 3010
+        $proof.VirtualMachinePlatformAfter = [string](Get-WindowsOptionalFeature -Online -FeatureName $featureName).State
+        $proof.WslUsableAfter = [bool](Test-WslFeature $state)
+        if ($install.ExitCode -notin 0,3010) {
+            Get-Content -LiteralPath $msiLog | Where-Object { $_ -match 'MainEngineThread is returning|Error [0-9]{3,5}|Return value 3' } | Select-Object -Last 18 | Write-Host
+        }
+        Write-Proof
+    }
     if ($proof.WslUsableAfter -and $proof.VirtualMachinePlatformAfter -eq 'Enabled' -and !$proof.FeatureRestartRequired) {
         if (Find-Distribution $distribution) { throw 'The expected disposable distro name is already in use.' }
         Import-McctlDistribution $state
