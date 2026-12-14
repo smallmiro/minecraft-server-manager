@@ -1,0 +1,50 @@
+name: Milestone 18 field test guest packages
+
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-field-guest-packages.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  guest-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7175c50404fd9d79847defa03b243e412cbbee61
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - uses: pnpm/action-setup@v4
+      - name: Build and checksum the unpublished field-test packages
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').version")" = '3.3.0'
+          pnpm install --frozen-lockfile --reporter append-only
+          pnpm -r --filter '@minecraft-docker/shared' --filter '@minecraft-docker/mod-source-modrinth' --filter '@minecraft-docker/mcctl-api' --filter '@minecraft-docker/mcctl-console' --filter '@minecraft-docker/mcctl' build
+          console="$PWD/platform/services/mcctl-console"
+          standalone="$console/.next/standalone/platform/services/mcctl-console"
+          test -f "$standalone/server.js"
+          mkdir -p "$standalone/.next"
+          cp -r "$console/.next/static" "$standalone/.next/static"
+          if [[ -d "$console/public" ]]; then cp -r "$console/public" "$standalone/public"; fi
+          if [[ -f CHANGELOG.md ]]; then cp CHANGELOG.md platform/services/cli/CHANGELOG.md; fi
+          target="$RUNNER_TEMP/ms18-field-guest-packages"
+          mkdir -p "$target"
+          for pkg in shared mod-source-modrinth mcctl-api mcctl-console cli; do
+            (cd "platform/services/$pkg" && pnpm pack --pack-destination "$target")
+          done
+          git rev-parse HEAD > "$target/SOURCE_COMMIT"
+          (cd "$target" && sha256sum ./*.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ms18-field-guest-packages
+          path: ${{ runner.temp }}/ms18-field-guest-packages
+          if-no-files-found: error
