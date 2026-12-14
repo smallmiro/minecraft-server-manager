@@ -1,0 +1,32 @@
+{
+  "LinuxUser": "Linux ユーザー名 [{0}]",
+  "LinuxPassword": "Linux アカウントのパスワード",
+  "LinuxConfirmation": "Linux アカウントのパスワードを確認",
+  "LinuxMismatch": "Linux アカウントのパスワードが一致しません。",
+  "AdminEmail": "コンソール管理者のメールアドレス",
+  "AdminName": "コンソール管理者の名前",
+  "AdminPassword": "コンソール管理者のパスワード",
+  "Dashboard": "コンソールを利用できます。http://localhost:5000",
+  "StatusRunning": "実行中",
+  "StatusInstalling": "インストール中",
+  "StatusDone": "完了",
+  "StatusVerified": "確認済み",
+  "StatusReused": "既存のインストールを使用",
+  "StatusStopped": "中断",
+  "StatusFailed": "失敗",
+  "RecoverySearch": "Google で解決方法を検索",
+  "RecoveryLog": "インストールログを開く",
+  "RecoveryRetry": "再試行",
+  "RecoveryExit": "終了",
+  "RecoveryLogLabel": "インストールログ",
+  "RecoveryLogMissing": "インストールログはまだありません。",
+  "RecoverySelect": "操作を選択してください [4]",
+  "Remediation": {
+    "apt": "Ubuntu のインターネット接続、DNS、APT リポジトリを確認してから再試行してください。",
+    "prerequisites": "Windows 11、仮想化、空き容量、管理者グループへの所属を確認してください。",
+    "plan-changed": "現在の WSL ディストリビューションに加える変更を確認してから、計画を承認してください。",
+    "port-in-use": "選択した Windows のポートを使用しているプログラムを確認し、ポートを解放してから再試行してください。",
+    "not-found": "検証済みのインストーラーを再展開するか、対応するバージョンのセットアップを実行してください。",
+    "internal": "インストールログを確認し、失敗した手順を再試行してください。"
+  }
+}

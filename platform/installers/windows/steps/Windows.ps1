@@ -70,9 +70,12 @@ function Test-WindowsHost($Context, [switch]$BeforeSelection) {
 }
 
 function Test-WslFeature($Context) {
-    # A working WSL installation can combine its update with the final system batch.
-    return (Invoke-Wsl @('--status') -AllowFailure).ExitCode -eq 0 -and
-        (Invoke-Wsl @('--version') -AllowFailure).ExitCode -eq 0
+    if ((Invoke-Wsl @('--status') -AllowFailure).ExitCode -ne 0) { return $false }
+    $wsl = Invoke-Wsl @('--version') -AllowFailure
+    # The first line is the WSL package version. Later lines describe its components.
+    $versionLine = ($wsl.Output -split '\r?\n' | Where-Object { $_.Trim() } | Select-Object -First 1)
+    return $wsl.ExitCode -eq 0 -and $versionLine -match '\b(\d+\.\d+\.\d+(?:\.\d+)?)\b' -and
+        [version]$Matches[1] -ge [version]'2.4.10'
 }
 
 function Invoke-WslAdminBatch($Context) {
@@ -106,7 +109,7 @@ function Register-InstallResume($Context) {
             $parent = Join-Path $Context.Directory 'r'
             $payload = Join-Path $parent ([guid]::NewGuid().ToString('N').Substring(0,12))
             [IO.Directory]::CreateDirectory($payload) | Out-Null
-            foreach ($item in 'install.ps1','uninstall.ps1','mcctl-boot.ps1','lib','steps','wsl','inspect.ps1','start.ps1','network.ps1','locales') {
+            foreach ($item in 'install.ps1','uninstall.ps1','mcctl-boot.ps1','lib','steps','wsl','inspect.ps1','start.ps1','network.ps1','locales','version.txt') {
                 $source = Join-Path $Context.InstallerRoot $item
                 if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $payload -Recurse }
             }
@@ -128,4 +131,5 @@ function Install-WslFeature($Context) {
         throw 'Windows requires a reboot. Installation resumes at the next sign-in.'
     }
     if ($code -ne 0) { throw "WSL setup failed (exit $code). Check elevation and Windows Update, then retry." }
+    if (!(Test-WslFeature $Context)) { throw 'WSL 2.4.10 or newer is required. Update WSL and retry setup.' }
 }

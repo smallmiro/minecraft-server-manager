@@ -1,7 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][string]$McctlSpec,
+    [string]$McctlSpec,
     [ValidateSet('en','ko','ja')][string]$Locale
 )
 $ErrorActionPreference = 'Stop'

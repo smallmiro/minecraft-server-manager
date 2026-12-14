@@ -1,5 +1,6 @@
 function Get-WindowsSetupInspection($Directory, $InstallerRoot, [string]$Version, [string]$Locale) {
-    $options = @{ McctlSpec = $Version }
+    $options = @{}
+    if ($Version) { $options.McctlSpec = $Version }
     $ctx = New-InstallContext $Directory $InstallerRoot $options
     $state = $ctx.State
     $saved = Test-Path -LiteralPath (Join-Path $Directory 'state.json') -PathType Leaf
@@ -13,7 +14,7 @@ function Get-WindowsSetupInspection($Directory, $InstallerRoot, [string]$Version
         foreach ($line in ($result.Output -split '[\r\n]+')) {
             $name = $line.Trim().Trim([char]0)
             if (!$name -or $name -like 'docker-desktop*') { continue }
-            $choice = Get-DistributionChoice $Directory $InstallerRoot $name $Version
+            $choice = Get-DistributionChoice $Directory $InstallerRoot $name $state.McctlSpec
             $distributions += [pscustomobject]@{
                 name=$choice.Name; eligible=[bool]$choice.Eligible
                 existingInstall=[bool]$choice.ExistingInstall

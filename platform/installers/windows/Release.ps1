@@ -36,7 +36,8 @@ function Assert-PreviewPayload($Source, $Target, $Version, $Entry) {
     if ([IO.File]::ReadAllText((Join-Path $Target 'version.txt')) -cne $Version) {
         throw 'Incorrect version.txt supplied to the wizard.'
     }
-    $payload = @('Wizard.ps1','install.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt',
+    $payload = @('Wizard.ps1','install.ps1','inspect.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt',
+        'locales\installer.en.json','locales\installer.ko.json','locales\installer.ja.json',
         'wsl\provision.sh','wsl\rootfs.json','mcctl-components.txt','mcctl-LICENSE.txt')
     foreach ($folder in 'lib','steps') {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Source $folder) -File -Filter '*.ps1') {

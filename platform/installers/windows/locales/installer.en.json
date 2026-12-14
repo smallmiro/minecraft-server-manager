@@ -1,0 +1,32 @@
+{
+  "LinuxUser": "Linux username [{0}]",
+  "LinuxPassword": "Linux password",
+  "LinuxConfirmation": "Confirm Linux password",
+  "LinuxMismatch": "The Linux passwords do not match.",
+  "AdminEmail": "Console administrator email",
+  "AdminName": "Console administrator name",
+  "AdminPassword": "Console administrator password",
+  "Dashboard": "Console ready at http://localhost:5000",
+  "StatusRunning": "Running",
+  "StatusInstalling": "Installing",
+  "StatusDone": "Done",
+  "StatusVerified": "Verified",
+  "StatusReused": "Reused",
+  "StatusStopped": "Stopped",
+  "StatusFailed": "Failed",
+  "RecoverySearch": "Search Google for a fix",
+  "RecoveryLog": "Open installation log",
+  "RecoveryRetry": "Retry",
+  "RecoveryExit": "Exit",
+  "RecoveryLogLabel": "Installation log",
+  "RecoveryLogMissing": "An installation log is not available yet.",
+  "RecoverySelect": "Choose an action [4]",
+  "Remediation": {
+    "apt": "Check the Ubuntu internet connection, DNS and APT repository, then retry.",
+    "prerequisites": "Check Windows 11, virtualization, free storage and administrator membership.",
+    "plan-changed": "Review the current WSL distribution changes and confirm the updated plan.",
+    "port-in-use": "Identify the program using the selected Windows port and release that port before retrying.",
+    "not-found": "Extract the verified installer again or run the matching version of setup.",
+    "internal": "Read the installation log and retry the failed step."
+  }
+}

@@ -46,6 +46,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Run install.ps1 from Windows 11.' }
 if ($WizardInput -and $TerminalInput) { throw 'Choose one setup input format.' }
 . "$PSScriptRoot/lib/Engine.ps1"
+. "$PSScriptRoot/lib/InstallerLanguage.ps1"
 . "$PSScriptRoot/lib/Batch.ps1"
 . "$PSScriptRoot/steps/Windows.ps1"
 . "$PSScriptRoot/steps/Distro.ps1"
@@ -63,8 +64,12 @@ try {
 } catch [IO.IOException] { throw 'Cannot acquire installer lock. Check for another running installer.' }
 
 $code = 0
+$retry = $false
 try {
     $context = New-InstallContext $directory $PSScriptRoot $PSBoundParameters
+    if (!$WizardInput -and !$TerminalInput -and ![Console]::IsInputRedirected) {
+        $context.Messages = Get-InstallerMessages $PSScriptRoot $context.State.Locale
+    }
     foreach ($asset in 'wsl/provision.sh','wsl/rootfs.json') {
         if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot $asset) -PathType Leaf)) { throw "Missing installer asset: $asset" }
     }
@@ -100,25 +105,30 @@ try {
     }
     if (!$WizardInput -and !$TerminalInput -and !$Resume -and ![Console]::IsInputRedirected -and
         $context.State.Mode -eq 'new' -and !$context.State.DistroId -and !$context.State.LinuxCredentialId) {
-        $name = Read-Host "Linux username [$($context.State.LinuxUser)]"
+        $name = Read-Host ($context.Messages.LinuxUser -f $context.State.LinuxUser)
         if ($name) { Set-InstallLinuxUser $context.State $name }
-        $password = Read-Host 'Linux password' -AsSecureString
-        $confirmation = Read-Host 'Confirm Linux password' -AsSecureString
+        $password = Read-Host $context.Messages.LinuxPassword -AsSecureString
+        $confirmation = Read-Host $context.Messages.LinuxConfirmation -AsSecureString
         if (![PSCredential]::new('linux',$password).GetNetworkCredential().Password.Equals(
             [PSCredential]::new('linux',$confirmation).GetNetworkCredential().Password, [StringComparison]::Ordinal)) {
-            throw 'The Linux passwords do not match.'
+            throw $context.Messages.LinuxMismatch
         }
         Save-LinuxCredential $context $password
     }
     if (!$WizardInput -and !$TerminalInput -and !$Resume -and ![Console]::IsInputRedirected -and
         $context.State.Mode -eq 'new' -and !$context.State.Completed) {
-        if (!$context.State.AdminEmail) { $context.State.AdminEmail = Read-Host 'Console administrator email' }
-        if (!$context.State.AdminName) { $context.State.AdminName = Read-Host 'Console administrator name' }
+        if (!$context.State.AdminEmail) { $context.State.AdminEmail = Read-Host $context.Messages.AdminEmail }
+        if (!$context.State.AdminName) { $context.State.AdminName = Read-Host $context.Messages.AdminName }
+        $context.Password = Read-SecretLine $context.Messages.AdminPassword
     }
     Restore-RebootCredentials $context
     Invoke-InstallWorkflow $context
     [IO.File]::Delete((Join-Path $directory 'resume.clixml'))
     Write-StepProgress $context 'Console ready at http://localhost:5000'
+    if ($context.Messages) {
+        if ($context.State.Locale -ne 'en') { Write-Host $context.Messages.Dashboard }
+        Start-Process -FilePath 'http://localhost:5000'
+    }
 } catch {
     if ($context -and $context.RebootRequired) {
         if ([Console]::IsInputRedirected -and !$context.Password) { $context.Password = [Console]::ReadLine() }
@@ -132,10 +142,21 @@ try {
             $cause = $cause.InnerException
         }
     }
-    if ($TerminalInput) { Write-TerminalInstallFailure $context $code $_.Exception.Message }
-    else { Write-Error -Message $_.Exception.Message -ErrorAction Continue }
+    $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message
+    if ($TerminalInput) {
+        [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $failure.Component, $failure.Code)
+    } else {
+        Write-Error -Message $_.Exception.Message -ErrorAction Continue
+        if ($context -and $context.Messages -and $code -eq 1) {
+            $retry = Invoke-InstallerRecovery $context $failure
+        }
+    }
 } finally {
     Close-AdminBatch $context
     $lock.Dispose()
+}
+if ($retry) {
+    & $PSCommandPath @PSBoundParameters
+    $code = $LASTEXITCODE
 }
 exit $code

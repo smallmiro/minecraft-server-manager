@@ -45,6 +45,15 @@ Describe 'Installer state and repair' {
         Set-Content "$directory/state.json" '{partial'
         { New-InstallContext $directory $installer @{} } | Should -Throw
     }
+    It 'uses only the release version declared by a flat PowerShell ZIP' {
+        $root = Join-Path $TestDrive 'zip'
+        [IO.Directory]::CreateDirectory($root) | Out-Null
+        [IO.File]::WriteAllText((Join-Path $root 'version.txt'), "3.3.0`n")
+        $new = New-InstallContext (Join-Path $TestDrive 'zip-state') $root @{}
+        $new.State.McctlSpec | Should -BeExactly '3.3.0'
+        [IO.File]::WriteAllText((Join-Path $root 'version.txt'), 'latest')
+        { New-InstallContext (Join-Path $TestDrive 'other-zip-state') $root @{} } | Should -Throw '*version.txt*'
+    }
 }
 
 Describe 'Linux account credentials' {
@@ -159,6 +168,30 @@ Describe 'Terminal Windows inspection' {
     }
 }
 
+Describe 'Plain PowerShell localization and recovery' {
+    BeforeAll {
+        if (Test-Path "$installer/lib/InstallerLanguage.ps1") { . "$installer/lib/InstallerLanguage.ps1" }
+    }
+
+    It 'loads matching English, Korean and Japanese recovery messages' {
+        $english = Get-InstallerMessages $installer en
+        $korean = Get-InstallerMessages $installer ko
+        $japanese = Get-InstallerMessages $installer ja
+        $english.RecoverySearch | Should -Be 'Search Google for a fix'
+        $korean.RecoverySearch | Should -Not -Be $english.RecoverySearch
+        $japanese.RecoverySearch | Should -Not -Be $english.RecoverySearch
+        ($japanese.PSObject.Properties.Name | Sort-Object) | Should -Be @($english.PSObject.Properties.Name | Sort-Object)
+    }
+
+    It 'builds a Google recovery query from safe classifications without including raw diagnostics' {
+        $failure = Get-TerminalInstallFailure @{ FailedComponent='package-index' } 1 'apt source failed for private-user at C:\private'
+        $link = Get-InstallerSearchUrl $failure
+        $link | Should -Match '^https://www\.google\.com/search\?q='
+        [Uri]::UnescapeDataString($link) | Should -Match 'Ubuntu 26.04.*package-index'
+        $link | Should -Not -Match 'private-user|private'
+    }
+}
+
 Describe 'WSL feature and distro selection' {
     BeforeEach {
         $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
@@ -184,6 +217,14 @@ Describe 'WSL feature and distro selection' {
         { Install-WslFeature $ctx } | Should -Throw '*reboot*'
         $ctx.RebootRequired | Should -BeTrue
         Should -Invoke Register-InstallResume -Times 1
+    }
+
+    It 'requires a WSL release that can import the current Ubuntu image regardless of Windows display language' {
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='ready' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="WSL $([char]0x30D0): 2.4.9.0`nKernel version: 6.18.58.1" } } -ParameterFilter { $Arguments -contains '--version' }
+        Test-WslFeature $ctx | Should -BeFalse
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="WSL $([char]0x30D0): 2.4.10.0`nKernel version: 6.18.58.1" } } -ParameterFilter { $Arguments -contains '--version' }
+        Test-WslFeature $ctx | Should -BeTrue
     }
 
     It 'registers a terminal resume against a local copy with the same saved version' {

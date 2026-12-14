@@ -31,6 +31,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         if ($name -ne $state.Distro -or $mode -ne $state.Mode) {
             $state.Yes = $false
             $state.LinuxRoot = ''
+            $state | Add-Member NoteProperty LinuxCredentialId '' -Force
         }
         $state.Mode = $mode
         $state.Distro = $name
@@ -75,9 +76,15 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         if ($Options[$service]) { $state."Disable$service" = $Options[$service] -eq 'Disabled' }
     }
     if (!$state.McctlSpec) {
-        # A source checkout uses its project version; release packaging can supply -McctlSpec.
-        $manifest = Join-Path $InstallerRoot '../../../package.json'
-        $state.McctlSpec = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).version
+        $versionFile = Join-Path $InstallerRoot 'version.txt'
+        if (Test-Path -LiteralPath $versionFile -PathType Leaf) {
+            $version = [IO.File]::ReadAllText($versionFile).Trim()
+            if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'The installer version.txt must contain its numeric release version.' }
+            $state.McctlSpec = $version
+        } else {
+            $manifest = Join-Path $InstallerRoot '../../../package.json'
+            $state.McctlSpec = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).version
+        }
     }
     return @{
         State = $state; Directory = $Directory; InstallerRoot = $InstallerRoot
@@ -102,18 +109,22 @@ function Save-InstallState($Context) {
 }
 
 function Write-StepProgress($Context, $Message) {
-    if ($Context.TerminalInput -and $Message -cmatch '^(Running|Installing|Done|Verified|Reused|Stopped|Failed): ([a-zA-Z0-9-]+(?: [a-zA-Z0-9-]+)*)$') {
+    $display = $Message
+    if ($Message -cmatch '^(Running|Installing|Done|Verified|Reused|Stopped|Failed): ([a-zA-Z0-9-]+(?: [a-zA-Z0-9-]+)*)$') {
         $status = @{ Running='active'; Installing='active'; Done='verified'; Verified='verified'; Reused='reused'; Stopped='failed'; Failed='failed' }
-        $component = $Matches[2].ToLowerInvariant().Replace(' ', '-')
-        if ($status[$Matches[1]] -eq 'failed' -and !$Context.FailedComponent) { $Context.FailedComponent = $component }
-        [Console]::WriteLine("MCCTL_STATUS`t{0}`t{1}", $component, $status[$Matches[1]])
+        $action = $Matches[1]
+        $name = $Matches[2]
+        $component = $name.ToLowerInvariant().Replace(' ', '-')
+        if ($status[$action] -eq 'failed' -and !$Context.FailedComponent) { $Context.FailedComponent = $component }
+        if ($Context.TerminalInput) { [Console]::WriteLine("MCCTL_STATUS`t{0}`t{1}", $component, $status[$action]) }
+        if ($Context.Messages) { $display = '{0}: {1}' -f $Context.Messages.("Status$action"),$name }
     }
-    Write-Host $Message
+    Write-Host $display
     $line = '{0:o} {1}{2}' -f [DateTimeOffset]::Now, $Message, [Environment]::NewLine
     [IO.File]::AppendAllText((Join-Path $Context.Directory 'install.log'), $line)
 }
 
-function Write-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
+function Get-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
     $component = if ($Context -and $Context.FailedComponent) { $Context.FailedComponent } else { 'setup' }
     $code = if ($ExitCode -eq 3010) { 'reboot-required' }
     elseif ($ExitCode -eq 1223) { 'uac-cancelled' }
@@ -123,7 +134,7 @@ function Write-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail)
     elseif ($component -eq 'preflight') { 'prerequisites' }
     elseif ($Detail -match 'Missing installer asset|requires a saved state|not found') { 'not-found' }
     else { 'internal' }
-    [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $component, $code)
+    return [pscustomobject]@{ Component = $component; Code = $code }
 }
 
 function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$Invoke) {
@@ -255,6 +266,9 @@ function Set-InstallLinuxUser($State, [string]$User) {
     }
     if ($State.Mode -ne 'new' -or ($State.DistroId -and $State.LinuxUser -cne $User)) {
         throw 'The Linux account can be selected only for a new dedicated distribution.'
+    }
+    if ($State.LinuxUser -cne $User) {
+        $State | Add-Member NoteProperty LinuxCredentialId '' -Force
     }
     $State.LinuxUser = $User
 }
