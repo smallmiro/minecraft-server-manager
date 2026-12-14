@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # Invoked in the target distro as root. --check writes only its JSON report to stdout.
-set -euo pipefail
+set -Eeuo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export LC_ALL=C
-usage() { echo 'Usage: provision.sh [--check] [--new-distro] --user NAME VERSION|TARBALL' >&2; exit 2; }
+usage() { echo 'Usage: provision.sh [--check | --verify-only] [--progress] [--new-distro] --user NAME VERSION|TARBALL' >&2; exit 2; }
 check=false
+verify_only=false
+progress=false
 new=false
 user=
 while (($#)); do
     case $1 in
         --check) check=true ;;
+        --verify-only) verify_only=true ;;
+        --progress) progress=true ;;
         --new-distro) new=true ;;
         --user) (($# >= 2)) || usage; user=$2; shift ;;
         -*) usage ;;
@@ -18,6 +22,7 @@ while (($#)); do
     shift
 done
 [[ $# == 1 && -n $user && $user != -* && $user != *:* ]] || usage
+if $check && $verify_only; then usage; fi
 (( EUID == 0 )) || { echo 'Run the provisioner as root.' >&2; exit 2; }
 spec=$1
 tar_digest=
@@ -82,23 +87,26 @@ VERSION_CODENAME=''
 [[ ! -r /etc/os-release ]] || source /etc/os-release
 arch=$(dpkg --print-architecture 2>/dev/null || true)
 case "${ID:-}:${VERSION_CODENAME:-}" in
-    ubuntu:jammy|ubuntu:noble|debian:bookworm) ;;
-    *) blockers+=('Select an Ubuntu or Debian release supported by Docker Engine and NodeSource Node.js 22 (Ubuntu 22.04/24.04 or Debian 12).');;
+    ubuntu:jammy|ubuntu:noble|ubuntu:resolute|debian:bookworm) ;;
+    *) blockers+=('Select an Ubuntu or Debian release supported by Docker Engine and NodeSource Node.js 22 (Ubuntu 22.04/24.04/26.04 or Debian 12).');;
 esac
 if ! command -v apt-get >/dev/null || [[ $arch != amd64 && $arch != arm64 ]]; then
     blockers+=('The installer requires apt and an amd64 or arm64 distribution.')
 fi
 
 account=$(getent passwd "$user" || true)
-IFS=: read -r account_name _ uid _ _ user_home _ <<< "$account"
+IFS=: read -r account_name _ uid _ _ user_home user_shell <<< "$account"
 if [[ $user == root || $uid == 0 ]]; then
     blockers+=('The default Linux user is root. Choose a distro with a non-root default user.')
-elif $new && [[ $user != mcctl ]]; then
-    blockers+=('A new distro must use the mcctl account.')
+elif $new && [[ ! $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
+    blockers+=('Use a valid non-root Linux username for the new distro.')
+elif $new && [[ -n $account ]] && { ((uid < 1000 || uid == 65534)) ||
+    [[ $user_home != "/home/$user" || $user_shell != /bin/bash ]]; }; then
+    blockers+=('Choose a login username instead of a Linux system account for the new distro.')
 elif [[ -z $account ]]; then
     if $new; then
-        changes+=('Create the mcctl user.')
-        user_home=/home/mcctl
+        changes+=('Create the selected Linux user.')
+        user_home=/home/$user
     else
         blockers+=('The specified default Linux user does not exist.')
     fi
@@ -133,9 +141,9 @@ if ! cmp -s "$conf_input" <(with_setting boot systemd true < "$conf_input"); the
     changes+=('Enable systemd in /etc/wsl.conf.')
     warnings+=('The distro restarts and its open shells close.')
 fi
-if $new && ! cmp -s "$conf_input" <(with_setting user default mcctl < "$conf_input"); then
+if $new && ! cmp -s "$conf_input" <(with_setting user default "$user" < "$conf_input"); then
     set_default=true
-    changes+=('Set mcctl as the default WSL user.')
+    changes+=('Set the selected account as the default WSL user.')
 fi
 
 installed() { [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]; }
@@ -144,16 +152,30 @@ if ! installed systemd || ! installed systemd-sysv; then
     need_init=true
     changes+=('Install systemd and its init entry point for WSL boot.')
 fi
-docker_ready() {
-    local version compose
+engine_ready() {
+    local version
     installed docker-ce || return 1
     version=$(dpkg-query -W -f='${Version}' docker-ce)
-    # Check a system-wide plugin; a plugin private to root is unavailable to the mcctl user.
-    compose=$(DOCKER_CONFIG=/var/empty docker compose version --short 2>/dev/null) || return 1
-    dpkg --compare-versions "${version#*:}" ge 24 && dpkg --compare-versions "${compose#v}" ge 2.20.0
+    dpkg --compare-versions "${version#*:}" ge 24
 }
+compose_ready() {
+    local version
+    # Check a system-wide plugin; a plugin private to root is unavailable to the mcctl user.
+    version=$(DOCKER_CONFIG=/var/empty docker compose version --short 2>/dev/null) || return 1
+    dpkg --compare-versions "${version#v}" ge 2.20.0
+}
+docker_cli_ready() { installed docker-ce-cli && docker --version >/dev/null 2>&1; }
+containerd_ready() { installed containerd.io && containerd --version >/dev/null 2>&1; }
+buildx_ready() { DOCKER_CONFIG=/var/empty docker buildx version >/dev/null 2>&1; }
+docker_packages=()
+docker_components=()
+if ! engine_ready; then docker_packages+=(docker-ce); docker_components+=(docker-engine); fi
+if ! docker_cli_ready; then docker_packages+=(docker-ce-cli); docker_components+=(docker-cli); fi
+if ! containerd_ready; then docker_packages+=(containerd.io); docker_components+=(containerd); fi
+if ! buildx_ready; then docker_packages+=(docker-buildx-plugin); docker_components+=(docker-buildx); fi
+if ! compose_ready; then docker_packages+=(docker-compose-plugin); docker_components+=(docker-compose); fi
 need_docker=false
-if $desktop || ! docker_ready; then
+if $desktop || ((${#docker_packages[@]})); then
     need_docker=true
     changes+=("Install Docker Engine and the Compose plugin from Docker's apt repository.")
 fi
@@ -176,6 +198,13 @@ need_build=false
 if ! installed build-essential || ! installed python3; then
     need_build=true
     changes+=('Install build-essential and python3 for native Node modules.')
+fi
+tools_packages=()
+for pkg in ca-certificates curl; do
+    if ! installed "$pkg"; then tools_packages+=("$pkg"); fi
+done
+if ((${#tools_packages[@]})); then
+    changes+=('Install missing CA certificates and HTTP download tools.')
 fi
 
 # Record only installed replacements disclosed in this plan, including their architecture.
@@ -231,19 +260,63 @@ global_version() {
     package=$(dirname "$(dirname "$bin")")/package.json
     /usr/bin/node -e 'const p = JSON.parse(require("fs").readFileSync(process.argv[1])); if (p.name !== process.argv[2]) process.exit(1); console.log(p.version)' "$package" "$2" 2>/dev/null
 }
+as_managed_user() {
+    local group
+    group=$(id -g "$user") || return 1
+    # Switch for read-only probes without opening a PAM session.
+    setpriv --reuid="$user" --regid="$group" --init-groups --reset-env -- "$@"
+}
+sqlite_ready() {
+    local cli
+    cli=$(command -v mcctl) || return 1
+    as_managed_user /usr/bin/node -e '
+        const { createRequire } = require("node:module");
+        const { realpathSync } = require("node:fs");
+        const Database = createRequire(realpathSync(process.argv[1]))("better-sqlite3");
+        const db = new Database(":memory:");
+        try {
+          if (db.prepare("SELECT 1 AS ok").get().ok !== 1) process.exitCode = 1;
+        } finally {
+          db.close();
+        }' "$cli"
+}
+managed_sqlite_directory() {
+    local cli
+    cli=$(command -v mcctl) || return 1
+    as_managed_user /usr/bin/node -e '
+        const { createRequire } = require("node:module");
+        const { realpathSync } = require("node:fs");
+        const { dirname, join } = require("node:path");
+        const entry = realpathSync(process.argv[1]);
+        const root = dirname(dirname(entry));
+        const target = dirname(realpathSync(createRequire(entry).resolve("better-sqlite3/package.json")));
+        if (root !== "/usr/local/lib/node_modules/@minecraft-docker/mcctl" ||
+            target !== join(root, "node_modules", "better-sqlite3")) process.exit(1);
+        process.stdout.write(target);' "$cli"
+}
 stamp=/var/lib/mcctl-installer/mcctl-tarball
 mcctl_version=$(global_version mcctl @minecraft-docker/mcctl || true)
 pm2_version=$(global_version pm2 pm2 || true)
 npm_packages=()
+install_mcctl=false
+install_pm2=false
 if [[ -n $tar_digest ]]; then
     if $need_node || [[ -z $mcctl_version || ! -r $stamp || $(cat "$stamp") != "$tar_digest $mcctl_version" ]]; then
+        install_mcctl=true
         npm_packages+=("$spec")
     fi
 elif $need_node || [[ $mcctl_version != "$spec" || -e $stamp ]]; then
+    install_mcctl=true
     npm_packages+=("$npm_spec")
 fi
-if ((${#npm_packages[@]})); then changes+=('Install the requested mcctl package globally.'); fi
+if $install_mcctl; then changes+=('Install the requested mcctl package globally.'); fi
+repair_sqlite=false
+if ! $install_mcctl && ! sqlite_ready >/dev/null 2>&1; then
+    repair_sqlite=true
+    changes+=('Repair the native SQLite dependency for the installed mcctl package.')
+fi
 if [[ ! $pm2_version =~ ^[0-9]+\. ]] || (( ${pm2_version%%.*} < 6 )); then
+    install_pm2=true
     npm_packages+=(pm2)
     changes+=('Install PM2 globally.')
 fi
@@ -263,7 +336,103 @@ if $check; then
     exit 0
 fi
 if ((${#blockers[@]})); then printf '%s\n' "${blockers[@]}" >&2; exit 1; fi
-if ((${#changes[@]} == 0)); then exit 0; fi
+
+# This protocol contains only installer-defined statuses and component names.
+# Apt and npm write ordinary diagnostics on their usual streams.
+report_progress() {
+    $progress || return 0
+    local state=$1 component
+    shift
+    for component in "$@"; do
+        printf 'MCCTL_PROVISION\t%s\t%s\n' "$state" "$component" >&3
+    done
+}
+active_components=()
+exec 3>&1
+start_progress() {
+    active_components=("$@")
+    report_progress installing "$@"
+}
+finish_progress() {
+    report_progress verified "${active_components[@]}"
+    active_components=()
+}
+trap 'report_progress failed "${active_components[@]}"' ERR
+
+installed_state() {
+    if "$1"; then printf verified; else printf reused; fi
+}
+verify_component() {
+    local state=$1 component=$2
+    shift 2
+    if ! "$@" >/dev/null; then
+        report_progress failed "$component"
+        printf 'Could not verify %s.\n' "$component" >&2
+        return 1
+    fi
+    report_progress "$state" "$component"
+}
+node_ready() { [[ $(/usr/bin/node --version 2>/dev/null) == v22.* ]]; }
+pm2_ready() {
+    local version
+    version=$(global_version pm2 pm2) || return 1
+    [[ $version =~ ^[0-9]+\. ]] && (( ${version%%.*} >= 6 )) &&
+        as_managed_user /usr/bin/node --check "$(command -v pm2)"
+}
+mcctl_ready() {
+    local version
+    version=$(global_version mcctl @minecraft-docker/mcctl) || return 1
+    if [[ -n $tar_digest ]]; then
+        [[ -r $stamp && $(cat "$stamp") == "$tar_digest $version" ]] || return 1
+    else
+        [[ $version == "$spec" ]] || return 1
+    fi
+    [[ $(as_managed_user mcctl --version) == "mcctl version $version" ]]
+}
+verify_docker_component() {
+    local component=$1 state=reused
+    shift
+    if [[ " ${docker_components[*]} " == *" $component "* ]]; then state=verified; fi
+    verify_component "$state" "$component" "$@"
+}
+verify_dependencies() {
+    local state pkg
+    for pkg in ca-certificates curl; do
+        state=reused
+        if [[ " ${tools_packages[*]} " == *" $pkg "* ]]; then state=verified; fi
+        verify_component "$state" "$pkg" installed "$pkg"
+    done
+    verify_component "$(installed_state "$need_init")" systemd systemctl --version
+    verify_docker_component docker-engine engine_ready
+    verify_docker_component docker-cli docker_cli_ready
+    verify_docker_component containerd containerd_ready
+    verify_docker_component docker-buildx buildx_ready
+    verify_docker_component docker-compose compose_ready
+    state=$(installed_state "$need_node")
+    verify_component "$state" nodejs node_ready
+    verify_component "$state" npm /usr/bin/npm --version
+    state=$(installed_state "$need_build")
+    verify_component "$state" build-essential installed build-essential
+    verify_component "$state" python3 python3 --version
+    verify_component "$(installed_state "$install_pm2")" pm2 pm2_ready
+    state=$(installed_state "$install_mcctl")
+    verify_component "$state" mcctl mcctl_ready
+    if $repair_sqlite; then state=verified; fi
+    verify_component "$state" sqlite sqlite_ready
+}
+
+if $verify_only; then
+    if ((${#changes[@]})); then
+        echo 'Dependencies changed after preflight. Review the provisioning plan again.' >&2
+        exit 1
+    fi
+    verify_dependencies
+    exit 0
+fi
+if ((${#changes[@]} == 0)); then
+    if $progress; then verify_dependencies; fi
+    exit 0
+fi
 
 # The Windows installer streams this script via bash -s. Keep apt, dpkg and npm
 # away from the script stream and retain existing package configuration files.
@@ -277,7 +446,7 @@ apply_changes() {
             mv "$temp_dir/merged" "$temp_dir/conf"
         fi
         if $set_default; then
-            with_setting user default mcctl < "$temp_dir/conf" > "$temp_dir/merged"
+            with_setting user default "$user" < "$temp_dir/conf" > "$temp_dir/merged"
             mv "$temp_dir/merged" "$temp_dir/conf"
         fi
         # Atomic replacement in the same filesystem, preserving ownership, mode and symlinks.
@@ -296,39 +465,64 @@ apply_changes() {
     if $new && [[ -z $account ]]; then useradd --create-home --shell /bin/bash "$user"; fi
 
     export DEBIAN_FRONTEND=noninteractive
-    if $need_docker || $need_node || $need_build || $need_init; then
-        apt-get update
+    if $need_docker || $need_node || $need_build || $need_init || ((${#tools_packages[@]})); then
+        start_progress package-index
+        apt-get -o APT::Update::Error-Mode=any update
+        finish_progress
         packages=()
-        if $need_docker || $need_node; then
-            apt-get -o Dpkg::Options::=--force-confold install -y --no-remove --no-install-recommends ca-certificates curl
-            install -d -m 0755 /etc/apt/keyrings
+        package_components=()
+        if ((${#tools_packages[@]})); then
+            start_progress "${tools_packages[@]}"
+            apt-get -o Dpkg::Options::=--force-confold install -y --no-remove --no-install-recommends "${tools_packages[@]}"
+            active_components=()
         fi
+        if $need_docker || $need_node; then install -d -m 0755 /etc/apt/keyrings; fi
         if $need_docker; then
             if ! apt-cache madison docker-ce | grep -F 'download.docker.com/linux/' >/dev/null; then
+                start_progress docker-repository
                 url="https://download.docker.com/linux/$ID"
                 curl -fsSL --retry 3 "$url/gpg" -o "$temp_dir/docker.asc"
                 install -m 0644 "$temp_dir/docker.asc" /etc/apt/keyrings/docker.asc
                 echo "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.asc] $url $VERSION_CODENAME stable" > /etc/apt/sources.list.d/mcctl-docker.list
+                finish_progress
             fi
-            packages+=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
+            packages+=("${docker_packages[@]}")
+            package_components+=("${docker_components[@]}")
             for pkg in "${docker_replacements[@]}"; do packages+=("$pkg-"); done
         fi
         if $need_node; then
             if ! apt-cache madison nodejs | grep -F 'deb.nodesource.com/node_22.x' >/dev/null; then
+                start_progress nodejs-repository
                 curl -fsSL --retry 3 https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o "$temp_dir/nodesource.asc"
                 install -m 0644 "$temp_dir/nodesource.asc" /etc/apt/keyrings/mcctl-nodesource.asc
                 echo "deb [arch=$arch signed-by=/etc/apt/keyrings/mcctl-nodesource.asc] https://deb.nodesource.com/node_22.x nodistro main" > /etc/apt/sources.list.d/mcctl-nodesource.list
+                finish_progress
             fi
         fi
-        if $need_docker || $need_node; then apt-get update; fi
+        if $need_docker || $need_node; then
+            start_progress package-index
+            apt-get -o APT::Update::Error-Mode=any update
+            finish_progress
+        fi
         if $need_node; then
             # Choose 22 even when Ubuntu or another configured repository offers a higher major.
             node_package=$(apt-cache madison nodejs | awk -F'|' '$3 ~ /deb\.nodesource\.com\/node_22\.x/ && !found {gsub(/ /,"",$2); print $2; found=1}')
-            [[ -n $node_package ]] || { echo 'NodeSource Node.js 22 package unavailable.' >&2; exit 1; }
+            if [[ -z $node_package ]]; then
+                report_progress failed nodejs
+                echo 'NodeSource Node.js 22 package unavailable.' >&2
+                exit 1
+            fi
             packages+=("nodejs=$node_package")
+            package_components+=(nodejs npm)
         fi
-        if $need_init; then packages+=(systemd systemd-sysv); fi
-        if $need_build; then packages+=(build-essential python3); fi
+        if $need_init; then
+            packages+=(systemd systemd-sysv)
+            package_components+=(systemd)
+        fi
+        if $need_build; then
+            packages+=(build-essential python3)
+            package_components+=(build-essential python3)
+        fi
         removal_guard=(--no-remove)
         if ((${#allowed_removals[@]})); then
             # APT hook protocol v3 exposes the resolver's actual transaction under the apt lock.
@@ -351,14 +545,25 @@ HOOK
             chmod 0700 "$guard"
             removal_guard=(-o "DPkg::Pre-Install-Pkgs::=$guard" -o "DPkg::Tools::Options::$guard::Version=3")
         fi
-        apt-get -o Dpkg::Options::=--force-confold -o APT::Get::Purge=false -o APT::Get::AutomaticRemove=false \
-            "${removal_guard[@]}" install -y --allow-downgrades --no-install-recommends "${packages[@]}"
+        if ((${#packages[@]})); then
+            start_progress "${package_components[@]}"
+            apt-get -o Dpkg::Options::=--force-confold -o APT::Get::Purge=false -o APT::Get::AutomaticRemove=false \
+                "${removal_guard[@]}" install -y --allow-downgrades --no-install-recommends "${packages[@]}"
+            active_components=()
+        fi
     fi
-    if $need_docker && ! docker_ready; then echo 'Docker Engine or Compose version is unsupported.' >&2; exit 1; fi
     if $join_group; then usermod -aG docker "$user"; fi
-    if $enable_docker; then systemctl enable docker; fi
+    if $enable_docker; then
+        start_progress docker-service
+        systemctl enable docker
+        active_components=()
+    fi
     if ((${#npm_packages[@]})); then
         # Use /usr/bin/node for npm and native build scripts, including on hosts with other Node installs.
+        npm_components=()
+        if $install_mcctl; then npm_components+=(mcctl); fi
+        if $install_pm2; then npm_components+=(pm2); fi
+        start_progress "${npm_components[@]}"
         PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm install -g --prefix /usr/local "${npm_packages[@]}"
         if [[ -n $tar_digest ]]; then
             mcctl_version=$(global_version mcctl @minecraft-docker/mcctl)
@@ -368,5 +573,22 @@ HOOK
             rm -f -- "$stamp"
         fi
     fi
+    if $repair_sqlite; then
+        start_progress sqlite
+        if ! directory=$(managed_sqlite_directory); then
+            report_progress failed sqlite
+            echo 'Reinstall the managed mcctl package before repairing its SQLite dependency.' >&2
+            return 1
+        fi
+        PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm --prefix "$directory" run install
+        active_components=()
+    fi
 }
-apply_changes </dev/null
+if $progress; then
+    # Preserve ERR/errexit while redirecting child diagnostics separately.
+    apply_changes </dev/null >&2
+else
+    apply_changes </dev/null
+fi
+active_components=()
+verify_dependencies

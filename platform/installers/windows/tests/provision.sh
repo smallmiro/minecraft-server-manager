@@ -3,12 +3,14 @@
 set -euo pipefail
 case_name=${1:?Expected new, existing, blockers or migration}
 installer=$(cd "$(dirname "$0")/.." && pwd)
-container=$(docker run -d ubuntu:24.04 sleep infinity)
+image=ubuntu:24.04
+if [[ $case_name == new ]]; then image=ubuntu:26.04; fi
+container=$(docker run -d "$image" sleep infinity)
 trap 'docker rm -f "$container" >/dev/null' EXIT
 docker cp "$installer/wsl" "$container:/test"
 run() { docker exec "$container" "$@"; }
 case "$case_name" in
-    new) user=mcctl; flags=(--new-distro) ;;
+    new) user=builder; flags=(--new-distro) ;;
     existing|blockers|migration) user=alex; flags=() ;;
     *) exit 2 ;;
 esac
@@ -101,7 +103,26 @@ else
     check | jq -e '.existingInstall == false and .blockers == [] and (.changes | length > 0)'
     [[ $before == "$(snapshot)" ]]
 fi
-apply
+if [[ $case_name == new ]]; then
+    provision --check --new-distro --user daemon "$version" | jq -e '.blockers | any(test("system account"))'
+    run bash -c 'printf "%s\n" "APT::Update::Pre-Invoke { \"false\"; };" >/etc/apt/apt.conf.d/99-mcctl-test'
+    if failure=$(provision --progress "${flags[@]}" --user "$user" "$version" 2>&1); then
+        echo 'Package index failure was ignored' >&2
+        exit 1
+    fi
+    grep -Fx $'MCCTL_PROVISION\tfailed\tpackage-index' <<<"$failure"
+    run rm /etc/apt/apt.conf.d/99-mcctl-test
+
+    if ! progress=$(provision --progress "${flags[@]}" --user "$user" "$version"); then
+        printf '%s\n' "$progress" >&2
+        exit 1
+    fi
+    for item in docker-engine docker-cli containerd docker-buildx docker-compose nodejs npm pm2 mcctl sqlite; do
+        grep -Fx "$(printf 'MCCTL_PROVISION\tverified\t%s' "$item")" <<<"$progress"
+    done
+else
+    apply
+fi
 run bash -c '[[ $(/usr/bin/node -v) == v22.* ]] && dpkg --compare-versions "$(docker compose version --short | sed s/^v//)" ge 2.20.0'
 run test -x /sbin/init
 run test -x /usr/bin/systemctl
@@ -117,7 +138,14 @@ if [[ $case_name == existing ]]; then
 fi
 before=$(snapshot)
 check | jq -e '.blockers == [] and .changes == []'
-apply
+if [[ $case_name == new ]]; then
+    progress=$(provision --progress --verify-only "${flags[@]}" --user "$user" "$version")
+    grep -Fx $'MCCTL_PROVISION\treused\tdocker-engine' <<<"$progress"
+    grep -Fx $'MCCTL_PROVISION\treused\tmcctl' <<<"$progress"
+    grep -Fx $'MCCTL_PROVISION\treused\tsqlite' <<<"$progress"
+else
+    apply
+fi
 [[ $before == "$(snapshot)" ]]
 if [[ $case_name == new ]]; then
     run bash -c "cd /tmp && npm pack '@minecraft-docker/mcctl@$version' --silent"
@@ -130,6 +158,21 @@ if [[ $case_name == new ]]; then
     # An unreleased tarball may carry the same version as a published release.
     check | jq -e '.changes | any(test("mcctl package"))'
     apply
+    check | jq -e '.changes == []'
+
+    native=$(run find /usr/local/lib/node_modules/@minecraft-docker/mcctl -name better_sqlite3.node -print -quit)
+    run mv "$native" "$native.broken"
+    run bash -c '
+        other=/usr/local/lib/node_modules/other-cli
+        mkdir -p "$other/node_modules/better-sqlite3"
+        echo "{\"name\":\"other-cli\",\"version\":\"1.0.0\",\"dependencies\":{\"better-sqlite3\":\"1.0.0\"}}" >"$other/package.json"
+        echo "{\"name\":\"better-sqlite3\",\"version\":\"1.0.0\",\"scripts\":{\"install\":\"touch /tmp/other-cli-rebuilt\"}}" >"$other/node_modules/better-sqlite3/package.json"
+    '
+    check | jq -e '.changes | any(test("Repair the native SQLite dependency"))'
+    provision --progress "${flags[@]}" --user "$user" "$version" |
+        grep -Fx $'MCCTL_PROVISION\tverified\tsqlite'
+    run test -f "$native"
+    run test ! -e /tmp/other-cli-rebuilt
     check | jq -e '.changes == []'
 fi
 if [[ $case_name == existing ]]; then

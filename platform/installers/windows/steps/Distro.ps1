@@ -16,16 +16,35 @@ function Get-LinuxDataRoot($Context) {
     return $root
 }
 
-function Invoke-ProvisionScript($Context, [switch]$Check) {
+function Write-ProvisionProgress($Context, [string]$Line) {
+    if ($Line -cnotmatch '^MCCTL_PROVISION\t(installing|verified|reused|failed)\t([a-z0-9-]+)$') { return }
+    $state, $component = $Matches[1], $Matches[2]
+    $components = @(
+        'package-index','ca-certificates','curl','systemd','docker-repository','docker-engine','docker-cli',
+        'containerd','docker-buildx','docker-compose','docker-service','nodejs-repository','nodejs','npm','build-essential',
+        'python3','pm2','mcctl','sqlite'
+    )
+    if ($components -cnotcontains $component) { return }
+    $status = @{ installing = 'Installing'; verified = 'Verified'; reused = 'Reused'; failed = 'Failed' }
+    Write-StepProgress $Context "$($status[$state]): $component"
+}
+
+function Invoke-ProvisionScript($Context, [switch]$Check, [switch]$VerifyOnly) {
     $command = @('/usr/bin/env')
     if ($Context.State.LinuxRoot) { $command += 'MCCTL_ROOT=' + $Context.State.LinuxRoot }
     $command += @('bash', '-s', '--')
+    $options = @{}
     if ($Check) { $command += '--check' }
+    else {
+        $command += '--progress'
+        if ($VerifyOnly) { $command += '--verify-only' }
+        $options.OnOutputLine = { param($Line) Write-ProvisionProgress $Context $Line }
+    }
     if ($Context.State.Mode -eq 'new') { $command += '--new-distro' }
     $command += @('--user', $Context.State.LinuxUser, $Context.State.McctlSpec)
     $script = Get-Content -LiteralPath (Join-Path $Context.InstallerRoot 'wsl/provision.sh') -Encoding UTF8 -Raw
     # bash reads its script from stdin, even on a distro without Windows drive mounts.
-    return Invoke-Linux $Context $command -User root -InputLine ($script.Replace([string][char]13, ''))
+    return Invoke-Linux $Context $command -User root -InputLine ($script.Replace([string][char]13, '')) @options
 }
 
 function Get-ProvisionReport($Context) {
@@ -123,7 +142,6 @@ function Set-Distribution($Context) {
         Import-McctlDistribution $Context
         $target = Find-Distribution $Context.State.Distro
         if (!$target) { throw 'Imported distribution was not found in the WSL registry.' }
-        $Context.State.LinuxUser = 'mcctl'
     } else {
         $target = Find-Distribution $Context.State.Distro
         if (!$target) { throw 'The selected WSL distribution does not exist.' }
@@ -140,12 +158,35 @@ function Set-Distribution($Context) {
     Save-InstallState $Context
 }
 
+function Assert-GuestDockerAccess($Context) {
+    $user = $Context.State.LinuxUser
+    $engine = Invoke-Linux $Context @('docker','--host','unix:///var/run/docker.sock','info','--format','{{.ServerVersion}}') -User $user -AllowFailure
+    if ($engine.ExitCode -ne 0 -or !$engine.Output) {
+        Write-StepProgress $Context 'Failed: Docker service'
+        throw 'Docker is not accessible to the selected Linux account. Check the service and docker group in this distribution.'
+    }
+    if ($engine.Output -notmatch '^v?(\d+\.\d+\.\d+)(?:[-+].+)?$' -or [version]$Matches[1] -lt [version]'24.0.0') {
+        Write-StepProgress $Context 'Failed: Docker service'
+        throw 'Docker Engine 24 or newer is required on the WSL Docker socket.'
+    }
+    $compose = Invoke-Linux $Context @('docker','compose','version','--short') -User $user -AllowFailure
+    if ($compose.ExitCode -ne 0 -or $compose.Output -notmatch '^v?(\d+\.\d+\.\d+)(?:[-+].+)?$' -or
+        [version]$Matches[1] -lt [version]'2.20.0') {
+        Write-StepProgress $Context 'Failed: docker-compose'
+        throw 'Docker Compose 2.20 or newer is required for the selected Linux account.'
+    }
+    Write-StepProgress $Context 'Verified: Docker service'
+}
+
 function Test-Provisioned($Context) {
     if ($Context.State.Completed -notcontains 'Provision') { return $false }
     $report = Get-ProvisionReport $Context
     Assert-ProvisionEligible $report
     if ($report.changes.Count -gt 0) { return $false }
-    return (Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0
+    if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -ne 0) { return $false }
+    Invoke-ProvisionScript $Context -VerifyOnly | Out-Null
+    Assert-GuestDockerAccess $Context
+    return $true
 }
 
 function Install-Provision($Context) {
@@ -166,10 +207,19 @@ function Install-Provision($Context) {
     Invoke-Wsl @('--terminate', $Context.State.Distro) | Out-Null
     # systemctl can queue this job as soon as systemd starts. A previously
     # disabled installation also needs enabling after its first systemd boot.
-    Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
+    try {
+        Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
+    } catch {
+        Write-StepProgress $Context 'Failed: Docker service'
+        throw 'Could not enable and start Docker through systemd. Inspect the Docker unit in the selected distribution and retry.'
+    }
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
-        if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0) { return }
+        if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0) {
+            Assert-GuestDockerAccess $Context
+            return
+        }
         Start-Sleep -Seconds 2
     }
+    Write-StepProgress $Context 'Failed: Docker service'
     throw 'Docker did not start under systemd after the WSL distribution restarted.'
 }
