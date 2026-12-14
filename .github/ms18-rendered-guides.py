@@ -32,7 +32,7 @@ class Document(HTMLParser):
 site = Path(sys.argv[1])
 receipt = Path(sys.argv[2])
 current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-assert current == "a2afff3e2e4924b27f19f173d26ff90eacf7f8cb", current
+assert current == "2efbe21a764994028395488d8e52ca52efa54629", current
 locale_roots = {"en": site, "ko": site / "ko", "ja": site / "ja"}
 content = {
     "en": ("Windows 11", "dashboard"),
@@ -44,6 +44,7 @@ expected_controls = (
     "start.ps1", "network.ps1", "tailscale.ps1", "uninstall.ps1", "--keep-distro",
     "--lan-console", "--lan-minecraft", "minecraft-os", "26.04.1", "http://localhost:5000",
     "ip -4 route show scope link", "--profile tailscale down", "MINECRAFT_SUBNET", "docker network inspect",
+    "startup enable", "startup status", "startup disable", "startup.ps1",
 )
 results = {}
 for locale, root in locale_roots.items():
