@@ -4,6 +4,8 @@ Create your first Minecraft server in 5 minutes.
 
 ## Prerequisites
 
+On Windows 11, finish the [WSL 2 terminal setup](windows.md) first. Create your server in the Windows dashboard or run the CLI examples below inside the WSL distro configured by the installer.
+
 Ensure you have completed the [installation](installation.md) steps:
 
 - [x] Docker installed and running

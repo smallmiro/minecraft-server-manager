@@ -146,7 +146,7 @@ mcctl backup restore
 | Storage | 10GB | 50GB+ SSD |
 
 !!! note "Windows Support"
-    For Windows 11, follow the [WSL 2 installer guide](windows.md). The installer is in preview.
+    For Windows 11, follow the [WSL 2 terminal preview guide](windows.md).
 
 ## Next Steps
 

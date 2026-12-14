@@ -4,6 +4,8 @@
 
 ## 사전 요구사항
 
+Windows 11에서는 [WSL 2 터미널 설치](windows.md)를 먼저 마치세요. Windows 대시보드에서 서버를 만들거나 설치기가 구성한 WSL 배포판 안에서 아래 CLI 예제를 실행하세요.
+
 [설치](installation.ko.md) 단계를 완료했는지 확인합니다:
 
 - [x] Docker 설치 및 실행 중

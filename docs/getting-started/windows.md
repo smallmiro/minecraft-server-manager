@@ -1,102 +1,167 @@
-# Windows 11 installation
+# Windows 11 terminal setup
 
-Run mcctl in WSL 2 and manage the servers from your Windows browser. The installer sets up Docker Engine inside Linux. You can keep using Docker Desktop for other distributions.
+The mcctl Windows terminal preview runs Minecraft servers in WSL 2 and opens the dashboard in your Windows browser.
 
-## Start the setup wizard with one command
-
-Use a normal, non-elevated Windows session. Review the [installation requirements](#before-installation) and back up your worlds first. These commands execute a downloaded script. Use them only if you trust this repository and the release. For a manual check, [download and verify the installer](#download-and-verify) instead.
-
-Choose **one** command. The latest release must include the launcher you choose, the Windows executable and `SHA256SUMS`. Older releases without launchers return HTTP 404.
-
-**Windows PowerShell or PowerShell 7**
-
-```powershell
-curl.exe -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.ps1 | powershell.exe -NoProfile -NonInteractive -STA -Command -
-```
-
-**Git Bash on Windows**
-
-```bash
-curl -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.sh | sh
-```
-
-For a specific release, replace `/releases/latest/download/` with `/releases/download/vX.Y.Z/`, using the exact tag from [GitHub Releases](https://github.com/smallmiro/minecraft-server-manager/releases). Run the command on the Windows host. The Git Bash launcher does not install mcctl in a Linux shell or WSL.
-
-The launcher downloads the executable and checksum from the same tag, checks SHA-256 against the value built into the launcher, and checks the Windows product and file versions. This detects mismatched files. A checksum alone cannot identify the publisher. An unsigned preview asks for confirmation with **No** selected. Only choose **Yes** if you intend to test that build. The wizard still asks before making system changes. If a download or verification fails, stop and check the release assets.
-
-## Download and verify
-
-[Check GitHub Releases for the Windows installer](https://github.com/smallmiro/minecraft-server-manager/releases)
-
-Look for **mcctl-setup-&lt;version&gt;.exe** and **SHA256SUMS** on the same release. If either file is missing, that release has no verified installer download. The wizard and Windows integration are in preview. A release labeled **unsigned preview** can trigger a SmartScreen warning. The project plans to sign through the SignPath Foundation after approval. Treat a file as unsigned until the release states otherwise and Windows verifies its signature.
-
-[Code signing policy](https://github.com/smallmiro/minecraft-server-manager/blob/main/CODE_SIGNING_POLICY.md) · [Privacy policy](https://mcctl.mirolab.dev/privacy.html)
-
-In PowerShell, from the folder containing the two downloads, replace the version with the one on the release. Compare the complete hash for that filename. Stop if it differs.
-
-```powershell
-$file = '.\mcctl-setup-<version>.exe'
-Get-FileHash -Algorithm SHA256 -LiteralPath $file
-Get-Content .\SHA256SUMS
-Get-AuthenticodeSignature -FilePath $file
-```
+!!! note "Preview availability"
+    Use a numbered release that explicitly announces the **Windows terminal preview**. The commands below use a placeholder version until a matching npm package and ZIP are published. Check the release notes for availability and signing status. The preview PowerShell scripts are unsigned. `SHA256SUMS` lets you check the ZIP against the release, and publisher trust still depends on where you downloaded it. [GitHub Releases](https://github.com/smallmiro/minecraft-server-manager/releases)
 
 ## Before installation
 
-- Use Windows 11 22H2 (build 22621) or later. Sign in as a member of the local Administrators group. Start setup normally and approve the UAC prompt after reviewing the changes.
-- Enable hardware virtualization in the firmware. Leave at least 2 GiB of RAM and 8 GiB of disk space free for setup. Running servers need more space and memory.
-- Use WSL 2 NAT networking. Reserve TCP 5000 and 25565 and identify the Windows LAN IPv4 address with `ipconfig`.
-- Back up worlds and save your work. Checking a registered distribution can start it. Provisioning can restart it and close its shells.
+- Use Windows 11 22H2 (build 22621) or later, with hardware virtualization enabled. Sign in with a member of the local Administrators group and open **Windows PowerShell 5.1** normally. Review the proposed system changes and approve UAC when Windows asks.
+- Free at least 2 GiB of RAM and 8 GiB of disk space for setup. Plan additional resources for your Minecraft worlds and players.
+- Use WSL 2 in NAT mode and back up existing worlds. Checking a registered distro can start it. Provisioning can restart it and close its Linux shells. [Microsoft WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
 
-If you reuse a distribution, setup keeps its enabled PM2 startup unit. If setup reports a disabled unit, inspect it in that distribution with `systemctl cat "pm2-$(id -un)"` as the default Linux user. Enable it only if you want those services to start at boot, then retry. Choose a dedicated distribution to leave the unit disabled.
+## Choose an installation channel
 
-## Use the wizard
+The two channels use the same PowerShell installer. The interface uses the Windows display language when it supports it (`en`, `ko`, `ja`) and falls back to English. Use the optional override shown below to choose another language. The installer remembers the selection through reboot.
 
-1. Open the verified installer. Resolve each failed check and select **Recheck**.
-2. Choose **New distribution** for an isolated Ubuntu environment called `minecraft-os`. To reuse a WSL 2 distribution, choose an eligible Ubuntu 22.04, 24.04, 26.04, or Debian 12 installation with a non-root default user. Disable Docker Desktop integration for that distribution. Review the changes and confirm. Setup can replace conflicting Docker packages. It keeps detected mcctl data and skips both initialization commands.
-3. For a new platform, enter the console administrator email, name and password. Use at least eight characters with an uppercase letter, a lowercase letter and a digit. Check the LAN IPv4 address. Leave the WSL memory cap blank to keep the current setting. Choose sign-in startup and AC sleep behavior. Clear the analytics checkbox to opt out. Existing installations retain their settings.
-4. Select **Install**. If a restart is requested, save your work and sign back in with the same Windows account. Select **Open console** to reach [localhost:5000](http://localhost:5000). Sign in with the administrator account you created.
+### npm with Windows Node.js
 
-## Run from PowerShell
-
-From the matching source release, open an ordinary Windows PowerShell 5.1 session in the repository root. The wizard features require a release containing the Windows integration scripts and matching CLI. Keep the files in place through any reboot.
+With Node.js 18 or later and npm installed **on Windows**, run the version published in the terminal preview release notes. For example, enter the npm version without the release tag's leading `v` when prompted. The Clack interface opens in your terminal.
 
 ```powershell
-Set-Location .\platform\installers\windows
-.\install.ps1 -AdminEmail admin@example.com -AdminName Admin -NoTelemetry
-$LASTEXITCODE
+$Version = Read-Host 'Published Windows npm package version'
+if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Enter the published version as X.Y.Z.' }
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
-Enter a unique password at the masked prompt. Automation can send one UTF-8 line on stdin. Exit 3010 means a restart is needed. The same account resumes via RunOnce. For an existing distribution, use `-UseExistingDistro Ubuntu-24.04` and review the plan before repeating with `-Yes`. Other options include `-HostIp`, `-MemoryGB`, `-NoAutoStart` and `-KeepAwake`.
+To override the display language, add `--locale en`, `--locale ko` or `--locale ja` to the command. Keep the version to use in a new PowerShell session.
 
-## Connect and update
+### PowerShell ZIP without Windows Node.js
 
-Create a server in the console after reviewing the [Minecraft EULA](https://www.minecraft.net/eula). Use a trusted Private LAN. For a server named `survival` and Windows address `192.168.1.42`, another device opens `http://192.168.1.42:5000`. In Minecraft Java Edition use **Multiplayer → Direct Connection** and enter **`survival.192.168.1.42.nip.io:25565`**. Match the server version and use your Minecraft account. The router needs the server name. Joining a sleeping server can take a minute.
-
-For a reused platform, verify the existing `HOST_IP` or `HOST_IPS`, router hostnames and API bind address. Setup skips initialization and retains the previous settings. Reserve the Windows LAN address on your router if possible. Repair can refresh the WSL destination when it changes. It cannot replace the configured Windows LAN address.
-
-For internet play you can enter an optional playit.gg key during new setup. Follow the [external access guide](../advanced/external-access.md) to configure the agent, tunnel and domain. Share only the assigned game address. Keep the HTTP console on your trusted network and the API on loopback.
-
-Back up the worlds before updating. The installer manages the global CLI under `/usr/local` as root. Run **Repair** from the latest matching Windows setup first. Then run the service update as the usual Linux user. If it offers another global CLI update, cancel and check the installer version. Use your registered distribution name after `-d` for existing installations.
+From the same numbered terminal preview release, download the versioned PowerShell ZIP and `SHA256SUMS` into one folder. Do this only when the release includes both assets. In Windows PowerShell, open the download folder and enter the ZIP's exact filename when prompted.
 
 ```powershell
-wsl -d minecraft-os -- mcctl update
-wsl -d minecraft-os -- mcctl status
+$Zip = Read-Host 'Downloaded ZIP filename'
+Get-FileHash -Algorithm SHA256 -LiteralPath $Zip
+Get-Content -LiteralPath .\SHA256SUMS
 ```
 
-## Changes and removal
+Compare all 64 hexadecimal characters against the line for that exact ZIP. Stop if the line is missing or the hash differs. After verification, extract the ZIP to a new folder and run setup from the folder containing `install.ps1`.
 
-Run setup again for **Repair** or **Uninstall**. For a packaged installation, use **Settings → Apps → Installed apps → mcctl → Uninstall**. From a source checkout run `.\uninstall.ps1 -KeepDistro` in the installer directory to keep the dedicated distribution.
+```powershell
+$Destination = [System.IO.Path]::GetFileNameWithoutExtension($Zip)
+Expand-Archive -LiteralPath $Zip -DestinationPath $Destination
+Set-Location -LiteralPath $Destination
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
 
-| Component | Setup | Removal |
-| --- | --- | --- |
-| WSL and dedicated distro | Enables or updates WSL 2 and imports a verified Ubuntu image. | WSL remains enabled. Press Enter to keep the distro and worlds. Deletion requires its exact name and a new export path or explicit `SKIP`. Deleting it destroys every file inside. |
-| Reused distro | Can enable systemd and install Docker Engine, Compose, Node.js 22, mcctl, PM2 and a PM2 boot service. | Keeps the distro, worlds, Docker, Node.js and systemd settings. Removes only identified installer-owned CLI, PM2 apps and startup unit when ownership checks pass. |
-| `%USERPROFILE%\.wslconfig` | Sets `[general] instanceIdleTimeout=-1` and optional `[wsl2] memory` for all distros. Applies on the next WSL VM start. | Restores previous values or removes entries added by setup when they still match. Keeps unrelated edits. |
-| Firewall | Adds `mcctl-console` and `mcctl-router` for TCP 5000 and 25565 on the selected address. Private by default. Headless `-PublicNetwork` also allows Public. | Removes recorded rules. |
-| Port forwarding | Forwards the two LAN ports to WSL via IPv4 portproxy. Windows does not forward API 5001. New installations bind it to loopback. | Removes matching installer mappings. |
-| Sign-in | Optional `mcctl-boot` starts WSL after user sign-in. Elevated `mcctl-forward` refreshes forwarding. Boot scripts live under Program Files. | Removes owned tasks and boot scripts. No automatic Windows sign-in. |
-| AC power | Optionally disables AC sleep and hibernation timeouts on the active plan. Battery settings stay unchanged. | Restores recorded AC timeouts if still set to zero. |
-| Setup files | Saves scripts in `%LOCALAPPDATA%\Programs\mcctl` and checkpoints in `%LOCALAPPDATA%\mcctl\installer`. Restart recovery uses a temporary Windows user-protected file. | Clears installer state and pending resume. Packaged removal clears installed scripts and the app entry. Diagnostic logs can remain. |
+Append `-Locale en`, `-Locale ko` or `-Locale ja` after the script path to override the display language. Keep the verified files available through setup and use them again for maintenance. `-ExecutionPolicy Bypass` applies only to the PowerShell process started for the verified script. If Group Policy or application control blocks the unsigned scripts, check `Get-ExecutionPolicy -List` and follow your administrator's policy. [PowerShell execution policies](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1)
 
-See [Windows troubleshooting](../troubleshooting/index.md#windows) for connection, startup and log checks.
+## Complete setup and sign in
+
+1. For a fresh installation, choose the dedicated distro. The installer enables or updates WSL 2 as needed and verifies the official Ubuntu **26.04.1 LTS** image against the pinned SHA-256 for your architecture before importing it as `minecraft-os`. A previous mcctl installation uses its saved distro name. To reuse an existing distro, choose an eligible WSL 2 installation of Ubuntu 22.04, 24.04, 26.04 or Debian 12 with a non-root default user. Review the read-only checks and proposed changes before approving them. Disable Docker Desktop integration for that distro if enabled.
+2. For a fresh distro, choose an Ubuntu user and enter and confirm its password at the masked prompts. This is the default non-root Linux login. If prompted to initialize the web console, create a separate dashboard administrator with its own name, email and password. Use a different password from the Linux account, with at least eight characters including an uppercase letter, a lowercase letter and a digit. Existing accounts, settings and worlds are reused on repair.
+3. Review LAN access and sign-in startup choices. Setup checks systemd and installs or reuses Docker Engine, Docker CLI, containerd, Buildx, Compose v2, Node.js 22 with npm, PM2, CA certificates, download tools, `build-essential`, Python 3 and the matching mcctl CLI **inside WSL**. Each component shows whether it is in progress, waiting, reused, verified or failed. Setup verifies the Docker daemon, Compose and mcctl's native SQLite dependency.
+4. If Windows needs to restart to enable WSL, save your work and sign back in with the **same Windows account**. Setup resumes with the same pinned installer and saved choices. When the dashboard is ready, setup opens [http://localhost:5000](http://localhost:5000). Sign in with the dashboard administrator account. To follow along with the server setup below, create a server after reviewing the [Minecraft EULA](https://www.minecraft.net/eula).
+
+Setup stores non-secret choices and progress in `%LOCALAPPDATA%\mcctl\installer\state.json`. It saves the new Linux password separately in `credentials.clixml`, protected by Windows DPAPI for the installing Windows user. Temporary dashboard credentials are protected during reboot resume and cleared after dashboard initialization. Uninstall removes the saved installer credentials.
+
+## Start after a restart
+
+If you enabled startup at Windows sign-in, it runs when the installing Windows account signs in. You can also start manually from the same account. Startup checks WSL, Docker, the Minecraft router and the dashboard, refreshes enabled LAN forwarding if WSL's address changed and opens the browser after the dashboard is ready. Keep the Windows host awake while people need access.
+
+For npm, re-enter the same `$Version` in a fresh session. For the ZIP, open the verified script folder.
+
+=== "npm"
+
+    ```powershell
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" start --open
+    ```
+
+=== "PowerShell ZIP"
+
+    ```powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Open
+    ```
+
+## Connect from another PC on your LAN
+
+Manage dashboard TCP **5000** and Minecraft Java TCP **25565** separately from Windows. Choose the Windows host's LAN IPv4 and use a trusted **Private** network profile. Public access is an explicit choice where offered. The API on TCP **5001** stays internal to WSL.
+
+=== "npm"
+
+    ```powershell
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" network
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" network --lan-console on --lan-minecraft on
+    ```
+
+    The first command shows status and offers to update it interactively. The second enables both services. Omit either flag to leave that service's setting as it is or use `off` to disable it.
+
+=== "PowerShell ZIP"
+
+    ```powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\network.ps1
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\network.ps1 -LanConsole Enabled -LanMinecraft Enabled
+    ```
+
+    The first command shows status. The second enables both services. Specify one switch to change that service independently, or use `Disabled` to turn it off.
+
+For a Windows LAN address of `192.168.1.42` and a server named `survival`, check both connections from another PC on the same network.
+
+1. Open `http://192.168.1.42:5000` in a browser and sign in with a dashboard account.
+2. In Minecraft Java Edition, choose **Multiplayer → Direct Connection**, enter `survival.192.168.1.42.nip.io:25565` and join the world. Use the server's Java Edition version. The router uses the server name in the hostname. A sleeping server may take a minute to wake.
+
+## Optional remote access with Tailscale
+
+You can skip Tailscale during setup and enable it later. The mcctl sidecar runs inside WSL and needs no additional Windows inbound rule or public router forwarding. In the Tailscale admin console, enable **MagicDNS** and **HTTPS Certificates**, then create a one-time tagged auth key. In your tailnet policy, grant the intended users or devices access to the sidecar tag on TCP **443** for the dashboard and **25565** for Minecraft. [Tailscale grants](https://tailscale.com/docs/features/access-control/grants/grants-explained)
+
+Use the optional setup prompt or run the existing mcctl CLI after local setup. Substitute your saved distro name if it differs from `minecraft-os`. Enter the auth key at the masked prompt.
+
+```powershell
+wsl.exe -d minecraft-os -- mcctl tailscale setup
+wsl.exe -d minecraft-os -- mcctl tailscale status
+```
+
+From an authorized tailnet device on another network, use the displayed HTTPS dashboard URL and sign in with a dashboard account. Join the world using the displayed Minecraft Java address, for example `survival.100.64.0.5.nip.io:25565` for a sidecar with the tailnet IPv4 `100.64.0.5`. Start the Windows installation after reboot to check the same node reconnects with its retained identity. [mcctl Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended)
+
+## Recover from a failure {#recovery}
+
+The failure screen shows the component, stage, diagnostic, first recovery step and `%LOCALAPPDATA%\mcctl\installer\install.log`. Use **Open installation log** to inspect the details. **Search Google for a fix** opens your browser only when selected. The query contains the component, version and sanitized diagnostic. Passwords, keys, usernames, private IPs and local paths are removed. After fixing the cause, choose **Retry** to recheck completed stages and continue, or **Exit** to return later.
+
+| Symptom | What to check |
+| --- | --- |
+| Virtualization or WSL feature check fails | Check **Task Manager → Performance → CPU → Virtualization** and enable it in your firmware if needed. Run `wsl.exe --status`, `wsl.exe --version` and `wsl.exe --list --verbose`. If setup requests a reboot or reports code `3010`, restart and sign back in as the installing Windows user. |
+| APT or DNS fails in WSL | Check that the Windows host has internet access. If the distro is already registered, run `wsl.exe -d minecraft-os -- getent hosts download.docker.com` using your distro name. Check VPN, proxy and DNS settings before retrying. |
+| Windows blocks an unsigned script | Check the exact release and ZIP hash. Inspect `Get-ExecutionPolicy -List`. If Group Policy, SmartScreen or application control prevents execution, ask the administrator for an approved installation path. |
+| Port 5000 or 25565 is already in use | Run `Get-NetTCPConnection -State Listen -LocalPort 5000,25565`. Look up the owning process with `Get-Process -Id <PID>` before deciding whether to free the port. If it belongs to this installation, check network status and run Repair. |
+| Local dashboard works but a LAN connection times out | Check the selected Windows LAN address, the Private profile, the individual LAN toggle and router client isolation. Run `Test-NetConnection 192.168.1.42 -Port 5000` or `Test-NetConnection survival.192.168.1.42.nip.io -Port 25565` on the other PC with your addresses. Start again to refresh a changed WSL address. |
+| Tailscale can't authenticate or connect | Check sidecar status, MagicDNS and HTTPS certificates. For an expired or rejected enrollment key, generate a new one-time tagged key. If the sidecar is connected but a client is denied, check its tailnet membership and grants to the sidecar tag and port. Local access is available while you resolve the tailnet issue. |
+
+To repair an existing setup, use the same release and Windows account. Repair rechecks the saved distro and completed stages using the existing accounts and data.
+
+=== "npm"
+
+    ```powershell
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" repair
+    ```
+
+=== "PowerShell ZIP"
+
+    ```powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+    ```
+
+## Uninstall and keep your worlds
+
+Back up your worlds first. Uninstall keeps existing distros and worlds by default. To remove the dedicated distro and all files inside it, take the offered backup or [export the distro with WSL](https://learn.microsoft.com/en-us/windows/wsl/basic-commands#export-a-distribution), check the backup, and explicitly confirm the exact distro name. For a reused distro, the installer preserves its registration and unrelated packages and PM2 services. WSL stays enabled.
+
+=== "npm"
+
+    ```powershell
+    npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" uninstall --keep-distro
+    ```
+
+=== "PowerShell ZIP"
+
+    ```powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1 -KeepDistro
+    ```
+
+| Windows change | What uninstall does |
+| --- | --- |
+| Windows Firewall and IPv4 port forwarding | Removes rules and mappings owned by this installation. |
+| Reboot resume and optional Windows sign-in startup | Clears installer-owned resume and scheduled tasks and their scripts. |
+| WSL idle settings and an optional memory cap in `%USERPROFILE%\.wslconfig` | Restores recorded values still owned by the installer and preserves unrelated edits. Changes take effect at the next WSL VM start. |
+| Optional AC power plan change | Restores the installer-owned change to the recorded settings. |
+| Installer state and secrets | Clears saved credentials and resume state. Diagnostic logs can remain. |
