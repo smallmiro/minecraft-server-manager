@@ -18,6 +18,7 @@ $proof = [ordered]@{
     Windows = $os.Caption; Build = $os.BuildNumber; Architecture = $arch; SupportedWindowsEdition = $true
     NodeArm64 = $false; CandidateNpm = $false; ZipChecksumVerified = $false; ZipSha256 = ''; SelectedArm64Image = $false
     VirtualMachinePlatformBefore = ''; WslUsableBefore = $false; FeatureExit = $null
+    WebDownloadAttempted = $false; WebDownloadExit = $null
     VirtualMachinePlatformAfter = ''; WslUsableAfter = $false; FeatureRestartRequired = $false
     ArmGuestImported = $false; ArmGuestStarted = $false; FixtureRemoved = $false
 }
@@ -62,6 +63,27 @@ try {
         & $powershell -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $payload 'lib/Admin.ps1') -Action Features
         $proof.FeatureExit = $LASTEXITCODE
         $proof.FeatureRestartRequired = $LASTEXITCODE -eq 3010
+        if ($proof.FeatureExit -notin 0,3010) {
+            'Trying the Microsoft-documented web download on this disposable runner.'
+            $info = [Diagnostics.ProcessStartInfo]::new()
+            $info.FileName = Join-Path $env:SystemRoot 'System32/wsl.exe'
+            $info.Arguments = '--install --no-distribution --web-download'
+            $info.UseShellExecute = $false
+            $info.RedirectStandardOutput = $true
+            $info.RedirectStandardError = $true
+            $info.RedirectStandardInput = $true
+            $native = [Diagnostics.Process]::Start($info)
+            $proof.WebDownloadAttempted = $true
+            try {
+                $native.StandardInput.Close()
+                $stdout = $native.StandardOutput.ReadToEndAsync()
+                $stderr = $native.StandardError.ReadToEndAsync()
+                if (!$native.WaitForExit(180000)) { $native.Kill(); throw 'The WSL web download did not exit within three minutes.' }
+                $proof.WebDownloadExit = $native.ExitCode
+                $proof.FeatureRestartRequired = $native.ExitCode -eq 3010
+                ($stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()).Replace([string][char]0,'') | Write-Host
+            } finally { $native.Dispose() }
+        }
     }
     $proof.VirtualMachinePlatformAfter = [string](Get-WindowsOptionalFeature -Online -FeatureName $featureName).State
     $proof.WslUsableAfter = [bool](Test-WslFeature $state)
