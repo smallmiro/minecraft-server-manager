@@ -31,7 +31,7 @@ Section
   File /oname=mcctl-LICENSE.txt "..\..\..\LICENSE"
   File "mcctl-components.txt"
   SetOutPath "$INSTDIR\lib"
-  File "lib\*.ps1"
+  File /x "Tailscale.ps1" "lib\*.ps1"
   SetOutPath "$INSTDIR\steps"
   File "steps\*.ps1"
   SetOutPath "$INSTDIR\wsl"

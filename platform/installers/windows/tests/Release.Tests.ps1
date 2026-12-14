@@ -35,6 +35,7 @@ Describe 'Packaged preview inspection' {
         foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','steps','wsl') {
             Copy-Item -LiteralPath (Join-Path $installer $path) -Destination $target -Recurse
         }
+        Remove-Item -LiteralPath "$target/lib/Tailscale.ps1"
         Copy-Item -LiteralPath "$installer/../../../LICENSE" -Destination "$target/mcctl-LICENSE.txt"
         [IO.File]::WriteAllText("$target/version.txt",'3.2.1')
         $uninstall=Join-Path $target 'uninstall.exe'
@@ -74,6 +75,14 @@ Describe 'Packaged preview inspection' {
     It 'rejects unexpected bundled files' {
         [IO.File]::WriteAllText("$target/other.txt",'unexpected')
         { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*other.txt*'
+    }
+    It 'keeps the terminal-only <RelativePath> out of the NSIS package' -TestCases @(
+        @{ RelativePath = 'tailscale.ps1' }
+        @{ RelativePath = 'lib\Tailscale.ps1' }
+    ) {
+        param($RelativePath)
+        Copy-Item -LiteralPath (Join-Path $installer $RelativePath) -Destination (Join-Path $target $RelativePath)
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw "Unexpected bundled file: $RelativePath"
     }
     It 'rejects an uninstaller outside the package directory' {
         $entry.UninstallString='"C:\other\uninstall.exe"'

@@ -40,6 +40,7 @@ function Assert-PreviewPayload($Source, $Target, $Version, $Entry) {
         'wsl\provision.sh','wsl\rootfs.json','mcctl-components.txt','mcctl-LICENSE.txt')
     foreach ($folder in 'lib','steps') {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Source $folder) -File -Filter '*.ps1') {
+            if ($folder -eq 'lib' -and $file.Name -eq 'Tailscale.ps1') { continue }
             $payload += Join-Path $folder $file.Name
         }
     }
