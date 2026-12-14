@@ -21,7 +21,8 @@ function Initialize-IntegrationId($Context) {
     }
 }
 
-function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Network','Remove')]$Action, $Address) {
+function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Network','Remove')]$Action, $Address,
+    [int[]]$Ports = @(5000,25565)) {
     $script = Join-Path $Context.InstallerRoot 'lib/Admin.ps1'
     $state = $Context.State
     $options = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$script,'-Action',$Action,
@@ -29,7 +30,11 @@ function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Network',
     if ($Action -ne 'Remove') {
         $options += @('-Distro',$state.Distro,'-Mode',$state.Mode,'-HostIp',$state.HostIp)
         if ($Action -eq 'Prepare') { $options += @('-Channel',$Context.Batch.Name) }
-        else { $options += @('-DistroId',$state.DistroId,'-Destination',$Address) }
+        else {
+            $options += @('-DistroId',$state.DistroId)
+            if ($Address) { $options += @('-Destination',$Address) }
+        }
+        if ($Action -eq 'Network') { $options += @('-LanPorts',($Ports -join ',')) }
         if ($state.NoAutoStart) { $options += '-NoAutoStart' }
         if ($state.KeepAwake) { $options += '-KeepAwake' }
         if ($state.PublicNetwork) { $options += '-PublicNetwork' }
@@ -41,20 +46,20 @@ function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Network',
     return Start-Process -FilePath $powershell -Verb RunAs -PassThru -ArgumentList $arguments
 }
 
-function Invoke-SystemBatch($Context, [ValidateSet('Install','Network','Remove')]$Action, $Address) {
+function Invoke-SystemBatch($Context, [ValidateSet('Install','Network','Remove')]$Action, $Address, [int[]]$Ports = @(5000,25565)) {
     if ($Context.Batch -and $Action -eq 'Install') {
         $process = $Context.Batch.Process
         Send-BatchRequest $Context $Address
     } else {
-        $process = Start-SystemBatch $Context $Action $Address
+        $process = Start-SystemBatch $Context $Action $Address -Ports $Ports
     }
     $process.WaitForExit()
     return $process.ExitCode
 }
 
-function Test-McctlLanResources($Owner, $Address) {
+function Test-McctlLanResources($Owner, $Address, [int[]]$Ports = @(5000,25565)) {
     $enabled = @(Get-McctlLanPorts $Owner)
-    foreach ($port in 5000,25565) {
+    foreach ($port in $Ports) {
         $name = if ($port -eq 5000) { 'mcctl-console' } else { 'mcctl-router' }
         if ($port -notin $enabled) {
             if ($name -in $Owner.Rules -or $Owner.Ports.Port -contains $port) { return $false }

@@ -280,6 +280,25 @@ Describe 'Logon orchestration' {
         Should -Invoke Start-BootServices -Times 1 -Exactly
         Should -Invoke Publish-BootAddress -Times 0
     }
+    It 'starts a stopped Docker service in the guest before recovering the router' {
+        $guest = @{ State = [pscustomobject]@{ LinuxUser='builder' } }
+        $script:dockerStarted = $false
+        Mock Get-BootContext { $guest }
+        Mock Invoke-Linux {
+            if ($Command -contains 'is-active') { return [pscustomobject]@{ ExitCode=3 } }
+            if ($Command -contains 'systemctl' -and $Command -contains 'start') {
+                $script:dockerStarted = $true
+            }
+            if ($Command -contains 'router' -and !$script:dockerStarted) { throw 'Docker was not started first.' }
+        }
+        Mock Test-Router { $false }
+        Mock Get-ServiceReport { @{ healthy=$true } }
+        Start-BootServices $owner
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $User -eq 'root' -and ($Command -join ' ') -eq 'systemctl start docker'
+        }
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command -contains 'router' }
+    }
     It 'does not touch a different registration with the old name' {
         $owner.DistroId='{other}'
         { Invoke-BootSession $owner } | Should -Throw '*registration*'
@@ -293,6 +312,14 @@ Describe 'Logon orchestration' {
         Invoke-BootForward $owner
         Should -Invoke Invoke-McctlMachineLock -Times 1 -Exactly
         Should -Invoke Set-McctlForward -Times 1 -Exactly -ParameterFilter { $Owner.DisableLanMinecraft }
+    }
+    It 'does not apply an older guest address after receiving a new signal while waiting' {
+        $script:insideMachineLock = $false
+        Mock Invoke-McctlMachineLock { $script:insideMachineLock = $true; & $Operation }
+        Mock Read-BootAddress { if ($script:insideMachineLock) { '172.27.102.70' } else { '172.27.102.69' } }
+        Invoke-BootForward $owner
+        Should -Invoke Set-McctlForward -Times 1 -Exactly -ParameterFilter { $Destination -eq '172.27.102.70' }
+        Should -Invoke Set-McctlForward -Times 0 -ParameterFilter { $Destination -eq '172.27.102.69' }
     }
     It 'updates forwarding without invoking WSL in the elevated job' {
         Invoke-BootForward $owner
@@ -324,6 +351,7 @@ Describe 'Manual Windows runtime and LAN control' {
             Sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
         }
         Mock Get-MachineState { $owner }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{test}'; Version=2 } }
         Mock Invoke-BootSession {}
         Mock Get-GuestAddress { '172.27.102.70' }
         Mock Test-McctlLanResources { $true }
@@ -355,6 +383,34 @@ Describe 'Manual Windows runtime and LAN control' {
         Should -Invoke Invoke-BootSession -Times 0
         Should -Invoke Get-GuestAddress -Times 0
         Should -Invoke Invoke-SystemBatch -Times 0
+    }
+    It 'does not apply network changes to another live registration using the same name' {
+        Mock Find-Distribution { [pscustomobject]@{ Id='{replaced}'; Version=2 } }
+        { Get-WindowsRuntimeOwner $ctx } | Should -Throw '*registration*'
+        Should -Invoke Get-GuestAddress -Times 0
+    }
+    It 'closes only the selected LAN service without waking WSL for a destination' {
+        $ctx.State.DisableLanConsole = $true
+        Update-WindowsLan $ctx $owner -Ports @(5000)
+        Should -Invoke Get-GuestAddress -Times 0
+        Should -Invoke Invoke-SystemBatch -Times 1 -Exactly -ParameterFilter {
+            $Action -eq 'Network' -and !$Address -and $Ports.Count -eq 1 -and $Ports[0] -eq 5000
+        }
+    }
+    It 'reports a pending closure when an owned rule or proxy is still present' {
+        Mock Get-MachineState {
+            [pscustomobject]@{
+                Id='managed'; DistroId='{test}'; HostIp='192.168.10.15'; Ready=$true
+                Sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+                DisableLanConsole=$true; Rules=@('mcctl-console')
+                Ports=@([pscustomobject]@{ Port=5000; Destination='172.27.102.69' })
+            }
+        }
+        Mock Get-NetFirewallRule { [pscustomobject]@{ Description='managed' } } -ParameterFilter { $Name -eq 'mcctl-console' }
+        Mock Get-ForwardTarget { '172.27.102.69/5000' } -ParameterFilter { $Port -eq 5000 }
+        $console = (Get-WindowsLanStatus $ctx).Services | Where-Object Port -eq 5000
+        $console.Enabled | Should -BeFalse
+        $console.Pending | Should -BeTrue
     }
 }
 

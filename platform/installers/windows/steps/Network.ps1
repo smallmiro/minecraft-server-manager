@@ -83,10 +83,16 @@ function Get-McctlLanPorts($Owner) {
     if (!$Owner.DisableLanMinecraft) { 25565 }
 }
 
-function Set-McctlForward($Owner, $Destination) {
+function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
+    $active = @(Get-McctlLanPorts $Owner)
+    $disabled = @($Ports | Where-Object { $_ -notin $active })
+    if ($Owner.Ports | Where-Object { $_.Port -in $disabled }) {
+        Remove-McctlForward $Owner -Ports $disabled
+        $Owner.Ports = @($Owner.Ports | Where-Object { $_.Port -notin $disabled })
+        Save-MachineState $Owner
+    }
     $pending = @()
-    $enabled = @(Get-McctlLanPorts $Owner)
-    foreach ($port in $enabled) {
+    foreach ($port in ($Ports | Where-Object { $_ -in $active })) {
         $entry = $Owner.Ports | Where-Object Port -eq $port
         $target = Get-ForwardTarget $Owner.HostIp $port
         if ((Get-ForwardTarget '0.0.0.0' $port) -or
@@ -120,12 +126,6 @@ function Set-McctlForward($Owner, $Destination) {
         $entry.Pending = $null
         Save-MachineState $Owner
     }
-    $disabled = @(5000,25565 | Where-Object { $_ -notin $enabled })
-    if ($Owner.Ports | Where-Object { $_.Port -in $disabled }) {
-        Remove-McctlForward $Owner -Ports $disabled
-        $Owner.Ports = @($Owner.Ports | Where-Object { $_.Port -notin $disabled })
-        Save-MachineState $Owner
-    }
 }
 
 function Remove-McctlForward($Owner, [int[]]$Ports = @(5000,25565)) {
@@ -157,10 +157,10 @@ function Test-McctlRule($Owner, $Rule, $Port) {
         ($addressFilter.LocalAddress -join ',') -eq $Owner.HostIp
 }
 
-function Set-McctlFirewall($Owner) {
+function Set-McctlFirewall($Owner, [int[]]$Ports = @(5000,25565)) {
     $profile = if ($Owner.PublicNetwork) { @('Private','Public') } else { 'Private' }
     $enabled = @(Get-McctlLanPorts $Owner)
-    foreach ($port in 5000,25565) {
+    foreach ($port in $Ports) {
         $name = if ($port -eq 5000) { 'mcctl-console' } else { 'mcctl-router' }
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
         if ($port -notin $enabled) {
