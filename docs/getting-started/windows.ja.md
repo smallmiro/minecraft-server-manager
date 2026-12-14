@@ -182,7 +182,7 @@ fi
 
 ネットワークの IPv4 サブネットと直結ルートを比較します。同じサブネットが 2 つのブリッジにあれば競合しています。カスタムのブリッジ名は出力の `com.docker.network.bridge.name` に表示されます。ユーザー定義ブリッジに Docker が自動で付ける名前は通常 `br-` にネットワーク ID の先頭 12 文字を続けたものです。ルーターへの経路が競合するインターフェイスを選ぶ場合は、サブネットを変更します。 [Docker ブリッジのオプション](https://docs.docker.com/engine/network/drivers/bridge/#options)
 
-1. 同じシェルで `"${compose[@]}" --profile '*' down` を実行し、影響のあるプロジェクトのコンテナだけを停止して削除します。外部 Docker ネットワークとワールドデータは保持されます。 [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
+1. 同じシェルで `"${compose[@]}" --profile tailscale down` を実行し、影響のあるプロジェクトのコンテナだけを停止して削除します。外部 Docker ネットワークとワールドデータは保持されます。 [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
 2. 使われていないプライベート IPv4 CIDR と新しい Docker ネットワーク名を選びます。`docker network create --driver bridge --subnet CIDR NAME` の `CIDR` と `NAME` を実際の値に置き換えて実行します。インストール先の `.env` で `MINECRAFT_NETWORK` と `MINECRAFT_SUBNET` に同じ値を設定します。
 3. `mcctl up --root "$root"` を実行してから Minecraft サーバーを再起動します。Tailscale を使用している場合は `mcctl tailscale setup --root "$root"` を実行し、保存済みのノード状態を再利用して新しいサブネットのサイドカーアドレスを割り当てます。PROXY プロトコルをオフにしていた場合は `--no-proxy-protocol` を追加します。Vanilla のダウンロードが完了し、プレイヤーがワールドに参加できることを確認してください。
 
