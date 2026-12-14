@@ -68,7 +68,8 @@ export function makePowerShellCall(command, options, installerRoot) {
     (command === 'tailscale' && ['setup', 'start'].includes(options.action));
   const args = ['-NoLogo', '-NoProfile'];
   if (!interactive) args.push('-NonInteractive');
-  args.push('-ExecutionPolicy', 'Bypass', '-File', path.join(installerRoot, scripts[command]), '-Locale', locale);
+  args.push('-ExecutionPolicy', 'Bypass', '-File', path.join(installerRoot, scripts[command]));
+  if (locale) args.push('-Locale', locale);
 
   if (command === 'inspect') args.push('-McctlSpec', version);
   if (command === 'install') {

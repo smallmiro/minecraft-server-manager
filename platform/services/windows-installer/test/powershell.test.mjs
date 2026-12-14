@@ -13,6 +13,7 @@ test('Windows PowerShell 5.1 receives Unicode secrets as one stdin line and repo
   writeFileSync(join(root, 'inspect.ps1'), '\uFEFF' + [
     'param([string]$Locale, [string]$McctlSpec)',
     '[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)',
+    'if (!$PSBoundParameters.ContainsKey("Locale")) { $Locale = "en" }',
     '[pscustomobject]@{name = "テスト 배포판"; locale = $Locale; version = $McctlSpec} | ConvertTo-Json',
   ].join('\r\n'));
   writeFileSync(join(root, 'install.ps1'), '\uFEFF' + [
@@ -33,6 +34,8 @@ test('Windows PowerShell 5.1 receives Unicode secrets as one stdin line and repo
   assert.match(locale, /^[a-z]{2,3}(?:-[A-Z]{2,4})*$/i);
   const inspected = await backend.run('inspect', { version: '3.2.1', locale: 'ja' });
   assert.deepEqual(inspected, { code: 0, data: { name: 'テスト 배포판', locale: 'ja', version: '3.2.1' } });
+  const saved = await backend.run('inspect', { version: '3.2.1' });
+  assert.deepEqual(saved, { code: 0, data: { name: 'テスト 배포판', locale: 'en', version: '3.2.1' } });
   const status = [];
   const result = await backend.run('install', {
     version: '3.2.1', locale: 'ko', settings: { linuxUser: 'mcctl' },

@@ -128,10 +128,19 @@ test('repair preserves configured identities and the pending language', async ()
     results: { inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } }, install: { code: 3010 } },
   });
   assert.equal(await runCli(['repair'], h.options), 3010);
-  assert.deepEqual(h.calls.map(({ command, locale }) => [command, locale]), [['inspect', 'en'], ['install', 'ja']]);
+  assert.deepEqual(h.calls.map(({ command, locale }) => [command, locale]), [['inspect', undefined], ['install', 'ja']]);
   assert.equal(h.calls[1].resume, true);
   assert.deepEqual(h.calls[1].credentials, {});
   assert.match(h.output.join('\n'), /再起動/);
+});
+
+test('an explicit repair locale overrides the saved language', async () => {
+  const h = harness({
+    results: { inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } }, install: { code: 3010 } },
+  });
+  assert.equal(await runCli(['repair', '--locale', 'ko'], h.options), 3010);
+  assert.deepEqual(h.calls.map(({ command, locale }) => [command, locale]), [['inspect', 'ko'], ['install', 'ko']]);
+  assert.match(h.output.join('\n'), /Windows를 다시 시작/);
 });
 
 test('retry reviews a changed existing-distro plan before sending its new consent hash', async () => {

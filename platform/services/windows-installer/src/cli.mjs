@@ -356,7 +356,7 @@ async function install(context, args) {
   let introduced = false;
   const result = await withRecovery(async () => {
     if (!plan) {
-      const inspected = await runBackend('inspect', context);
+      const inspected = await runBackend('inspect', context, { locale: args.locale ? context.locale : undefined });
       if (inspected.code !== 0) return inspected;
       if (!args.locale && inspected.data?.locale) {
         context.locale = selectLocale(inspected.data.locale);
