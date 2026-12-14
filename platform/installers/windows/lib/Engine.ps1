@@ -205,7 +205,16 @@ function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [swit
     $bytes = $null
     $write = $null
     try {
-        $process.Start() | Out-Null
+        # Windows PowerShell 5.1 initializes the redirected input writer from
+        # Console.InputEncoding and may flush its preamble before raw writes.
+        $inputEncoding = [Console]::InputEncoding
+        $hasPreamble = $inputEncoding.GetPreamble().Length -gt 0
+        try {
+            if ($hasPreamble) { [Console]::InputEncoding = [Text.UTF8Encoding]::new($false) }
+            $process.Start() | Out-Null
+        } finally {
+            if ($hasPreamble) { [Console]::InputEncoding = $inputEncoding }
+        }
         if ($OnOutputLine) { $read = $process.StandardOutput.ReadLineAsync() }
         else { $stdout = $process.StandardOutput.ReadToEndAsync() }
         $stderr = $process.StandardError.ReadToEndAsync()
