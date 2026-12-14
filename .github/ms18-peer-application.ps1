@@ -30,7 +30,7 @@ foreach($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','step
     . (Join-Path $root $script)
 }
 $receiptPath=Join-Path $env:RUNNER_TEMP 'ms18-virtual-peer-result.json'
-$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;GuestPrerequisites=$false;GuestPasswordApplied=$false;IndependentPeer=$false;GuestReleaseInstalled=$false;GuestServices=$false;HostFirewall=$false;PublicProfileOptIn=$false;DashboardFromPeer=$false;GameFromPeer=$false;GameLog=$false;ApiPrivate=$false;Removed=$false}
+$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;GuestPrerequisites=$false;GuestPasswordApplied=$false;IndependentPeer=$false;GuestReleaseInstalled=$false;GuestServices=$false;HostFirewall=$false;PublicProfileOptIn=$false;DashboardFromPeer=$false;GameFromPeer=$false;GameLog=$false;ApiPrivate=$false;RegisteredTasksRan=$false;RecoveredDashboard=$false;RefreshedTaskForwarding=$false;Removed=$false}
 function Save-Proof {
     [IO.File]::WriteAllText($receiptPath,($proof|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
 }
@@ -54,7 +54,7 @@ $safePassword='FixturePeer-'+[guid]::NewGuid().ToString('N')
 $secureLinux=ConvertTo-SecureString ('FixtureLinux-'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force
 $ctx=New-InstallContext $stateDir $root @{
     DistroName=$name;LinuxUser=$identityName;McctlSpec='3.3.0';AdminName='Peer Fixture';AdminEmail='mcctl-peer@example.test'
-    Locale='en';NoAutoStart=$true;NoTelemetry=$true;LanConsole='Enabled';LanMinecraft='Enabled'
+    Locale='en';NoAutoStart=$false;NoTelemetry=$true;LanConsole='Enabled';LanMinecraft='Enabled'
 }
 $ctx.State|Add-Member NoteProperty LinuxAccountChecked $false
 Save-LinuxCredential $ctx $secureLinux
@@ -212,7 +212,7 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
         throw 'Vanilla fixture failed on the clean runner.'
     }
     $guestAddress=Get-GuestAddress $ctx
-    $owner=[pscustomobject]@{Id=[guid]::NewGuid().ToString();Sid=$identity.User.Value;Distro=$name;DistroId=$registration.Id;Mode='new';HostIp=$hostIp;Destination=$guestAddress;NoAutoStart=$true;KeepAwake=$false;PublicNetwork=[bool]$public;DisableLanConsole=$false;DisableLanMinecraft=$false;LanPorts=@(5000,25565)}
+    $owner=[pscustomobject]@{Id=[guid]::NewGuid().ToString();Sid=$identity.User.Value;Distro=$name;DistroId=$registration.Id;Mode='new';HostIp=$hostIp;Destination=$guestAddress;NoAutoStart=$false;KeepAwake=$false;PublicNetwork=[bool]$public;DisableLanConsole=$false;DisableLanMinecraft=$false;LanPorts=@(5000,25565)}
     Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root }
     if(!(Test-McctlLanResources (Get-MachineState) $guestAddress)){throw 'Windows LAN rules failed verification.'}
     $proof.HostFirewall=$true
@@ -234,6 +234,46 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     Save-Proof
     'The separate Linux client address authenticated at the dashboard and joined the real Vanilla world through Windows forwarding.'
     Game @('stop',$server)|Out-Null
+    GuestRoot @('ip','netns','delete',$namespace)|Out-Null
+    $peerCreated=$false
+    $ctx.State.Completed=@('Preflight','WSL','Distribution','Provision','Services','Verify','System')
+    $ctx.State.Integration=Get-MachineState
+    Save-InstallState $ctx
+    $ctx.State.Integration.Tasks | ForEach-Object {
+        $task=Get-ScheduledTask -TaskName $_ -TaskPath '\'
+        if(!(Test-LoginJob $ctx.State.Integration $task $_)){throw "Invalid fixture login task $_"}
+    }
+    Invoke-McctlMachineLock { Set-McctlForward (Get-MachineState) $peerIp }
+    if((Get-ForwardTarget $hostIp 5000) -cne "$peerIp/5000"){throw 'The forwarding recovery fixture was not seeded.'}
+    Remove-ItemProperty -LiteralPath 'HKCU:\Volatile Environment' -Name "mcctl-$($owner.Id)" -ErrorAction SilentlyContinue
+    Invoke-Wsl -Arguments @('--terminate',$name)|Out-Null
+    $taskStart=Get-Date
+    Start-ScheduledTask -TaskName 'mcctl-boot' -TaskPath '\'
+    Start-ScheduledTask -TaskName 'mcctl-forward' -TaskPath '\'
+    $bootLog=Join-Path $stateDir 'boot.log'
+    $until=$taskStart.AddMinutes(4)
+    $ran=$false
+    $forwarded=$false
+    do {
+        $bootTask=Get-ScheduledTaskInfo -TaskName 'mcctl-boot' -TaskPath '\'
+        $forwardTask=Get-ScheduledTaskInfo -TaskName 'mcctl-forward' -TaskPath '\'
+        $ran=$bootTask.LastRunTime -ge $taskStart.AddSeconds(-2) -and $forwardTask.LastRunTime -ge $taskStart.AddSeconds(-2) -and
+            $bootTask.LastTaskResult -eq 0 -and $forwardTask.LastTaskResult -eq 0
+        $ready=(Test-Path -LiteralPath $bootLog) -and ((Get-Content -LiteralPath $bootLog -Raw) -match 'Console ready')
+        $bootAddress=Read-BootAddress (Get-MachineState)
+        $forwarded=$bootAddress -and $bootAddress -cne $peerIp -and (Get-ForwardTarget $hostIp 5000) -ceq "$bootAddress/5000" -and
+            (Get-ForwardTarget $hostIp 25565) -ceq "$bootAddress/25565"
+        if($ran -and $ready -and $forwarded){break}
+        Start-Sleep -Seconds 3
+    } until ([DateTime]::UtcNow -gt $until)
+    $proof.RegisteredTasksRan=[bool]$ran
+    $proof.RefreshedTaskForwarding=[bool]$forwarded
+    $proof.RecoveredDashboard=[bool]($ready -and (Test-ConsoleHttp))
+    Save-Proof
+    if(!$proof.RegisteredTasksRan -or !$proof.RecoveredDashboard -or !$proof.RefreshedTaskForwarding){
+        throw "Task runtime recovery incomplete (boot result $($bootTask.LastTaskResult); forwarding result $($forwardTask.LastTaskResult))."
+    }
+    'Task Scheduler ran both installed owner actions after WSL termination, restored the dashboard, and replaced the stale forwarding destination.'
 }finally{
     try{
         if($owner -and (Get-MachineState).Id -ceq $owner.Id){
