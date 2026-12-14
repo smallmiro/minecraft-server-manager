@@ -27,7 +27,8 @@ class TerminalReleaseTest(unittest.TestCase):
         self.source = self.folder / "installer"
         self.payload = dict.fromkeys([
             "install.ps1", "inspect.ps1", "start.ps1", "network.ps1", "uninstall.ps1",
-            "mcctl-boot.ps1", "mcctl-LICENSE.txt", "lib/Engine.ps1", "wsl/rootfs.json",
+            "tailscale.ps1", "lib/Tailscale.ps1", "mcctl-boot.ps1", "mcctl-LICENSE.txt",
+            "lib/Engine.ps1", "wsl/rootfs.json",
             "locales/installer.en.json", "locales/installer.ko.json", "locales/installer.ja.json",
         ], b"fixture\n")
         self.payload["wsl/provision.sh"] = b"#!/bin/bash\n"
@@ -85,6 +86,15 @@ class TerminalReleaseTest(unittest.TestCase):
         self.pack()
         with self.assertRaisesRegex(ValueError, "bundled version"):
             build(self.folder, self.version, self.source)
+
+    def test_both_tailscale_runtime_scripts_are_required(self):
+        for name in ("tailscale.ps1", "lib/Tailscale.ps1"):
+            with self.subTest(name=name):
+                data = self.payload.pop(name)
+                self.pack()
+                with self.assertRaisesRegex(ValueError, "Missing or empty runtime assets: " + name):
+                    build(self.folder, self.version, self.source)
+                self.payload[name] = data
 
     def test_missing_changed_extra_metadata_and_unsafe_files_are_rejected(self):
         cases = [

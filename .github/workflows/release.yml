@@ -196,9 +196,33 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+  windows-verify-guest:
+    name: Verify the published guest CLI for Windows
+    needs: [windows-build, publish-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      MCCTL_WINDOWS_NPM_SHA256: ${{ needs.windows-build.outputs.npm-sha256 }}
+      MCCTL_WINDOWS_ZIP_SHA256: ${{ needs.windows-build.outputs.zip-sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.windows-build.outputs.artifact-id }}
+          path: preview
+          merge-multiple: true
+      - name: Pack, install and initialize the exact published guest CLI
+        run: python3 platform/installers/windows/terminal_release.py verify-guest --directory preview
+
   windows-publish:
     name: Publish the verified Windows terminal release
-    needs: [windows-build, create-release]
+    needs: [windows-build, windows-verify-guest, create-release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -219,8 +243,6 @@ jobs:
           artifact-ids: ${{ needs.windows-build.outputs.artifact-id }}
           path: preview
           merge-multiple: true
-      - name: Pack, install and initialize the exact published guest CLI
-        run: python3 platform/installers/windows/terminal_release.py verify-guest --directory preview
       - name: Verify or stage the ZIP and checksum before publishing to npm
         env:
           GH_TOKEN: ${{ github.token }}
@@ -237,10 +259,10 @@ jobs:
   create-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [publish-npm, windows-tag, windows-build]
+    needs: [publish-npm, windows-tag, windows-verify-guest]
     if: >-
       !cancelled() && needs.publish-npm.result == 'success' &&
-      (needs.windows-tag.outputs.numeric == 'false' || needs.windows-build.result == 'success')
+      (needs.windows-tag.outputs.numeric == 'false' || needs.windows-verify-guest.result == 'success')
 
     permissions:
       contents: write

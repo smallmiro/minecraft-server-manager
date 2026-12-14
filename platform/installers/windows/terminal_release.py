@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_PATH = Path("platform/services/windows-installer")
 REQUIRED_PAYLOAD = {
     "install.ps1", "inspect.ps1", "start.ps1", "network.ps1", "uninstall.ps1",
+    "tailscale.ps1", "lib/Tailscale.ps1",
     "mcctl-boot.ps1", "mcctl-LICENSE.txt", "lib/Engine.ps1", "wsl/provision.sh",
     "wsl/rootfs.json", "locales/installer.en.json", "locales/installer.ko.json",
     "locales/installer.ja.json",
