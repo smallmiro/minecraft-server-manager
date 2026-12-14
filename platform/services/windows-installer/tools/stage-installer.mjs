@@ -1,5 +1,5 @@
 import {
-  copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync,
+  copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,6 +14,7 @@ export const installerFiles = [
   'inspect.ps1',
   'start.ps1',
   'network.ps1',
+  'tailscale.ps1',
   'uninstall.ps1',
   'mcctl-boot.ps1',
   'mcctl-components.txt',
@@ -24,6 +25,7 @@ export const installerFiles = [
   'lib/InstallerLanguage.ps1',
   'lib/Machine.ps1',
   'lib/Runtime.ps1',
+  'lib/Tailscale.ps1',
   'lib/Wizard.ps1',
   'locales/installer.en.json',
   'locales/installer.ja.json',
@@ -61,7 +63,8 @@ function removeStaged(path) {
   if (entry) rmSync(path, { recursive: true });
 }
 
-export function copyInstaller(source, output, license) {
+export function copyInstaller(source, output, license, version) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric installer version.');
   const assets = installerFiles.map((relative) => [assertAsset(source, relative), relative]);
   assets.push([assertAsset(dirname(license), basename(license)), 'mcctl-LICENSE.txt']);
   const staging = mkdtempSync(join(dirname(output), '.installer-'));
@@ -71,6 +74,7 @@ export function copyInstaller(source, output, license) {
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(original, target);
     }
+    writeFileSync(join(staging, 'version.txt'), version);
     removeStaged(output);
     renameSync(staging, output);
   } finally {
@@ -91,6 +95,6 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       readVersion(join(packageDir, '../cli/package.json')) !== projectVersion) {
       throw new Error('The Windows installer, mcctl CLI and workspace package versions must match.');
     }
-    copyInstaller(sourceDir, destination, join(repo, 'LICENSE'));
+    copyInstaller(sourceDir, destination, join(repo, 'LICENSE'), projectVersion);
   }
 }

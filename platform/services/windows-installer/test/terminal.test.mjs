@@ -70,7 +70,7 @@ test('Windows locale, override, English fallback and message catalog completenes
 test('new distro collects distinct credentials, asks for consent and opens without repeating setup', async () => {
   const h = harness({
     input: ['', 'steve', 'Linux-password-1', 'Linux-password-1', 'Steve', 'steve@example.org',
-      'Dashboard-password-2', 'Dashboard-password-2', true, false, true, true],
+      'Dashboard-password-2', 'Dashboard-password-2', true, false, true, true, false],
     results: {
       inspect: { code: 0, data: { installed: false, distributions: [] } },
       install: ({ onStatus }) => {
@@ -106,7 +106,7 @@ test('existing distribution requires the inspected plan and preserves credential
   const planHash = 'c'.repeat(64);
   const distro = { name: 'Ubuntu 26.04', eligible: true, existingInstall: true, details: ['Docker will be reused'], planHash };
   const h = harness({
-    input: [distro.name, false, true, false, true],
+    input: [distro.name, false, true, false, true, false],
     results: { inspect: { code: 0, data: { installed: false, distributions: [distro] } } },
   });
   assert.equal(await runCli(['install'], h.options), 0);
@@ -167,6 +167,56 @@ test('repair can request a missing Linux password without replacing its saved us
   assert.equal(await runCli(['repair'], h.options), 0);
   assert.equal(h.calls[1].settings.linuxUser, undefined);
   assert.deepEqual(h.calls[1].credentials, { LinuxPassword: 'Linux-secret-1' });
+});
+
+test('a different package version cannot continue a pending Windows installation', async () => {
+  const h = harness({
+    results: { inspect: { code: 0, data: { pending: true, pendingVersion: '3.2.0' } } },
+  });
+  assert.equal(await runCli(['repair'], h.options), 1);
+  assert.deepEqual(h.calls.map(({ command }) => command), ['inspect']);
+  assert.match(h.output.join('\n'), /@minecraft-docker\/mcctl-wsl@3\.2\.0 repair/);
+});
+
+test('declined or failed optional Tailscale enrollment keeps the completed local installation', async () => {
+  for (const choice of [false, null, true]) {
+    const h = harness({
+      input: ['', 'steve', 'Linux-password-1', 'Linux-password-1', 'Steve', 'steve@example.org',
+        'Dashboard-password-2', 'Dashboard-password-2', false, false, false, true, choice],
+      results: {
+        inspect: { code: 0, data: { distributions: [] } },
+        tailscale: { code: 1, failure: { code: 'internal', message: 'private-auth-key' } },
+      },
+    });
+    assert.equal(await runCli(['install'], h.options), 0);
+    assert.deepEqual(h.calls.map(({ command }) => command),
+      ['inspect', 'install', 'start', 'network', ...(choice === true ? ['tailscale'] : [])]);
+    assert.doesNotMatch(h.output.join('\n'), /private-auth-key/);
+  }
+});
+
+test('Tailscale shows the console and Minecraft addresses for the verified online node', async () => {
+  const h = harness({ interactive: false, results: { tailscale: { code: 0, data: {
+    setUp: true, online: true, container: 'running', dnsName: 'games.example.ts.net.',
+    consoleUrl: 'https://games.example.ts.net/', authUrl: 'https://example.org/private',
+  } } } });
+  assert.equal(await runCli(['tailscale', 'status'], h.options), 0);
+  assert.equal(h.calls[0].action, 'status');
+  assert.match(h.output.join('\n'), /https:\/\/games\.example\.ts\.net/);
+  assert.match(h.output.join('\n'), /games\.example\.ts\.net:25565/);
+  assert.doesNotMatch(h.output.join('\n'), /private/);
+  assert.equal(await runCli(['tailscale', 'setup'], h.options), 2);
+  assert.equal(h.calls.length, 1);
+});
+
+test('Tailscale passes no auth key and uses native terminal input for enrollment', () => {
+  const setup = makePowerShellCall('tailscale', { locale: 'ja', action: 'setup' }, 'C:/installer');
+  assert.equal(setup.interactive, true);
+  assert.equal(setup.stdin, undefined);
+  assert.deepEqual(setup.args.slice(-4), ['-Locale', 'ja', '-Action', 'setup']);
+  const status = makePowerShellCall('tailscale', { locale: 'ja', action: 'status' }, 'C:/installer');
+  assert.equal(status.interactive, false);
+  assert.deepEqual(status.args.slice(-3), ['-Action', 'status', '-Json']);
 });
 
 test('known diagnostics offer local recovery and retry without passing raw output to Google', async () => {

@@ -17,11 +17,14 @@ test('the npm payload includes only runtime files and a failed rebuild preserves
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, 'source:' + name);
   }
-  copyInstaller(source, output, license);
+  copyInstaller(source, output, license, '3.3.0');
   for (const name of installerFiles) assert.equal(readFileSync(join(output, name), 'utf8'), 'source:' + name);
   assert.equal(readFileSync(join(output, 'mcctl-LICENSE.txt'), 'utf8'), 'Apache-2.0');
+  assert.equal(readFileSync(join(output, 'version.txt'), 'utf8'), '3.3.0');
+  assert(existsSync(join(output, 'tailscale.ps1')));
   for (const name of ['tests/test.ps1', 'private.env', 'lib/Unknown.ps1']) assert(!existsSync(join(output, name)));
   rmSync(join(source, 'install.ps1'));
-  assert.throws(() => copyInstaller(source, output, license), /Missing or unexpected installer asset/);
+  assert.throws(() => copyInstaller(source, output, license, '3.3.1'), /Missing or unexpected installer asset/);
   assert.equal(readFileSync(join(output, 'install.ps1'), 'utf8'), 'source:install.ps1');
+  assert.equal(readFileSync(join(output, 'version.txt'), 'utf8'), '3.3.0');
 });

@@ -20,6 +20,7 @@ const scripts = {
   start: 'start.ps1',
   network: 'network.ps1',
   uninstall: 'uninstall.ps1',
+  tailscale: 'tailscale.ps1',
 };
 
 export function safeFailure(failure, lastComponent) {
@@ -63,7 +64,8 @@ function addNetworkOptions(args, settings = {}) {
 export function makePowerShellCall(command, options, installerRoot) {
   if (!Object.hasOwn(scripts, command)) throw new TypeError('Unknown PowerShell command');
   const { locale, version, settings = {}, credentials = {} } = options;
-  const interactive = command === 'uninstall' && !options.keepDistro;
+  const interactive = (command === 'uninstall' && !options.keepDistro) ||
+    (command === 'tailscale' && ['setup', 'start'].includes(options.action));
   const args = ['-NoLogo', '-NoProfile'];
   if (!interactive) args.push('-NonInteractive');
   args.push('-ExecutionPolicy', 'Bypass', '-File', path.join(installerRoot, scripts[command]), '-Locale', locale);
@@ -84,6 +86,10 @@ export function makePowerShellCall(command, options, installerRoot) {
     addNetworkOptions(args, settings);
   }
   if (command === 'uninstall' && options.keepDistro) args.push('-KeepDistro');
+  if (command === 'tailscale') {
+    args.push('-Action', options.action);
+    if (options.action === 'status') args.push('-Json');
+  }
   return { args, interactive };
 }
 
@@ -136,7 +142,7 @@ export function createBackend({ env = process.env, root = installerRoot() } = {}
     logPath: directory && path.join(directory, 'install.log'),
     async run(command, options) {
       const call = makePowerShellCall(command, options, root);
-      const readsJson = command === 'inspect' || command === 'network';
+      const readsJson = command === 'inspect' || command === 'network' || (command === 'tailscale' && options.action === 'status');
       let json = '';
       let failure;
       const result = await powershell(executable, call.args, {

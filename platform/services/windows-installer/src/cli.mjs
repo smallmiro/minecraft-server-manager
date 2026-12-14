@@ -2,7 +2,8 @@ import { isIPv4 } from 'node:net';
 import { selectLocale, translator } from './messages.mjs';
 import { safeFailure, searchUrl } from './powershell.mjs';
 
-const commands = new Set(['install', 'start', 'network', 'repair', 'uninstall']);
+const commands = new Set(['install', 'start', 'network', 'repair', 'uninstall', 'tailscale']);
+const tailscaleActions = new Set(['setup', 'status', 'start', 'stop']);
 const booleans = { '--help': 'help', '-h': 'help', '--version': 'version', '-v': 'version',
   '--open': 'open', '--keep-distro': 'keepDistro' };
 const values = { '--locale': 'locale', '--lan-console': 'lanConsole', '--lan-minecraft': 'lanMinecraft' };
@@ -25,6 +26,8 @@ function parseArguments(argv) {
       else options[key] = key === 'locale' ? value : value === 'on';
     } else if (!options.command && commands.has(token)) {
       options.command = token;
+    } else if (options.command === 'tailscale' && !options.tailscaleAction && tailscaleActions.has(token)) {
+      options.tailscaleAction = token;
     } else {
       options.invalid = true;
     }
@@ -43,6 +46,7 @@ function printHelp(write, t) {
     ['install', 'helpInstall'], ['start [--open]', 'helpStart'],
     ['network [--lan-console on|off] [--lan-minecraft on|off]', 'helpNetwork'],
     ['repair', 'helpRepair'], ['uninstall [--keep-distro]', 'helpUninstall'],
+    ['tailscale [status|setup|start|stop]', 'helpTailscale'],
     ['--locale en|ko|ja', 'helpLocale'], ['--help | --version', 'helpFlags'],
   ]) write('  ' + label + '\n    ' + t(key));
 }
@@ -219,6 +223,43 @@ async function network(context, args) {
   return result.code;
 }
 
+function printTailscale(data, { io, t }) {
+  if (data?.setUp !== true) {
+    io.write(t('tailscaleNotSetUp'));
+    return;
+  }
+  if (data.online !== true) {
+    const state = data.backendState === 'NeedsLogin' ? 'tailscaleNeedsLogin' : 'tailscaleOffline';
+    io.write(t(state));
+    return;
+  }
+  io.write(t('tailscaleOnline'));
+  const host = typeof data.dnsName === 'string' ? data.dnsName.toLowerCase().replace(/\.$/, '') : '';
+  if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2,}ts\.net$/.test(host)) return;
+  if ([`https://${host}`, `https://${host}/`].includes(data.consoleUrl)) {
+    io.write(t('consoleAddress', { address: `https://${host}` }));
+  }
+  io.write(t('minecraftAddress', { address: `${host}:25565` }));
+}
+
+async function tailscale(context, action = 'status', optional = false) {
+  const { io, t, interactive } = context;
+  if (action === 'setup' && !interactive) {
+    io.write(t('interactiveRequired'));
+    return 2;
+  }
+  if (action === 'setup') io.write(t('tailscaleRequirements'));
+  const result = await runBackend('tailscale', context, { action });
+  if (result.code !== 0) {
+    io.write(t(optional ? 'tailscaleSkipped' : 'tailscaleFailed'));
+    return result.code;
+  }
+  if (action === 'status') printTailscale(result.data, context);
+  if (action === 'stop') io.write(t('tailscaleStopped'));
+  if (action === 'setup' || action === 'start') return tailscale(context, 'status', optional);
+  return 0;
+}
+
 function existingChoices(inspected) {
   return (Array.isArray(inspected.distributions) ? inspected.distributions : []).filter(
     (distro) => distro?.eligible && typeof distro.name === 'string' && distro.name.trim() && !/^[-]|[\p{C}"]/u.test(distro.name) &&
@@ -233,6 +274,11 @@ async function prepareInstall(context, args, inspected) {
   const settings = {};
   const credentials = {};
   if (args.command === 'repair' && !resume) return { error: { code: 'not-found' } };
+  if (inspected.pending && /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(inspected.pendingVersion ?? '') &&
+    inspected.pendingVersion !== context.version) {
+    io.write(t('pendingVersion', { version: inspected.pendingVersion }));
+    return { code: 1 };
+  }
   if (resume) {
     const linux = inspected.linuxCredentialsRequired === true;
     const dashboard = inspected.dashboardCredentialsRequired === true;
@@ -310,7 +356,15 @@ async function install(context, args) {
   }, context);
   if (result.code !== 0) return result.code;
   context.io.write(context.t('done'));
-  return start(context, true);
+  const code = await start(context, true);
+  if (code === 0 && !plan.resume && context.interactive) {
+    const choice = await context.io.confirm({
+      message: context.t('tailscalePrompt'), initialValue: false,
+      active: context.t('yes'), inactive: context.t('no'),
+    });
+    if (choice === true) await tailscale(context, 'setup', true);
+  }
+  return code;
 }
 
 export async function runCli(argv, dependencies) {
@@ -332,6 +386,8 @@ export async function runCli(argv, dependencies) {
         return await start(context, args.open);
       case 'network':
         return await network(context, args);
+      case 'tailscale':
+        return await tailscale(context, args.tailscaleAction);
       case 'uninstall': {
         if (interactive && !(await confirm(io, t, 'removeConsent'))) throw cancelled;
         const keepDistro = args.keepDistro || !interactive || await confirm(io, t, 'keepDistro', true);
