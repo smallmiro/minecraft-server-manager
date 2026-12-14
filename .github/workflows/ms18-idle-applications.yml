@@ -1,0 +1,40 @@
+name: Milestone 18 WSL application idle test
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-idle-applications.yml', '.github/ms18-idle-application.ps1', '.github/ms18-idle-client.cjs']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  idle:
+    runs-on: windows-2025
+    timeout-minutes: 47
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49351267294
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-preview
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49324467467
+          name: ms18-guest-packages
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ms18-guest-packages
+      - name: Validate the dashboard and Minecraft before and after 30 minutes idle
+        shell: powershell
+        run: |
+          & .github/ms18-idle-application.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-preview') -GuestPackages (Join-Path $env:RUNNER_TEMP 'ms18-guest-packages')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-application-idle-receipt
+          path: ${{ runner.temp }}/ms18-idle-result.json
+          if-no-files-found: error
