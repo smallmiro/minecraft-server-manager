@@ -112,6 +112,7 @@ class TerminalReleaseTest(unittest.TestCase):
             {"package/private.env": b"unexpected"},
             {"package/installer/wsl/provision.sh": b"#!/bin/bash\r\n"},
             {"package/installer/release.exe": b"GUI"},
+            {"package/installer/lib/Unexpected.cs": b"unexpected source"},
             {"package/installer/install.ps1": b"changed after staging"},
         ]
         for extra in cases:

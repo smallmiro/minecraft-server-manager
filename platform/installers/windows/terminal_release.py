@@ -80,7 +80,7 @@ def read_payload(tarball, version):
         if re.fullmatch(r"package/(src/[A-Za-z0-9_-]+\.mjs|README\.md|LICENSE)", name):
             continue
         if not re.fullmatch(r"package/installer/([A-Za-z0-9_-]+\.(ps1|txt)|"
-                            r"(lib|steps)/[A-Za-z0-9_-]+\.ps1|locales/installer\.[a-z]+\.json|"
+                            r"(lib|steps)/[A-Za-z0-9_-]+\.ps1|lib/BootToken\.cs|locales/installer\.[a-z]+\.json|"
                             r"wsl/(provision\.sh|rootfs\.json))", name):
             raise ValueError(f"Unexpected npm package file {name}")
         relative = name.removeprefix("package/installer/")
