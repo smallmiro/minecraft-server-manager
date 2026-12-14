@@ -21,7 +21,7 @@ $proof = [ordered]@{
     WebDownloadAttempted = $false; WebDownloadExit = $null
     MicrosoftMsiVerified = $false; MsiExit = $null
     VirtualMachinePlatformAfter = ''; WslUsableAfter = $false; FeatureRestartRequired = $false
-    ArmGuestImported = $false; ArmGuestStarted = $false; FixtureRemoved = $false
+    ArmImportExit = $null; ArmImportDiagnostic = ''; ArmGuestImported = $false; ArmGuestStarted = $false; FixtureRemoved = $false
 }
 function Write-Proof {
     [IO.File]::WriteAllText($receipt, ($proof | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
@@ -113,7 +113,30 @@ try {
     }
     if ($proof.WslUsableAfter -and $proof.VirtualMachinePlatformAfter -eq 'Enabled' -and !$proof.FeatureRestartRequired) {
         if (Find-Distribution $distribution) { throw 'The expected disposable distro name is already in use.' }
-        Import-McctlDistribution $state
+        $archive = Join-Path $state.Directory 'rootfs.download'
+        $destination = Join-Path (Split-Path $state.Directory) 'wsl'
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri $manifest.url -OutFile $archive
+            if ((Get-FileHash -LiteralPath $archive).Hash -ine $manifest.sha256) { throw 'The downloaded official ARM64 rootfs checksum does not match.' }
+            $arguments = @('--import',$distribution,$destination,$archive,'--version','2')
+            $info = [Diagnostics.ProcessStartInfo]::new()
+            $info.FileName = Join-Path $env:SystemRoot 'System32/wsl.exe'
+            $info.Arguments = ($arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
+            $info.UseShellExecute = $false
+            $info.RedirectStandardOutput = $true
+            $info.RedirectStandardError = $true
+            $info.EnvironmentVariables['WSL_UTF8'] = '1'
+            $native = [Diagnostics.Process]::Start($info)
+            try {
+                $stdout = $native.StandardOutput.ReadToEndAsync()
+                $stderr = $native.StandardError.ReadToEndAsync()
+                if (!$native.WaitForExit(150000)) { $native.Kill(); throw 'The ARM64 import did not exit within the diagnostic deadline.' }
+                $proof.ArmImportExit = $native.ExitCode
+                $proof.ArmImportDiagnostic = ($stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()).Replace([string][char]0,'').Trim()
+                $proof.ArmImportDiagnostic = $proof.ArmImportDiagnostic.Replace($lab, '[fixture directory]')
+                Write-Host $proof.ArmImportDiagnostic
+            } finally { $native.Dispose() }
+        } finally { [IO.File]::Delete($archive) }
         $registration = Find-Distribution $distribution
         $proof.ArmGuestImported = $registration -and $registration.Version -eq 2
         if ($proof.ArmGuestImported) {
