@@ -146,7 +146,7 @@ mcctl backup restore
 | 스토리지 | 10GB | 50GB+ SSD |
 
 !!! note "Windows 지원"
-    Windows 11은 [WSL 2 설치 가이드](windows.md)를 따르세요. 설치기는 미리 보기 단계입니다.
+    Windows 11은 [WSL 2 터미널 설치 미리 보기 가이드](windows.md)를 따르세요.
 
 ## 다음 단계
 

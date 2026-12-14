@@ -4,18 +4,16 @@ This guide covers common issues and their solutions when using mcctl and the Min
 
 ## Windows {#windows}
 
-Start with the [Windows setup guide](../getting-started/windows.md). Substitute your distribution name for `mcctl` after `-d`.
+Start with [Windows terminal installer recovery](../getting-started/windows.md#recovery) for reboot, dependency, port and tailnet failures.
 
-| Symptom | Checks |
-| --- | --- |
-| SmartScreen or application control blocks setup | Compare the release label, SHA256SUMS and file signature. Keep Windows protections enabled. If the file is unsigned or blocked by policy, use an approved source installation or wait for a verified release. |
-| Virtualization or WSL failed | Check **Task Manager → Performance → CPU → Virtualization**. Enable virtualization in the firmware if needed. Run `wsl --status` and `wsl --version`. After exit 3010 restart Windows and sign in with the original account. |
-| A port is busy | Run `Get-NetTCPConnection -State Listen -LocalPort 5000,25565` and inspect `OwningProcess` with `Get-Process -Id <PID>`. Identify the owner before stopping anything. Use Repair if the ports already belong to this install. |
-| LAN times out or Java shows getsockopt | First open `http://localhost:5000` on the host. Check the LAN IPv4 address, a trusted Private network, NAT mode, router client isolation and the full server hostname. From the other Windows PC, run `Test-NetConnection survival.192.168.1.42.nip.io -Port 25565` with your server name and address. Verify the resolved IP and Java version. Web access alone does not prove a game join. |
-| Startup or idle failure | Sign in to the installing account. Check the two mcctl sign-in tasks if enabled. Inspect `wsl -l -v`, `wsl -d mcctl -- mcctl status router` and `netsh interface portproxy show all`. Use Repair for a changed WSL address. Check that the Windows LAN address still matches setup. WSL settings take effect when the VM next starts. The host can still sleep. An idle game server should wake when a player joins. |
-| No console logs | Check `wsl -d mcctl -- mcctl console service status` and `wsl -d mcctl -- mcctl logs survival -n 100`. Replace `survival` with the server name. Keep API 5001 local. |
+For a sign-in startup failure, open `%LOCALAPPDATA%\mcctl\installer\boot.log` and try the guide's manual start. To check the console or a Minecraft server inside WSL, run the commands below with your saved distro and server names.
 
-Look in `%LOCALAPPDATA%\mcctl\installer\install.log` and `boot.log`. Remove private information before sharing excerpts. Never share the recovery file, credentials or world backups.
+```powershell
+wsl.exe -d minecraft-os -- mcctl console service status
+wsl.exe -d minecraft-os -- mcctl logs survival -n 100
+```
+
+Remove private information before sharing log excerpts. Keep installer credentials and world backups private.
 
 ## Quick Diagnostics
 

@@ -1,6 +1,6 @@
 # Installation Guide
 
-This guide walks you through installing mcctl and setting up the required dependencies.
+This guide walks you through installing mcctl and setting up the required dependencies. On Windows 11, use the [WSL 2 terminal preview](windows.md), which installs the guest dependencies during setup.
 
 ## System Requirements
 

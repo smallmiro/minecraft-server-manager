@@ -14,7 +14,7 @@ Docker-based Minecraft server manager with automatic idle shutdown and web conso
 
 A multi-server Minecraft management system using `itzg/minecraft-server` with `itzg/mc-router` for automatic scaling and hostname-based routing.
 
-[Install on Windows 11](#windows-11-preview) · [Windows 설치 가이드](docs/getting-started/windows.ko.md) · [Install on Linux or macOS](#linux-and-macos)
+[Windows 11 terminal preview](#windows-11-preview) · [Windows 설치 가이드](docs/getting-started/windows.ko.md) · [Windows セットアップ](docs/getting-started/windows.ja.md) · [Install on Linux or macOS](#linux-and-macos)
 
 ## System Requirements
 
@@ -62,29 +62,11 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 
 ### Windows 11 preview
 
-> **Check the [latest release](https://github.com/smallmiro/minecraft-server-manager/releases/latest) before running these commands.** Version `v3.2.1` has no Windows installer. If the script you choose is missing from **Assets**, the command returns **HTTP 404**. Wait for a release that includes the script, `mcctl-setup-<version>.exe` and `SHA256SUMS`.
+Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a member of the local Administrators group and open Windows PowerShell 5.1 normally. The terminal installer prepares WSL 2, Docker Engine, Docker Compose, Node.js and PM2 and opens the local dashboard when setup is ready.
 
-On Windows 11 22H2 or later, the wizard sets up Node.js, Docker Engine, Docker Compose and PM2 inside WSL 2. Enable hardware virtualization and back up your worlds first.
+Choose a numbered release that announces the **Windows terminal preview**. With Windows Node.js and npm, use the version-pinned `@minecraft-docker/mcctl-wsl` package. You can also use the versioned PowerShell ZIP and verify its `SHA256SUMS` without Windows Node.js. Check the release notes for availability and the preview's signing status. [GitHub Releases](https://github.com/smallmiro/minecraft-server-manager/releases)
 
-Sign in with a Windows administrator account and open a normal, non-elevated terminal. Choose **one** command below. It runs a downloaded script, so use it only if you trust the release.
-
-**Windows PowerShell or PowerShell 7**
-
-```powershell
-curl.exe -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.ps1 | powershell.exe -NoProfile -NonInteractive -STA -Command -
-```
-
-**Git Bash on Windows**
-
-```bash
-curl -fsSL https://github.com/smallmiro/minecraft-server-manager/releases/latest/download/install.sh | sh
-```
-
-1. The launcher checks the installer version and SHA-256 checksum. For an unsigned preview, it asks whether to open the wizard. Choose **No** if you are unsure about the source.
-2. In the wizard, choose **New distribution** for an isolated Ubuntu environment or select an existing supported WSL 2 distribution. For a new installation, create a console administrator account and check the LAN address.
-3. Review the changes and select **Install**. If prompted to restart, sign back in with the same Windows account. Open [localhost:5000](http://localhost:5000) and sign in to the console.
-
-For manual verification, a specific release or troubleshooting, see the Windows setup guide in [English](docs/getting-started/windows.md) or [한국어](docs/getting-started/windows.ko.md).
+The guides cover installation, reboot recovery, LAN and Tailscale access, and how to uninstall while keeping your worlds. [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md)
 
 ### Linux and macOS
 
@@ -362,7 +344,7 @@ See [CLI Commands Reference](docs/cli/commands.md) for complete documentation.
 | Document | Description |
 |----------|-------------|
 | [Installation](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/installation/) | Install mcctl and prerequisites |
-| Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) | Install with WSL 2, connect over LAN and troubleshoot setup |
+| Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md) | Install with WSL 2, connect over LAN and recover from setup failures |
 | [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/) | Create your first server |
 | [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/cli/commands/) | Complete command reference |
 
