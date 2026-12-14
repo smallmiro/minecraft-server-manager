@@ -7,6 +7,7 @@ param(
 
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
+[Console]::InputEncoding=[Text.Encoding]::UTF8
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
 if($env:GITHUB_ACTIONS -cne 'true' -or
     !([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
@@ -15,7 +16,8 @@ if($env:GITHUB_ACTIONS -cne 'true' -or
 $lab=Join-Path $env:RUNNER_TEMP ('mcctl-peer-'+[guid]::NewGuid().ToString('N').Substring(0,8))
 $zip=Join-Path $Artifacts 'mcctl-wsl-3.3.0.zip'
 $zipSha=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-if($zipSha -ine '26B11C98F64DF47E65752E690739F9ABE821288A94EF11FE883AF63BB8415387'){throw 'Unexpected Windows candidate archive.'}
+$zipRecord=(Get-Content -LiteralPath (Join-Path $Artifacts 'SHA256SUMS') -Raw).Trim() -split '\s+'
+if($zipRecord.Count -ne 2 -or $zipRecord[1] -cne 'mcctl-wsl-3.3.0.zip' -or $zipSha -ine $zipRecord[0]){throw 'Unexpected Windows candidate archive.'}
 $guestSums=Get-Content -LiteralPath (Join-Path $GuestPackages 'SHA256SUMS')
 if($guestSums.Count -ne 5){throw 'Expected five locked guest packages.'}
 foreach($line in $guestSums){
@@ -182,7 +184,8 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     }
     GuestRoot @('ip','netns','add',$namespace)|Out-Null
     $peerCreated=$true
-    GuestRoot @('ip','link','add','link','eth0','name','ms18peer0','type','ipvlan','mode','l2')|Out-Null
+    $link=Invoke-Wsl -Arguments @('--distribution',$name,'--user','root','--exec','bash','-c','exec ip link add link eth0 name ms18peer0 type ipvlan mode l2 2>&1') -AllowFailure
+    if($link.ExitCode -ne 0){throw ('WSL runner could not create the IPvlan peer: '+$link.Output)}
     GuestRoot @('ip','link','set','ms18peer0','netns',$namespace)|Out-Null
     GuestRoot @('ip','-n',$namespace,'addr','add',$peerCidr,'dev','ms18peer0')|Out-Null
     GuestRoot @('ip','-n',$namespace,'link','set','lo','up')|Out-Null
