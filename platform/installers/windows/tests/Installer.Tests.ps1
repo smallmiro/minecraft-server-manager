@@ -447,6 +447,13 @@ Describe 'Installation workflow' {
         $ctx.Password | Should -Be 'test-pw'
         $ctx.PlayitKey | Should -Be 'test-playit'
     }
+
+    It 'uses a newly entered dashboard credential if a stale reboot receipt cannot be opened' {
+        [IO.File]::WriteAllText("$($ctx.Directory)/resume.clixml", 'corrupt old receipt')
+        $ctx.Password = 'new-test-password'
+        { Restore-RebootCredentials $ctx } | Should -Not -Throw
+        $ctx.Password | Should -BeExactly 'new-test-password'
+    }
 }
 
 Describe 'Windows native WSL argument transport' {

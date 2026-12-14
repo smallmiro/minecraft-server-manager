@@ -376,9 +376,13 @@ function Restore-RebootCredentials($Context) {
     $path = Join-Path $Context.Directory 'resume.clixml'
     if (!(Test-Path -LiteralPath $path)) { return }
     try { $values = Import-Clixml -LiteralPath $path -ErrorAction Stop }
-    catch { throw 'Cannot read the saved dashboard resume credentials.' }
+    catch {
+        if ($Context.Password) { return }
+        throw 'Cannot read the saved dashboard resume credentials.'
+    }
     if ($values.Distro -and ($values.Distro -cne $Context.State.Distro -or $values.Mode -cne $Context.State.Mode -or
         $values.AdminEmail -cne $Context.State.AdminEmail)) {
+        if ($Context.Password) { return }
         throw 'The saved dashboard resume credentials belong to a different setup.'
     }
     foreach ($name in 'Password','PlayitKey') {
