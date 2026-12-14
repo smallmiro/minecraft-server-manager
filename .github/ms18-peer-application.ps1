@@ -28,7 +28,7 @@ foreach($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','step
     . (Join-Path $root $script)
 }
 $receiptPath=Join-Path $env:RUNNER_TEMP 'ms18-virtual-peer-result.json'
-$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;GuestReleaseInstalled=$false;GuestServices=$false;HostFirewall=$false;PublicProfileOptIn=$false;DashboardFromPeer=$false;GameFromPeer=$false;GameLog=$false;ApiPrivate=$false;Removed=$false}
+$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;IndependentPeer=$false;GuestReleaseInstalled=$false;GuestServices=$false;HostFirewall=$false;PublicProfileOptIn=$false;DashboardFromPeer=$false;GameFromPeer=$false;GameLog=$false;ApiPrivate=$false;Removed=$false}
 function Save-Proof {
     [IO.File]::WriteAllText($receiptPath,($proof|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
 }
@@ -42,39 +42,17 @@ if ((Get-ChildItem -LiteralPath $registry -ErrorAction SilentlyContinue | Where-
 if (Get-ScheduledTask -TaskName mcctl-boot,mcctl-forward -ErrorAction SilentlyContinue){throw 'Unexpected login tasks.'}
 if (Get-NetFirewallRule -Name mcctl-console,mcctl-router -ErrorAction SilentlyContinue){throw 'Unexpected firewall rules.'}
 
-$env:DOCKER_CONTEXT=$null
-$env:DOCKER_HOST=$null
-Start-Service -Name docker
-if((docker info --format '{{.OSType}}') -cne 'windows' -or $LASTEXITCODE){throw 'Windows client engine unavailable.'}
-$network=docker network inspect nat | ConvertFrom-Json
-if($LASTEXITCODE -or $network[0].Driver -cne 'nat'){throw 'Windows client NAT unavailable.'}
-$hostIp=@($network[0].IPAM.Config | Where-Object Gateway)[0].Gateway
-$interface=Get-NetIPAddress -AddressFamily IPv4 -IPAddress $hostIp -ErrorAction Stop | Select-Object -First 1
-if($hostIp -notmatch '^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)'){throw 'Client gateway must be private.'}
-$profile=Get-NetConnectionProfile -InterfaceIndex $interface.InterfaceIndex -ErrorAction SilentlyContinue
-$public=(!$profile -or $profile.NetworkCategory -ne 'Private')
-$proof.PublicProfileOptIn=[bool]$public
-$clientDir=Join-Path $lab 'peer-client'
-[IO.Directory]::CreateDirectory($clientDir)|Out-Null
-$node=(Get-Command node.exe).Source
-Copy-Item -LiteralPath $node -Destination (Join-Path $clientDir 'node.exe')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-virtual-client.cjs') -Destination (Join-Path $clientDir 'client.cjs')
-npm.cmd install --prefix $clientDir --no-audit --no-fund --save-exact mineflayer@4.33.0
-if($LASTEXITCODE){throw 'Peer dependency installation failed.'}
-$image='mcr.microsoft.com/windows/servercore:ltsc2025'
-docker pull --quiet $image
-if($LASTEXITCODE){throw 'Cannot pull the isolated Windows client image.'}
-
 $name='mcctl-peer-lab'
 $identityName='peerqa'
 $player='MS18PeerPlayer'
 $server='ms18realm'
-$domain="$server.$hostIp.nip.io"
+$namespace='mcctl-ms18-peer'
+$clientDir='/opt/mcctl-ms18-client'
 $safePassword='FixturePeer-'+[guid]::NewGuid().ToString('N')
 $secureLinux=ConvertTo-SecureString ('FixtureLinux-'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force
 $ctx=New-InstallContext $stateDir $root @{
     DistroName=$name;LinuxUser=$identityName;McctlSpec='3.3.0';AdminName='Peer Fixture';AdminEmail='mcctl-peer@example.test'
-    HostIp=$hostIp;Locale='en';NoAutoStart=$true;NoTelemetry=$true;LanConsole='Enabled';LanMinecraft='Enabled';PublicNetwork=[bool]$public
+    Locale='en';NoAutoStart=$true;NoTelemetry=$true;LanConsole='Enabled';LanMinecraft='Enabled'
 }
 $ctx.State|Add-Member NoteProperty LinuxAccountChecked $false
 Save-LinuxCredential $ctx $secureLinux
@@ -86,7 +64,7 @@ if($settingsExisted){$settingsBackup=[IO.File]::ReadAllBytes($wslConfig)}
 $registration=$null
 $settingsCreated=$false
 $owner=$null
-$container='ms18-app-peer'
+$peerCreated=$false
 $cleanup=@()
 
 function GuestRoot([string[]]$Command,[string]$InputLine) {
@@ -109,6 +87,17 @@ try{
     $registration=Find-Distribution $name
     if(!$registration -or $registration.Version -ne 2){throw 'Real WSL 2 registration missing.'}
     if((GuestRoot @('wslinfo','--networking-mode')) -cne 'nat'){throw 'Actual NAT required.'}
+    $route=GuestRoot @('ip','-4','route','show','default','dev','eth0')
+    if($route -notmatch '^default via (\d+\.\d+\.\d+\.\d+) '){throw 'Could not find the Windows WSL gateway.'}
+    $hostIp=$Matches[1]
+    $interface=Get-NetIPAddress -AddressFamily IPv4 -IPAddress $hostIp -ErrorAction Stop | Select-Object -First 1
+    if($interface.InterfaceAlias -notlike 'vEthernet (WSL*'){throw 'Gateway does not belong to the WSL NAT adapter.'}
+    $profile=Get-NetConnectionProfile -InterfaceIndex $interface.InterfaceIndex -ErrorAction SilentlyContinue
+    $public=(!$profile -or $profile.NetworkCategory -ne 'Private')
+    $proof.PublicProfileOptIn=[bool]$public
+    $ctx.State.HostIp=$hostIp
+    $ctx.State.PublicNetwork=[bool]$public
+    $domain="$server.$hostIp.nip.io"
     $ctx.State.DistroId=$registration.Id
     Save-InstallState $ctx
     Assert-DedicatedLinuxAccount $ctx
@@ -133,7 +122,7 @@ WantedBy=multi-user.target
 EOF
 systemctl enable --now mcctl-peer-registry
 for try in $(seq 1 10); do
-    if curl -fsS http://127.0.0.1:49185/@minecraft-docker%2fmcctl >/dev/null; then exit 0; fi
+    if python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:49185/@minecraft-docker%2fmcctl", timeout=2).close()' >/dev/null 2>&1; then exit 0; fi
     sleep 1
 done
 exit 1
@@ -153,6 +142,33 @@ exit 1
         if($versions.dependencies.$package.version -cne '3.3.0'){throw "Unexpected installed candidate dependency $package"}
     }
     $proof.GuestServices=$true
+    Save-Proof
+    $clientSource=GuestRoot @('wslpath','-a',(Join-Path $PSScriptRoot 'ms18-virtual-client.cjs'))
+    GuestRoot @('install','-d','-m','0755',$clientDir)|Out-Null
+    GuestRoot @('install','-m','0644',$clientSource,"$clientDir/client.cjs")|Out-Null
+    GuestRoot @('npm','install','--prefix',$clientDir,'--no-audit','--no-fund','--save-exact','mineflayer@4.33.0')|Out-Null
+    $addressPlan=@'
+import ipaddress,json,subprocess
+data=json.loads(subprocess.check_output(["ip","-j","-4","address","show","dev","eth0"]))[0]["addr_info"]
+iface=ipaddress.ip_interface(data[0]["local"]+"/"+str(data[0]["prefixlen"]))
+assert iface.network.num_addresses >= 16
+print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
+'@
+    $peerCidr=GuestRoot @('python3','-') -InputLine $addressPlan
+    $peerIp=$peerCidr.Split('/')[0]
+    if($peerIp -in @($hostIp,(Get-GuestAddress $ctx)) -or !(Test-WslNatPeer $peerIp)){
+        throw 'Could not allocate a separate fixture address.'
+    }
+    GuestRoot @('ip','netns','add',$namespace)|Out-Null
+    $peerCreated=$true
+    GuestRoot @('ip','link','add','link','eth0','name','ms18peer0','type','ipvlan','mode','l2')|Out-Null
+    GuestRoot @('ip','link','set','ms18peer0','netns',$namespace)|Out-Null
+    GuestRoot @('ip','-n',$namespace,'addr','add',$peerCidr,'dev','ms18peer0')|Out-Null
+    GuestRoot @('ip','-n',$namespace,'link','set','lo','up')|Out-Null
+    GuestRoot @('ip','-n',$namespace,'link','set','ms18peer0','up')|Out-Null
+    $peerRoute=GuestRoot @('ip','-n',$namespace,'-4','route','get',$hostIp)
+    if($peerRoute -notmatch ('src\s+'+[regex]::Escape($peerIp)+'(?:\s|$)')){throw 'Peer route does not select its assigned address.'}
+    $proof.IndependentPeer=$true
     Save-Proof
     Game @('create',$server,'-t','VANILLA','-v','1.21.8','--no-start')|Out-Null
     Game @('config',$server,'MEMORY','2G')|Out-Null
@@ -177,11 +193,11 @@ exit 1
     if(!(Test-McctlLanResources (Get-MachineState) $guestAddress)){throw 'Windows LAN rules failed verification.'}
     $proof.HostFirewall=$true
     Save-Proof
-    $clientConf=@{host=$hostIp;routingName=$domain;adminEmail=$ctx.State.AdminEmail;password=$safePassword}|ConvertTo-Json -Compress
-    [IO.File]::WriteAllText((Join-Path $clientDir 'fixture.json'),$clientConf,[Text.UTF8Encoding]::new($false))
-    $clientResult=docker run --rm --name $container --isolation=hyperv --network nat --mount "type=bind,source=$clientDir,target=C:\peer,readonly" --entrypoint 'C:\peer\node.exe' $image 'C:\peer\client.cjs' 'C:\peer\fixture.json'
-    if($LASTEXITCODE){throw 'The isolated client failed to reach the dashboard or world.'}
-    $details=$clientResult|ConvertFrom-Json
+    $clientConf=@{host=$hostIp;peer=$peerIp;routingName=$domain;adminEmail=$ctx.State.AdminEmail;password=$safePassword}|ConvertTo-Json -Compress
+    GuestRoot @('bash','-c','umask 077; cat > "$1"','--',"$clientDir/fixture.json") -InputLine $clientConf|Out-Null
+    $clientResult=Invoke-Wsl -Arguments @('--distribution',$name,'--user','root','--exec','bash','-c','exec "$@" 2>&1','--','ip','netns','exec',$namespace,'/usr/bin/node',"$clientDir/client.cjs","$clientDir/fixture.json") -AllowFailure
+    if($clientResult.ExitCode -ne 0){throw ('The isolated client failed: '+$clientResult.Output)}
+    $details=$clientResult.Output|ConvertFrom-Json
     if(!$details.separateAddress -or !$details.dashboardLogin -or !$details.spawned -or $details.player -cne $player){
         throw 'The isolated client proof is incomplete.'
     }
@@ -192,7 +208,7 @@ exit 1
     if($logs -notmatch 'MS18PeerPlayer joined the game'){throw 'Vanilla did not log the peer joining.'}
     $proof.GameLog=$true
     Save-Proof
-    'The virtual Windows client authenticated at the dashboard and joined the real Vanilla world via the Windows LAN address.'
+    'The separate Linux client address authenticated at the dashboard and joined the real Vanilla world through Windows forwarding.'
     Game @('stop',$server)|Out-Null
 }finally{
     try{
@@ -205,14 +221,13 @@ exit 1
             $proof.Removed=$true
         }
     }catch{$cleanup+=$_.Exception.Message}
-    try{
-        $id=docker ps --all --filter "name=^/$container`$" --format '{{.ID}}'
-        if($id){docker rm -f $id|Out-Null}
-    }catch{$cleanup+=$_.Exception.Message}
     if($registration){
         try{
             $live=Find-Distribution $name
-            if($live -and $live.Id -ceq $registration.Id){Invoke-Wsl -Arguments @('--unregister',$name)|Out-Null}
+            if($live -and $live.Id -ceq $registration.Id){
+                if($peerCreated){GuestRoot @('ip','netns','delete',$namespace)|Out-Null}
+                Invoke-Wsl -Arguments @('--unregister',$name)|Out-Null
+            }
         }catch{$cleanup+=$_.Exception.Message}
     }
     if($settingsCreated){
@@ -220,7 +235,6 @@ exit 1
         if($settingsExisted){[IO.File]::WriteAllBytes($wslConfig,$settingsBackup)}
         else{[IO.File]::Delete($wslConfig)}
     }
-    [IO.File]::Delete((Join-Path $clientDir 'fixture.json'))
     foreach($secret in 'credentials.clixml','resume.clixml'){[IO.File]::Delete((Join-Path $stateDir $secret))}
     Save-Proof
     if($cleanup.Count){throw ($cleanup -join [Environment]::NewLine)}

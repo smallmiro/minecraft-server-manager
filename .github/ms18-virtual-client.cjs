@@ -69,6 +69,7 @@ function world() {
       try {
         assert([x, y, z].every(Number.isFinite), 'Peer position missing in the world');
         assert(net.isIPv4(socket.localAddress), 'No independent client IPv4 address');
+        assert.equal(socket.localAddress, config.peer, 'Socket did not use the isolated peer address');
         assert.notEqual(socket.localAddress, config.host, 'Client and Windows gateway used the same address');
         assert(!socket.localAddress.startsWith('127.'), 'Client gameplay was not isolated from loopback');
         resolve({ player, version: bot.version, dimension: bot.game.dimension, separateAddress: true });
