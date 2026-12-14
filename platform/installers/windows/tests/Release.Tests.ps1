@@ -32,7 +32,7 @@ Describe 'Packaged preview inspection' {
     BeforeEach {
         $target=Join-Path $TestDrive ([guid]::NewGuid().ToString())
         $null=New-Item -ItemType Directory -Path $target
-        foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','steps','wsl') {
+        foreach ($path in 'Wizard.ps1','install.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','steps','wsl') {
             Copy-Item -LiteralPath (Join-Path $installer $path) -Destination $target -Recurse
         }
         Copy-Item -LiteralPath "$installer/../../../LICENSE" -Destination "$target/mcctl-LICENSE.txt"
@@ -66,6 +66,10 @@ Describe 'Packaged preview inspection' {
     It 'requires an intact Ubuntu provision script' {
         Remove-Item -LiteralPath "$target/wsl/provision.sh"
         { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*provision.sh*'
+    }
+    It 'requires the LAN control script in the installed runtime bundle' {
+        Remove-Item -LiteralPath "$target/network.ps1"
+        { Assert-PreviewPayload $installer $target '3.2.1' $entry } | Should -Throw '*network.ps1*'
     }
     It 'rejects unexpected bundled files' {
         [IO.File]::WriteAllText("$target/other.txt",'unexpected')

@@ -50,7 +50,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         }
     }
     # Keep schema 1 checkpoints written by the original six-step installer usable.
-    foreach ($item in @{ MemoryGB=0; NoAutoStart=$false; KeepAwake=$false; PublicNetwork=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
+    foreach ($item in @{ MemoryGB=0; NoAutoStart=$false; KeepAwake=$false; PublicNetwork=$false; DisableLanConsole=$false; DisableLanMinecraft=$false; Settings=$null; Integration=$null }.GetEnumerator()) {
         if (!$state.PSObject.Properties[$item.Key]) { $state | Add-Member NoteProperty $item.Key $item.Value }
     }
     foreach ($key in 'MemoryGB','NoAutoStart','KeepAwake','PublicNetwork') {
@@ -58,6 +58,9 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
             if ($key -eq 'MemoryGB') { $state.MemoryGB = [int]$Options.MemoryGB }
             else { $state.$key = [bool]$Options[$key] }
         }
+    }
+    foreach ($service in 'LanConsole','LanMinecraft') {
+        if ($Options[$service]) { $state."Disable$service" = $Options[$service] -eq 'Disabled' }
     }
     if (!$state.McctlSpec) {
         # A source checkout uses its project version; release packaging can supply -McctlSpec.

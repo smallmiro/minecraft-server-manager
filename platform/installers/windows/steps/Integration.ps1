@@ -21,7 +21,8 @@ function Initialize-IntegrationId($Context) {
     }
 }
 
-function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Remove')]$Action, $Address) {
+function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Network','Remove')]$Action, $Address,
+    [int[]]$Ports = @(5000,25565)) {
     $script = Join-Path $Context.InstallerRoot 'lib/Admin.ps1'
     $state = $Context.State
     $options = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$script,'-Action',$Action,
@@ -29,38 +30,54 @@ function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Remove')]
     if ($Action -ne 'Remove') {
         $options += @('-Distro',$state.Distro,'-Mode',$state.Mode,'-HostIp',$state.HostIp)
         if ($Action -eq 'Prepare') { $options += @('-Channel',$Context.Batch.Name) }
-        else { $options += @('-DistroId',$state.DistroId,'-Destination',$Address) }
+        else {
+            $options += @('-DistroId',$state.DistroId)
+            if ($Address) { $options += @('-Destination',$Address) }
+        }
+        if ($Action -eq 'Network') { $options += @('-LanPorts',($Ports -join ',')) }
         if ($state.NoAutoStart) { $options += '-NoAutoStart' }
         if ($state.KeepAwake) { $options += '-KeepAwake' }
         if ($state.PublicNetwork) { $options += '-PublicNetwork' }
+        if ($state.DisableLanConsole) { $options += '-DisableLanConsole' }
+        if ($state.DisableLanMinecraft) { $options += '-DisableLanMinecraft' }
     }
     $arguments = $options | ForEach-Object { ConvertTo-NativeArgument $_ }
     $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
     return Start-Process -FilePath $powershell -Verb RunAs -PassThru -ArgumentList $arguments
 }
 
-function Invoke-SystemBatch($Context, [ValidateSet('Install','Remove')]$Action, $Address) {
+function Invoke-SystemBatch($Context, [ValidateSet('Install','Network','Remove')]$Action, $Address, [int[]]$Ports = @(5000,25565)) {
     if ($Context.Batch -and $Action -eq 'Install') {
         $process = $Context.Batch.Process
         Send-BatchRequest $Context $Address
     } else {
-        $process = Start-SystemBatch $Context $Action $Address
+        $process = Start-SystemBatch $Context $Action $Address -Ports $Ports
     }
     $process.WaitForExit()
     return $process.ExitCode
 }
 
-function Test-SystemResources($Context, $Owner, $Address) {
-    if (!$Owner.Ready -or $Owner.HostIp -ne $Context.State.HostIp -or
-        $Owner.KeepAwake -ne $Context.State.KeepAwake -or $Owner.PublicNetwork -ne $Context.State.PublicNetwork) { return $false }
-    foreach ($port in 5000,25565) {
+function Test-McctlLanResources($Owner, $Address, [int[]]$Ports = @(5000,25565)) {
+    $enabled = @(Get-McctlLanPorts $Owner)
+    foreach ($port in $Ports) {
+        $name = if ($port -eq 5000) { 'mcctl-console' } else { 'mcctl-router' }
+        if ($port -notin $enabled) {
+            if ($name -in $Owner.Rules -or $Owner.Ports.Port -contains $port) { return $false }
+            continue
+        }
         if ((Get-ForwardTarget $Owner.HostIp $port) -ne "$Address/$port") { return $false }
-    }
-    foreach ($name in 'mcctl-console','mcctl-router') {
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
-        $port = if ($name -eq 'mcctl-console') { 5000 } else { 25565 }
         if (!(Test-McctlRule $Owner $rule $port)) { return $false }
     }
+    return $true
+}
+
+function Test-SystemResources($Context, $Owner, $Address) {
+    if (!$Owner.Ready -or $Owner.HostIp -ne $Context.State.HostIp -or
+        $Owner.KeepAwake -ne $Context.State.KeepAwake -or $Owner.PublicNetwork -ne $Context.State.PublicNetwork -or
+        [bool]$Owner.DisableLanConsole -ne [bool]$Context.State.DisableLanConsole -or
+        [bool]$Owner.DisableLanMinecraft -ne [bool]$Context.State.DisableLanMinecraft) { return $false }
+    if (!(Test-McctlLanResources $Owner $Address)) { return $false }
     if ([bool]$Owner.NoAutoStart -ne [bool]$Context.State.NoAutoStart) { return $false }
     if ($Owner.NoAutoStart) { return !$Owner.Tasks.Count }
     foreach ($name in 'mcctl-boot','mcctl-forward') {

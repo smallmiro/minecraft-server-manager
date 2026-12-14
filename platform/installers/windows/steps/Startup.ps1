@@ -2,7 +2,26 @@ function Get-BootDirectory($Owner) {
     Join-Path ([Environment]::GetFolderPath('ProgramFiles')) "mcctl-wsl-$([guid]$Owner.Id)"
 }
 
+function Stop-LegacyMcctlForward($Owner, $Root) {
+    $name = 'mcctl-forward'
+    if ($name -notin $Owner.Tasks) { return }
+    $installed = Join-Path (Get-BootDirectory $Owner) 'mcctl-boot.ps1'
+    $source = Join-Path $Root 'mcctl-boot.ps1'
+    if ((Test-Path -LiteralPath $installed -PathType Leaf) -and
+        (Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath $source).Hash) { return }
+    $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
+    if (!$task -or $task.Description -ne $Owner.Id -or $task.State -ne 'Running') { return }
+    Stop-ScheduledTask -TaskName $name -TaskPath '\'
+    for ($attempt=0; $attempt -lt 20; $attempt++) {
+        $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
+        if (!$task -or $task.Description -ne $Owner.Id -or $task.State -ne 'Running') { return }
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'The existing mcctl forwarding task has not stopped. Wait for it to finish and retry.'
+}
+
 function Install-BootFiles($Owner, $Root) {
+    Stop-LegacyMcctlForward $Owner $Root
     $directory = Get-BootDirectory $Owner
     if (!(Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory | Out-Null }
     $dir = Get-Item -LiteralPath $directory

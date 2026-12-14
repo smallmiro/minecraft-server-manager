@@ -29,6 +29,8 @@ param(
     [switch]$NoAutoStart,
     [switch]$WizardInput,
     [ValidateRange(1,4096)][int]$MemoryGB,
+    [ValidateSet('Enabled','Disabled')][string]$LanConsole,
+    [ValidateSet('Enabled','Disabled')][string]$LanMinecraft,
     [switch]$PublicNetwork,
     [switch]$KeepAwake,
     [string]$UseExistingDistro,
