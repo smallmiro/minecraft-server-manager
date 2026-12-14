@@ -264,15 +264,15 @@ test('known diagnostics offer local recovery and retry without passing raw outpu
       install: ({ onStatus }) => {
         attempts++;
         onStatus({ component: 'provision', state: 'active' });
-        onStatus({ component: 'docker-engine', state: 'active' });
+        onStatus({ component: 'package-index', state: 'active' });
         if (attempts === 2) {
-          onStatus({ component: 'docker-engine', state: 'reused' });
+          onStatus({ component: 'package-index', state: 'verified' });
           onStatus({ component: 'provision', state: 'verified' });
           return { code: 0 };
         }
         return {
           code: 1,
-          failure: { component: 'docker-engine', code: 'apt-dns',
+          failure: { component: 'package-index', code: 'apt',
             message: 'private-name:token C:\\Users\\Secret 192.168.1.2' },
         };
       },
@@ -280,12 +280,13 @@ test('known diagnostics offer local recovery and retry without passing raw outpu
   });
   assert.equal(await runCli(['repair'], h.options), 0);
   assert.equal(h.calls.filter(({ command }) => command === 'install').length, 2);
-  assert.match(h.output.join('\n'), /DNS/);
+  assert.match(h.output.join('\n'), /Ubuntu package index failed \(apt\)/);
+  assert.match(h.output.join('\n'), /Ubuntu package repository and network connection/);
   assert.match(h.output.join('\n'), /Stage: Linux provisioning/);
   assert.match(h.output.join('\n'), /install\.log/);
   assert.doesNotMatch(h.output.join('\n'), /private-name|token|Secret|192\.168\.1\.2/);
   assert.equal(new URL(h.opened[0]).origin, 'https://www.google.com');
-  assert.match(new URL(h.opened[0]).searchParams.get('q'), /Docker Engine.*apt-dns/);
+  assert.match(new URL(h.opened[0]).searchParams.get('q'), /Ubuntu package index apt$/);
   assert.doesNotMatch(decodeURIComponent(h.opened[0]), /private-name|token|Secret|192\.168\.1\.2/);
   assert.equal(h.opened[1], h.options.backend.logPath);
 });
@@ -353,6 +354,10 @@ test('progress and diagnostics recognize only supported identifiers and codes', 
   assert.deepEqual(parseStatus('MCCTL_STATUS docker-engine active'), { component: 'docker-engine', state: 'active' });
   assert.deepEqual(parseStatus('MCCTL_FAILURE docker-engine apt-dns'), { component: 'docker-engine', code: 'apt-dns' });
   assert.deepEqual(parseStatus('Installing: docker-engine'), { component: 'docker-engine', state: 'active' });
+  for (const component of ['package-index', 'docker-repository', 'nodejs-repository']) {
+    assert.deepEqual(parseStatus(`MCCTL_STATUS\t${component}\tactive`), { component, state: 'active' });
+    assert.deepEqual(parseStatus(`MCCTL_FAILURE\t${component}\tapt`), { component, code: 'apt' });
+  }
   assert.equal(parseStatus('MCCTL_FAILURE docker-engine apt-dns private-token'), undefined);
   assert.equal(parseStatus('MCCTL_STATUS private-user active'), undefined);
   const malicious = { component: 'user-home', code: 'C:\\Users\\secret', version: '192.168.2.33' };
