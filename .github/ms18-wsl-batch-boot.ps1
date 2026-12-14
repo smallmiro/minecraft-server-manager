@@ -60,7 +60,7 @@ try {
     $bootDir = Get-BootDirectory $owner
     [IO.Directory]::CreateDirectory($bootDir) | Out-Null
     [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image } | ConvertTo-Json))
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-wsl-restricted-boot.cs') -Destination (Join-Path $bootDir 'RestrictedBoot.cs')
+    Install-BootTokenHelper $InstallerRoot $bootDir
     $probe = @'
 param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedFixture)
 $ErrorActionPreference='Stop'
@@ -80,12 +80,10 @@ function Run-Wsl([string[]]$Arguments) {
 }
 try {
     if(!$Forward -and $administrator -and !$RestrictedFixture -and $receipt.Owner -and $receipt.SessionZero){
-        $env:TEMP=$PSScriptRoot
-        $env:TMP=$PSScriptRoot
-        Add-Type -Path "$PSScriptRoot/RestrictedBoot.cs"
+        $null=[Reflection.Assembly]::LoadFrom("$PSScriptRoot/BootToken.dll")
         $ps="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
         $command='"'+$ps+'" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -AtBoot -RestrictedFixture'
-        exit [RestrictedBootFixture]::Run($ps,$command,$PSScriptRoot)
+        exit [McctlWindowsBootToken]::Run($ps,$command,$PSScriptRoot)
     }
     if(!$receipt.Owner -or !$AtBoot -or !$receipt.SessionZero -or $administrator -ne [bool]$Forward){
         throw 'Incorrect Windows owner, privilege, or session.'
@@ -143,7 +141,7 @@ if($receipt.Failure){exit 1}
     if ($owner) { Remove-McctlStartup $owner }
     if ($createdUser) { Remove-LocalUser -SID $createdUser.SID }
     if ($bootDir -and $bootDir -ceq (Get-BootDirectory $owner)) {
-        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup','RestrictedBoot.cs') { [IO.File]::Delete((Join-Path $bootDir $name)) }
+        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup','BootToken.dll') { [IO.File]::Delete((Join-Path $bootDir $name)) }
         [IO.Directory]::Delete($bootDir)
     }
 }
