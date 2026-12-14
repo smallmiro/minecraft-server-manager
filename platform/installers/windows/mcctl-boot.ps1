@@ -108,7 +108,10 @@ try {
     return
 }
 try {
-    Invoke-BootSession $owner
+    $current = Get-MachineState
+    if (!$current -or $current.Id -ne $owner.Id -or $current.Sid -ne $owner.Sid) { return }
+    $null = Get-BootContext $current
+    Invoke-BootSession $current
     Add-Content -LiteralPath $log -Encoding UTF8 -Value "$(Get-Date -Format o) Console ready"
 } catch {
     Add-Content -LiteralPath $log -Encoding UTF8 -Value "$(Get-Date -Format o) Startup failed. Check WSL and console status."

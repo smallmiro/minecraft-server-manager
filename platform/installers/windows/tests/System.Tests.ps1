@@ -246,6 +246,24 @@ Describe 'Login startup' {
         Remove-McctlStartup $owner
         Should -Invoke Unregister-ScheduledTask -Times 0
     }
+    It 'quiesces only an owned running legacy forwarding task before updating its script' {
+        $owner.Id = 'legacy-owned'
+        $owner.Tasks = @('mcctl-forward')
+        $file = Join-Path $TestDrive 'mcctl-boot.ps1'
+        [IO.File]::WriteAllText($file, '# previous forwarding runner')
+        Mock Get-BootDirectory { $TestDrive }
+        $script:legacyRunning = $true
+        Mock Get-ScheduledTask {
+            $state = if ($script:legacyRunning) { 'Running' } else { 'Ready' }
+            [pscustomobject]@{ Description='legacy-owned'; State=$state }
+        }
+        Mock Stop-ScheduledTask { $script:legacyRunning = $false }
+        Stop-LegacyMcctlForward $owner $installer
+        Should -Invoke Stop-ScheduledTask -Times 1 -Exactly -ParameterFilter { $TaskName -eq 'mcctl-forward' }
+        Mock Get-ScheduledTask { [pscustomobject]@{ Description='someone else'; State='Running' } }
+        Stop-LegacyMcctlForward $owner $installer
+        Should -Invoke Stop-ScheduledTask -Times 1 -Exactly
+    }
 }
 
 Describe 'Logon orchestration' {
@@ -354,6 +372,7 @@ Describe 'Manual Windows runtime and LAN control' {
         Mock Find-Distribution { [pscustomobject]@{ Id='{test}'; Version=2 } }
         Mock Invoke-BootSession {}
         Mock Get-GuestAddress { '172.27.102.70' }
+        Mock Publish-BootAddress {}
         Mock Test-McctlLanResources { $true }
         Mock Invoke-SystemBatch { 0 }
         Mock Start-Process {}
