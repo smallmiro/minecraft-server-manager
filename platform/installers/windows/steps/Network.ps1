@@ -68,7 +68,7 @@ function Get-ForwardTarget($Address, $Port) {
 function Invoke-PortProxy($Operation, $Address, $Port, $Destination) {
     $options = @('interface','portproxy',$Operation,'v4tov4',"listenaddress=$Address","listenport=$Port")
     if ($Operation -ne 'delete') { $options += @("connectaddress=$Destination","connectport=$Port") }
-    & "$env:SystemRoot\System32\netsh.exe" @options | Out-Null
+    & ([IO.Path]::Combine([Environment]::SystemDirectory, 'netsh.exe')) @options | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Port forwarding failed for TCP $Port." }
 }
 

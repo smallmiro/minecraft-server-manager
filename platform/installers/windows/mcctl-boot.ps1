@@ -118,6 +118,7 @@ function Invoke-BootForward($Owner, $Attempts=90, [switch]$AtBoot) {
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 $ErrorActionPreference = 'Stop'
+$env:PSModulePath = [IO.Path]::Combine($PSHOME, 'Modules')
 # Installed beside the helper in an administrator-owned Program Files directory.
 . "$PSScriptRoot/Network.ps1"
 . "$PSScriptRoot/Windows.ps1"
@@ -143,7 +144,7 @@ if ($AtBoot) {
             throw 'Invalid boot token helper.'
         }
         $null = [Reflection.Assembly]::LoadFrom($library)
-        $powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $powershell = [IO.Path]::Combine([Environment]::SystemDirectory, 'WindowsPowerShell\v1.0\powershell.exe')
         $commandLine = '"' + $powershell + '" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
             $PSCommandPath + '" -AtBoot -RestrictedBoot'
         exit [McctlWindowsBootToken]::Run($powershell, $commandLine, $PSScriptRoot)

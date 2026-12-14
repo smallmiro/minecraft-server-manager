@@ -77,6 +77,10 @@ function Get-LoginArguments($Owner, [switch]$Forward, [switch]$AtBoot) {
     return $arguments
 }
 
+function Get-BootPowerShellPath {
+    Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+}
+
 function Test-LoginIdentity($Account, $Sid) {
     if ($Account -eq $Sid) { return $true }
     try { return ([Security.Principal.NTAccount]$Account).Translate([Security.Principal.SecurityIdentifier]).Value -eq $Sid }
@@ -88,7 +92,7 @@ function Test-LoginJob($Owner, $Task, $Name) {
     $level = if ($forward) { 'Highest' } else { 'Limited' }
     return $Task -and $Task.Description -eq $Owner.Id -and $Task.State -ne 'Disabled' -and
         $Task.Actions.Count -eq 1 -and $Task.Triggers.Count -eq 1 -and $Task.Triggers[0].Enabled -and
-        $Task.Actions[0].Execute -eq "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -and
+        $Task.Actions[0].Execute -eq (Get-BootPowerShellPath) -and
         $Task.Actions[0].Arguments -ceq (Get-LoginArguments $Owner -Forward:$forward) -and
         $Task.Principal.LogonType -eq 'Interactive' -and $Task.Principal.RunLevel -eq $level -and
         (Test-LoginIdentity $Task.Principal.UserId $Owner.Sid) -and
@@ -99,7 +103,7 @@ function Test-LoginJob($Owner, $Task, $Name) {
 function Register-LoginJob($Owner, $Name, [switch]$Forward) {
     $arguments = Get-LoginArguments $Owner -Forward:$Forward
     $level = if ($Forward) { 'Highest' } else { 'Limited' }
-    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument $arguments
+    $action = New-ScheduledTaskAction -Execute (Get-BootPowerShellPath) -Argument $arguments
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $Owner.Sid
     $principal = New-ScheduledTaskPrincipal -UserId $Owner.Sid -LogonType Interactive -RunLevel $level
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
@@ -129,7 +133,7 @@ function Test-BootJob($Owner, $Task, $Name) {
     $level = if ($forward) { 'Highest' } else { 'Limited' }
     return $Task -and $Task.Description -eq $Owner.Id -and $Task.State -ne 'Disabled' -and
         $Task.Actions.Count -eq 1 -and $Task.Triggers.Count -eq 1 -and $Task.Triggers[0].Enabled -and
-        $Task.Actions[0].Execute -eq "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -and
+        $Task.Actions[0].Execute -eq (Get-BootPowerShellPath) -and
         $Task.Actions[0].Arguments -ceq (Get-LoginArguments $Owner -Forward:$forward -AtBoot) -and
         $Task.Principal.LogonType -eq 'Password' -and $Task.Principal.RunLevel -eq $level -and
         (Test-LoginIdentity $Task.Principal.UserId $Owner.Sid) -and
@@ -143,7 +147,7 @@ function New-BootTaskDefinition($Scheduler, $Owner, [pscredential]$Credential, [
     $definition.Principal.LogonType = 1 # TASK_LOGON_PASSWORD
     $definition.Principal.RunLevel = [int]$Forward.IsPresent
     $action = $definition.Actions.Create(0) # TASK_ACTION_EXEC
-    $action.Path = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $action.Path = Get-BootPowerShellPath
     $action.Arguments = Get-LoginArguments $Owner -Forward:$Forward -AtBoot
     $trigger = $definition.Triggers.Create(8) # TASK_TRIGGER_BOOT
     $trigger.Delay = 'PT30S'

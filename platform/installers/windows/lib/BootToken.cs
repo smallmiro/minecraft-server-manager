@@ -9,8 +9,9 @@ public static class McctlWindowsBootToken
     private const uint NormalUserLevel = 0x20000;
     private const uint OpenLevel = 1;
     private const uint CreateNoWindow = 0x08000000;
-    private const uint WaitIndefinitely = 0xffffffff;
     private const uint WaitSignaled = 0;
+    private const uint WaitTimeout = 258;
+    private const uint WorkerTimeoutMilliseconds = 240000;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct StartupInfo
@@ -52,6 +53,9 @@ public static class McctlWindowsBootToken
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetExitCodeProcess(IntPtr handle, out int exitCode);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool TerminateProcess(IntPtr handle, uint exitCode);
+
     // Start the fixed boot action as the same Windows owner without its administrator token.
     public static int Run(string application, string arguments, string directory)
     {
@@ -72,9 +76,14 @@ public static class McctlWindowsBootToken
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Start process with normal user token");
                 try
                 {
+                    uint wait = WaitForSingleObject(process.Process, WorkerTimeoutMilliseconds);
+                    if (wait == WaitTimeout)
+                    {
+                        TerminateProcess(process.Process, 1);
+                        throw new TimeoutException("The limited WSL boot worker did not finish.");
+                    }
                     int result;
-                    if (WaitForSingleObject(process.Process, WaitIndefinitely) != WaitSignaled ||
-                        !GetExitCodeProcess(process.Process, out result))
+                    if (wait != WaitSignaled || !GetExitCodeProcess(process.Process, out result))
                         throw new Win32Exception(Marshal.GetLastWin32Error(), "Get normal user process result");
                     return result;
                 }

@@ -14,7 +14,9 @@ Describe 'Restricted Windows boot helper' {
         [IO.Directory]::CreateDirectory($directory) | Out-Null
         Install-BootTokenHelper $installer $directory
         $assemblyPath = Join-Path $directory 'BootToken.dll'
-        [Reflection.AssemblyName]::GetAssemblyName($assemblyPath).Name | Should -Not -BeNullOrEmpty
+        $bytes = [IO.File]::ReadAllBytes($assemblyPath)
+        $bytes.Length | Should -BeGreaterThan 1024
+        [Text.Encoding]::ASCII.GetString($bytes, 0, 2) | Should -Be 'MZ'
         Install-BootTokenHelper $installer $directory
         @(Get-ChildItem -LiteralPath $directory -File).Name | Should -Be @('BootToken.dll')
     }
@@ -49,6 +51,17 @@ Describe 'Windows startup before sign-in' {
         ([xml]$forward.XmlText).Task.Actions.Exec.Arguments | Should -Match ' -Forward -AtBoot$'
         $service.XmlText | Should -Not -Match 'fixture-password'
         $forward.XmlText | Should -Not -Match 'fixture-password'
+    }
+
+    It 'pins the scheduled executable to the Windows system directory' {
+        $scheduler = New-Object -ComObject 'Schedule.Service'
+        $scheduler.Connect()
+        $previous = $env:SystemRoot
+        try {
+            $env:SystemRoot = Join-Path $TestDrive 'user-controlled'
+            $definition = New-BootTaskDefinition $scheduler $owner $credential -Forward
+        } finally { $env:SystemRoot = $previous }
+        $definition.Actions.Item(1).Path | Should -Be (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell/v1.0/powershell.exe').Replace('/','\')
     }
 
     It 'verifies password logon, owner, boot trigger and action from an existing task' {
