@@ -1,0 +1,87 @@
+#requires -Version 5.1
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Artifacts)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$os = Get-CimInstance Win32_OperatingSystem
+$windowsIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = [Security.Principal.WindowsPrincipal]::new($windowsIdentity)
+$arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+if ($env:GITHUB_ACTIONS -cne 'true' -or $arch -ne 'ARM64' -or $os.ProductType -ne 1 -or
+    !$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Use this check only on a disposable elevated Windows 11 ARM64 runner.'
+}
+$lab = Join-Path $env:RUNNER_TEMP ('ms18-arm-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+$receipt = Join-Path $env:RUNNER_TEMP 'ms18-windows11-arm-result.json'
+$proof = [ordered]@{
+    Windows = $os.Caption; Build = $os.BuildNumber; Architecture = $arch; SupportedWindowsEdition = $true
+    NodeArm64 = $false; CandidateNpm = $false; ZipChecksumVerified = $false; SelectedArm64Image = $false
+    VirtualMachinePlatformBefore = ''; WslUsableBefore = $false; FeatureExit = $null
+    VirtualMachinePlatformAfter = ''; WslUsableAfter = $false; FeatureRestartRequired = $false
+    ArmGuestImported = $false; ArmGuestStarted = $false; FixtureRemoved = $false
+}
+function Write-Proof {
+    [IO.File]::WriteAllText($receipt, ($proof | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+}
+Write-Proof
+$zip = Join-Path $Artifacts 'mcctl-wsl-3.3.0.zip'
+$tgz = Join-Path $Artifacts 'minecraft-docker-mcctl-wsl-3.3.0.tgz'
+$actualHash = (Get-FileHash -LiteralPath $zip).Hash
+if ($actualHash -cne 'D68D95ABA156A28F6C6C4366781973E706F03BF6E81072DE177A1D9550679EB0') { throw 'Unexpected release candidate ZIP.' }
+$proof.ZipChecksumVerified = $true
+$payload = Join-Path $lab 'payload'
+Expand-Archive -LiteralPath $zip -DestinationPath $payload
+. (Join-Path $payload 'lib/Engine.ps1')
+. (Join-Path $payload 'steps/Windows.ps1')
+. (Join-Path $payload 'steps/Distro.ps1')
+$distribution = 'minecraft-os'
+$state = New-InstallContext (Join-Path $lab 'installer') $payload @{ DistroName = $distribution; Locale = 'en' }
+$manifest = Get-RootfsEntry $state
+if ($manifest.url -notmatch 'arm64\.wsl$') { throw 'The runtime did not select the official ARM64 WSL image.' }
+$proof.SelectedArm64Image = $true
+
+Push-Location -LiteralPath $lab
+try {
+    $proof.NodeArm64 = (node --print 'process.arch') -ceq 'arm64'
+    if (!$proof.NodeArm64) { throw 'Expected a native ARM64 Node.js process.' }
+    $reportedVersion = (npm.cmd exec --yes --ignore-scripts --package $tgz -- mcctl-wsl --version) -join [Environment]::NewLine
+    if ($LASTEXITCODE -or $reportedVersion.Trim() -cne '3.3.0') { throw 'The exact npm candidate failed to run on ARM64.' }
+    $proof.CandidateNpm = $true
+} finally { Pop-Location; Write-Proof }
+
+$featureName = 'VirtualMachinePlatform'
+$proof.VirtualMachinePlatformBefore = [string](Get-WindowsOptionalFeature -Online -FeatureName $featureName).State
+$proof.WslUsableBefore = [bool](Test-WslFeature $state)
+$registration = $null
+try {
+    if (!$proof.WslUsableBefore -or $proof.VirtualMachinePlatformBefore -ne 'Enabled') {
+        'The runner is entering the candidate feature setup path.'
+        $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        & $powershell -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $payload 'lib/Admin.ps1') -Action Features
+        $proof.FeatureExit = $LASTEXITCODE
+        $proof.FeatureRestartRequired = $LASTEXITCODE -eq 3010
+    }
+    $proof.VirtualMachinePlatformAfter = [string](Get-WindowsOptionalFeature -Online -FeatureName $featureName).State
+    $proof.WslUsableAfter = [bool](Test-WslFeature $state)
+    Write-Proof
+    if ($proof.WslUsableAfter -and $proof.VirtualMachinePlatformAfter -eq 'Enabled' -and !$proof.FeatureRestartRequired) {
+        if (Find-Distribution $distribution) { throw 'The expected disposable distro name is already in use.' }
+        Import-McctlDistribution $state
+        $registration = Find-Distribution $distribution
+        $proof.ArmGuestImported = $registration -and $registration.Version -eq 2
+        if ($proof.ArmGuestImported) {
+            $boot = Invoke-Wsl -Arguments @('--distribution',$distribution,'--user','root','--exec','uname','-m') -AllowFailure
+            $proof.ArmGuestStarted = $boot.ExitCode -eq 0 -and $boot.Output -ceq 'aarch64'
+            if (!$proof.ArmGuestStarted) { Write-Host ('WSL guest start exit code: ' + $boot.ExitCode) }
+        }
+    }
+} finally {
+    $live = Find-Distribution $distribution
+    if ($registration -and $live -and $live.Id -ceq $registration.Id) {
+        Invoke-Wsl -Arguments @('--unregister',$distribution) | Out-Null
+        $proof.FixtureRemoved = !(Find-Distribution $distribution)
+    }
+    Write-Proof
+}
+Get-Content -LiteralPath $receipt -Raw

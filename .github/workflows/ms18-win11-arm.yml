@@ -1,0 +1,38 @@
+name: Milestone 18 Windows 11 ARM64 fixture
+
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-win11-arm.yml', '.github/ms18-win11-arm.ps1']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  native-windows:
+    runs-on: windows-11-arm
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: arm64
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49345722375
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-preview
+      - name: Check the candidate on the Windows 11 ARM64 runner
+        shell: powershell
+        run: '& .github/ms18-win11-arm.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP ''mcctl-preview'')'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-windows11-arm-receipt
+          path: ${{ runner.temp }}/ms18-windows11-arm-result.json
+          if-no-files-found: error
