@@ -123,6 +123,17 @@ function Register-InstallResume($Context) {
     New-ItemProperty -Path $key -Name 'mcctlInstall' -PropertyType String -Value $command -Force | Out-Null
 }
 
+function Remove-InstallResume($Context) {
+    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+    $resume = (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).mcctlInstall
+    if (!$resume) { return }
+    $locations = @((Join-Path $Context.InstallerRoot 'install.ps1'), (Join-Path $Context.InstallerRoot 'Wizard.ps1'))
+    if ($Context.State.ResumeRoot) { $locations += Join-Path $Context.State.ResumeRoot 'install.ps1' }
+    if ($locations | Where-Object { $resume.Contains($_) }) {
+        Remove-ItemProperty -LiteralPath $key -Name 'mcctlInstall'
+    }
+}
+
 function Install-WslFeature($Context) {
     $code = Invoke-WslAdminBatch $Context
     if ($code -eq 3010) {

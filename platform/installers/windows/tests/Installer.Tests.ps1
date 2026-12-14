@@ -294,6 +294,17 @@ Describe 'WSL feature and distro selection' {
         Get-ResumeCommand $ctx | Should -Match 'install\.ps1.*-Resume'
     }
 
+    It 'removes only the installer-owned resume value and tolerates an empty RunOnce key' {
+        Mock Get-ItemProperty { [pscustomobject]@{ AnotherApplication='keep' } }
+        Mock Remove-ItemProperty {}
+        { Remove-InstallResume $ctx } | Should -Not -Throw
+        Should -Invoke Remove-ItemProperty -Times 0 -Exactly
+
+        Mock Get-ItemProperty { [pscustomobject]@{ mcctlInstall=(Get-ResumeCommand $ctx) } }
+        Remove-InstallResume $ctx
+        Should -Invoke Remove-ItemProperty -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctlInstall' }
+    }
+
     It 'does not adopt a distro registered by another installer or user' {
         Mock Find-Distribution { [pscustomobject]@{ Id = '{other}'; Version = 2 } }
         { Test-Distribution $ctx } | Should -Throw '*already*'

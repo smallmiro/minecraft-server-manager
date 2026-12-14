@@ -25,13 +25,7 @@ $lock = [IO.File]::Open((Join-Path $directory 'install.lock'), 'OpenOrCreate', '
 try {
     $context = New-InstallContext $directory $PSScriptRoot @{ Resume=$true; Locale=$Locale }
     Remove-McctlInstallation $context -KeepDistro:$KeepDistro -ExportPath $ExportPath
-    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
-    $resume = Get-ItemPropertyValue -LiteralPath $key -Name 'mcctlInstall' -ErrorAction SilentlyContinue
-    $locations = @((Join-Path $PSScriptRoot 'install.ps1'), (Join-Path $PSScriptRoot 'Wizard.ps1'))
-    if ($context.State.ResumeRoot) { $locations += Join-Path $context.State.ResumeRoot 'install.ps1' }
-    if ($resume -and ($locations | Where-Object { $resume.Contains($_) })) {
-        Remove-ItemProperty -LiteralPath $key -Name 'mcctlInstall'
-    }
+    Remove-InstallResume $context
     [IO.File]::Delete((Join-Path $directory 'resume.clixml'))
     foreach ($file in 'credentials.clixml','credentials.clixml.tmp','credentials.clixml.bak') {
         [IO.File]::Delete((Join-Path $directory $file))
