@@ -1,0 +1,91 @@
+name: Milestone 18 virtual peer application test
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-virtual-peer.yml', '.github/ms18-peer-application.ps1', '.github/ms18-fixture-registry.py', '.github/ms18-virtual-client.cjs']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  peer-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wait for the independent network source proof
+        run: |
+          gh run watch 49324077303 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+          gh run download 49324077303 --repo "$GITHUB_REPOSITORY" --name ms18-peer-receipt --dir "$RUNNER_TEMP/probe"
+          jq -e '.HttpResponse == true and .SeparateAddress == true' "$RUNNER_TEMP/probe/ms18-peer-receipt.json"
+
+  guest-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - uses: pnpm/action-setup@v4
+      - name: Build and pack the five unpublished guest packages
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').version")" = '3.3.0'
+          pnpm install --frozen-lockfile --reporter append-only
+          pnpm -r --filter '@minecraft-docker/shared' --filter '@minecraft-docker/mod-source-modrinth' --filter '@minecraft-docker/mcctl-api' --filter '@minecraft-docker/mcctl-console' --filter '@minecraft-docker/mcctl' build
+          console="$PWD/platform/services/mcctl-console"
+          standalone="$console/.next/standalone/platform/services/mcctl-console"
+          test -f "$standalone/server.js"
+          mkdir -p "$standalone/.next"
+          cp -r "$console/.next/static" "$standalone/.next/static"
+          if [[ -d "$console/public" ]]; then cp -r "$console/public" "$standalone/public"; fi
+          if [[ -f CHANGELOG.md ]]; then cp CHANGELOG.md platform/services/cli/CHANGELOG.md; fi
+          mkdir -p "$RUNNER_TEMP/ms18-guest-packages"
+          for pkg in shared mod-source-modrinth mcctl-api mcctl-console cli; do
+            (cd "platform/services/$pkg" && pnpm pack --pack-destination "$RUNNER_TEMP/ms18-guest-packages")
+          done
+          (cd "$RUNNER_TEMP/ms18-guest-packages" && sha256sum ./*.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ms18-guest-packages
+          path: ${{ runner.temp }}/ms18-guest-packages
+          retention-days: 2
+          if-no-files-found: error
+  virtual-peer:
+    needs: [peer-gate, guest-packages]
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49302128287
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-preview
+      - uses: actions/download-artifact@v4
+        with:
+          name: ms18-guest-packages
+          path: ${{ runner.temp }}/ms18-guest-packages
+      - name: Provision WSL and connect through the Windows LAN adapter
+        shell: powershell
+        run: |
+          & .github/ms18-peer-application.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-preview') -GuestPackages (Join-Path $env:RUNNER_TEMP 'ms18-guest-packages')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-virtual-peer-evidence
+          path: ${{ runner.temp }}/ms18-virtual-peer-result.json
+          if-no-files-found: error
