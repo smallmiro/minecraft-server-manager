@@ -7,6 +7,7 @@ mcctl Windows 터미널 미리 보기는 WSL 2에서 Minecraft 서버를 실행�
 
 ## 설치 전 준비
 
+- 설치기는 Windows 아키텍처에 맞춰 x64(AMD64) 또는 Arm64용으로 버전이 고정된 Ubuntu WSL 이미지를 선택합니다. CI는 두 이미지의 해시를 Canonical의 서명된 체크섬과 대조하고 Linux에서 프로비저닝 테스트를 실행합니다. 미리 보기의 Windows 11 실기기 검증은 x64에서 진행했습니다.
 - 하드웨어 가상화를 켠 Windows 11 22H2(빌드 22621) 이상을 사용하세요. 로컬 Administrators 그룹의 계정으로 로그인하여 **Windows PowerShell 5.1**을 일반 권한으로 여세요. 시스템 변경 내용을 확인하고 Windows에서 요청할 때 UAC를 승인하세요.
 - 설치에 필요한 여유 공간으로 RAM 2 GiB와 디스크 8 GiB 이상을 확보하세요. 실제 Minecraft 서버에는 월드와 플레이어 수에 맞춰 추가 자원이 필요합니다.
 - WSL 2는 NAT 모드를 사용하세요. 기존 월드는 먼저 백업하세요. 등록된 배포판을 검사하는 과정에서 배포판이 시작될 수 있습니다. 설치 과정에서 배포판이 다시 시작되면 열려 있던 Linux 셸이 종료됩니다. [Microsoft WSL 네트워킹](https://learn.microsoft.com/ko-kr/windows/wsl/networking)

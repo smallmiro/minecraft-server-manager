@@ -7,6 +7,7 @@ The mcctl Windows terminal preview runs Minecraft servers in WSL 2 and opens the
 
 ## Before installation
 
+- The installer selects a pinned Ubuntu WSL image for x64 (AMD64) or Arm64 Windows. CI checks both hashes against Canonical's signed checksums and runs the provisioning tests on Linux. The preview's hands-on Windows 11 checks cover x64.
 - Use Windows 11 22H2 (build 22621) or later, with hardware virtualization enabled. Sign in with a member of the local Administrators group and open **Windows PowerShell 5.1** normally. Review the proposed system changes and approve UAC when Windows asks.
 - Free at least 2 GiB of RAM and 8 GiB of disk space for setup. Plan additional resources for your Minecraft worlds and players.
 - Use WSL 2 in NAT mode and back up existing worlds. Checking a registered distro can start it. Provisioning can restart it and close its Linux shells. [Microsoft WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
