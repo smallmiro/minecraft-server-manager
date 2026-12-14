@@ -1,0 +1,34 @@
+name: Milestone 18 disposable WSL validation
+
+on:
+  push:
+    branches: [test/ms18-native-wsl-lab]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  native-wsl:
+    runs-on: windows-latest
+    timeout-minutes: 48
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49302128287
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-preview
+      - name: Exercise the Windows ZIP on a real WSL2 NAT network
+        shell: powershell
+        run: |
+          & .github/ms18-native-wsl-lab.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-preview') -IdleMinutes 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-windows-native-result
+          path: ${{ runner.temp }}/mcctl-native-result.json
+          if-no-files-found: ignore
