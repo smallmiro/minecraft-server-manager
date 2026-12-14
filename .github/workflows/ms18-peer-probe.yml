@@ -1,0 +1,27 @@
+name: Milestone 18 separate client feasibility
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/ms18-peer-probe.ps1', '.github/workflows/ms18-peer-probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  peer:
+    runs-on: windows-2025
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Windows container networking with a separate client address
+        shell: powershell
+        run: |
+          & .github/ms18-peer-probe.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-peer-receipt
+          path: ${{ runner.temp }}/ms18-peer-receipt.json
+          if-no-files-found: error
