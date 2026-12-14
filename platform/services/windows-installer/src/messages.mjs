@@ -15,6 +15,8 @@ const messages = {
   tailscaleNeedsLogin: ['Tailscale needs enrollment. Check the node in the Tailscale admin console and run mcctl-wsl tailscale setup.', 'Tailscale 등록이 필요합니다. Tailscale 관리자 콘솔에서 노드를 확인한 뒤 mcctl-wsl tailscale setup을 실행하세요.', 'Tailscale の再登録が必要です。管理コンソールのノードを確認し、mcctl-wsl tailscale setup を実行してください。'],
   tailscaleOffline: ['Tailscale is offline. Check WSL and Docker, then run mcctl-wsl tailscale start.', 'Tailscale이 오프라인입니다. WSL과 Docker를 확인한 뒤 mcctl-wsl tailscale start를 실행하세요.', 'Tailscale がオフラインです。WSL と Docker を確認してから mcctl-wsl tailscale start を実行してください。'],
   tailscaleOnline: ['Tailscale is online. Tailnet access rules and dashboard login still apply.', 'Tailscale이 온라인입니다. Tailnet 액세스 규칙과 대시보드 로그인이 적용됩니다.', 'Tailscale がオンラインです。Tailnet のアクセスルールとダッシュボードへのログインが必要です。'],
+  tailscaleServeMissing: ['Tailscale Serve is not configured. Run mcctl-wsl tailscale setup.', 'Tailscale Serve를 구성하려면 mcctl-wsl tailscale setup을 실행하세요.', 'Tailscale Serve を構成するには mcctl-wsl tailscale setup を実行してください。'],
+  tailscaleConsoleAddress: ['Tailnet dashboard: {address}', 'Tailnet 대시보드: {address}', 'Tailnet ダッシュボード: {address}'],
   tailscaleStopped: ['Tailscale stopped.', 'Tailscale을 중지했습니다.', 'Tailscale を停止しました。'],
   tailscaleFailed: ['Tailscale could not complete the operation. Check WSL, Docker and the Tailscale admin console.', 'Tailscale 작업을 완료하지 못했습니다. WSL, Docker와 Tailscale 관리자 콘솔을 확인하세요.', 'Tailscale の操作を完了できませんでした。WSL、Docker、Tailscale の管理コンソールを確認してください。'],
   tailscaleSkipped: ['The local installation is ready. Run mcctl-wsl tailscale setup later to finish remote access.', '로컬 설치가 완료됐습니다. 원격 액세스는 나중에 mcctl-wsl tailscale setup으로 설정할 수 있습니다.', 'ローカルのインストールは完了しています。後から mcctl-wsl tailscale setup でリモートアクセスを設定できます。'],

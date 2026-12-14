@@ -197,7 +197,7 @@ test('declined or failed optional Tailscale enrollment keeps the completed local
 
 test('Tailscale shows the console and Minecraft addresses for the verified online node', async () => {
   const h = harness({ interactive: false, results: { tailscale: { code: 0, data: {
-    setUp: true, online: true, container: 'running', dnsName: 'games.example.ts.net.',
+    setUp: true, online: true, serveConfigured: true, container: 'running', dnsName: 'games.example.ts.net.',
     consoleUrl: 'https://games.example.ts.net/', authUrl: 'https://example.org/private',
   } } } });
   assert.equal(await runCli(['tailscale', 'status'], h.options), 0);
@@ -207,6 +207,16 @@ test('Tailscale shows the console and Minecraft addresses for the verified onlin
   assert.doesNotMatch(h.output.join('\n'), /private/);
   assert.equal(await runCli(['tailscale', 'setup'], h.options), 2);
   assert.equal(h.calls.length, 1);
+});
+
+test('Tailscale does not report access addresses until Serve is configured', async () => {
+  const h = harness({ interactive: false, results: { tailscale: { code: 0, data: {
+    setUp: true, online: true, serveConfigured: false, dnsName: 'games.example.ts.net',
+    consoleUrl: 'https://games.example.ts.net/',
+  } } } });
+  assert.equal(await runCli(['tailscale', 'status'], h.options), 0);
+  assert.match(h.output.join('\n'), /Serve/);
+  assert.doesNotMatch(h.output.join('\n'), /games\.example\.ts\.net/);
 });
 
 test('Tailscale passes no auth key and uses native terminal input for enrollment', () => {

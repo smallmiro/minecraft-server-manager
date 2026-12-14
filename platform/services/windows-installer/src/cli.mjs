@@ -234,10 +234,14 @@ function printTailscale(data, { io, t }) {
     return;
   }
   io.write(t('tailscaleOnline'));
+  if (data.serveConfigured !== true) {
+    io.write(t('tailscaleServeMissing'));
+    return;
+  }
   const host = typeof data.dnsName === 'string' ? data.dnsName.toLowerCase().replace(/\.$/, '') : '';
   if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2,}ts\.net$/.test(host)) return;
   if ([`https://${host}`, `https://${host}/`].includes(data.consoleUrl)) {
-    io.write(t('consoleAddress', { address: `https://${host}` }));
+    io.write(t('tailscaleConsoleAddress', { address: `https://${host}` }));
   }
   io.write(t('minecraftAddress', { address: `${host}:25565` }));
 }
