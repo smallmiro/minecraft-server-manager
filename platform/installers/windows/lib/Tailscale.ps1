@@ -47,8 +47,16 @@ function Invoke-WindowsTailscale {
     } catch {
         throw 'The guest did not return valid status for Tailscale. Check that WSL and Docker are running.'
     }
-    if ($status.setUp -isnot [bool] -or $status.container -isnot [string] -or $status.online -isnot [bool]) {
-        throw 'The guest returned invalid status for Tailscale.'
+    $invalidStatus = 'The guest returned invalid status for Tailscale.'
+    if ($status -isnot [pscustomobject] -or $status.setUp -isnot [bool] -or
+        $status.container -isnot [string] -or $status.online -isnot [bool]) {
+        throw $invalidStatus
+    }
+    foreach ($field in 'backendState','node','dnsName','tailnetIPv4','consoleUrl') {
+        if ($null -ne $status.$field -and $status.$field -isnot [string]) { throw $invalidStatus }
+    }
+    foreach ($field in 'httpsCertificates','serveConfigured','proxyProtocol','proxyProtocolPending') {
+        if ($null -ne $status.$field -and $status.$field -isnot [bool]) { throw $invalidStatus }
     }
     $status | Select-Object setUp, container, backendState, node, dnsName, tailnetIPv4, consoleUrl,
         httpsCertificates, serveConfigured, proxyProtocol, proxyProtocolPending, online |

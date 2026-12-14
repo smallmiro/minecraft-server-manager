@@ -145,6 +145,24 @@ Describe 'Windows Tailscale facade' {
         $failure.Exception.Message | Should -Not -Match 'fixture-private'
     }
 
+    It 'rejects <Field> when the guest returns a nested value' -TestCases @(
+        @{ Field = 'consoleUrl'; Value = '{"unexpected":"fixture-private"}' }
+        @{ Field = 'httpsCertificates'; Value = '["fixture-private"]' }
+    ) {
+        param($Field, $Value)
+        Mock Invoke-Wsl {
+            [pscustomobject]@{
+                ExitCode = 0
+                Output = '{"setUp":true,"container":"running","online":true,"' + $Field + '":' + $Value + '}'
+            }
+        }
+
+        $failure = try { Invoke-WindowsTailscale $context $owner -Action status -Json } catch { $_ }
+
+        $failure.Exception.Message | Should -Match 'invalid status'
+        $failure.Exception.Message | Should -Not -Match 'fixture-private'
+    }
+
     It 'reports optional setup failure without changing the core install state' {
         Mock Start-Process { [pscustomobject]@{ ExitCode = 1 } }
         $before = $context.State | ConvertTo-Json -Compress
