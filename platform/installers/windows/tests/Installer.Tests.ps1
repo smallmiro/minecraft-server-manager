@@ -242,6 +242,19 @@ Describe 'Plain PowerShell localization and recovery' {
         $link | Should -Not -Match 'private-user|private'
         Get-InstallerSearchUrl $failure 'C:\private\guest-package.tgz' | Should -Not -Match 'private|guest-package'
     }
+
+    It 'makes interactive LAN and sign-in choices opt in while honoring explicit options' {
+        $ctx = New-InstallContext (Join-Path $TestDrive 'interactive-state') $installer @{ LanConsole='Enabled'; McctlSpec='3.3.0' }
+        $ctx.Messages = Get-InstallerMessages $installer ja
+        Mock Read-Host { '' }
+
+        Read-InstallerStartupChoices $ctx @{ LanConsole='Enabled' }
+
+        $ctx.State.DisableLanConsole | Should -BeFalse
+        $ctx.State.DisableLanMinecraft | Should -BeTrue
+        $ctx.State.NoAutoStart | Should -BeTrue
+        Should -Invoke Read-Host -Times 2 -Exactly
+    }
 }
 
 Describe 'WSL feature and distro selection' {

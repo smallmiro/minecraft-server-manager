@@ -36,6 +36,14 @@ function Get-InstallerContextMessages($Context) {
     return Get-InstallerMessages $Context.InstallerRoot $Context.State.Locale
 }
 
+function Read-InstallerStartupChoices($Context, $Options) {
+    $state = $Context.State
+    $messages = $Context.Messages
+    if (!$Options.ContainsKey('LanConsole')) { $state.DisableLanConsole = (Read-Host $messages.ChooseLanConsole) -ne 'y' }
+    if (!$Options.ContainsKey('LanMinecraft')) { $state.DisableLanMinecraft = (Read-Host $messages.ChooseLanMinecraft) -ne 'y' }
+    if (!$Options.ContainsKey('NoAutoStart')) { $state.NoAutoStart = (Read-Host $messages.ChooseAutoStart) -ne 'y' }
+}
+
 function Get-InstallerSearchUrl($Failure, [string]$Version) {
     $terms = @{
         apt='APT package repository problem'
@@ -58,7 +66,9 @@ function Invoke-InstallerRecovery($Context, $Failure) {
     $suggestion = $messages.Remediation.($Failure.Code)
     if (!$suggestion) { $suggestion = $messages.Remediation.internal }
     $log = Join-Path $Context.Directory 'install.log'
-    Write-Warning ("{0}: {1}. {2}" -f $messages.StatusFailed, $Failure.Component, $suggestion)
+    $component = $messages.Components.($Failure.Component)
+    if (!$component) { $component = $Failure.Component }
+    Write-Warning ("{0}: {1} ({2}). {3}" -f $messages.StatusFailed, $component, $Failure.Code, $suggestion)
     Write-Host ("{0}: {1}" -f $messages.RecoveryLogLabel, $log)
     while ($true) {
         Write-Host ("1. {0}   2. {1}   3. {2}   4. {3}" -f

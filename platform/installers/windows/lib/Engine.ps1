@@ -128,7 +128,11 @@ function Write-StepProgress($Context, $Message) {
         $component = $name.ToLowerInvariant().Replace(' ', '-')
         if ($status[$action] -eq 'failed' -and !$Context.FailedComponent) { $Context.FailedComponent = $component }
         if ($Context.TerminalInput) { [Console]::WriteLine("MCCTL_STATUS`t{0}`t{1}", $component, $status[$action]) }
-        if ($Context.Messages) { $display = '{0}: {1}' -f $Context.Messages.("Status$action"),$name }
+        if ($Context.Messages) {
+            $label = $Context.Messages.Components.$component
+            if (!$label) { $label = $name }
+            $display = '{0}: {1}' -f $Context.Messages.("Status$action"),$label
+        }
     }
     Write-Host $display
     $line = '{0:o} {1}{2}' -f [DateTimeOffset]::Now, $Message, [Environment]::NewLine
@@ -139,6 +143,7 @@ function Get-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
     $component = if ($Context -and $Context.FailedComponent) { $Context.FailedComponent } else { 'setup' }
     $code = if ($ExitCode -eq 3010) { 'reboot-required' }
     elseif ($ExitCode -eq 1223) { 'uac-cancelled' }
+    elseif ($Detail -match 'saved installer version') { 'setup-version' }
     elseif ($Detail -match 'planned changes differ|Review the (distribution|listed) changes') { 'plan-changed' }
     elseif ($Detail -match 'port.*(in use|already|owned|occupied)|portproxy owns') { 'port-in-use' }
     elseif ($component -in 'package-index','docker-repository','nodejs-repository','ca-certificates','curl') { 'apt' }

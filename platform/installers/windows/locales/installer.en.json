@@ -1,4 +1,21 @@
 {
+  "ChooseLanConsole": "Allow dashboard access on private LANs? [y/N]",
+  "ChooseLanMinecraft": "Allow Minecraft Java access on private LANs? [y/N]",
+  "ChooseAutoStart": "Start mcctl when you sign in to Windows? [y/N]",
+  "RebootRequired": "Restart Windows and sign in as the same user to resume setup.",
+  "UacCancelled": "Windows administrator approval was cancelled. Run setup again to retry.",
+  "Components": {
+    "preflight": "Windows prerequisites",
+    "distribution": "WSL distribution",
+    "provision": "Linux provisioning",
+    "services": "mcctl services",
+    "verify": "Dashboard verification",
+    "system": "Windows integration",
+    "package-index": "Ubuntu package index",
+    "docker-repository": "Docker repository",
+    "nodejs-repository": "Node.js repository",
+    "docker-service": "Docker service"
+  },
   "ApproveUpdatedPlan": "Apply the updated changes? [y/N]",
   "LinuxUser": "Linux username [{0}]",
   "LinuxPassword": "Linux password",
@@ -58,6 +75,7 @@
   "RecoveryLogMissing": "An installation log is not available yet.",
   "RecoverySelect": "Choose an action [4]",
   "Remediation": {
+    "setup-version": "Finish setup with the same installer version you used to start it.",
     "apt": "Check the Ubuntu internet connection, DNS and APT repository, then retry.",
     "prerequisites": "Check Windows 11, virtualization, free storage and administrator membership.",
     "plan-changed": "Review the current WSL distribution changes and confirm the updated plan.",

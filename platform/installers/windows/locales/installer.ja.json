@@ -1,4 +1,21 @@
 {
+  "ChooseLanConsole": "プライベート LAN からダッシュボードへのアクセスを許可しますか？ [y/N]",
+  "ChooseLanMinecraft": "プライベート LAN から Minecraft Java への接続を許可しますか？ [y/N]",
+  "ChooseAutoStart": "Windows へのサインイン時に mcctl を起動しますか？ [y/N]",
+  "RebootRequired": "Windows を再起動し、同じユーザーでサインインしてセットアップを再開してください。",
+  "UacCancelled": "Windows の管理者権限の確認がキャンセルされました。セットアップを再試行してください。",
+  "Components": {
+    "preflight": "Windows の前提条件",
+    "distribution": "WSL ディストリビューション",
+    "provision": "Linux のプロビジョニング",
+    "services": "mcctl サービス",
+    "verify": "ダッシュボードの検証",
+    "system": "Windows 連携",
+    "package-index": "Ubuntu のパッケージ一覧",
+    "docker-repository": "Docker リポジトリ",
+    "nodejs-repository": "Node.js リポジトリ",
+    "docker-service": "Docker サービス"
+  },
   "ApproveUpdatedPlan": "更新された変更を適用しますか？ [y/N]",
   "LinuxUser": "Linux ユーザー名 [{0}]",
   "LinuxPassword": "Linux アカウントのパスワード",
@@ -58,6 +75,7 @@
   "RecoveryLogMissing": "インストールログはまだありません。",
   "RecoverySelect": "操作を選択してください [4]",
   "Remediation": {
+    "setup-version": "セットアップを開始したときと同じバージョンのインストーラーを使って再開してください。",
     "apt": "Ubuntu のインターネット接続、DNS、APT リポジトリを確認してから再試行してください。",
     "prerequisites": "Windows 11、仮想化、空き容量、管理者グループへの所属を確認してください。",
     "plan-changed": "現在の WSL ディストリビューションに加える変更を確認してから、計画を承認してください。",

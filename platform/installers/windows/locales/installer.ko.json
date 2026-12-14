@@ -1,4 +1,21 @@
 {
+  "ChooseLanConsole": "개인 LAN에서 대시보드 접근을 허용할까요? [y/N]",
+  "ChooseLanMinecraft": "개인 LAN에서 Minecraft Java 접속을 허용할까요? [y/N]",
+  "ChooseAutoStart": "Windows에 로그인할 때 mcctl을 시작할까요? [y/N]",
+  "RebootRequired": "Windows를 다시 시작한 뒤 같은 계정으로 로그인하면 설치를 계속합니다.",
+  "UacCancelled": "Windows 관리자 권한 요청이 취소됐습니다. 다시 시도하려면 설치를 재실행하세요.",
+  "Components": {
+    "preflight": "Windows 필수 조건",
+    "distribution": "WSL 배포판",
+    "provision": "Linux 구성",
+    "services": "mcctl 서비스",
+    "verify": "대시보드 검증",
+    "system": "Windows 연동",
+    "package-index": "Ubuntu 패키지 목록",
+    "docker-repository": "Docker 저장소",
+    "nodejs-repository": "Node.js 저장소",
+    "docker-service": "Docker 서비스"
+  },
   "ApproveUpdatedPlan": "변경된 계획을 적용할까요? [y/N]",
   "LinuxUser": "Linux 사용자 이름 [{0}]",
   "LinuxPassword": "Linux 계정 암호",
@@ -58,6 +75,7 @@
   "RecoveryLogMissing": "아직 설치 로그가 없습니다.",
   "RecoverySelect": "실행할 항목을 선택하세요 [4]",
   "Remediation": {
+    "setup-version": "설치를 시작한 버전과 같은 설치 프로그램으로 계속하세요.",
     "apt": "Ubuntu에서 인터넷 연결, DNS와 APT 저장소를 확인한 뒤 다시 시도하세요.",
     "prerequisites": "Windows 11, 가상화, 여유 디스크 공간 및 관리자 그룹 소속 여부를 확인하세요.",
     "plan-changed": "현재 WSL 배포판의 변경 사항을 검토한 뒤 업데이트된 계획을 확인하세요.",
