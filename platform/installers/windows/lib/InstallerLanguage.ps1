@@ -1,7 +1,39 @@
-function Get-InstallerMessages($Root, [ValidateSet('en','ko','ja')][string]$Locale) {
-    if (!$Locale) { $Locale = 'en' }
+function Resolve-InstallerLocale([string]$Locale, [string]$SavedLocale,
+    [Globalization.CultureInfo]$UiCulture = [Globalization.CultureInfo]::CurrentUICulture) {
+    $selected = if ($Locale) { $Locale } elseif ($SavedLocale) { $SavedLocale } else { $UiCulture.Name }
+    $language = ($selected -split '[-_]', 2)[0].ToLowerInvariant()
+    if ($language -in 'en','ko','ja') { return $language }
+    return 'en'
+}
+
+function Get-InstallerMessages($Root, [string]$Locale) {
+    $Locale = Resolve-InstallerLocale $Locale
     $path = Join-Path $Root "locales/installer.$Locale.json"
     return Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+}
+
+function Get-InstallerOperationMessages($Root, $StatePath, [string]$Locale) {
+    $saved = if (!$Locale -and [IO.File]::Exists($StatePath)) {
+        try { (Get-Content -LiteralPath $StatePath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).Locale }
+        catch { $null }
+    }
+    return Get-InstallerMessages $Root (Resolve-InstallerLocale $Locale $saved)
+}
+
+function New-InstallerOperationContext($Directory, $Root, $Options) {
+    if ($Options.Locale) { $Options.Locale = Resolve-InstallerLocale $Options.Locale }
+    try { $context = New-InstallContext $Directory $Root $Options }
+    catch {
+        $messages = Get-InstallerOperationMessages $Root (Join-Path $Directory 'state.json') $Options.Locale
+        throw $messages.OperationState
+    }
+    $context.Messages = Get-InstallerMessages $Root $context.State.Locale
+    return $context
+}
+
+function Get-InstallerContextMessages($Context) {
+    if ($Context.Messages) { return $Context.Messages }
+    return Get-InstallerMessages $Context.InstallerRoot $Context.State.Locale
 }
 
 function Get-InstallerSearchUrl($Failure, [string]$Version) {

@@ -1,7 +1,8 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Open, [ValidateSet('en','ko','ja')][string]$Locale)
+param([switch]$Open, [string]$Locale)
 $ErrorActionPreference = 'Stop'
+if ([Console]::IsOutputRedirected) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) }
 . "$PSScriptRoot/lib/Engine.ps1"
 . "$PSScriptRoot/steps/Windows.ps1"
 . "$PSScriptRoot/steps/Services.ps1"
@@ -13,5 +14,10 @@ $ErrorActionPreference = 'Stop'
 Invoke-WindowsRuntimeOperation $PSScriptRoot @{ Resume = $true; Locale = $Locale } {
     param($Context)
     Start-WindowsMcctl $Context -Open:$Open
+    Write-Host $Context.Messages.Dashboard
+    if ($Open) {
+        try { $status = Get-WindowsLanStatus $Context }
+        catch { Write-Warning $Context.Messages.LanUnavailable; return }
+        Write-WindowsLanStatus $status $Context.Messages -AddressesOnly
+    }
 }
-Write-Host 'Console ready at http://localhost:5000'
