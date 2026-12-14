@@ -1114,6 +1114,12 @@ cat /etc/avahi/hosts
 
 ## Changelog
 
+### [3.3.0]
+
+**Windows 11 terminal preview.** Use the versioned npm launcher or the Node-free PowerShell ZIP to set up WSL 2, Docker and the Windows dashboard. The preview includes independent LAN controls and optional Tailscale access. [Windows setup guide](docs/getting-started/windows.md)
+
+**Fixed:** the CLI package ships the server Compose include template required for a fresh install (#955).
+
 ### [3.2.1] - 2026-12-09
 
 **Upgrade:** run `mcctl update`, then `mcctl upgrade`. On an install from before the `io.mcctl.*` labels that uses Tailscale, `mcctl upgrade` adds the router label; then run `mcctl tailscale start`.

@@ -91,6 +91,11 @@ mcctl logs myserver
 
 ## Changelog
 
+### v3.3.0
+
+- **Windows 11 terminal preview:** set up `minecraft-os` in WSL 2 with the versioned Windows npm launcher or a Node-free PowerShell ZIP.
+- **Fresh installs:** the package ships the server Compose include template needed by `mcctl init` (#955).
+
 ### v3.2.1 (2026-12-09)
 - **fix(console)**: console calls no longer fail for users with a non-ASCII display name (#915)
 - **fix(upgrade)**: `mcctl upgrade` adds the router `io.mcctl.role` label so Tailscale PROXY no longer stays pending; then run `mcctl tailscale start` (#941)
