@@ -6,29 +6,114 @@ on:
       - '.github/workflows/windows-installer.yml'
       - '.github/workflows/release.yml'
       - 'platform/installers/windows/**'
+      - 'platform/services/windows-installer/**'
+      - 'platform/services/cli/package.json'
       - 'platform/services/cli/src/lib/telemetry-notice.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
       - 'website/**'
       - 'CODE_SIGNING_POLICY.md'
       - 'LICENSE'
   workflow_call:
+    outputs:
+      artifact-id:
+        description: Verified Windows terminal release artifact
+        value: ${{ jobs.package.outputs.artifact-id }}
+      npm-sha256:
+        description: SHA-256 of the npm tarball exercised by the Windows smoke test
+        value: ${{ jobs.package.outputs.npm-sha256 }}
+      zip-sha256:
+        description: SHA-256 of the ZIP exercised by the Windows smoke test
+        value: ${{ jobs.package.outputs.zip-sha256 }}
 
 permissions:
   contents: read
 
 jobs:
   package:
+    name: Verify Windows terminal release candidate
     runs-on: windows-latest
     timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.archive.outputs.artifact-id }}
+      npm-sha256: ${{ steps.smoke.outputs.npm-sha256 }}
+      zip-sha256: ${{ steps.smoke.outputs.zip-sha256 }}
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Install and test the Windows npm launcher
+        run: |
+          pnpm --filter '@minecraft-docker/mcctl-wsl' install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE) { throw 'The Windows launcher dependency install failed.' }
+          pnpm --filter '@minecraft-docker/mcctl-wsl' test
       - name: Test the installer on Windows PowerShell 5.1
         shell: powershell
         run: |
           Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
           Import-Module Pester -RequiredVersion 5.7.1
           Invoke-Pester -Path platform/installers/windows/tests -CI
+      - name: Build the verified npm tarball and PowerShell ZIP
+        id: smoke
+        shell: powershell
+        run: |
+          $script = 'platform/installers/windows/terminal_release.py'
+          $version = python $script version
+          if ($LASTEXITCODE) { throw 'Release versions do not match.' }
+          $artifacts = Join-Path $env:RUNNER_TEMP 'mcctl-wsl'
+          New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
+          Push-Location platform/services/windows-installer
+          try {
+              npm.cmd pack --pack-destination $artifacts
+              if ($LASTEXITCODE) { throw 'The Windows npm pack failed.' }
+          } finally { Pop-Location }
+          python $script build --directory $artifacts
+          if ($LASTEXITCODE) { throw 'The PowerShell ZIP build failed.' }
+          python $script verify --directory $artifacts
+          if ($LASTEXITCODE) { throw 'The Windows release assets failed verification.' }
+          $npm = Join-Path $artifacts "minecraft-docker-mcctl-wsl-$version.tgz"
+          $zip = Join-Path $artifacts "mcctl-wsl-$version.zip"
+          $npmHash = (Get-FileHash -LiteralPath $npm -Algorithm SHA256).Hash
+          $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File platform/installers/windows/tests/TerminalReleaseSmoke.ps1 -Artifacts $artifacts -Version $version
+          if ($LASTEXITCODE) { throw 'The packaged Windows entry points failed smoke testing.' }
+          if ((Get-FileHash -LiteralPath $npm -Algorithm SHA256).Hash -ne $npmHash -or
+              (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $zipHash) {
+              throw 'A Windows release asset changed during smoke testing.'
+          }
+          $newline = [Environment]::NewLine
+          $digests = "npm-sha256=$($npmHash.ToLowerInvariant())$newline" + "zip-sha256=$($zipHash.ToLowerInvariant())$newline"
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, $digests, (New-Object Text.UTF8Encoding($false)))
+      - id: archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-terminal-preview-attempt-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/mcctl-wsl/mcctl-wsl-*.zip
+            ${{ runner.temp }}/mcctl-wsl/minecraft-docker-mcctl-wsl-*.tgz
+            ${{ runner.temp }}/mcctl-wsl/SHA256SUMS
+
+  legacy-preview:
+    name: Verify the historical NSIS preview
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install NSIS
         shell: pwsh
         run: choco install nsis --version=3.11 -y --no-progress --allow-downgrade
@@ -67,6 +152,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest website/test_build.py
-      - name: Test partial upload recovery without a token
+      - name: Test both release formats and partial upload recovery without a token
         working-directory: platform/installers/windows
-        run: python3 -m unittest discover -s tests -p test_preview.py
+        run: python3 -m unittest discover -s tests -p 'test_*.py'

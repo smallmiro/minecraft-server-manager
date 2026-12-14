@@ -5,6 +5,10 @@ on:
     tags:
       - 'v*'
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ci:
     name: CI
@@ -40,7 +44,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: dist-attempt-${{ github.run_attempt }}
           path: |
             platform/services/shared/dist
             platform/services/mod-source-modrinth/dist
@@ -53,7 +57,7 @@ jobs:
   publish-npm:
     name: Publish to npm
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, windows-tag]
 
     permissions:
       contents: read
@@ -192,10 +196,73 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+  windows-verify-guest:
+    name: Verify the published guest CLI for Windows
+    needs: [windows-build, publish-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      MCCTL_WINDOWS_NPM_SHA256: ${{ needs.windows-build.outputs.npm-sha256 }}
+      MCCTL_WINDOWS_ZIP_SHA256: ${{ needs.windows-build.outputs.zip-sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.windows-build.outputs.artifact-id }}
+          path: preview
+          merge-multiple: true
+      - name: Pack, install and initialize the exact published guest CLI
+        run: python3 platform/installers/windows/terminal_release.py verify-guest --directory preview
+
+  windows-publish:
+    name: Publish the verified Windows terminal release
+    needs: [windows-build, windows-verify-guest, create-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      MCCTL_WINDOWS_NPM_SHA256: ${{ needs.windows-build.outputs.npm-sha256 }}
+      MCCTL_WINDOWS_ZIP_SHA256: ${{ needs.windows-build.outputs.zip-sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          registry-url: 'https://registry.npmjs.org'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.windows-build.outputs.artifact-id }}
+          path: preview
+          merge-multiple: true
+      - name: Verify or stage the ZIP and checksum before publishing to npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 platform/installers/windows/terminal_release.py publish-assets --directory preview
+      - name: Publish the Windows tarball with npm provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: python3 platform/installers/windows/terminal_release.py publish-npm --directory preview
+      - name: Verify public npm and announce the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 platform/installers/windows/terminal_release.py announce --directory preview
+
   create-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: publish-npm
+    needs: [publish-npm, windows-tag, windows-verify-guest]
+    if: >-
+      !cancelled() && needs.publish-npm.result == 'success' &&
+      (needs.windows-tag.outputs.numeric == 'false' || needs.windows-verify-guest.result == 'success')
 
     permissions:
       contents: write
@@ -206,53 +273,57 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Extract version
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Generate changelog
-        id: changelog
-        run: |
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          if [ -z "$PREV_TAG" ]; then
-            CHANGES=$(git log --pretty=format:"- %s (%h)" HEAD)
-          else
-            CHANGES=$(git log --pretty=format:"- %s (%h)" ${PREV_TAG}..HEAD)
-          fi
-          echo "CHANGES<<EOF" >> $GITHUB_OUTPUT
-          echo "$CHANGES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-
       - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Release ${{ steps.version.outputs.VERSION }}
-          body: |
-            ## What's Changed
-
-            ${{ steps.changelog.outputs.CHANGES }}
-
-            ## Installation
-
-            ```bash
-            npm install -g @minecraft-docker/mcctl
-            ```
-
-            ## npm Packages
-
-            - [@minecraft-docker/mcctl](https://www.npmjs.com/package/@minecraft-docker/mcctl)
-            - [@minecraft-docker/mcctl-api](https://www.npmjs.com/package/@minecraft-docker/mcctl-api)
-            - [@minecraft-docker/mcctl-console](https://www.npmjs.com/package/@minecraft-docker/mcctl-console)
-            - [@minecraft-docker/shared](https://www.npmjs.com/package/@minecraft-docker/shared)
-            - [@minecraft-docker/mod-source-modrinth](https://www.npmjs.com/package/@minecraft-docker/mod-source-modrinth)
-
-            ## Documentation
-
-            https://minecraft-server-manager.readthedocs.io/
-          draft: false
-          prerelease: ${{ contains(steps.version.outputs.VERSION, '-') }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          WINDOWS_VERSION: ${{ needs.windows-tag.outputs.version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --json id >/dev/null 2>&1; then
+            echo "Release already exists. Preserving its notes and assets."
+            exit 0
+          fi
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          {
+            printf "## What's Changed\n\n"
+            if [ -z "$PREV_TAG" ]; then
+              git log --pretty=format:'- %s (%h)' HEAD
+            else
+              git log --pretty=format:'- %s (%h)' "$PREV_TAG..HEAD"
+            fi
+            printf '\n\n'
+          cat <<'EOF'
+          ## Installation
+
+          ```bash
+          npm install -g @minecraft-docker/mcctl
+          ```
+
+          ## npm Packages
+
+          - [@minecraft-docker/mcctl](https://www.npmjs.com/package/@minecraft-docker/mcctl)
+          - [@minecraft-docker/mcctl-api](https://www.npmjs.com/package/@minecraft-docker/mcctl-api)
+          - [@minecraft-docker/mcctl-console](https://www.npmjs.com/package/@minecraft-docker/mcctl-console)
+          - [@minecraft-docker/shared](https://www.npmjs.com/package/@minecraft-docker/shared)
+          - [@minecraft-docker/mod-source-modrinth](https://www.npmjs.com/package/@minecraft-docker/mod-source-modrinth)
+
+          ## Documentation
+
+          https://minecraft-server-manager.readthedocs.io/
+          EOF
+            if [ -n "$WINDOWS_VERSION" ]; then
+              printf '\n## Windows WSL terminal preview\n\n'
+              printf '<!-- mcctl-windows-terminal-release:%s -->\n\n' "$GITHUB_REF_NAME"
+              printf '[Windows npm launcher with npm provenance](https://www.npmjs.com/package/@minecraft-docker/mcctl-wsl/v/%s)\n\n' "$WINDOWS_VERSION"
+              printf '```powershell\nnpm.cmd exec --yes --package=@minecraft-docker/mcctl-wsl@%s -- mcctl-wsl install\n```\n\n' "$WINDOWS_VERSION"
+              printf 'Download `mcctl-wsl-%s.zip` and `SHA256SUMS` from this release. Verify the ZIP hash before extracting it and run `install.ps1` in Windows PowerShell 5.1. The ZIP contains unsigned scripts and runs without Windows Node.js. The npm launcher requires Windows Node.js 18 or later.\n\n' "$WINDOWS_VERSION"
+              printf 'Requires Windows 11 with WSL 2. A dedicated installation uses Ubuntu 26.04.1. The dashboard listens on localhost. Private LAN access to the dashboard and Minecraft Java is optional, as is Tailscale access.\n'
+            fi
+          } > "$NOTES"
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          if [ -n "$WINDOWS_VERSION" ]; then flags+=(--draft); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Release $GITHUB_REF_NAME" --notes-file "$NOTES" "${flags[@]}"
 
   windows-tag:
     name: Check Windows version format
@@ -261,6 +332,7 @@ jobs:
       contents: read
     outputs:
       numeric: ${{ steps.tag.outputs.numeric }}
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -269,38 +341,24 @@ jobs:
         working-directory: platform/installers/windows
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import os, preview
-          print("numeric=" + str(preview.numeric_tag(os.environ["GITHUB_REF_NAME"])).lower())
+          import os
+          import preview
+          import terminal_release
+
+          numeric = preview.numeric_tag(os.environ["GITHUB_REF_NAME"])
+          print("numeric=" + str(numeric).lower())
+          if numeric:
+              version = terminal_release.workspace_version(terminal_release.ROOT, os.environ["GITHUB_REF"])
+              print("version=" + version)
           PY
 
   windows-build:
-    name: Build Windows preview
+    name: Build and test Windows terminal preview
     needs: [ci, windows-tag]
     if: needs.windows-tag.outputs.numeric == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/windows-installer.yml
-
-  windows-upload:
-    name: Attach unsigned Windows preview
-    needs: [windows-build, create-release]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: platform/installers/windows
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-unsigned-preview
-          path: preview
-        - name: Verify and attach the Windows installer, checksum and launchers
-        working-directory: preview
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 ../platform/installers/windows/preview.py
 
   deploy-docs:
     name: Deploy Documentation
