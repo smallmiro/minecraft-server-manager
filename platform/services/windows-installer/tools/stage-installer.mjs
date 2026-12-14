@@ -72,7 +72,11 @@ export function copyInstaller(source, output, license, version) {
     for (const [original, name] of assets) {
       const target = join(staging, name);
       mkdirSync(dirname(target), { recursive: true });
-      copyFileSync(original, target);
+      if (name === 'wsl/provision.sh') {
+        writeFileSync(target, readFileSync(original, 'utf8').replaceAll('\r\n', '\n'));
+      } else {
+        copyFileSync(original, target);
+      }
     }
     writeFileSync(join(staging, 'version.txt'), version);
     removeStaged(output);
