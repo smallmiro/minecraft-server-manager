@@ -18,6 +18,7 @@
   },
   "ApproveUpdatedPlan": "Apply the updated changes? [y/N]",
   "LinuxUser": "Linux username [{0}]",
+  "LinuxUserReplacement": "Enter a different Linux username",
   "LinuxPassword": "Linux password",
   "LinuxConfirmation": "Confirm Linux password",
   "LinuxMismatch": "The Linux passwords do not match.",
@@ -75,6 +76,7 @@
   "RecoveryLogMissing": "An installation log is not available yet.",
   "RecoverySelect": "Choose an action [4]",
   "Remediation": {
+    "linux-account-conflict": "A Linux user or group already has that name. Retry setup with a different Linux username.",
     "setup-version": "Finish setup with the same installer version you used to start it.",
     "apt": "Check the Ubuntu internet connection, DNS and APT repository, then retry.",
     "prerequisites": "Check Windows 11, virtualization, free storage and administrator membership.",

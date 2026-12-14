@@ -71,12 +71,16 @@ async function confirmedPassword(io, t, key, validate) {
   return entered;
 }
 
-async function collectIdentities(io, t, settings, credentials, { linux, dashboard, savedLinuxUser }) {
+async function collectIdentities(io, t, settings, credentials, { linux, dashboard, savedLinuxUser, rejectedLinuxUser }) {
   if (linux) {
-    if (!savedLinuxUser) {
+    if (!savedLinuxUser || rejectedLinuxUser) {
       settings.linuxUser = await ask(io, 'text', {
-        message: t('linuxUser'), initialValue: 'mcctl',
-        validate: (value) => value === 'root' || !/^[a-z_][a-z0-9_-]{0,31}$/.test(value) ? t('invalidLinuxUser') : undefined,
+        message: t(rejectedLinuxUser ? 'linuxUserReplacement' : 'linuxUser'),
+        initialValue: rejectedLinuxUser ? undefined : 'mcctl',
+        validate: (value) => {
+          if (value && value === rejectedLinuxUser) return t('fix:linux-account-conflict');
+          if (value === 'root' || !/^[a-z_][a-z0-9_-]{0,31}$/.test(value)) return t('invalidLinuxUser');
+        },
       });
     }
     credentials.LinuxPassword = await confirmedPassword(io, t, 'linuxPassword',
@@ -297,7 +301,8 @@ async function prepareInstall(context, args, inspected) {
     return { code: 1 };
   }
   if (resume) {
-    const linux = inspected.linuxCredentialsRequired === true;
+    const reselect = inspected.pending === true && inspected.mode === 'new' && inspected.linuxUserReselectRequired === true;
+    const linux = reselect || inspected.linuxCredentialsRequired === true;
     const dashboard = inspected.dashboardCredentialsRequired === true;
     const target = inspected.mode === 'existing' ? choices.find((distro) => distro.name === inspected.distro) : undefined;
     if (!interactive && (linux || dashboard || inspected.planChanged)) {
@@ -311,7 +316,9 @@ async function prepareInstall(context, args, inspected) {
       settings.distro = target.name;
       if (!(await confirm(io, t, 'consent'))) throw cancelled;
     }
-    await collectIdentities(io, t, settings, credentials, { linux, dashboard, savedLinuxUser: inspected.linuxUser });
+    await collectIdentities(io, t, settings, credentials, {
+      linux, dashboard, savedLinuxUser: inspected.linuxUser, rejectedLinuxUser: reselect ? inspected.linuxUser : undefined,
+    });
   } else {
     if (!interactive) {
       io.write(t('interactiveRequired'));
@@ -368,7 +375,7 @@ async function install(context, args) {
       return { code: 1, failure };
     }
     const attempt = await runBackend('install', context, plan);
-    if (attempt.failure?.code === 'plan-changed') plan = undefined;
+    if (['plan-changed', 'linux-account-conflict'].includes(attempt.failure?.code)) plan = undefined;
     return attempt;
   }, context);
   if (result.code !== 0) return result.code;

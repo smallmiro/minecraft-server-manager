@@ -18,6 +18,7 @@
   },
   "ApproveUpdatedPlan": "更新された変更を適用しますか？ [y/N]",
   "LinuxUser": "Linux ユーザー名 [{0}]",
+  "LinuxUserReplacement": "別の Linux ユーザー名を入力してください",
   "LinuxPassword": "Linux アカウントのパスワード",
   "LinuxConfirmation": "Linux アカウントのパスワードを確認",
   "LinuxMismatch": "Linux アカウントのパスワードが一致しません。",
@@ -75,6 +76,7 @@
   "RecoveryLogMissing": "インストールログはまだありません。",
   "RecoverySelect": "操作を選択してください [4]",
   "Remediation": {
+    "linux-account-conflict": "同名の Linux ユーザーまたはグループが存在します。別の Linux ユーザー名でセットアップを再試行してください。",
     "setup-version": "セットアップを開始したときと同じバージョンのインストーラーを使って再開してください。",
     "apt": "Ubuntu のインターネット接続、DNS、APT リポジトリを確認してから再試行してください。",
     "prerequisites": "Windows 11、仮想化、空き容量、管理者グループへの所属を確認してください。",

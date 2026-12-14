@@ -44,10 +44,30 @@ function Read-InstallerStartupChoices($Context, $Options) {
     if (!$Options.ContainsKey('NoAutoStart')) { $state.NoAutoStart = (Read-Host $messages.ChooseAutoStart) -ne 'y' }
 }
 
+function Read-InstallerLinuxCredential($Context, [switch]$PromptForNewUsername) {
+    if (!(Test-LinuxCredentialRequired $Context)) { return }
+    $state = $Context.State
+    $messages = $Context.Messages
+    if ($state.LinuxAccountConflict -ceq $state.LinuxUser) {
+        Set-InstallLinuxUser $state (Read-Host $messages.LinuxUserReplacement)
+    } elseif ($PromptForNewUsername) {
+        $name = Read-Host ($messages.LinuxUser -f $state.LinuxUser)
+        if ($name) { Set-InstallLinuxUser $state $name }
+    }
+    $password = Read-Host $messages.LinuxPassword -AsSecureString
+    $confirmation = Read-Host $messages.LinuxConfirmation -AsSecureString
+    if (![PSCredential]::new('linux',$password).GetNetworkCredential().Password.Equals(
+        [PSCredential]::new('linux',$confirmation).GetNetworkCredential().Password, [StringComparison]::Ordinal)) {
+        throw $messages.LinuxMismatch
+    }
+    Save-LinuxCredential $Context $password
+}
+
 function Get-InstallerSearchUrl($Failure, [string]$Version) {
     $terms = @{
         apt='APT package repository problem'
         'plan-changed'='review WSL provisioning changes'
+        'linux-account-conflict'='Linux username already exists as a user or group'
         'port-in-use'='Windows TCP port already in use'
         prerequisites='Windows 11 WSL 2 required components'
         'not-found'='installation files missing'

@@ -144,6 +144,10 @@ function Get-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
     $code = if ($ExitCode -eq 3010) { 'reboot-required' }
     elseif ($ExitCode -eq 1223) { 'uac-cancelled' }
     elseif ($Detail -match 'saved installer version') { 'setup-version' }
+    elseif ($Detail -match 'Linux username conflicts with an existing user or group') {
+        $component = 'distribution'
+        'linux-account-conflict'
+    }
     elseif ($Detail -match 'planned changes differ|Review the (distribution|listed) changes') { 'plan-changed' }
     elseif ($Detail -match 'port.*(in use|already|owned|occupied)|portproxy owns') { 'port-in-use' }
     elseif ($component -in 'package-index','docker-repository','nodejs-repository','ca-certificates','curl') { 'apt' }
@@ -262,6 +266,7 @@ function Invoke-InstallWorkflow($Context) {
         Read-LinuxCredential $Context | Out-Null
     }
     Invoke-InstallStep $Context 'Distribution' { Test-Distribution $Context } { Set-Distribution $Context }
+    Assert-DedicatedLinuxAccount $Context
     Initialize-GuestRecord $Context
     $firstProvision = $Context.State.Completed -notcontains 'Provision'
     Invoke-InstallStep $Context 'Provision' { Test-Provisioned $Context } { Install-Provision $Context }
@@ -284,21 +289,40 @@ function Set-InstallLinuxUser($State, [string]$User) {
     if ($User -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$' -or $User -ceq 'root') {
         throw 'Choose a valid non-root Linux username.'
     }
-    if ($State.Mode -ne 'new' -or ($State.DistroId -and $State.LinuxUser -cne $User)) {
+    if ($State.Mode -ne 'new' -or ($State.DistroId -and $State.LinuxUser -cne $User -and
+        !(Test-LinuxAccountReselection $State))) {
         throw 'The Linux account can be selected only for a new dedicated distribution.'
     }
+    Assert-LinuxAccountNotRejected $State $User
     if ($State.LinuxUser -cne $User) {
         $State | Add-Member NoteProperty LinuxCredentialId '' -Force
     }
     $State.LinuxUser = $User
 }
 
+function Test-LinuxAccountReselection($State) {
+    if ($State.Mode -ne 'new' -or !$State.DistroId -or $State.LinuxAccountChecked -ne $false -or
+        !$State.LinuxAccountConflict -or $State.LinuxPasswordApplied -or $State.Completed -contains 'Provision') {
+        return $false
+    }
+    $registration = Find-Distribution $State.Distro
+    return [bool]($registration -and $registration.Id -eq $State.DistroId -and $registration.Version -eq 2)
+}
+
+function Assert-LinuxAccountNotRejected($State, [string]$User) {
+    if ($State.LinuxAccountConflict -and $State.LinuxAccountConflict -ceq $User) {
+        throw 'The Linux username conflicts with an existing user or group in this WSL distribution.'
+    }
+}
+
 function Save-LinuxCredential($Context, [SecureString]$Password) {
     $state = $Context.State
-    if ($state.Mode -ne 'new' -or $state.LinuxPasswordApplied -or ($state.DistroId -and !$state.LinuxCredentialId)) {
+    if ($state.Mode -ne 'new' -or $state.LinuxPasswordApplied -or
+        ($state.DistroId -and !$state.LinuxCredentialId -and !(Test-LinuxAccountReselection $state))) {
         throw 'A saved Linux password is only accepted for an unfinished dedicated distribution.'
     }
     if ($state.DistroId) { Assert-LinuxCredentialRegistration $Context }
+    Assert-LinuxAccountNotRejected $state $state.LinuxUser
     if (!$Password -or !$Password.Length) { throw 'A Linux password is required for the selected account.' }
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Password)
     try {
@@ -347,9 +371,8 @@ function Read-LinuxCredential($Context) {
 
 function Test-LinuxCredentialRequired($Context) {
     $state = $Context.State
-    if ($state.Mode -ne 'new' -or $state.LinuxPasswordApplied -or ($state.DistroId -and !$state.LinuxCredentialId)) {
-        return $false
-    }
+    if ($state.Mode -ne 'new' -or $state.LinuxPasswordApplied) { return $false }
+    if ($state.DistroId -and !$state.LinuxCredentialId) { return Test-LinuxAccountReselection $state }
     try {
         Read-LinuxCredential $Context | Out-Null
         return $false

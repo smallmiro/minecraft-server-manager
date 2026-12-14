@@ -157,6 +157,7 @@ function Set-Distribution($Context) {
         Import-McctlDistribution $Context
         $target = Find-Distribution $Context.State.Distro
         if (!$target) { throw 'Imported distribution was not found in the WSL registry.' }
+        $Context.State | Add-Member NoteProperty LinuxAccountChecked $false -Force
     } else {
         $target = Find-Distribution $Context.State.Distro
         if (!$target) { throw 'The selected WSL distribution does not exist.' }
@@ -170,6 +171,32 @@ function Set-Distribution($Context) {
         $Context.State.ExistingInstall = $report.existingInstall
     }
     $Context.State.DistroId = $target.Id
+    Save-InstallState $Context
+}
+
+function Assert-DedicatedLinuxAccount($Context) {
+    $state = $Context.State
+    # A recorded availability check lets provisioning retry after it creates the account.
+    # Earlier installer states have no such checkpoint and keep their original account.
+    if ($state.Mode -ne 'new' -or $state.LinuxAccountChecked -ne $false -or
+        $state.LinuxPasswordApplied -or $state.Completed -contains 'Provision') { return }
+    Assert-LinuxCredentialRegistration $Context
+    Assert-LinuxAccountNotRejected $state $state.LinuxUser
+    if ($state.LinuxAccountConflict -and !$state.LinuxCredentialId) {
+        throw 'A Linux password is required for the replacement account.'
+    }
+    foreach ($database in 'passwd','group') {
+        $result = Invoke-Linux $Context @('/usr/bin/getent', $database, $state.LinuxUser) -User root -AllowFailure
+        if ($result.ExitCode -eq 0) {
+            $state | Add-Member NoteProperty LinuxAccountConflict $state.LinuxUser -Force
+            $state | Add-Member NoteProperty LinuxCredentialId '' -Force
+            Save-InstallState $Context
+            Assert-LinuxAccountNotRejected $state $state.LinuxUser
+        }
+        if ($result.ExitCode -ne 2) { throw 'Could not check the Linux username in the dedicated WSL distribution.' }
+    }
+    $state.LinuxAccountChecked = $true
+    if ($state.LinuxAccountConflict) { $state.LinuxAccountConflict = '' }
     Save-InstallState $Context
 }
 

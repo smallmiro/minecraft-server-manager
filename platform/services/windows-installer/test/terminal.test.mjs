@@ -169,6 +169,32 @@ test('repair can request a missing Linux password without replacing its saved us
   assert.deepEqual(h.calls[1].credentials, { LinuxPassword: 'Linux-secret-1' });
 });
 
+test('retry inspects the saved Linux account conflict and sends a replacement user and password', async () => {
+  let inspections = 0;
+  let attempts = 0;
+  const h = harness({
+    input: ['retry', 'builder', 'Replacement-secret-1', 'Replacement-secret-1'],
+    results: {
+      inspect: () => {
+        const conflict = inspections++ !== 0;
+        return { code: 0, data: {
+          pending: true, mode: 'new', linuxUser: 'daemon',
+          linuxCredentialsRequired: conflict, linuxUserReselectRequired: conflict,
+        } };
+      },
+      install: () => ++attempts === 1
+        ? { code: 1, failure: { component: 'distribution', code: 'linux-account-conflict' } }
+        : { code: 0 },
+    },
+  });
+  assert.equal(await runCli(['repair'], h.options), 0);
+  assert.deepEqual(h.calls.map(({ command }) => command), ['inspect', 'install', 'inspect', 'install', 'start', 'network']);
+  assert.equal(h.calls[3].resume, true);
+  assert.equal(h.calls[3].settings.linuxUser, 'builder');
+  assert.deepEqual(h.calls[3].credentials, { LinuxPassword: 'Replacement-secret-1' });
+  assert.match(h.output.join('\n'), /existing user or group/i);
+});
+
 test('a different package version cannot continue a pending Windows installation', async () => {
   const h = harness({
     results: { inspect: { code: 0, data: { pending: true, pendingVersion: '3.2.0' } } },

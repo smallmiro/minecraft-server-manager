@@ -111,18 +111,8 @@ try {
         $context.PlayitKey = $secretInput.PlayitKey
         $secretInput = $null
     }
-    if ($context.Messages -and (Test-LinuxCredentialRequired $context)) {
-        if (!$Resume -and !$LinuxUser -and !$context.State.DistroId) {
-            $name = Read-Host ($context.Messages.LinuxUser -f $context.State.LinuxUser)
-            if ($name) { Set-InstallLinuxUser $context.State $name }
-        }
-        $password = Read-Host $context.Messages.LinuxPassword -AsSecureString
-        $confirmation = Read-Host $context.Messages.LinuxConfirmation -AsSecureString
-        if (![PSCredential]::new('linux',$password).GetNetworkCredential().Password.Equals(
-            [PSCredential]::new('linux',$confirmation).GetNetworkCredential().Password, [StringComparison]::Ordinal)) {
-            throw $context.Messages.LinuxMismatch
-        }
-        Save-LinuxCredential $context $password
+    if ($context.Messages) {
+        Read-InstallerLinuxCredential $context -PromptForNewUsername:(!$Resume -and !$LinuxUser -and !$context.State.DistroId)
     }
     if (!$WizardInput -and !$TerminalInput -and !$Resume -and ![Console]::IsInputRedirected -and
         $context.State.Mode -eq 'new' -and !$context.State.Completed) {
@@ -171,7 +161,12 @@ try {
     $lock.Dispose()
 }
 if ($retry) {
-    & $PSCommandPath @PSBoundParameters
+    $retryOptions = @{} + $PSBoundParameters
+    if ($failure.Code -eq 'linux-account-conflict') {
+        $retryOptions.Remove('LinuxUser')
+        $retryOptions.Resume = $true
+    }
+    & $PSCommandPath @retryOptions
     $code = $LASTEXITCODE
 }
 exit $code
