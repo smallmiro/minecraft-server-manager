@@ -133,7 +133,20 @@ exit 1
     $proof.GuestPrerequisites=$true
     Save-Proof
     'Applying the candidate installer Linux account credential.'
-    Set-NewDistroPassword $ctx
+    $script:GuestWslOriginal=${function:Invoke-Wsl}
+    function Invoke-Wsl([string[]]$Arguments,[AllowNull()][string]$InputLine,[switch]$AllowFailure,[string]$Executable,[scriptblock]$OnOutputLine) {
+        if($Arguments[-1] -cne '/usr/sbin/chpasswd') { return (& $script:GuestWslOriginal @PSBoundParameters) }
+        $wrapped=$Arguments[0..($Arguments.Length-2)]+@('bash','-c','exec /usr/sbin/chpasswd 2>&1')
+        $attempt=& $script:GuestWslOriginal -Arguments $wrapped -InputLine $InputLine -AllowFailure
+        if($attempt.ExitCode -ne 0){
+            $safe=@(($attempt.Output -split '\r?\n') | Where-Object { $_ -match 'chpasswd:|pam_|Authentication token|Read-only file system|Permission denied|cannot open|Permission Denied' } |
+                ForEach-Object { $_ -replace '(?i)\bpeerqa\b','[fixture account]' -replace 'FixtureLinux-[a-f0-9]{32}','[credential]' })
+            if(!$safe.Count){$safe=@('No recognized Linux credential diagnostic was returned.')}
+            throw ("Linux password command exited " + $attempt.ExitCode + ": " + ($safe -join ' '))
+        }
+        return $attempt
+    }
+    try {Set-NewDistroPassword $ctx} finally { Set-Item Function:\Invoke-Wsl $script:GuestWslOriginal }
     if(!$ctx.State.LinuxPasswordApplied){throw 'Linux fixture password was not applied.'}
     $proof.GuestPasswordApplied=$true
     Save-Proof
