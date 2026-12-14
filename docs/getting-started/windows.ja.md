@@ -163,6 +163,29 @@ Windows ホストの LAN アドレスが `192.168.1.42`、サーバー名が `su
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
     ```
 
+### Docker 内の Minecraft ダウンロードがタイムアウトする場合
+
+WSL から Mojang に接続できるのに、Minecraft コンテナで Vanilla のダウンロードがタイムアウトする場合は、同じ IPv4 サブネットを使う Docker ブリッジがないか確認します。インストールした WSL ディストリビューションで、次の読み取り専用コマンドを実行してください。`root` に影響を受けた mcctl のデータディレクトリを、`network` にその `.env` の `MINECRAFT_NETWORK` を指定します。最後の確認は同じプロジェクトのルーターアドレスが取得できた場合に実行されます。
+
+```bash
+root=${MCCTL_ROOT:-"$HOME/minecraft-servers"}
+network=minecraft-net
+compose=(docker compose --project-directory "$root" --env-file "$root/.env" -f "$root/docker-compose.yml")
+docker network inspect --format '{{.Id}} {{json .IPAM.Config}} {{json .Options}}' "$network"
+ip -4 route show scope link
+if router_id=$("${compose[@]}" ps -q router) && [ -n "$router_id" ] &&
+    router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" "$router_id") &&
+    [ -n "$router_ip" ]; then
+    ip -4 route get "$router_ip"
+fi
+```
+
+ネットワークの IPv4 サブネットと直結ルートを比較します。同じサブネットが 2 つのブリッジにあれば競合しています。カスタムのブリッジ名は出力の `com.docker.network.bridge.name` に表示されます。ユーザー定義ブリッジに Docker が自動で付ける名前は通常 `br-` にネットワーク ID の先頭 12 文字を続けたものです。ルーターへの経路が競合するインターフェイスを選ぶ場合は、サブネットを変更します。 [Docker ブリッジのオプション](https://docs.docker.com/engine/network/drivers/bridge/#options)
+
+1. 同じシェルで `"${compose[@]}" --profile tailscale down` を実行し、影響のあるプロジェクトのコンテナだけを停止して削除します。外部 Docker ネットワークとワールドデータは保持されます。 [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
+2. 使われていないプライベート IPv4 CIDR と新しい Docker ネットワーク名を選びます。`docker network create --driver bridge --subnet CIDR NAME` の `CIDR` と `NAME` を実際の値に置き換えて実行します。インストール先の `.env` で `MINECRAFT_NETWORK` と `MINECRAFT_SUBNET` に同じ値を設定します。
+3. `mcctl up --root "$root"` を実行してから Minecraft サーバーを再起動します。Tailscale を使用している場合は `mcctl tailscale setup --root "$root"` を実行し、保存済みのノード状態を再利用して新しいサブネットのサイドカーアドレスを割り当てます。PROXY プロトコルをオフにしていた場合は `--no-proxy-protocol` を追加します。Vanilla のダウンロードが完了し、プレイヤーがワールドに参加できることを確認してください。
+
 ## ワールドを残してアンインストールする
 
 先にワールドをバックアップします。以下のコマンドを使うと、ディストリビューションとワールドを保持します。専用ディストリビューションのバックアップと削除の確認を表示するには、`--keep-distro` または `-KeepDistro` を省略します。ディストリビューションと内部のすべてのファイルを削除するには、表示されたバックアップを選ぶか、[WSL でディストリビューションをエクスポート](https://learn.microsoft.com/ja-jp/windows/wsl/basic-commands#export-a-distribution)します。バックアップを確認してから、正確なディストリビューション名を入力して削除を承認します。既存のディストリビューションを再利用した場合は、登録、無関係なパッケージや PM2 サービスが保持されます。WSL は有効なままです。
