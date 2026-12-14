@@ -280,6 +280,20 @@ sqlite_ready() {
           db.close();
         }' "$cli"
 }
+managed_sqlite_directory() {
+    local cli
+    cli=$(command -v mcctl) || return 1
+    as_managed_user /usr/bin/node -e '
+        const { createRequire } = require("node:module");
+        const { realpathSync } = require("node:fs");
+        const { dirname, join } = require("node:path");
+        const entry = realpathSync(process.argv[1]);
+        const root = dirname(dirname(entry));
+        const target = dirname(realpathSync(createRequire(entry).resolve("better-sqlite3/package.json")));
+        if (root !== "/usr/local/lib/node_modules/@minecraft-docker/mcctl" ||
+            target !== join(root, "node_modules", "better-sqlite3")) process.exit(1);
+        process.stdout.write(target);' "$cli"
+}
 stamp=/var/lib/mcctl-installer/mcctl-tarball
 mcctl_version=$(global_version mcctl @minecraft-docker/mcctl || true)
 pm2_version=$(global_version pm2 pm2 || true)
@@ -539,7 +553,11 @@ HOOK
         fi
     fi
     if $join_group; then usermod -aG docker "$user"; fi
-    if $enable_docker; then systemctl enable docker; fi
+    if $enable_docker; then
+        start_progress docker-service
+        systemctl enable docker
+        active_components=()
+    fi
     if ((${#npm_packages[@]})); then
         # Use /usr/bin/node for npm and native build scripts, including on hosts with other Node installs.
         npm_components=()
@@ -557,7 +575,12 @@ HOOK
     fi
     if $repair_sqlite; then
         start_progress sqlite
-        PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm rebuild -g --prefix /usr/local better-sqlite3
+        if ! directory=$(managed_sqlite_directory); then
+            report_progress failed sqlite
+            echo 'Reinstall the managed mcctl package before repairing its SQLite dependency.' >&2
+            return 1
+        fi
+        PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm --prefix "$directory" run install
         active_components=()
     fi
 }

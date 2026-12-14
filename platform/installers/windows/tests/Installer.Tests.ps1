@@ -314,6 +314,14 @@ Describe 'Failed package provisioning' {
 }
 
 Describe 'Provisioning progress' {
+    It 'rejects a running Docker server older than the supported engine' {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $directory $installer @{ McctlSpec = '3.2.1' }
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = '23.0.6' } }
+        { Assert-GuestDockerAccess $ctx } | Should -Throw '*Docker Engine 24*'
+        Get-Content -LiteralPath "$directory/install.log" -Raw | Should -Match 'Failed: Docker service'
+    }
+
     It 'reports reused prerequisites without applying provisioning to a complete distro' {
         $ctx = New-InstallContext $TestDrive $installer @{ McctlSpec = '3.2.1' }
         $ctx.State.Completed = @('Provision')

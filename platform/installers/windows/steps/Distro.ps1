@@ -21,7 +21,7 @@ function Write-ProvisionProgress($Context, [string]$Line) {
     $state, $component = $Matches[1], $Matches[2]
     $components = @(
         'package-index','ca-certificates','curl','systemd','docker-repository','docker-engine','docker-cli',
-        'containerd','docker-buildx','docker-compose','nodejs-repository','nodejs','npm','build-essential',
+        'containerd','docker-buildx','docker-compose','docker-service','nodejs-repository','nodejs','npm','build-essential',
         'python3','pm2','mcctl','sqlite'
     )
     if ($components -cnotcontains $component) { return }
@@ -165,6 +165,10 @@ function Assert-GuestDockerAccess($Context) {
         Write-StepProgress $Context 'Failed: Docker service'
         throw 'Docker is not accessible to the selected Linux account. Check the service and docker group in this distribution.'
     }
+    if ($engine.Output -notmatch '^v?(\d+\.\d+\.\d+)(?:[-+].+)?$' -or [version]$Matches[1] -lt [version]'24.0.0') {
+        Write-StepProgress $Context 'Failed: Docker service'
+        throw 'Docker Engine 24 or newer is required on the WSL Docker socket.'
+    }
     $compose = Invoke-Linux $Context @('docker','compose','version','--short') -User $user -AllowFailure
     if ($compose.ExitCode -ne 0 -or $compose.Output -notmatch '^v?(\d+\.\d+\.\d+)(?:[-+].+)?$' -or
         [version]$Matches[1] -lt [version]'2.20.0') {
@@ -203,7 +207,12 @@ function Install-Provision($Context) {
     Invoke-Wsl @('--terminate', $Context.State.Distro) | Out-Null
     # systemctl can queue this job as soon as systemd starts. A previously
     # disabled installation also needs enabling after its first systemd boot.
-    Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
+    try {
+        Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
+    } catch {
+        Write-StepProgress $Context 'Failed: Docker service'
+        throw 'Could not enable and start Docker through systemd. Inspect the Docker unit in the selected distribution and retry.'
+    }
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0) {
             Assert-GuestDockerAccess $Context

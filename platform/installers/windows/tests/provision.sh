@@ -162,10 +162,17 @@ if [[ $case_name == new ]]; then
 
     native=$(run find /usr/local/lib/node_modules/@minecraft-docker/mcctl -name better_sqlite3.node -print -quit)
     run mv "$native" "$native.broken"
+    run bash -c '
+        other=/usr/local/lib/node_modules/other-cli
+        mkdir -p "$other/node_modules/better-sqlite3"
+        echo "{\"name\":\"other-cli\",\"version\":\"1.0.0\",\"dependencies\":{\"better-sqlite3\":\"1.0.0\"}}" >"$other/package.json"
+        echo "{\"name\":\"better-sqlite3\",\"version\":\"1.0.0\",\"scripts\":{\"install\":\"touch /tmp/other-cli-rebuilt\"}}" >"$other/node_modules/better-sqlite3/package.json"
+    '
     check | jq -e '.changes | any(test("Repair the native SQLite dependency"))'
     provision --progress "${flags[@]}" --user "$user" "$version" |
         grep -Fx $'MCCTL_PROVISION\tverified\tsqlite'
     run test -f "$native"
+    run test ! -e /tmp/other-cli-rebuilt
     check | jq -e '.changes == []'
 fi
 if [[ $case_name == existing ]]; then
