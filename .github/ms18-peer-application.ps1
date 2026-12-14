@@ -258,8 +258,11 @@ print(network.broadcast_address - 5)
     Invoke-Linux $ctx @('mkdir','-p',$dataDirectory)|Out-Null
     Invoke-Linux $ctx @('bash','-c','cat > "$1"','--',$dataFile) -InputLine $expectedData|Out-Null
     $bootDirectory=Get-BootDirectory (Get-MachineState)
-    Save-LinuxCredential $ctx (ConvertTo-SecureString ('Removal-fixture-'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force)
-    if(!(Test-Path -LiteralPath (Join-Path $stateDir 'credentials.clixml'))){throw 'Missing test DPAPI credential.'}
+    $credentialPath=Join-Path $stateDir 'credentials.clixml'
+    $removalSecret=ConvertTo-SecureString ('Removal-fixture-'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force
+    [pscustomobject]@{Id=[guid]::NewGuid().ToString();Distro=$name;Credential=[PSCredential]::new($identityName,$removalSecret)} |
+        Export-Clixml -LiteralPath $credentialPath
+    if(!(Test-Path -LiteralPath $credentialPath)){throw 'Missing test DPAPI credential.'}
     'Running the exact packaged uninstall entry point with KeepDistro.'
     & (Join-Path $root 'uninstall.ps1') -KeepDistro -Locale en
     if((Find-Distribution $name).Id -cne $registration.Id -or (Invoke-Linux $ctx @('cat',$dataFile)) -cne $expectedData){
