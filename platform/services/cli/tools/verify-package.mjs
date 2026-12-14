@@ -1,37 +1,58 @@
-// Packs the CLI and mcctl-api and checks each tarball ships the BlueMap Dockerfile the map renderer
-// builds from and no scripts/ directory (removed in v3.0.0, #736). Exits non-zero on any mismatch.
+// Check the workspace packages, or inspect the exact published CLI tarball.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const services = resolve(import.meta.dirname, '..', '..');
 const errors = [];
+const serverTemplates = [
+  'servers/_template/config.env',
+  'servers/_template/docker-compose.yml',
+  'servers/global.env',
+];
 
-for (const name of ['cli', 'mcctl-api', 'shared']) {
-  const tmp = mkdtempSync(join(tmpdir(), 'mcctl-verify-'));
-  try {
-    // stderr stays visible, so a failing pack or prepack (sync-docker) shows its cause
-    execFileSync('pnpm', ['pack', '--pack-destination', tmp], {
-      cwd: join(services, name),
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-    const tgz = readdirSync(tmp).find((f) => f.endsWith('.tgz'));
-    if (!tgz) {
-      errors.push(`${name}: pnpm pack produced no tarball`);
-      continue;
-    }
-    execFileSync('tar', ['-xzf', join(tmp, tgz), '-C', tmp]);
-    const pkg = join(tmp, 'package');
-    if (existsSync(join(pkg, 'scripts'))) errors.push(`${name}: package contains scripts/`);
-    if (name === 'shared') {
-      // mcctl-api resolves templates here when the CLI package is not installed next to it (#882)
-      for (const f of ['servers/_template/config.env', 'servers/_template/docker-compose.yml', 'servers/global.env']) {
-        if (!existsSync(join(pkg, 'templates', f))) errors.push(`shared: package is missing templates/${f}`);
+function verifyArchive(name, tarball) {
+  const entries = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split(/\r?\n/);
+  const files = new Set(entries);
+  if (entries.some((entry) => entry === 'package/scripts' || entry.startsWith('package/scripts/'))) {
+    errors.push(`${name}: package contains scripts/`);
+  }
+  if (name !== 'shared' && !files.has('package/docker/bluemap/Dockerfile')) {
+    errors.push(`${name}: package is missing docker/bluemap/Dockerfile`);
+  }
+  // mcctl-api also looks for the shared templates when the CLI is absent (#882).
+  const templates = name === 'cli'
+    ? [...serverTemplates, 'docker-compose.yml', '.env.example', 'gitignore.template', 'servers/compose.template.yml']
+    : name === 'shared' ? serverTemplates : [];
+  for (const path of templates) {
+    if (!files.has(`package/templates/${path}`)) errors.push(`${name}: package is missing templates/${path}`);
+  }
+}
+
+const args = process.argv.slice(2);
+if (args.length === 2 && args[0] === '--tarball') {
+  verifyArchive('cli', resolve(args[1]));
+} else if (args.length) {
+  errors.push('Usage: node verify-package.mjs [--tarball <mcctl-cli.tgz>]');
+} else {
+  for (const name of ['cli', 'mcctl-api', 'shared']) {
+    const tmp = mkdtempSync(join(tmpdir(), 'mcctl-verify-'));
+    try {
+      // stderr stays visible, so a failing pack or prepack (sync-docker) shows its cause
+      execFileSync('pnpm', ['pack', '--pack-destination', tmp], {
+        cwd: join(services, name),
+        stdio: ['ignore', 'ignore', 'inherit'],
+      });
+      const tgz = readdirSync(tmp).find((f) => f.endsWith('.tgz'));
+      if (tgz) {
+        verifyArchive(name, join(tmp, tgz));
+      } else {
+        errors.push(`${name}: pnpm pack produced no tarball`);
       }
-    } else if (!existsSync(join(pkg, 'docker/bluemap/Dockerfile'))) errors.push(`${name}: package is missing docker/bluemap/Dockerfile`);
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   }
 }
 
@@ -39,4 +60,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log('verify:package OK (cli, mcctl-api, shared)');
+console.log(args.length ? 'verify:package OK (published CLI tarball)' : 'verify:package OK (cli, mcctl-api, shared)');

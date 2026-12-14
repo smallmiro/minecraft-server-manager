@@ -19,6 +19,12 @@ on:
       artifact-id:
         description: Verified Windows terminal release artifact
         value: ${{ jobs.package.outputs.artifact-id }}
+      npm-sha256:
+        description: SHA-256 of the npm tarball exercised by the Windows smoke test
+        value: ${{ jobs.package.outputs.npm-sha256 }}
+      zip-sha256:
+        description: SHA-256 of the ZIP exercised by the Windows smoke test
+        value: ${{ jobs.package.outputs.zip-sha256 }}
 
 permissions:
   contents: read
@@ -30,6 +36,8 @@ jobs:
     timeout-minutes: 20
     outputs:
       artifact-id: ${{ steps.archive.outputs.artifact-id }}
+      npm-sha256: ${{ steps.smoke.outputs.npm-sha256 }}
+      zip-sha256: ${{ steps.smoke.outputs.zip-sha256 }}
     env:
       GIT_CONFIG_COUNT: 1
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -57,6 +65,7 @@ jobs:
           Import-Module Pester -RequiredVersion 5.7.1
           Invoke-Pester -Path platform/installers/windows/tests -CI
       - name: Build the verified npm tarball and PowerShell ZIP
+        id: smoke
         shell: powershell
         run: |
           $script = 'platform/installers/windows/terminal_release.py'
@@ -73,8 +82,19 @@ jobs:
           if ($LASTEXITCODE) { throw 'The PowerShell ZIP build failed.' }
           python $script verify --directory $artifacts
           if ($LASTEXITCODE) { throw 'The Windows release assets failed verification.' }
+          $npm = Join-Path $artifacts "minecraft-docker-mcctl-wsl-$version.tgz"
+          $zip = Join-Path $artifacts "mcctl-wsl-$version.zip"
+          $npmHash = (Get-FileHash -LiteralPath $npm -Algorithm SHA256).Hash
+          $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
           powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File platform/installers/windows/tests/TerminalReleaseSmoke.ps1 -Artifacts $artifacts -Version $version
           if ($LASTEXITCODE) { throw 'The packaged Windows entry points failed smoke testing.' }
+          if ((Get-FileHash -LiteralPath $npm -Algorithm SHA256).Hash -ne $npmHash -or
+              (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $zipHash) {
+              throw 'A Windows release asset changed during smoke testing.'
+          }
+          $newline = [Environment]::NewLine
+          $digests = "npm-sha256=$($npmHash.ToLowerInvariant())$newline" + "zip-sha256=$($zipHash.ToLowerInvariant())$newline"
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, $digests, (New-Object Text.UTF8Encoding($false)))
       - id: archive
         uses: actions/upload-artifact@v4
         with:

@@ -4,13 +4,15 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import tarfile
 import tempfile
 import unittest
 import zipfile
 
 from terminal_release import (
-    PACKAGE, build, filenames, publish_assets, publish_npm, verify, workspace_version,
+    PACKAGE, build, check_smoke_digests, draft_marker, filenames, publish_assets,
+    publish_npm, release_assets, smoke_guest, verify, workspace_version,
 )
 
 
@@ -145,6 +147,83 @@ class TerminalReleaseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             publish_assets(self.folder, self.version, self.remote.get, self.upload)
         self.assertEqual(self.uploads, [])
+
+    def test_tarball_entry_change_is_rejected_even_when_the_zip_still_matches(self):
+        build(self.folder, self.version, self.source)
+        npm_sha = hashlib.sha256((self.folder / self.npm_name).read_bytes()).hexdigest()
+        zip_sha = hashlib.sha256((self.folder / self.zip_name).read_bytes()).hexdigest()
+        check_smoke_digests(self.folder, self.version, npm_sha, zip_sha)
+        self.pack({"package/src/index.mjs": b"#!/usr/bin/env node\n// changed after smoke\n"})
+        verify(self.folder, self.version)
+        with self.assertRaisesRegex(ValueError, "differs from the Windows smoke"):
+            check_smoke_digests(self.folder, self.version, npm_sha, zip_sha)
+        with self.assertRaisesRegex(ValueError, "Missing or invalid"):
+            check_smoke_digests(self.folder, self.version, "", zip_sha)
+
+    def test_managed_draft_resumes_partial_upload_and_announces_only_complete_assets(self):
+        build(self.folder, self.version, self.source)
+        release = {"isDraft": True, "body": "Keep these notes.\n" + draft_marker(self.version)}
+        announced = []
+        announce = lambda: announced.append(True)
+        self.remote[self.zip_name] = (self.folder / self.zip_name).read_bytes()
+        with self.assertRaisesRegex(ValueError, "Missing release assets"):
+            release_assets(self.folder, self.version, release, self.remote.get, announce=announce)
+        self.assertEqual(announced, [])
+        release_assets(self.folder, self.version, release, self.remote.get, upload=self.upload)
+        self.assertEqual(self.uploads, ["SHA256SUMS"])
+        release_assets(self.folder, self.version, release, self.remote.get, announce=announce)
+        self.assertEqual(announced, [True])
+        release["isDraft"] = False
+        release_assets(self.folder, self.version, release, self.remote.get, announce=announce)
+        self.assertEqual(announced, [True])
+        self.assertTrue(release["body"].startswith("Keep these notes."))
+
+    def test_published_and_unmanaged_releases_cannot_receive_partial_windows_assets(self):
+        build(self.folder, self.version, self.source)
+        for release, reason in (
+            ({"isDraft": False, "body": "Old GUI notes"}, "Missing release assets"),
+            ({"isDraft": True, "body": "Operator draft"}, "workflow draft"),
+        ):
+            with self.assertRaisesRegex(ValueError, reason):
+                release_assets(self.folder, self.version, release, self.remote.get, upload=self.upload)
+        self.remote["SHA256SUMS"] = b"previous GUI checksum"
+        with self.assertRaisesRegex(ValueError, "Conflicting release asset"):
+            release_assets(self.folder, self.version, {"isDraft": False}, self.remote.get, upload=self.upload)
+        self.assertEqual(self.uploads, [])
+
+    def test_guest_gate_checks_exact_tarball_and_requires_generated_compose(self):
+        package = b"guest tarball fixture"
+        integrity = "sha512-" + base64.b64encode(hashlib.sha512(package).digest()).decode()
+        commands = []
+
+        def run(args, *, cwd, env, **kwargs):
+            commands.append(args)
+            if args[:2] == ["npm", "pack"]:
+                (cwd / f"minecraft-docker-mcctl-{self.version}.tgz").write_bytes(package)
+                self.assertIn(f"@minecraft-docker/mcctl@{self.version}", args)
+            elif args[1] == "init":
+                self.assertIn("--skip-docker", args)
+                self.assertIn("--no-playit", args)
+                self.assertIn("--no-telemetry", args)
+                self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+                root = Path(env["MCCTL_ROOT"])
+                self.assertTrue(root.is_relative_to(cwd))
+                (root / "servers").mkdir(parents=True)
+                (root / "docker-compose.yml").write_text("include: [servers/compose.yml]", encoding="utf-8")
+                if make_compose:
+                    (root / "servers/compose.yml").write_text("services: {}", encoding="utf-8")
+            return subprocess.CompletedProcess(args, 0)
+
+        make_compose = False
+        with self.assertRaisesRegex(ValueError, "servers/compose.yml"):
+            smoke_guest(self.version, integrity, run=run, docker="docker")
+        self.assertTrue(any("--tarball" in args for args in commands))
+        self.assertFalse(any("config" in args for args in commands))
+        make_compose = True
+        smoke_guest(self.version, integrity, run=run, docker="docker")
+        self.assertEqual(commands[-1], ["docker", "compose", "config", "-q"])
+        with self.assertRaisesRegex(ValueError, "guest CLI tarball integrity"):
+            smoke_guest(self.version, "sha512-conflicting", run=run, docker="docker")
 
     def test_npm_requires_guest_and_matching_published_integrity_and_provenance(self):
         build(self.folder, self.version, self.source)

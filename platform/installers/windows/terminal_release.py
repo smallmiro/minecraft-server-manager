@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -132,7 +133,15 @@ def verify(folder, version):
     return assets
 
 
-def publish_assets(folder, version, download, upload):
+def check_smoke_digests(folder, version, npm_sha256, zip_sha256):
+    for name, expected in zip(filenames(version), (npm_sha256, zip_sha256)):
+        if not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise ValueError(f"Missing or invalid Windows smoke SHA-256 for {name}")
+        if hashlib.sha256((folder / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"{name} differs from the Windows smoke artifact.")
+
+
+def publish_assets(folder, version, download, upload=None):
     assets = verify(folder, version)
     missing = []
     for name, expected in assets.items():
@@ -141,22 +150,96 @@ def publish_assets(folder, version, download, upload):
             missing.append(name)
         elif existing != expected:
             raise ValueError(f"Conflicting release asset {name}. Recover the original verified Windows artifact.")
+    if missing and upload is None:
+        raise ValueError("Missing release assets: " + ", ".join(missing)
+                         + ". Use a verified workflow draft to stage assets before publication.")
     for name in missing:
         upload(name)
         if download(name) != assets[name]:
             raise ValueError(f"Could not verify published {name}")
 
 
-def publish_npm(folder, version, download, upload, *, source_commit, wait=None):
-    verify(folder, version)
+def draft_marker(version):
+    return f"<!-- mcctl-windows-terminal-release:v{numeric_version(version)} -->"
+
+
+def release_assets(folder, version, release, download, *, upload=None, announce=None):
+    draft = release.get("isDraft") is True
+    if draft and draft_marker(version) not in (release.get("body") or ""):
+        raise ValueError("The existing release is not a Windows terminal workflow draft.")
+    publish_assets(folder, version, download, upload if draft else None)
+    if draft and announce:
+        announce()
+
+
+def matching_guest(version, download, source_commit):
     guest = download(GUEST_PACKAGE, version)
     if not guest or guest.get("version") != version:
         raise ValueError(f"Publish the matching guest CLI {GUEST_PACKAGE}@{version} first")
     if guest.get("gitHead") != source_commit:
         raise ValueError(f"The guest CLI {GUEST_PACKAGE}@{version} was published from a different commit. "
                          "Use a new numeric version from the current release tag.")
+    return guest
+
+
+def npm_integrity(tarball):
+    return "sha512-" + base64.b64encode(hashlib.sha512(tarball.read_bytes()).digest()).decode("ascii")
+
+
+def smoke_guest(version, integrity, *, run=subprocess.run, docker=None):
+    numeric_version(version)
+    with tempfile.TemporaryDirectory(prefix="mcctl-guest-release-") as scratch:
+        directory = Path(scratch)
+        instance = directory / "instance"
+        install = directory / "install"
+        env = {**os.environ, "MCCTL_ROOT": str(instance), "npm_config_cache": str(directory / "cache"),
+               "NPM_CONFIG_USERCONFIG": str(directory / "npmrc")}
+        env.pop("NODE_AUTH_TOKEN", None)
+        env.pop("NPM_TOKEN", None)
+        registry = "--registry=https://registry.npmjs.org"
+
+        def execute(args, *, cwd=directory, check=True):
+            return run(args, cwd=cwd, check=check, env=env, stdin=subprocess.DEVNULL, timeout=300)
+
+        execute(["npm", "pack", f"{GUEST_PACKAGE}@{version}", registry, "--ignore-scripts", "--loglevel=warn",
+                 "--pack-destination", str(directory)])
+        tarball = directory / f"minecraft-docker-mcctl-{version}.tgz"
+        if not integrity or npm_integrity(tarball) != integrity:
+            raise ValueError(f"The guest CLI tarball integrity does not match npm for {GUEST_PACKAGE}@{version}")
+        verifier = ROOT / "platform/services/cli/tools/verify-package.mjs"
+        execute(["node", str(verifier), "--tarball", str(tarball)])
+        execute(["npm", "install", "--prefix", str(install), registry, "--no-package-lock",
+                 "--omit=dev", "--no-audit", "--no-fund", str(tarball)])
+        executable = install / "node_modules/.bin/mcctl"
+        execute([str(executable), "init", "--skip-validation", "--skip-docker", "--host-ip", "192.0.2.10",
+                 "--no-playit", "--no-tailscale", "--no-telemetry"])
+        for relative in ("docker-compose.yml", "servers/compose.yml"):
+            file = instance / relative
+            if not file.is_file() or not file.read_bytes().strip():
+                raise ValueError(f"Unattended mcctl init did not create a usable {relative}")
+        docker = docker or shutil.which("docker")
+        if docker and execute([docker, "compose", "version"], check=False).returncode == 0:
+            execute([docker, "compose", "config", "-q"], cwd=instance)
+        else:
+            print("Docker Compose is unavailable. Verified the generated Compose files after mcctl init.")
+
+
+def verify_published_npm(version, record, integrity):
+    if record is None:
+        raise ValueError(f"Published {PACKAGE}@{version} is not visible yet")
+    dist = record.get("dist", {})
+    if dist.get("integrity") != integrity:
+        raise ValueError(f"Registry integrity mismatch for {PACKAGE}@{version}. Recover the original tarball.")
+    if not dist.get("attestations", {}).get("provenance"):
+        raise ValueError(f"Registry provenance is missing for {PACKAGE}@{version}")
+    print(f"Verified npm integrity and provenance for {PACKAGE}@{version}")
+
+
+def publish_npm(folder, version, download, upload, *, source_commit, wait=None):
+    verify(folder, version)
+    matching_guest(version, download, source_commit)
     tarball = folder / filenames(version)[0]
-    integrity = "sha512-" + base64.b64encode(hashlib.sha512(tarball.read_bytes()).digest()).decode("ascii")
+    integrity = npm_integrity(tarball)
     record = download(PACKAGE, version)
     if record is None:
         upload(tarball)
@@ -166,14 +249,7 @@ def publish_npm(folder, version, download, upload, *, source_commit, wait=None):
                 break
             wait(5)
             record = download(PACKAGE, version)
-    if record is None:
-        raise ValueError(f"Published {PACKAGE}@{version} is not visible yet")
-    dist = record.get("dist", {})
-    if dist.get("integrity") != integrity:
-        raise ValueError(f"Registry integrity mismatch for {PACKAGE}@{version}. Recover the original tarball.")
-    if not dist.get("attestations", {}).get("provenance"):
-        raise ValueError(f"Registry provenance is missing for {PACKAGE}@{version}")
-    print(f"Verified npm integrity and provenance for {PACKAGE}@{version}")
+    verify_published_npm(version, record, integrity)
 
 
 def npm_fetch(package, version):
@@ -194,7 +270,7 @@ def npm_upload(tarball):
                     "--provenance", "--ignore-scripts"], check=True)
 
 
-def github_assets(folder, version):
+def github_assets(folder, version, *, announce=False):
     repo = os.environ["GITHUB_REPOSITORY"]
     tag = os.environ["GITHUB_REF_NAME"]
     if tag != f"v{version}":
@@ -215,12 +291,18 @@ def github_assets(folder, version):
         label = "#Windows WSL terminal preview (unsigned PowerShell)" if name.endswith(".zip") else ""
         gh("upload", str((folder / name).resolve()) + label)
 
-    publish_assets(folder, version, download, upload)
+    release = json.loads(gh("view", "--json", "isDraft,body"))
+    if announce:
+        verify_published_npm(version, npm_fetch(PACKAGE, version), npm_integrity(folder / filenames(version)[0]))
+        release_assets(folder, version, release, download, announce=lambda: gh("edit", "--draft=false"))
+    else:
+        release_assets(folder, version, release, download, upload=upload)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("version", "build", "verify", "publish-npm", "publish-assets"))
+    parser.add_argument("action", choices=("version", "build", "verify", "verify-guest",
+                                           "publish-npm", "publish-assets", "announce"))
     parser.add_argument("--ref", default=os.environ.get("GITHUB_REF", ""))
     parser.add_argument("--directory", type=Path, default=Path.cwd())
     args = parser.parse_args()
@@ -232,11 +314,18 @@ def main():
             build(args.directory, version, ROOT / PACKAGE_PATH / "installer")
         elif args.action == "verify":
             verify(args.directory, version)
-        elif args.action == "publish-npm":
-            commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
-            publish_npm(args.directory, version, npm_fetch, npm_upload, source_commit=commit, wait=time.sleep)
         else:
-            github_assets(args.directory, version)
+            check_smoke_digests(args.directory, version, os.environ.get("MCCTL_WINDOWS_NPM_SHA256", ""),
+                                os.environ.get("MCCTL_WINDOWS_ZIP_SHA256", ""))
+            if args.action in ("verify-guest", "publish-npm"):
+                commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+                if args.action == "verify-guest":
+                    guest = matching_guest(version, npm_fetch, commit)
+                    smoke_guest(version, guest.get("dist", {}).get("integrity"))
+                else:
+                    publish_npm(args.directory, version, npm_fetch, npm_upload, source_commit=commit, wait=time.sleep)
+            else:
+                github_assets(args.directory, version, announce=args.action == "announce")
     except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
 

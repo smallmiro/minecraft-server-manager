@@ -197,12 +197,15 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   windows-publish:
-    name: Publish the verified Windows npm launcher
-    needs: [windows-build, publish-npm]
+    name: Publish the verified Windows terminal release
+    needs: [windows-build, create-release]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
+    env:
+      MCCTL_WINDOWS_NPM_SHA256: ${{ needs.windows-build.outputs.npm-sha256 }}
+      MCCTL_WINDOWS_ZIP_SHA256: ${{ needs.windows-build.outputs.zip-sha256 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -216,18 +219,28 @@ jobs:
           artifact-ids: ${{ needs.windows-build.outputs.artifact-id }}
           path: preview
           merge-multiple: true
-      - name: Check the guest CLI and publish the exact tarball with npm provenance
+      - name: Pack, install and initialize the exact published guest CLI
+        run: python3 platform/installers/windows/terminal_release.py verify-guest --directory preview
+      - name: Verify or stage the ZIP and checksum before publishing to npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 platform/installers/windows/terminal_release.py publish-assets --directory preview
+      - name: Publish the Windows tarball with npm provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: python3 platform/installers/windows/terminal_release.py publish-npm --directory preview
+      - name: Verify public npm and announce the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 platform/installers/windows/terminal_release.py announce --directory preview
 
   create-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [publish-npm, windows-tag, windows-publish]
+    needs: [publish-npm, windows-tag, windows-build]
     if: >-
       !cancelled() && needs.publish-npm.result == 'success' &&
-      (needs.windows-tag.outputs.numeric == 'false' || needs.windows-publish.result == 'success')
+      (needs.windows-tag.outputs.numeric == 'false' || needs.windows-build.result == 'success')
 
     permissions:
       contents: write
@@ -278,6 +291,7 @@ jobs:
           EOF
             if [ -n "$WINDOWS_VERSION" ]; then
               printf '\n## Windows WSL terminal preview\n\n'
+              printf '<!-- mcctl-windows-terminal-release:%s -->\n\n' "$GITHUB_REF_NAME"
               printf '[Windows npm launcher with npm provenance](https://www.npmjs.com/package/@minecraft-docker/mcctl-wsl/v/%s)\n\n' "$WINDOWS_VERSION"
               printf '```powershell\nnpm.cmd exec --yes --package=@minecraft-docker/mcctl-wsl@%s -- mcctl-wsl install\n```\n\n' "$WINDOWS_VERSION"
               printf 'Download `mcctl-wsl-%s.zip` and `SHA256SUMS` from this release. Verify the ZIP hash before extracting it and run `install.ps1` in Windows PowerShell 5.1. The ZIP contains unsigned scripts and runs without Windows Node.js. The npm launcher requires Windows Node.js 18 or later.\n\n' "$WINDOWS_VERSION"
@@ -286,6 +300,7 @@ jobs:
           } > "$NOTES"
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          if [ -n "$WINDOWS_VERSION" ]; then flags+=(--draft); fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Release $GITHUB_REF_NAME" --notes-file "$NOTES" "${flags[@]}"
 
   windows-tag:
@@ -322,26 +337,6 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/windows-installer.yml
-
-  windows-upload:
-    name: Attach unsigned Windows terminal ZIP and checksum
-    needs: [windows-build, windows-publish, create-release]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ needs.windows-build.outputs.artifact-id }}
-          path: preview
-          merge-multiple: true
-      - name: Verify and attach the Windows terminal ZIP and checksum
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 platform/installers/windows/terminal_release.py publish-assets --directory preview
 
   deploy-docs:
     name: Deploy Documentation
