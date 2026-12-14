@@ -52,15 +52,29 @@ jobs:
         if: matrix.scenario == 'blockers'
         working-directory: platform/installers/windows/wsl
         run: |
-          for arch in amd64 arm64; do
-            url=$(jq -er --arg arch "$arch" '.architectures[$arch].url' rootfs.json)
-            digest=$(jq -er --arg arch "$arch" '.architectures[$arch].sha256' rootfs.json)
-            curl -fsSL --retry 3 "${url%/*}/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
-            curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.gpg" -o "$RUNNER_TEMP/SHA256SUMS.gpg"
+          fetch_checksums() {
+            local base=${1%/*}
+            curl -fsSL --retry 3 "$base/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS" &&
+            curl -fsSL --retry 3 "$base/SHA256SUMS.gpg" -o "$RUNNER_TEMP/SHA256SUMS.gpg"
+          }
+          verify_signature() {
             gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg \
               "$RUNNER_TEMP/SHA256SUMS.gpg" "$RUNNER_TEMP/SHA256SUMS"
+          }
+          for arch in amd64 arm64; do
+            url=$(jq -er --arg arch "$arch" '.architectures[$arch].url' rootfs.json)
+            archive=$(jq -er --arg arch "$arch" '.architectures[$arch].archiveUrl' rootfs.json)
+            digest=$(jq -er --arg arch "$arch" '.architectures[$arch].sha256' rootfs.json)
+            fetch_checksums "$url" || fetch_checksums "$archive"
+            verify_signature
             grep -Fx "$digest *${url##*/}" "$RUNNER_TEMP/SHA256SUMS"
           done
+
+          # A previous point release demonstrates the archival layout for both architectures.
+          fetch_checksums https://old-releases.ubuntu.com/releases/24.04.2/ubuntu-24.04.2-wsl-amd64.wsl
+          verify_signature
+          grep -Fx '5d1eea52103166f1c460dc012ed325c6eb31d2ce16ef6a00ffdfda8e99e12f43 *ubuntu-24.04.2-wsl-amd64.wsl' "$RUNNER_TEMP/SHA256SUMS"
+          grep -Fx '75e6660229fabb38a6fdc1c94eec7d834a565fa58a64b7534e540da5319b2576 *ubuntu-24.04.2-wsl-arm64.wsl' "$RUNNER_TEMP/SHA256SUMS"
 
   compose:
     name: docker compose config

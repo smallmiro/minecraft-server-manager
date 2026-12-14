@@ -148,6 +148,14 @@ function Get-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
         $component = 'distribution'
         'linux-account-conflict'
     }
+    elseif ($Detail -eq 'Ubuntu WSL rootfs download is unavailable.') {
+        $component = 'distribution'
+        'rootfs-download'
+    }
+    elseif ($Detail -eq 'Downloaded WSL rootfs SHA256 does not match the installer manifest.') {
+        $component = 'distribution'
+        'rootfs-checksum'
+    }
     elseif ($Detail -match 'planned changes differ|Review the (distribution|listed) changes') { 'plan-changed' }
     elseif ($Detail -match 'port.*(in use|already|owned|occupied)|portproxy owns') { 'port-in-use' }
     elseif ($component -in 'package-index','docker-repository','nodejs-repository','ca-certificates','curl') { 'apt' }

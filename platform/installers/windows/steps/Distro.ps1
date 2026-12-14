@@ -68,7 +68,27 @@ function Get-RootfsEntry($Context) {
     if (!$entry -or $entry.sha256 -notmatch '^[0-9a-fA-F]{64}$' -or ([uri]$entry.url).Scheme -ne 'https') {
         throw "Missing pinned WSL rootfs for $architecture."
     }
+    if ($entry.archiveUrl) {
+        $archive = [uri]$entry.archiveUrl
+        $version = $manifest.ubuntuVersion
+        $file = ([uri]$entry.url).Segments[-1]
+        if ($version -notmatch '^\d{2}\.\d{2}\.\d+$' -or $archive.Scheme -ne 'https' -or
+            $archive.Host -ne 'old-releases.ubuntu.com' -or !$archive.IsDefaultPort -or
+            $archive.UserInfo -or $archive.Query -or $archive.Fragment -or
+            $archive.AbsolutePath -cne "/releases/$version/$file") {
+            throw "Invalid official WSL rootfs archive for $architecture."
+        }
+    }
     return $entry
+}
+
+function Test-RootfsSourceUnavailable($Exception) {
+    if ($Exception.Response -and $Exception.Response.StatusCode) {
+        $status = [int]$Exception.Response.StatusCode
+        return $status -in 404,410,408,429 -or ($status -ge 500 -and $status -lt 600)
+    }
+    return $Exception -is [Net.WebException] -and
+        $Exception.Status -in 'Timeout','ConnectFailure','NameResolutionFailure','ReceiveFailure','SendFailure','ConnectionClosed'
 }
 
 function Import-McctlDistribution($Context) {
@@ -77,7 +97,19 @@ function Import-McctlDistribution($Context) {
     $destination = Join-Path (Split-Path $Context.Directory) 'wsl'
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing -Uri $entry.url -OutFile $archive -ErrorAction Stop
+        $sources = @($entry.url, $entry.archiveUrl | Where-Object { $_ })
+        foreach ($source in $sources) {
+            try {
+                $options = @{ UseBasicParsing=$true; Uri=$source; OutFile=$archive; ErrorAction='Stop' }
+                if ($source -eq $entry.archiveUrl) { $options.MaximumRedirection = 0 }
+                Invoke-WebRequest @options
+                break
+            } catch {
+                if (!(Test-RootfsSourceUnavailable $_.Exception)) { throw }
+                if ($source -eq $sources[-1]) { throw 'Ubuntu WSL rootfs download is unavailable.' }
+                [IO.File]::Delete($archive)
+            }
+        }
         if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $entry.sha256) {
             throw 'Downloaded WSL rootfs SHA256 does not match the installer manifest.'
         }

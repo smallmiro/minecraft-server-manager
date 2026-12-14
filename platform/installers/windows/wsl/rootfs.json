@@ -3,10 +3,12 @@
   "architectures": {
     "amd64": {
       "url": "https://releases.ubuntu.com/26.04/ubuntu-26.04.1-wsl-amd64.wsl",
+      "archiveUrl": "https://old-releases.ubuntu.com/releases/26.04.1/ubuntu-26.04.1-wsl-amd64.wsl",
       "sha256": "48d56724b5c8e60f24893e83e73bbb58c60b3ca22fba3da977075420acd54104"
     },
     "arm64": {
       "url": "https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04.1-wsl-arm64.wsl",
+      "archiveUrl": "https://old-releases.ubuntu.com/releases/26.04.1/ubuntu-26.04.1-wsl-arm64.wsl",
       "sha256": "c7d893d7ccb291009e6096c5a946937337b6fd4c426f11b6541f6cd2bf894f7d"
     }
   }
