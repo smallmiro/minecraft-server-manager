@@ -2,7 +2,7 @@ name: WSL startup owner password task test
 on:
   push:
     branches: [test/ms18-peer-probe]
-    paths: ['.github/workflows/ms18-wsl-batch-boot.yml', '.github/ms18-wsl-batch-boot.ps1']
+    paths: ['.github/workflows/ms18-wsl-batch-boot.yml', '.github/ms18-wsl-batch-boot.ps1', '.github/ms18-wsl-restricted-boot.cs']
 
 permissions:
   contents: read

@@ -52,7 +52,7 @@ try {
     Save-Proof
     $password = ConvertTo-SecureString ('FixtureA1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
     $createdUser = New-LocalUser -Name $user -Password $password
-    if($uac){ Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]'S-1-5-32-544') -Member $createdUser }
+    Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]'S-1-5-32-544') -Member $createdUser
     & icacls.exe $data /grant "*$($createdUser.SID.Value):(OI)(CI)(M)" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the synthetic user access to its guest data.' }
     $credential = [pscredential]::new("$env:COMPUTERNAME\$user", $password)
@@ -60,8 +60,9 @@ try {
     $bootDir = Get-BootDirectory $owner
     [IO.Directory]::CreateDirectory($bootDir) | Out-Null
     [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image } | ConvertTo-Json))
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-wsl-restricted-boot.cs') -Destination (Join-Path $bootDir 'RestrictedBoot.cs')
     $probe = @'
-param([switch]$Forward, [switch]$AtBoot)
+param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedFixture)
 $ErrorActionPreference='Stop'
 $config=Get-Content -LiteralPath "$PSScriptRoot/fixture.json" -Raw|ConvertFrom-Json
 $sid=[Security.Principal.WindowsIdentity]::GetCurrent()
@@ -78,6 +79,14 @@ function Run-Wsl([string[]]$Arguments) {
     if($LASTEXITCODE -ne 0){throw "WSL fixture command $($Arguments[0]) returned $LASTEXITCODE."}
 }
 try {
+    if(!$Forward -and $administrator -and !$RestrictedFixture -and $receipt.Owner -and $receipt.SessionZero){
+        $env:TEMP=$PSScriptRoot
+        $env:TMP=$PSScriptRoot
+        Add-Type -Path "$PSScriptRoot/RestrictedBoot.cs"
+        $ps="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $command='"'+$ps+'" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -AtBoot -RestrictedFixture'
+        exit [RestrictedBootFixture]::Run($ps,$command,$PSScriptRoot)
+    }
     if(!$receipt.Owner -or !$AtBoot -or !$receipt.SessionZero -or $administrator -ne [bool]$Forward){
         throw 'Incorrect Windows owner, privilege, or session.'
     }
@@ -117,13 +126,11 @@ if($receipt.Failure){exit 1}
     Save-Proof
     if (!$proof.LimitedBatch -or !$proof.Wsl2InBatch) { throw "The limited owner task failed: $($limited.Failure)" }
     $ownerServices=$true
-    if($uac){
-        Start-ScheduledTask -TaskName $names[1] -TaskPath '\'
-        $forward = Wait-JobReceipt $names[1] (Join-Path $data 'forward.json')
-        $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
-        Save-Proof
-        if (!$proof.ElevatedBatch) { throw "The elevated owner task failed: $($forward.Failure)" }
-    } else { 'The disposable runner has UAC off. The WSL task used a standard account in a batch session.' }
+    Start-ScheduledTask -TaskName $names[1] -TaskPath '\'
+    $forward = Wait-JobReceipt $names[1] (Join-Path $data 'forward.json')
+    $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
+    Save-Proof
+    if (!$proof.ElevatedBatch) { throw "The elevated owner task failed: $($forward.Failure)" }
 } finally {
     if ($ownerServices) {
         [IO.File]::WriteAllText((Join-Path $bootDir 'cleanup'),'')
@@ -136,7 +143,7 @@ if($receipt.Failure){exit 1}
     if ($owner) { Remove-McctlStartup $owner }
     if ($createdUser) { Remove-LocalUser -SID $createdUser.SID }
     if ($bootDir -and $bootDir -ceq (Get-BootDirectory $owner)) {
-        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup') { [IO.File]::Delete((Join-Path $bootDir $name)) }
+        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup','RestrictedBoot.cs') { [IO.File]::Delete((Join-Path $bootDir $name)) }
         [IO.Directory]::Delete($bootDir)
     }
 }
