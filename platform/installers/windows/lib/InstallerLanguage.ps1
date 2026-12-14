@@ -4,7 +4,7 @@ function Get-InstallerMessages($Root, [ValidateSet('en','ko','ja')][string]$Loca
     return Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
 }
 
-function Get-InstallerSearchUrl($Failure) {
+function Get-InstallerSearchUrl($Failure, [string]$Version) {
     $terms = @{
         apt='APT package repository problem'
         'plan-changed'='review WSL provisioning changes'
@@ -16,7 +16,8 @@ function Get-InstallerSearchUrl($Failure) {
     $component = if ($Failure.Component -cmatch '^[a-z][a-z0-9-]{0,40}$') { $Failure.Component } else { 'setup' }
     $suggestion = $terms[$Failure.Code]
     if (!$suggestion) { $suggestion = $terms.internal }
-    $query = [Uri]::EscapeDataString("Ubuntu 26.04 WSL mcctl $component $suggestion")
+    $product = if ($Version -cmatch '^\d{1,6}\.\d{1,6}\.\d{1,6}$') { "mcctl $Version" } else { 'mcctl' }
+    $query = [Uri]::EscapeDataString("Ubuntu 26.04 WSL $product $component $suggestion")
     return "https://www.google.com/search?q=$query"
 }
 
@@ -31,7 +32,7 @@ function Invoke-InstallerRecovery($Context, $Failure) {
         Write-Host ("1. {0}   2. {1}   3. {2}   4. {3}" -f
             $messages.RecoverySearch,$messages.RecoveryLog,$messages.RecoveryRetry,$messages.RecoveryExit)
         switch (Read-Host $messages.RecoverySelect) {
-            '1' { Start-Process -FilePath (Get-InstallerSearchUrl $Failure) }
+            '1' { Start-Process -FilePath (Get-InstallerSearchUrl $Failure $Context.State.McctlSpec) }
             '2' {
                 if (Test-Path -LiteralPath $log -PathType Leaf) {
                     Start-Process -FilePath notepad.exe -ArgumentList (ConvertTo-NativeArgument $log)

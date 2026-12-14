@@ -185,10 +185,11 @@ Describe 'Plain PowerShell localization and recovery' {
 
     It 'builds a Google recovery query from safe classifications without including raw diagnostics' {
         $failure = Get-TerminalInstallFailure @{ FailedComponent='package-index' } 1 'apt source failed for private-user at C:\private'
-        $link = Get-InstallerSearchUrl $failure
+        $link = Get-InstallerSearchUrl $failure '3.3.0'
         $link | Should -Match '^https://www\.google\.com/search\?q='
-        [Uri]::UnescapeDataString($link) | Should -Match 'Ubuntu 26.04.*package-index'
+        [Uri]::UnescapeDataString($link) | Should -Match 'Ubuntu 26\.04.*mcctl 3\.3\.0.*package-index'
         $link | Should -Not -Match 'private-user|private'
+        Get-InstallerSearchUrl $failure 'C:\private\guest-package.tgz' | Should -Not -Match 'private|guest-package'
     }
 }
 
