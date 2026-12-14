@@ -134,6 +134,10 @@ async function routerStep(
 
 /** Print a failure and return the exit code 1; every error ends here so init never crashes on one. */
 function reportError(error: unknown): number {
+  if (error instanceof TailscaleError && error.code === 'auth_key_invalid') {
+    log.error('Tailscale rejected the auth key (invalid or expired): create a new one');
+    return 1;
+  }
   log.error(error instanceof Error ? error.message : String(error));
   if (error instanceof TailscaleError && error.code === 'not_set_up') {
     console.log(`Run: ${colors.cyan('mcctl tailscale setup')}`);
@@ -143,7 +147,8 @@ function reportError(error: unknown): number {
 
 /**
  * Run setup, prompting (masked) for the auth key once when none was given, the
- * session is a terminal and the use case says it needs one. Shared with `mcctl init`.
+ * session is a terminal and the use case needs a key or rejected the stored one.
+ * Shared with `mcctl init`.
  * Returns the exit code.
  */
 export async function runTailscaleSetup(
@@ -167,7 +172,9 @@ export async function runTailscaleSetup(
         const needsKey =
           error instanceof TailscaleError &&
           (error.code === 'auth_key_required' || (error.code === 'invalid_input' && /auth key is required/.test(error.message)));
-        if (!needsKey || authKey || attempt > 0 || !terminal.isTerminal) throw error;
+        const rejectedStoredKey = error instanceof TailscaleError && error.code === 'auth_key_invalid';
+        if ((!needsKey && !rejectedStoredKey) || authKey || attempt > 0 || !terminal.isTerminal) throw error;
+        if (rejectedStoredKey) reportError(error);
         console.log(`  Create an auth key at ${colors.cyan(AUTH_KEY_PAGE)}`);
         console.log('  Prerequisites: MagicDNS and HTTPS Certificates enabled in the tailnet; a tagged, reusable-off key is recommended.');
         const typed = await p.password({ message: 'Tailscale auth key (tskey-...)', mask: '•' });
