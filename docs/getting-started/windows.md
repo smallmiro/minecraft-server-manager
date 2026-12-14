@@ -163,6 +163,26 @@ To repair an existing setup, use the same release and Windows account. Repair re
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
     ```
 
+### Minecraft download times out inside Docker
+
+If WSL can reach Mojang but the Minecraft container times out while downloading Vanilla, check whether another Docker bridge uses the same IPv4 subnet. Inside the installed WSL distro, run these read-only commands. Set `network` to the current `MINECRAFT_NETWORK` from the mcctl `.env` if you changed it. The last probe uses the router's IPv4 address when available.
+
+```bash
+network=minecraft-net
+docker network inspect --format '{{.Id}} {{json .IPAM.Config}} {{json .Options}}' "$network"
+ip -4 route show scope link
+if router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" mc-router 2>/dev/null) &&
+    [ -n "$router_ip" ]; then
+    ip -4 route get "$router_ip"
+fi
+```
+
+Compare the network's IPv4 subnet with the connected routes. A subnet on two bridge interfaces indicates a conflict. For a custom bridge name, check `com.docker.network.bridge.name` in the inspect output. Docker's automatic bridge name for a user-defined bridge generally uses `br-` followed by the first 12 characters of the network ID. If the route to the router selects the competing interface, the subnet needs to change. [Docker bridge options](https://docs.docker.com/engine/network/drivers/bridge/#options)
+
+1. Run `mcctl down` from the affected installation to stop its containers. This preserves world data.
+2. Choose an unused private IPv4 CIDR and a new Docker network name. Use `docker network create --driver bridge --subnet CIDR NAME`, with your actual CIDR and name. Set `MINECRAFT_NETWORK` and `MINECRAFT_SUBNET` in the installation's `.env` to those values.
+3. Run `mcctl up` and retry the Minecraft server. If this installation uses Tailscale, run `mcctl tailscale start` to refresh its configuration. Check that Vanilla finishes downloading and that a player can enter the world.
+
 ## Uninstall and keep your worlds
 
 Back up your worlds first. Run the commands below to keep the distro and its worlds. For a dedicated distro, omit `--keep-distro` or `-KeepDistro` to request the backup and deletion prompts. To remove it and all files inside it, take the offered backup or [export the distro with WSL](https://learn.microsoft.com/en-us/windows/wsl/basic-commands#export-a-distribution), check the backup, and explicitly confirm the exact distro name. For a reused distro, the installer preserves its registration and unrelated packages and PM2 services. WSL stays enabled.

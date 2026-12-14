@@ -163,6 +163,26 @@ Windows 호스트 주소가 `192.168.1.42`, 서버 이름이 `survival`이라면
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
     ```
 
+### Docker 안에서 Minecraft 다운로드가 시간 초과될 때
+
+WSL에서는 Mojang에 접속되지만 Minecraft 컨테이너의 Vanilla 다운로드가 시간 초과된다면, 다른 Docker 브리지가 같은 IPv4 서브넷을 쓰는지 확인하세요. 설치한 WSL 배포판에서 아래 읽기 전용 명령을 실행하세요. mcctl의 `.env`에서 `MINECRAFT_NETWORK`를 변경했다면 `network`에 그 값을 넣으세요. 마지막 명령은 라우터의 IPv4 주소가 확인된 경우에만 실행됩니다.
+
+```bash
+network=minecraft-net
+docker network inspect --format '{{.Id}} {{json .IPAM.Config}} {{json .Options}}' "$network"
+ip -4 route show scope link
+if router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" mc-router 2>/dev/null) &&
+    [ -n "$router_ip" ]; then
+    ip -4 route get "$router_ip"
+fi
+```
+
+네트워크의 IPv4 서브넷과 연결된 경로를 비교하세요. 같은 서브넷이 두 브리지 인터페이스에 표시되면 충돌입니다. 사용자 지정 브리지 이름은 출력의 `com.docker.network.bridge.name`에서 확인하세요. Docker가 사용자 정의 브리지의 이름을 자동으로 지정하면 보통 `br-` 뒤에 네트워크 ID의 앞 12자가 붙습니다. 라우터로 가는 경로가 다른 브리지를 선택한다면 서브넷을 바꿔야 합니다. [Docker 브리지 옵션](https://docs.docker.com/engine/network/drivers/bridge/#options)
+
+1. 영향을 받은 설치 디렉터리에서 `mcctl down`을 실행해 해당 컨테이너를 중지합니다. 월드 데이터는 보존됩니다.
+2. 사용하지 않는 사설 IPv4 CIDR과 새 네트워크 이름을 고릅니다. `docker network create --driver bridge --subnet CIDR NAME`에서 `CIDR`과 `NAME`을 선택한 값으로 바꿔 실행하세요. 설치 디렉터리의 `.env`에서도 `MINECRAFT_NETWORK`와 `MINECRAFT_SUBNET`에 같은 값을 넣으세요.
+3. `mcctl up`을 실행하고 Minecraft 서버를 다시 시작하세요. Tailscale을 사용한다면 `mcctl tailscale start`로 설정을 갱신하세요. Vanilla 다운로드가 끝나고 월드에 입장할 수 있는지 확인하세요.
+
 ## 월드를 보존하면서 제거
 
 월드를 먼저 백업하세요. 배포판과 월드를 보존하려면 아래 명령을 실행하세요. 전용 배포판의 백업 및 삭제 안내를 표시하려면 `--keep-distro` 또는 `-KeepDistro`를 뺍니다. 배포판과 그 안의 모든 파일을 삭제하려면 설치기가 제공하는 백업을 선택하거나 [WSL로 배포판을 내보내고](https://learn.microsoft.com/ko-kr/windows/wsl/basic-commands#export-a-distribution), 백업을 확인한 뒤 정확한 배포판 이름을 입력해 삭제를 승인하세요. 재사용한 배포판은 등록 상태를 유지하며 관련 없는 패키지와 PM2 서비스도 보존합니다. WSL 기능은 계속 활성화되어 있습니다.
