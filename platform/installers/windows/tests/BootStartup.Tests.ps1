@@ -97,6 +97,21 @@ Describe 'Windows startup before sign-in' {
         Should -Invoke Unregister-ScheduledTask -Times 0
     }
 
+    It 'preserves working tasks if Windows rejects the password before the first update' {
+        $owner.Tasks=@('mcctl-boot-at-startup','mcctl-forward-at-startup')
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Test-BootJob { $true }
+        Mock Register-BootJob {
+            $error = [InvalidOperationException]::new('fixture invalid password')
+            $error.Data['BootCredentialRejected'] = $true
+            throw $error
+        }
+        { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*invalid password*'
+        Get-McctlBootStartupStatus $owner | Should -Be 'enabled'
+        Should -Invoke Register-BootJob -Times 1 -Exactly
+        Should -Invoke Unregister-ScheduledTask -Times 0
+    }
+
     It 'disables the installed boot pair while preserving the independently installed login pair' {
         $owner.Tasks=@('mcctl-boot','mcctl-forward','mcctl-boot-at-startup','mcctl-forward-at-startup')
         Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }

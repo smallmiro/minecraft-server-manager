@@ -132,7 +132,11 @@ function Register-BootJob($Owner, $Name, [pscredential]$Credential, [switch]$For
         $null = $folder.RegisterTaskDefinition($Name, $definition, $flags, $Credential.UserName,
             $Credential.GetNetworkCredential().Password, 1, $null)
     } catch {
-        throw 'Windows could not register startup. Check the owner account password and its batch logon permission, then retry.'
+        $failure = [InvalidOperationException]::new(
+            'Windows could not register startup. Check the owner account password and its batch logon permission, then retry.')
+        # ERROR_LOGON_FAILURE is a rejection before Task Scheduler replaces the definition.
+        $failure.Data['BootCredentialRejected'] = $_.Exception.GetBaseException().HResult -eq 0x8007052E
+        throw $failure
     }
 }
 
@@ -165,6 +169,8 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
         if (!$task) { $pending += $name }
     }
     Install-BootFiles $Owner $Root
+    $wasPending = [bool]$Owner.BootStartupPending
+    $registered = 0
     $Owner | Add-Member NoteProperty BootStartupPending $true -Force
     Save-MachineState $Owner
     try {
@@ -175,6 +181,7 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
             }
             Register-BootJob $Owner $name $Credential -Forward:($name -eq 'mcctl-forward-at-startup') `
                 -Replace:($name -notin $pending)
+            $registered++
         }
         if ((Get-McctlBootStartupStatus $Owner -IgnorePending) -ne 'enabled') { throw 'Boot startup verification failed.' }
     } catch {
@@ -184,6 +191,9 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
             if ($name -in $Owner.Tasks) { Remove-OwnedStartupTask $Owner $name }
         }
         $Owner.Tasks = @($Owner.Tasks | Where-Object { $_ -notin $pending })
+        if (!$registered -and !$wasPending -and $_.Exception.Data['BootCredentialRejected']) {
+            $Owner.PSObject.Properties.Remove('BootStartupPending')
+        }
         Save-MachineState $Owner
         throw
     }
