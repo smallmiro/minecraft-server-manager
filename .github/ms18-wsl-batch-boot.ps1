@@ -13,7 +13,8 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or !$token.IsInRole([Security.Principal.Win
 $record = Join-Path $env:RUNNER_TEMP 'ms18-wsl-batch-boot-result.json'
 $uac=(Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA).EnableLUA -eq 1
 $proof = [ordered]@{ RootfsVerified=$false; BootDefinitions=$false; NoCredentialInDefinitions=$false
-    UacEnabled=[bool]$uac; Limited=$null; LimitedBatch=$false; ElevatedBatch=$false; Wsl2InBatch=$false; Cleanup=$false }
+    UacEnabled=[bool]$uac; Limited=$null; LimitedBatch=$false; ElevatedBatch=$false; Wsl2InBatch=$false
+    StopEndsRestrictedChild=$false; Cleanup=$false }
 function Save-Proof { [IO.File]::WriteAllText($record, ($proof | ConvertTo-Json), [Text.UTF8Encoding]::new($false)) }
 Save-Proof
 
@@ -89,6 +90,13 @@ try {
         throw 'Incorrect Windows owner, privilege, or session.'
     }
     if(!$Forward){
+        if(Test-Path "$PSScriptRoot/hold"){
+            $current=Get-Process -Id $PID
+            [IO.File]::WriteAllText((Join-Path $config.Data 'holding.json'),
+                (@{P=$PID;Started=$current.StartTime.ToUniversalTime().Ticks}|ConvertTo-Json))
+            Start-Sleep -Seconds 90
+            exit 0
+        }
         if(Test-Path "$PSScriptRoot/cleanup"){
             Run-Wsl @('--unregister',$distro)
         }else{
@@ -129,6 +137,21 @@ if($receipt.Failure){exit 1}
     $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
     Save-Proof
     if (!$proof.ElevatedBatch) { throw "The elevated owner task failed: $($forward.Failure)" }
+    [IO.File]::WriteAllText((Join-Path $bootDir 'hold'),'')
+    try {
+        Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
+        $worker=Wait-JobReceipt $names[0] (Join-Path $data 'holding.json')
+        Stop-ScheduledTask -TaskName $names[0] -TaskPath '\'
+        $deadline=(Get-Date).AddSeconds(12)
+        do {
+            $process=Get-Process -Id $worker.P -ErrorAction SilentlyContinue
+            if(!$process -or $process.StartTime.ToUniversalTime().Ticks -ne $worker.Started){ break }
+            Start-Sleep -Milliseconds 500
+        } while((Get-Date) -lt $deadline)
+        $proof.StopEndsRestrictedChild=!$process -or $process.StartTime.ToUniversalTime().Ticks -ne $worker.Started
+        Save-Proof
+        if(!$proof.StopEndsRestrictedChild){throw 'The restricted worker survived stopping its task.'}
+    } finally { [IO.File]::Delete((Join-Path $bootDir 'hold')) }
 } finally {
     if ($ownerServices) {
         [IO.File]::WriteAllText((Join-Path $bootDir 'cleanup'),'')
