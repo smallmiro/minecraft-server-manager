@@ -219,8 +219,11 @@ async function network(context, args) {
     const services = Array.isArray(current.data?.Services) ? current.data.Services : [];
     for (const [name, key] of [['console', 'lanConsole'], ['minecraft', 'lanMinecraft']]) {
       const service = services.find((entry) => entry?.Name === name);
-      if (service) settings[key] = await confirm(io, t, key, service.Enabled);
+      if (typeof service?.Enabled !== 'boolean') continue;
+      const enabled = await confirm(io, t, key, service.Enabled);
+      if (enabled !== service.Enabled) settings[key] = enabled;
     }
+    if (settings.lanConsole === undefined && settings.lanMinecraft === undefined) return 0;
   }
   const result = await withRecovery(() => runBackend('network', context, { settings }), context);
   if (result.code === 0) printNetwork(result.data, context);

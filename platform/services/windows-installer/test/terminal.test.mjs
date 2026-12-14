@@ -275,6 +275,22 @@ test('network updates can be scripted and noninteractive uninstall keeps the dis
   assert.equal(h.calls.length, 2);
 });
 
+test('interactive network changes send only the ports the user changed', async () => {
+  const data = { HostIp: '192.168.1.10', Services: [
+    { Name: 'console', Port: 5000, Enabled: true, Configured: true },
+    { Name: 'minecraft', Port: 25565, Enabled: true, Configured: true },
+  ] };
+  const changed = harness({ input: [true, false, true], results: { network: { code: 0, data } } });
+  assert.equal(await runCli(['network'], changed.options), 0);
+  assert.equal(changed.calls.length, 2);
+  assert.equal(changed.calls[1].settings.lanConsole, false);
+  assert.equal(changed.calls[1].settings.lanMinecraft, undefined);
+
+  const unchanged = harness({ input: [true, true, true], results: { network: { code: 0, data } } });
+  assert.equal(await runCli(['network'], unchanged.options), 0);
+  assert.equal(unchanged.calls.length, 1);
+});
+
 test('the dashboard link is shown only when LAN configuration is active', async () => {
   const h = harness({ interactive: false, results: { network: { code: 0, data: {
     HostIp: '192.168.1.10', Services: [
