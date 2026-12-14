@@ -165,13 +165,16 @@ Windows ホストの LAN アドレスが `192.168.1.42`、サーバー名が `su
 
 ### Docker 内の Minecraft ダウンロードがタイムアウトする場合
 
-WSL から Mojang に接続できるのに、Minecraft コンテナで Vanilla のダウンロードがタイムアウトする場合は、同じ IPv4 サブネットを使う Docker ブリッジがないか確認します。インストールした WSL ディストリビューションで、次の読み取り専用コマンドを実行してください。mcctl の `.env` で `MINECRAFT_NETWORK` を変更した場合は、その値を `network` に指定します。最後の確認はルーターの IPv4 アドレスが取得できた場合に実行されます。
+WSL から Mojang に接続できるのに、Minecraft コンテナで Vanilla のダウンロードがタイムアウトする場合は、同じ IPv4 サブネットを使う Docker ブリッジがないか確認します。インストールした WSL ディストリビューションで、次の読み取り専用コマンドを実行してください。`root` に影響を受けた mcctl のデータディレクトリを、`network` にその `.env` の `MINECRAFT_NETWORK` を指定します。最後の確認は同じプロジェクトのルーターアドレスが取得できた場合に実行されます。
 
 ```bash
+root=${MCCTL_ROOT:-"$HOME/minecraft-servers"}
 network=minecraft-net
+compose=(docker compose --project-directory "$root" --env-file "$root/.env" -f "$root/docker-compose.yml")
 docker network inspect --format '{{.Id}} {{json .IPAM.Config}} {{json .Options}}' "$network"
 ip -4 route show scope link
-if router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" mc-router 2>/dev/null) &&
+if router_id=$("${compose[@]}" ps -q router) && [ -n "$router_id" ] &&
+    router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" "$router_id") &&
     [ -n "$router_ip" ]; then
     ip -4 route get "$router_ip"
 fi
@@ -179,9 +182,9 @@ fi
 
 ネットワークの IPv4 サブネットと直結ルートを比較します。同じサブネットが 2 つのブリッジにあれば競合しています。カスタムのブリッジ名は出力の `com.docker.network.bridge.name` に表示されます。ユーザー定義ブリッジに Docker が自動で付ける名前は通常 `br-` にネットワーク ID の先頭 12 文字を続けたものです。ルーターへの経路が競合するインターフェイスを選ぶ場合は、サブネットを変更します。 [Docker ブリッジのオプション](https://docs.docker.com/engine/network/drivers/bridge/#options)
 
-1. Tailscale を使用している場合は、先に `mcctl tailscale stop` を実行します。影響を受けているインストール先で `mcctl down` を実行してコンテナを停止し、ワールドのデータを保持します。
+1. 同じシェルで `"${compose[@]}" --profile '*' down` を実行し、影響のあるプロジェクトのコンテナだけを停止して削除します。外部 Docker ネットワークとワールドデータは保持されます。 [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
 2. 使われていないプライベート IPv4 CIDR と新しい Docker ネットワーク名を選びます。`docker network create --driver bridge --subnet CIDR NAME` の `CIDR` と `NAME` を実際の値に置き換えて実行します。インストール先の `.env` で `MINECRAFT_NETWORK` と `MINECRAFT_SUBNET` に同じ値を設定します。
-3. `mcctl up` を実行してから Minecraft サーバーを再起動します。Tailscale を使用している場合は `mcctl tailscale setup` を実行し、保存済みのノード状態を再利用して新しいサブネットのサイドカーアドレスを割り当てます。PROXY プロトコルをオフにしていた場合は `--no-proxy-protocol` を追加します。Vanilla のダウンロードが完了し、プレイヤーがワールドに参加できることを確認してください。
+3. `mcctl up --root "$root"` を実行してから Minecraft サーバーを再起動します。Tailscale を使用している場合は `mcctl tailscale setup --root "$root"` を実行し、保存済みのノード状態を再利用して新しいサブネットのサイドカーアドレスを割り当てます。PROXY プロトコルをオフにしていた場合は `--no-proxy-protocol` を追加します。Vanilla のダウンロードが完了し、プレイヤーがワールドに参加できることを確認してください。
 
 ## ワールドを残してアンインストールする
 

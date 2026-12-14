@@ -165,13 +165,16 @@ To repair an existing setup, use the same release and Windows account. Repair re
 
 ### Minecraft download times out inside Docker
 
-If WSL can reach Mojang but the Minecraft container times out while downloading Vanilla, check whether another Docker bridge uses the same IPv4 subnet. Inside the installed WSL distro, run these read-only commands. Set `network` to the current `MINECRAFT_NETWORK` from the mcctl `.env` if you changed it. The last probe uses the router's IPv4 address when available.
+If WSL can reach Mojang but the Minecraft container times out while downloading Vanilla, check whether another Docker bridge uses the same IPv4 subnet. Run these read-only commands in the installed WSL distro. Set `root` to the affected mcctl data directory and `network` to its current `MINECRAFT_NETWORK`. The last probe uses the project's router address when available.
 
 ```bash
+root=${MCCTL_ROOT:-"$HOME/minecraft-servers"}
 network=minecraft-net
+compose=(docker compose --project-directory "$root" --env-file "$root/.env" -f "$root/docker-compose.yml")
 docker network inspect --format '{{.Id}} {{json .IPAM.Config}} {{json .Options}}' "$network"
 ip -4 route show scope link
-if router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" mc-router 2>/dev/null) &&
+if router_id=$("${compose[@]}" ps -q router) && [ -n "$router_id" ] &&
+    router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" "$router_id") &&
     [ -n "$router_ip" ]; then
     ip -4 route get "$router_ip"
 fi
@@ -179,9 +182,9 @@ fi
 
 Compare the network's IPv4 subnet with the connected routes. A subnet on two bridge interfaces indicates a conflict. For a custom bridge name, check `com.docker.network.bridge.name` in the inspect output. Docker's automatic bridge name for a user-defined bridge generally uses `br-` followed by the first 12 characters of the network ID. If the route to the router selects the competing interface, the subnet needs to change. [Docker bridge options](https://docs.docker.com/engine/network/drivers/bridge/#options)
 
-1. Run `mcctl tailscale stop` first if the installation uses Tailscale. Then run `mcctl down` from the affected installation to stop its containers and preserve the world data.
+1. Stop and remove the affected project's containers with `"${compose[@]}" --profile '*' down` in the same shell. This keeps the external Docker network and world data. [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
 2. Choose an unused private IPv4 CIDR and a new Docker network name. Use `docker network create --driver bridge --subnet CIDR NAME`, with your actual CIDR and name. Set `MINECRAFT_NETWORK` and `MINECRAFT_SUBNET` in the installation's `.env` to those values.
-3. Run `mcctl up` and retry the Minecraft server. If this installation uses Tailscale, run `mcctl tailscale setup` to allocate a sidecar address on the new subnet while reusing its saved node state. Add `--no-proxy-protocol` if you had turned off PROXY protocol. Check that Vanilla finishes downloading and that a player can enter the world.
+3. Run `mcctl up --root "$root"` and retry the Minecraft server. If this installation uses Tailscale, run `mcctl tailscale setup --root "$root"` to allocate a sidecar address on the new subnet while reusing its saved node state. Add `--no-proxy-protocol` if you had turned off PROXY protocol. Check that Vanilla finishes downloading and that a player can enter the world.
 
 ## Uninstall and keep your worlds
 

@@ -165,13 +165,16 @@ Windows 호스트 주소가 `192.168.1.42`, 서버 이름이 `survival`이라면
 
 ### Docker 안에서 Minecraft 다운로드가 시간 초과될 때
 
-WSL에서는 Mojang에 접속되지만 Minecraft 컨테이너의 Vanilla 다운로드가 시간 초과된다면, 다른 Docker 브리지가 같은 IPv4 서브넷을 쓰는지 확인하세요. 설치한 WSL 배포판에서 아래 읽기 전용 명령을 실행하세요. mcctl의 `.env`에서 `MINECRAFT_NETWORK`를 변경했다면 `network`에 그 값을 넣으세요. 마지막 명령은 라우터의 IPv4 주소가 확인된 경우에만 실행됩니다.
+WSL에서는 Mojang에 접속되지만 Minecraft 컨테이너의 Vanilla 다운로드가 시간 초과된다면, 다른 Docker 브리지가 같은 IPv4 서브넷을 쓰는지 확인하세요. 설치한 WSL 배포판에서 아래 읽기 전용 명령을 실행하세요. `root`에는 문제가 있는 mcctl 데이터 디렉터리를, `network`에는 해당 `.env`의 `MINECRAFT_NETWORK` 값을 넣으세요. 마지막 명령은 해당 프로젝트의 라우터 주소가 확인된 경우에만 실행됩니다.
 
 ```bash
+root=${MCCTL_ROOT:-"$HOME/minecraft-servers"}
 network=minecraft-net
+compose=(docker compose --project-directory "$root" --env-file "$root/.env" -f "$root/docker-compose.yml")
 docker network inspect --format '{{.Id}} {{json .IPAM.Config}} {{json .Options}}' "$network"
 ip -4 route show scope link
-if router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" mc-router 2>/dev/null) &&
+if router_id=$("${compose[@]}" ps -q router) && [ -n "$router_id" ] &&
+    router_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" "$router_id") &&
     [ -n "$router_ip" ]; then
     ip -4 route get "$router_ip"
 fi
@@ -179,9 +182,9 @@ fi
 
 네트워크의 IPv4 서브넷과 연결된 경로를 비교하세요. 같은 서브넷이 두 브리지 인터페이스에 표시되면 충돌입니다. 사용자 지정 브리지 이름은 출력의 `com.docker.network.bridge.name`에서 확인하세요. Docker가 사용자 정의 브리지의 이름을 자동으로 지정하면 보통 `br-` 뒤에 네트워크 ID의 앞 12자가 붙습니다. 라우터로 가는 경로가 다른 브리지를 선택한다면 서브넷을 바꿔야 합니다. [Docker 브리지 옵션](https://docs.docker.com/engine/network/drivers/bridge/#options)
 
-1. Tailscale을 사용한다면 먼저 `mcctl tailscale stop`을 실행하세요. 영향을 받은 설치 디렉터리에서 `mcctl down`을 실행해 해당 컨테이너를 중지하고 월드 데이터를 보존합니다.
+1. 같은 셸에서 `"${compose[@]}" --profile '*' down`을 실행하면 해당 프로젝트의 컨테이너만 중지하고 제거합니다. 외부 Docker 네트워크와 월드 데이터는 보존됩니다. [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
 2. 사용하지 않는 사설 IPv4 CIDR과 새 네트워크 이름을 고릅니다. `docker network create --driver bridge --subnet CIDR NAME`에서 `CIDR`과 `NAME`을 선택한 값으로 바꿔 실행하세요. 설치 디렉터리의 `.env`에서도 `MINECRAFT_NETWORK`와 `MINECRAFT_SUBNET`에 같은 값을 넣으세요.
-3. `mcctl up`을 실행하고 Minecraft 서버를 다시 시작하세요. Tailscale을 사용한다면 `mcctl tailscale setup`을 실행해 저장된 노드 상태를 유지하면서 새 서브넷에 사이드카 주소를 할당하세요. 이전에 PROXY 프로토콜을 껐다면 `--no-proxy-protocol`을 추가하세요. Vanilla 다운로드가 끝나고 월드에 입장할 수 있는지 확인하세요.
+3. `mcctl up --root "$root"`을 실행하고 Minecraft 서버를 다시 시작하세요. Tailscale을 사용한다면 `mcctl tailscale setup --root "$root"`을 실행해 저장된 노드 상태를 유지하면서 새 서브넷에 사이드카 주소를 할당하세요. 이전에 PROXY 프로토콜을 껐다면 `--no-proxy-protocol`을 추가하세요. Vanilla 다운로드가 끝나고 월드에 입장할 수 있는지 확인하세요.
 
 ## 월드를 보존하면서 제거
 
