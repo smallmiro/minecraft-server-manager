@@ -8,6 +8,18 @@ BeforeAll {
     . "$installer/steps/Services.ps1"
 }
 
+Describe 'Restricted Windows boot helper' {
+    It 'compiles the restricted token helper as a managed assembly in the requested directory' {
+        $directory = Join-Path $TestDrive 'boot-helper'
+        [IO.Directory]::CreateDirectory($directory) | Out-Null
+        Install-BootTokenHelper $installer $directory
+        $assemblyPath = Join-Path $directory 'BootToken.dll'
+        [Reflection.AssemblyName]::GetAssemblyName($assemblyPath).Name | Should -Not -BeNullOrEmpty
+        Install-BootTokenHelper $installer $directory
+        @(Get-ChildItem -LiteralPath $directory -File).Name | Should -Be @('BootToken.dll')
+    }
+}
+
 Describe 'Windows startup before sign-in' {
     BeforeEach {
         $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid='S-1-5-21-1234'; Tasks=@() }
@@ -15,6 +27,7 @@ Describe 'Windows startup before sign-in' {
         $credential = [pscredential]::new($owner.Sid, $password)
         Mock Save-MachineState {}
         Mock Install-BootFiles {}
+        Mock Test-BootTokenHelper { $true }
         Mock Get-ScheduledTask { $null }
         Mock Unregister-ScheduledTask {}
         Mock Stop-ScheduledTask {}

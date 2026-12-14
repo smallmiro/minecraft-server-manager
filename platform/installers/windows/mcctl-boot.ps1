@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Forward, [switch]$AtBoot)
+param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedBoot)
 
 function Publish-BootAddress($Owner, [string]$Address, [switch]$AtBoot) {
     # The two boot tasks run in separate batch sessions. Exchange only an address and a timestamp.
@@ -128,9 +128,25 @@ if (!$owner -or $owner.Sid -ne $identity.User.Value) {
 }
 if ($AtBoot) {
     $principal = [Security.Principal.WindowsPrincipal]::new($identity)
-    if (!$owner.Ready -or $owner.BootStartupPending -or
-        $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -ne $Forward.IsPresent) {
-        throw 'The boot task has the wrong privileges or the installation is not ready.'
+    $administrator = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (!$owner.Ready -or $owner.BootStartupPending -or (Get-Process -Id $PID).SessionId -ne 0) {
+        throw 'The installation is not ready for noninteractive boot startup.'
+    }
+    if ($Forward -and !$administrator) { throw 'The boot forwarding action requires an administrator token.' }
+    if (!$Forward -and $administrator) {
+        if ($RestrictedBoot) { throw 'The boot action still has an administrator token.' }
+        # Password tasks can receive a full batch token despite a limited run level.
+        # Launch the same protected entry point as a normal user before reading user-owned state.
+        $library = Join-Path $PSScriptRoot 'BootToken.dll'
+        $file = Get-Item -LiteralPath $library
+        if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Invalid boot token helper.'
+        }
+        $null = [Reflection.Assembly]::LoadFrom($library)
+        $powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $commandLine = '"' + $powershell + '" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+            $PSCommandPath + '" -AtBoot -RestrictedBoot'
+        exit [McctlWindowsBootToken]::Run($powershell, $commandLine, $PSScriptRoot)
     }
 }
 if ($Forward) {

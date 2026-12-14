@@ -21,6 +21,7 @@ export const installerFiles = [
   'mcctl-components.txt',
   'lib/Admin.ps1',
   'lib/Batch.ps1',
+  'lib/BootToken.cs',
   'lib/Engine.ps1',
   'lib/Inspection.ps1',
   'lib/InstallerLanguage.ps1',

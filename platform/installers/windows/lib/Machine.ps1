@@ -4,7 +4,7 @@ function Remove-BootFiles($Owner) {
     if ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint) {
         throw 'Unexpected link in boot directory.'
     }
-    foreach ($file in 'mcctl-boot.ps1','Network.ps1','Engine.ps1','Windows.ps1','Services.ps1') {
+    foreach ($file in 'mcctl-boot.ps1','Network.ps1','Engine.ps1','Windows.ps1','Services.ps1','BootToken.dll') {
         [IO.File]::Delete((Join-Path $folder $file))
     }
     if (!(Get-ChildItem -LiteralPath $folder -Force)) { [IO.Directory]::Delete($folder) }
@@ -48,7 +48,7 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOn
     if (5000 -in $ports) { $owner | Add-Member NoteProperty DisableLanConsole ([bool]$Config.DisableLanConsole) -Force }
     if (25565 -in $ports) { $owner | Add-Member NoteProperty DisableLanMinecraft ([bool]$Config.DisableLanMinecraft) -Force }
     if ($NetworkOnly) {
-        if (!$owner.NoAutoStart) { Install-BootFiles $owner $Root }
+        if (!$owner.NoAutoStart -or 'mcctl-boot-at-startup' -in $owner.Tasks) { Install-BootFiles $owner $Root }
         Save-MachineState $owner
         $active = @(Get-McctlLanPorts $owner)
         $disabled = @($ports | Where-Object { $_ -notin $active })
@@ -71,7 +71,7 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOn
     Assert-McctlLanAddress $Config.HostIp $Config.Destination
     $owner.Ready = $false
     Save-MachineState $owner
-    if (!$owner.NoAutoStart) { Install-BootFiles $owner $Root }
+    if (!$owner.NoAutoStart -or 'mcctl-boot-at-startup' -in $owner.Tasks) { Install-BootFiles $owner $Root }
     Set-McctlStartup $owner
     Set-McctlForward $owner $Config.Destination
     Set-McctlFirewall $owner

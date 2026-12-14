@@ -20,7 +20,38 @@ function Stop-LegacyMcctlForward($Owner, $Root) {
     throw 'The existing mcctl forwarding task has not stopped. Wait for it to finish and retry.'
 }
 
-function Install-BootFiles($Owner, $Root) {
+function Install-BootTokenHelper($Root, $Directory) {
+    $output = Join-Path $Directory 'BootToken.dll'
+    if ([IO.File]::Exists($output) -and ((Get-Item -LiteralPath $output).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Unexpected link in the boot token helper.'
+    }
+    $workFile = Join-Path $Directory "$([guid]::NewGuid().ToString('N')).dll"
+    $backup = "$workFile.bak"
+    $settings = [CodeDom.Compiler.CompilerParameters]::new()
+    $settings.OutputAssembly = $workFile
+    $settings.TempFiles = [CodeDom.Compiler.TempFileCollection]::new($Directory, $false)
+    $null = $settings.ReferencedAssemblies.Add([ComponentModel.Win32Exception].Assembly.Location)
+    $compiler = [Microsoft.CSharp.CSharpCodeProvider]::new()
+    try {
+        $result = $compiler.CompileAssemblyFromFile($settings, (Join-Path $Root 'lib/BootToken.cs'))
+        if ($result.Errors.HasErrors) { throw 'Could not build the Windows boot token helper.' }
+        if ([IO.File]::Exists($output)) { [IO.File]::Replace($workFile, $output, $backup) }
+        else { [IO.File]::Move($workFile, $output) }
+    } finally {
+        $compiler.Dispose()
+        $settings.TempFiles.Dispose()
+        [IO.File]::Delete($backup)
+        [IO.File]::Delete($workFile)
+    }
+}
+
+function Test-BootTokenHelper($Owner) {
+    $path = Join-Path (Get-BootDirectory $Owner) 'BootToken.dll'
+    $file = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
+    return $file -and !$file.PSIsContainer -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)
+}
+
+function Install-BootFiles($Owner, $Root, [switch]$BeforeSignIn) {
     Stop-LegacyMcctlForward $Owner $Root
     $directory = Get-BootDirectory $Owner
     if (!(Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory | Out-Null }
@@ -32,6 +63,9 @@ function Install-BootFiles($Owner, $Root) {
             throw 'Unexpected link in boot files.'
         }
         Copy-Item -LiteralPath (Join-Path $Root $file) -Destination $dest -Force
+    }
+    if ($BeforeSignIn -or ('mcctl-boot-at-startup' -in $Owner.Tasks -and (Test-Path -LiteralPath (Join-Path $Root 'lib/BootToken.cs')))) {
+        Install-BootTokenHelper $Root $directory
     }
 }
 
@@ -150,7 +184,8 @@ function Get-McctlBootStartupStatus($Owner, [switch]$IgnorePending) {
         $owned++
         if (Test-BootJob $Owner $task $name) { $configured++ }
     }
-    if ($configured -eq $expected.Count -and ($IgnorePending -or !$Owner.BootStartupPending)) { return 'enabled' }
+    if ($configured -eq $expected.Count -and ($IgnorePending -or !$Owner.BootStartupPending) -and
+        (Test-BootTokenHelper $Owner)) { return 'enabled' }
     if ($owned) { return 'needsRepair' }
     return 'disabled'
 }
@@ -168,7 +203,7 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
         }
         if (!$task) { $pending += $name }
     }
-    Install-BootFiles $Owner $Root
+    Install-BootFiles $Owner $Root -BeforeSignIn
     $wasPending = [bool]$Owner.BootStartupPending
     $registered = 0
     $Owner | Add-Member NoteProperty BootStartupPending $true -Force

@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -28,7 +29,7 @@ class TerminalReleaseTest(unittest.TestCase):
         self.payload = dict.fromkeys([
             "install.ps1", "inspect.ps1", "start.ps1", "network.ps1", "uninstall.ps1",
             "startup.ps1", "tailscale.ps1", "lib/Tailscale.ps1", "mcctl-boot.ps1", "mcctl-LICENSE.txt",
-            "lib/Engine.ps1", "wsl/rootfs.json",
+            "lib/Engine.ps1", "lib/BootToken.cs", "wsl/rootfs.json",
             "locales/installer.en.json", "locales/installer.ko.json", "locales/installer.ja.json",
         ], b"fixture\n")
         self.payload["wsl/provision.sh"] = b"#!/bin/bash\n"
@@ -97,10 +98,13 @@ class TerminalReleaseTest(unittest.TestCase):
                 self.payload[name] = data
 
     def test_startup_script_is_a_required_terminal_runtime_asset(self):
-        self.payload.pop("startup.ps1", None)
-        self.pack()
-        with self.assertRaisesRegex(ValueError, r"Missing or empty runtime assets: startup\.ps1"):
-            build(self.folder, self.version, self.source)
+        for name in ("startup.ps1", "lib/BootToken.cs"):
+            with self.subTest(name=name):
+                data = self.payload.pop(name, b"fixture\n")
+                self.pack()
+                with self.assertRaisesRegex(ValueError, "Missing or empty runtime assets: " + re.escape(name)):
+                    build(self.folder, self.version, self.source)
+                self.payload[name] = data
 
     def test_missing_changed_extra_metadata_and_unsafe_files_are_rejected(self):
         cases = [
