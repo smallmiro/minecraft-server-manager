@@ -234,8 +234,17 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     function Test-FixturePeer([string]$ProbePlayer) {
         $clientConf=@{host=$hostIp;peer=$peerIp;routingName=$domain;adminEmail=$ctx.State.AdminEmail;password=$safePassword;player=$ProbePlayer}|ConvertTo-Json -Compress
         GuestRoot @('bash','-c','umask 077; cat > "$1"','--',"$clientDir/fixture.json") -InputLine $clientConf|Out-Null
-        $result=Invoke-Wsl -Arguments @('--distribution',$name,'--user','root','--exec','bash','-c','exec "$@" 2>&1','--','ip','netns','exec',$namespace,'/usr/bin/node',"$clientDir/client.cjs","$clientDir/fixture.json") -AllowFailure
-        if($result.ExitCode -ne 0){throw ('The isolated client failed: '+$result.Output)}
+        for($attempt=1;$attempt -le 3;$attempt++){
+            $result=Invoke-Wsl -Arguments @('--distribution',$name,'--user','root','--exec','bash','-c','exec "$@" 2>&1','--','ip','netns','exec',$namespace,'/usr/bin/node',"$clientDir/client.cjs","$clientDir/fixture.json") -AllowFailure
+            if($result.ExitCode -eq 0){break}
+            if($result.Output -notmatch 'ECONNRESET|ECONNREFUSED' -or $attempt -eq 3){
+                GuestRoot @('docker','logs','--tail','30','mc-router')
+                GuestRoot @('docker','logs','--tail','20',"mc-$server")
+                throw ('The isolated client failed: '+$result.Output)
+            }
+            Write-Host "Fixture peer $ProbePlayer reset during connection attempt $attempt. Waiting for the actual route."
+            Start-Sleep -Seconds 5
+        }
         $details=$result.Output|ConvertFrom-Json
         if(!$details.separateAddress -or !$details.dashboardLogin -or !$details.spawned -or !$details.apiPrivate -or $details.player -cne $ProbePlayer){
             throw 'The isolated client proof is incomplete.'
