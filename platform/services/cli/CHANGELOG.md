@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0]
+
+### Added
+
+- **Windows 11 terminal preview** (#890, #891, #892, #893, #894, #976, #977). Install from the versioned `@minecraft-docker/mcctl-wsl` npm launcher or the Node-free PowerShell ZIP. Setup provisions the dedicated Ubuntu 26.04.1 WSL 2 distro as `minecraft-os`, checks Docker Engine and Compose as the selected Linux account, and resumes after a required restart. The launcher supports English, Korean and Japanese, separate dashboard and Minecraft LAN controls, and optional Tailscale enrollment.
+
+### Fixed
+
+- **Fresh installs ship their server Compose include template** (#955). `mcctl init` can generate `servers/compose.yml` so the router starts with a fresh workspace.
+
 ## [3.2.1] - 2026-12-09
 
 > **Upgrade notes.**
