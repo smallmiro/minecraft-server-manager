@@ -38,14 +38,22 @@ if ($Action -ne 'Features') {
 }
 $feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
 if ($feature.State -eq 'EnablePending') { exit 3010 }
-& "$env:SystemRoot/System32/wsl.exe" --version *> $null
-if ($feature.State -ne 'Enabled' -or $LASTEXITCODE -ne 0) {
-    & "$env:SystemRoot/System32/wsl.exe" --install --no-distribution
-    if ($LASTEXITCODE -notin 0,3010) { exit $LASTEXITCODE }
-    if ($feature.State -ne 'Enabled' -or $LASTEXITCODE -eq 3010) { exit 3010 }
+$wsl = Get-Command "$env:SystemRoot/System32/wsl.exe"
+function Invoke-WslFeatureCommand([string[]]$Arguments, [switch]$Quiet) {
+    # Windows PowerShell can turn native stderr into a terminating error when redirected.
+    $ErrorActionPreference = 'Continue'
+    if ($Quiet) { & $wsl @Arguments *> $null }
+    else { & $wsl @Arguments | Out-Host }
+    return $LASTEXITCODE
 }
-& "$env:SystemRoot/System32/wsl.exe" --update
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+if ($feature.State -ne 'Enabled' -or (Invoke-WslFeatureCommand @('--version') -Quiet) -ne 0) {
+    $code = Invoke-WslFeatureCommand @('--install','--no-distribution')
+    if ($code -notin 0,3010) { exit $code }
+    if ($feature.State -ne 'Enabled' -or $code -eq 3010) { exit 3010 }
+}
+$code = Invoke-WslFeatureCommand @('--update')
+if ($code -ne 0) { exit $code }
 if ($Action -eq 'Prepare') {
     . "$PSScriptRoot/Batch.ps1"
     Wait-BatchRequest $Channel $config
