@@ -28,7 +28,7 @@ foreach($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','step
     . (Join-Path $root $script)
 }
 $receiptPath=Join-Path $env:RUNNER_TEMP 'ms18-virtual-peer-result.json'
-$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;IndependentPeer=$false;GuestReleaseInstalled=$false;GuestServices=$false;HostFirewall=$false;PublicProfileOptIn=$false;DashboardFromPeer=$false;GameFromPeer=$false;GameLog=$false;ApiPrivate=$false;Removed=$false}
+$proof=[ordered]@{Windows=(Get-CimInstance Win32_OperatingSystem).Caption;ZipSha256=$zipSha;Wsl2=$false;GuestPrerequisites=$false;GuestPasswordApplied=$false;IndependentPeer=$false;GuestReleaseInstalled=$false;GuestServices=$false;HostFirewall=$false;PublicProfileOptIn=$false;DashboardFromPeer=$false;GameFromPeer=$false;GameLog=$false;ApiPrivate=$false;Removed=$false}
 function Save-Proof {
     [IO.File]::WriteAllText($receiptPath,($proof|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
 }
@@ -130,8 +130,16 @@ exit 1
     $stage=$stage.Replace("`r`n","`n")
     GuestRoot @('bash','-c',$stage,'--',$packageMount,$registryMount)|Out-Null
     Install-Provision $ctx
+    $proof.GuestPrerequisites=$true
+    Save-Proof
+    'Applying the candidate installer Linux account credential.'
     Set-NewDistroPassword $ctx
-    if((Invoke-Linux $ctx @('mcctl','--version')) -notmatch '\b3\.3\.0\b'){throw 'Unexpected installed mcctl candidate.'}
+    if(!$ctx.State.LinuxPasswordApplied){throw 'Linux fixture password was not applied.'}
+    $proof.GuestPasswordApplied=$true
+    Save-Proof
+    'Checking the candidate CLI in the configured Linux account.'
+    $version=Invoke-Linux $ctx @('bash','-c','exec mcctl --version 2>&1') -AllowFailure
+    if($version.ExitCode -ne 0 -or $version.Output -notmatch '\b3\.3\.0\b'){throw ('Candidate CLI failed: '+$version.Output)}
     $proof.GuestReleaseInstalled=$true
     Save-Proof
     Install-McctlServices $ctx
