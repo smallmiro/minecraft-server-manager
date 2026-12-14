@@ -44,6 +44,40 @@ $bytes = New-Object IO.MemoryStream
     }
 }
 
+Describe 'Native WSL feature setup' {
+    It 'uses native exit codes when WSL writes stderr (<Name>)' -TestCases @(
+        @{ Name='missing runtime'; Feature='Enabled'; Version=23; Install=0; Update=0; Result=0; Steps='--version|--install --no-distribution|--update' }
+        @{ Name='feature disabled'; Feature='Disabled'; Version=23; Install=0; Update=0; Result=3010; Steps='--install --no-distribution' }
+        @{ Name='install requests reboot'; Feature='Enabled'; Version=23; Install=3010; Update=0; Result=3010; Steps='--version|--install --no-distribution' }
+        @{ Name='install fails'; Feature='Enabled'; Version=23; Install=87; Update=0; Result=87; Steps='--version|--install --no-distribution' }
+        @{ Name='update fails'; Feature='Enabled'; Version=0; Install=0; Update=55; Result=55; Steps='--version|--update' }
+    ) {
+        param($Name, $Feature, $Version, $Install, $Update, $Result, $Steps)
+        $record = Join-Path $TestDrive ([guid]::NewGuid().ToString() + '.txt')
+        $recordLiteral = $record.Replace("'", "''")
+        $adminLiteral = (Join-Path $installer 'lib/Admin.ps1').Replace("'", "''")
+        $child = @"
+`$ErrorActionPreference = 'Stop'
+function Get-WindowsOptionalFeature { [pscustomobject]@{State='$Feature'} }
+function Invoke-WslFeatureFixture {
+    Add-Content -LiteralPath '$recordLiteral' -Value (`$args -join ' ')
+    `$code = @{ '--version' = $Version; '--install' = $Install; '--update' = $Update }[`$args[0]]
+    `$command = "if (`$code -ne 0) { [Console]::Error.WriteLine('fixture native diagnostic') }; exit `$code"
+    & "`$env:SystemRoot/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -NonInteractive -Command `$command 2>&1
+}
+Set-Alias -Scope Global -Option AllScope -Name "`$env:SystemRoot/System32/wsl.exe" -Value Invoke-WslFeatureFixture
+try { & '$adminLiteral' -Action Features }
+catch { [Console]::WriteLine(`$_.Exception.Message); exit 1 }
+exit `$LASTEXITCODE
+"@
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+        $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        $actual = Invoke-Wsl -Executable $powershell -Arguments @('-NoProfile','-NonInteractive','-EncodedCommand',$encoded) -AllowFailure
+        $actual.ExitCode | Should -Be $Result -Because $actual.Output
+        ((Get-Content -LiteralPath $record) -join '|') | Should -BeExactly $Steps
+    }
+}
+
 Describe 'Installer state and repair' {
     BeforeEach {
         $directory = Join-Path $TestDrive ([guid]::NewGuid())
