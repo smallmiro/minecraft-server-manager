@@ -244,7 +244,7 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     }
 
 
-    $beforeStatus=(Invoke-Linux $ctx @('mcctl','tailscale','status','--json')).Output|ConvertFrom-Json
+    $beforeStatus=(Invoke-Linux $ctx @('mcctl','tailscale','status','--json'))|ConvertFrom-Json
     $proof.OriginallyDisabled=$beforeStatus.setUp -eq $false -and $beforeStatus.online -eq $false -and $beforeStatus.container -eq 'not_found'
     if(!$proof.OriginallyDisabled){throw 'The fresh local fixture unexpectedly enabled Tailscale.'}
     $before=Test-FixturePeer 'MS18BeforeAuth'
@@ -257,7 +257,7 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     $failure=Invoke-Linux $ctx @('bash','-c','exec timeout 130 mcctl tailscale setup --auth-key "$1" 2>&1','--',$fixtureKey) -AllowFailure
     $proof.RejectedKey=$failure.ExitCode -eq 1 -and $failure.Output -match 'Tailscale rejected the auth key'
     $proof.Redacted=($failure.Output -cnotmatch [regex]::Escape($fixtureKey))
-    $failedStatus=(Invoke-Linux $ctx @('mcctl','tailscale','status','--json')).Output|ConvertFrom-Json
+    $failedStatus=(Invoke-Linux $ctx @('mcctl','tailscale','status','--json'))|ConvertFrom-Json
     $proof.NotEnrolled=$failedStatus.setUp -eq $false -and $failedStatus.online -eq $false -and !$failedStatus.tailnetIPv4
     $routerAfter=GuestRoot @('docker','inspect','--format','{{.Id}}/{{.State.StartedAt}}','mc-router')
     $proof.RouterUnchanged=$routerBefore -and $routerBefore -ceq $routerAfter
