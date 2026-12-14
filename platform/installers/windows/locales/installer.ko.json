@@ -1,4 +1,5 @@
 {
+  "BootStartupSplitToken": "로그인 전 자동 시작에는 제한된 토큰을 사용할 수 있는 Windows 관리자 계정이 필요합니다. UAC가 켜진 일반 관리자 계정을 사용하세요.",
   "BootStartupEnabled": "Windows 로그인 전 자동 시작을 켰습니다.",
   "BootStartupDisabled": "Windows 로그인 전 자동 시작을 껐습니다.",
   "BootStartupNeedsRepair": "Windows 로그인 전 자동 시작을 복구하려면 현재 Windows 계정 암호로 다시 설정하세요.",

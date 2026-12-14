@@ -102,24 +102,41 @@ function Test-BootJob($Owner, $Task, $Name) {
         $Task.Triggers[0].CimClass.CimClassName -eq 'MSFT_TaskBootTrigger'
 }
 
-function Register-BootJob($Owner, $Name, [pscredential]$Credential, [switch]$Forward) {
-    $level = if ($Forward) { 'Highest' } else { 'Limited' }
-    $arguments = Get-LoginArguments $Owner -Forward:$Forward -AtBoot
-    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument $arguments
-    $trigger = New-ScheduledTaskTrigger -AtStartup
+function New-BootTaskDefinition($Scheduler, $Owner, [pscredential]$Credential, [switch]$Forward) {
+    $definition = $Scheduler.NewTask(0)
+    $definition.RegistrationInfo.Description = $Owner.Id
+    $definition.Principal.UserId = $Credential.UserName
+    $definition.Principal.LogonType = 1 # TASK_LOGON_PASSWORD
+    $definition.Principal.RunLevel = [int]$Forward.IsPresent
+    $action = $definition.Actions.Create(0) # TASK_ACTION_EXEC
+    $action.Path = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $action.Arguments = Get-LoginArguments $Owner -Forward:$Forward -AtBoot
+    $trigger = $definition.Triggers.Create(8) # TASK_TRIGGER_BOOT
     $trigger.Delay = 'PT30S'
-    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-        -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+    $definition.Settings.DisallowStartIfOnBatteries = $false
+    $definition.Settings.StopIfGoingOnBatteries = $false
+    $definition.Settings.ExecutionTimeLimit = 'PT5M'
+    $definition.Settings.RestartInterval = 'PT1M'
+    $definition.Settings.RestartCount = 3
+    return $definition
+}
+
+function Register-BootJob($Owner, $Name, [pscredential]$Credential, [switch]$Forward, [switch]$Replace) {
     try {
-        Register-ScheduledTask -TaskName $Name -TaskPath '\' -Description $Owner.Id -Action $action -Trigger $trigger `
-            -User $Credential.UserName -Password ($Credential.GetNetworkCredential().Password) -RunLevel $level `
-            -Settings $settings -Force -ErrorAction Stop | Out-Null
+        $scheduler = New-Object -ComObject 'Schedule.Service'
+        $scheduler.Connect()
+        $definition = New-BootTaskDefinition $scheduler $Owner $Credential -Forward:$Forward
+        $folder = $scheduler.GetFolder('\')
+        $flags = if ($Replace) { 4 } else { 2 } # TASK_UPDATE or TASK_CREATE
+        # Use the scheduler API directly so PowerShell module parameter logging cannot capture the password.
+        $null = $folder.RegisterTaskDefinition($Name, $definition, $flags, $Credential.UserName,
+            $Credential.GetNetworkCredential().Password, 1, $null)
     } catch {
         throw 'Windows could not register startup. Check the owner account password and its batch logon permission, then retry.'
     }
 }
 
-function Get-McctlBootStartupStatus($Owner) {
+function Get-McctlBootStartupStatus($Owner, [switch]$IgnorePending) {
     $expected = @(Get-BootTaskNames)
     $owned = 0
     $configured = 0
@@ -129,7 +146,7 @@ function Get-McctlBootStartupStatus($Owner) {
         $owned++
         if (Test-BootJob $Owner $task $name) { $configured++ }
     }
-    if ($configured -eq $expected.Count) { return 'enabled' }
+    if ($configured -eq $expected.Count -and ($IgnorePending -or !$Owner.BootStartupPending)) { return 'enabled' }
     if ($owned) { return 'needsRepair' }
     return 'disabled'
 }
@@ -148,15 +165,18 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
         if (!$task) { $pending += $name }
     }
     Install-BootFiles $Owner $Root
+    $Owner | Add-Member NoteProperty BootStartupPending $true -Force
+    Save-MachineState $Owner
     try {
         foreach ($name in $names) {
             if ($name -notin $Owner.Tasks) {
                 $Owner.Tasks += $name
                 Save-MachineState $Owner
             }
-            Register-BootJob $Owner $name $Credential -Forward:($name -eq 'mcctl-forward-at-startup')
+            Register-BootJob $Owner $name $Credential -Forward:($name -eq 'mcctl-forward-at-startup') `
+                -Replace:($name -notin $pending)
         }
-        if ((Get-McctlBootStartupStatus $Owner) -ne 'enabled') { throw 'Boot startup verification failed.' }
+        if ((Get-McctlBootStartupStatus $Owner -IgnorePending) -ne 'enabled') { throw 'Boot startup verification failed.' }
     } catch {
         # A refresh may already have replaced the credential of an existing task.
         # Roll back only new tasks and keep the existing pair available for retry.
@@ -167,6 +187,8 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
         Save-MachineState $Owner
         throw
     }
+    $Owner.PSObject.Properties.Remove('BootStartupPending')
+    Save-MachineState $Owner
 }
 
 function Remove-OwnedStartupTask($Owner, $Name) {
@@ -183,6 +205,7 @@ function Remove-McctlBootStartup($Owner) {
         if ($name -in $names) { Remove-OwnedStartupTask $Owner $name }
     }
     $Owner.Tasks = @($Owner.Tasks | Where-Object { $_ -notin $names })
+    $Owner.PSObject.Properties.Remove('BootStartupPending')
     Save-MachineState $Owner
     Remove-ItemProperty -LiteralPath 'HKCU:\Software\mcctl\Boot' -Name "mcctl-$($Owner.Id)" -ErrorAction SilentlyContinue
 }

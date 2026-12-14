@@ -1,4 +1,5 @@
 {
+  "BootStartupSplitToken": "Startup requires a Windows administrator account that supports a limited token. Use a regular administrator account with UAC enabled.",
   "BootStartupEnabled": "Startup before Windows sign-in is enabled.",
   "BootStartupDisabled": "Startup before Windows sign-in is disabled.",
   "BootStartupNeedsRepair": "Startup before Windows sign-in needs repair. Enable it again with the current Windows account password.",

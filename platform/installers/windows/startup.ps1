@@ -52,6 +52,8 @@ Invoke-WindowsRuntimeOperation $PSScriptRoot @{ Resume = $true; Locale = $Locale
     $credential = $null
     if ($operation -eq 'enable') {
         if ([Console]::IsInputRedirected) { throw $messages.BootStartupConsole }
+        $policy = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -ErrorAction SilentlyContinue
+        if ($identity.User.Value -match '-500$' -or $policy.EnableLUA -eq 0) { throw $messages.BootStartupSplitToken }
         $secret = Read-Host $messages.BootStartupPassword -AsSecureString
         if (!$secret -or !$secret.Length) { throw $messages.BootStartupPasswordRequired }
         $credential = [pscredential]::new($identity.Name, $secret)

@@ -97,7 +97,8 @@ function Invoke-BootForward($Owner, $Attempts=90, [switch]$AtBoot) {
         if ($address -and (Test-WslNatPeer $address)) {
             $updated = Invoke-McctlMachineLock {
                 $installed = Get-MachineState
-                if (!$installed -or $installed.Id -ne $Owner.Id -or $installed.DistroId -ne $Owner.DistroId) {
+                if (!$installed -or $installed.Id -ne $Owner.Id -or $installed.DistroId -ne $Owner.DistroId -or
+                    ($AtBoot -and $installed.BootStartupPending)) {
                     throw 'Windows integration ownership changed.'
                 }
                 $registration = Find-Distribution $Owner.Distro
@@ -120,9 +121,17 @@ $ErrorActionPreference = 'Stop'
 # Installed beside the helper in an administrator-owned Program Files directory.
 . "$PSScriptRoot/Network.ps1"
 . "$PSScriptRoot/Windows.ps1"
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $owner = Get-MachineState
-if (!$owner -or $owner.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) {
+if (!$owner -or $owner.Sid -ne $identity.User.Value) {
     throw 'No installation for this Windows account.'
+}
+if ($AtBoot) {
+    $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+    if (!$owner.Ready -or $owner.BootStartupPending -or
+        $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -ne $Forward.IsPresent) {
+        throw 'The boot task has the wrong privileges or the installation is not ready.'
+    }
 }
 if ($Forward) {
     # No guest commands or access to user-selected files in the elevated job.
@@ -144,6 +153,7 @@ try {
 try {
     $current = Get-MachineState
     if (!$current -or $current.Id -ne $owner.Id -or $current.Sid -ne $owner.Sid) { return }
+    if ($AtBoot -and $current.BootStartupPending) { throw 'Boot task configuration is incomplete.' }
     $null = Get-BootContext $current
     Invoke-BootSession $current -AtBoot:$AtBoot
     Add-Content -LiteralPath $log -Encoding UTF8 -Value "$(Get-Date -Format o) Console ready"

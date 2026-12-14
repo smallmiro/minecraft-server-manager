@@ -1,4 +1,5 @@
 {
+  "BootStartupSplitToken": "サインイン前の自動起動には、制限付きトークンを使用できる Windows 管理者アカウントが必要です。UAC が有効な通常の管理者アカウントで実行してください。",
   "BootStartupEnabled": "Windows サインイン前の自動起動が有効です。",
   "BootStartupDisabled": "Windows サインイン前の自動起動は無効です。",
   "BootStartupNeedsRepair": "Windows サインイン前の自動起動を修復するには、現在の Windows アカウントのパスワードで再度有効にしてください。",

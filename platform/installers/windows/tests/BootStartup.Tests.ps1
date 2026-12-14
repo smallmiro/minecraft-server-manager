@@ -16,24 +16,26 @@ Describe 'Windows startup before sign-in' {
         Mock Save-MachineState {}
         Mock Install-BootFiles {}
         Mock Get-ScheduledTask { $null }
-        Mock Register-ScheduledTask {}
         Mock Unregister-ScheduledTask {}
         Mock Stop-ScheduledTask {}
         Mock Remove-ItemProperty {}
     }
 
-    It 'uses an actual boot trigger and separate privilege levels for the same owner' {
-        Register-BootJob $owner 'mcctl-boot-at-startup' $credential
-        Register-BootJob $owner 'mcctl-forward-at-startup' $credential -Forward
-        Should -Invoke Register-ScheduledTask -Times 1 -Exactly -ParameterFilter {
-            $TaskName -eq 'mcctl-boot-at-startup' -and $User -eq $owner.Sid -and $Password -eq 'fixture-password' -and
-            $RunLevel -eq 'Limited' -and $Trigger[0].CimClass.CimClassName -eq 'MSFT_TaskBootTrigger' -and
-            $Action[0].Arguments -match ' -AtBoot$' -and $Action[0].Arguments -notmatch 'fixture-password'
-        }
-        Should -Invoke Register-ScheduledTask -Times 1 -Exactly -ParameterFilter {
-            $TaskName -eq 'mcctl-forward-at-startup' -and $User -eq $owner.Sid -and $RunLevel -eq 'Highest' -and
-            $Action[0].Arguments -match ' -Forward -AtBoot$'
-        }
+    It 'builds native boot task definitions with separate privilege levels and no password' {
+        $scheduler = New-Object -ComObject 'Schedule.Service'
+        $scheduler.Connect()
+        $service = New-BootTaskDefinition $scheduler $owner $credential
+        $forward = New-BootTaskDefinition $scheduler $owner $credential -Forward
+        $service.Principal.UserId | Should -Be $owner.Sid
+        $service.Principal.LogonType | Should -Be 1
+        $service.Principal.RunLevel | Should -Be 0
+        $forward.Principal.UserId | Should -Be $owner.Sid
+        $forward.Principal.LogonType | Should -Be 1
+        $forward.Principal.RunLevel | Should -Be 1
+        ([xml]$service.XmlText).Task.Triggers.BootTrigger.Delay | Should -Be 'PT30S'
+        ([xml]$forward.XmlText).Task.Actions.Exec.Arguments | Should -Match ' -Forward -AtBoot$'
+        $service.XmlText | Should -Not -Match 'fixture-password'
+        $forward.XmlText | Should -Not -Match 'fixture-password'
     }
 
     It 'verifies password logon, owner, boot trigger and action from an existing task' {
@@ -55,30 +57,44 @@ Describe 'Windows startup before sign-in' {
     }
 
     It 'does not overwrite a colliding task or touch another startup task' {
+        Mock Register-BootJob {}
         Mock Get-ScheduledTask { [pscustomobject]@{Description='another owner'} } -ParameterFilter {
             $TaskName -eq 'mcctl-forward-at-startup'
         }
         { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*already exists*'
-        Should -Invoke Register-ScheduledTask -Times 0
+        Should -Invoke Register-BootJob -Times 0
         Should -Invoke Install-BootFiles -Times 0
     }
 
     It 'rolls back the new service task if the forwarding task could not be registered' {
         $owner.Tasks=@('mcctl-boot','mcctl-forward')
         $script:bootServiceRegistered=$false
-        Mock Register-ScheduledTask { $script:bootServiceRegistered=$true } -ParameterFilter {
-            $TaskName -eq 'mcctl-boot-at-startup'
+        Mock Register-BootJob { $script:bootServiceRegistered=$true } -ParameterFilter {
+            $Name -eq 'mcctl-boot-at-startup'
         }
-        Mock Register-ScheduledTask { throw 'fixture rejected the batch credential' } -ParameterFilter {
-            $TaskName -eq 'mcctl-forward-at-startup'
+        Mock Register-BootJob { throw 'fixture rejected the batch credential' } -ParameterFilter {
+            $Name -eq 'mcctl-forward-at-startup'
         }
         Mock Get-ScheduledTask {
             if ($script:bootServiceRegistered) { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
         } -ParameterFilter { $TaskName -eq 'mcctl-boot-at-startup' }
-        { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*Windows could not register startup*'
+        { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*fixture rejected*'
         $owner.Tasks | Should -Be @('mcctl-boot','mcctl-forward')
         Should -Invoke Unregister-ScheduledTask -Times 1 -Exactly -ParameterFilter { $TaskName -eq 'mcctl-boot-at-startup' }
         Should -Invoke Unregister-ScheduledTask -Times 0 -ParameterFilter { $TaskName -in 'mcctl-boot','mcctl-forward' }
+    }
+
+    It 'does not claim a partially refreshed credential pair is enabled' {
+        $owner.Tasks=@('mcctl-boot-at-startup','mcctl-forward-at-startup')
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Test-BootJob { $true }
+        Mock Register-BootJob {} -ParameterFilter { $Name -eq 'mcctl-boot-at-startup' }
+        Mock Register-BootJob { throw 'fixture interrupted credential refresh' } -ParameterFilter {
+            $Name -eq 'mcctl-forward-at-startup'
+        }
+        { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*interrupted*'
+        Get-McctlBootStartupStatus $owner | Should -Be 'needsRepair'
+        Should -Invoke Unregister-ScheduledTask -Times 0
     }
 
     It 'disables the installed boot pair while preserving the independently installed login pair' {
