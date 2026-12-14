@@ -274,6 +274,48 @@ describe('mcctl tailscale', () => {
     expect(vi.mocked(prompts.password).mock.calls[0]![0]).toMatchObject({ mask: expect.any(String) });
   });
 
+  it('offers one masked replacement after a saved key is rejected', async () => {
+    setupImpl = async (input) => {
+      setupCalls.push(input);
+      if (!input.authKey) throw new TailscaleError('auth_key_invalid', 'Rejected tskey-auth-old-fixture');
+      return syncResult();
+    };
+    vi.mocked(prompts.password).mockResolvedValueOnce(' tskey-auth-replacement-fixture ');
+    expect(await tailscaleCommand({ root, subCommand: 'setup' })).toBe(0);
+    expect(setupCalls.map((call) => call.authKey)).toEqual([undefined, 'tskey-auth-replacement-fixture']);
+    expect(prompts.password).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ mask: expect.any(String) }));
+    expect(out).toContain('Tailscale rejected the auth key');
+    expect(out).not.toContain('tskey-auth-old-fixture');
+    expect(out).not.toContain('tskey-auth-replacement-fixture');
+  });
+
+  it('cancels a rejected saved key setup without another attempt', async () => {
+    const interrupted = Symbol('cancelled prompt');
+    vi.mocked(prompts.password).mockResolvedValueOnce(interrupted);
+    vi.mocked(prompts.isCancel).mockReturnValueOnce(true);
+    setupImpl = async (input) => {
+      setupCalls.push(input);
+      throw new TailscaleError('auth_key_invalid', 'Invalid stored key');
+    };
+    expect(await tailscaleCommand({ root, subCommand: 'setup' })).toBe(1);
+    expect(setupCalls.map((call) => call.authKey)).toEqual([undefined]);
+    expect(prompts.cancel).toHaveBeenCalledWith('Setup cancelled');
+    expect(agent.stop).not.toHaveBeenCalled();
+  });
+
+  it('reports a rejected replacement without printing it or prompting again', async () => {
+    setupImpl = async (input) => {
+      setupCalls.push(input);
+      throw new TailscaleError('auth_key_invalid', input.authKey ?? 'tskey-auth-old-fixture');
+    };
+    vi.mocked(prompts.password).mockResolvedValueOnce('tskey-auth-replacement-fixture');
+    expect(await tailscaleCommand({ root, subCommand: 'setup' })).toBe(1);
+    expect(setupCalls.map((call) => call.authKey)).toEqual([undefined, 'tskey-auth-replacement-fixture']);
+    expect(prompts.password).toHaveBeenCalledTimes(1);
+    expect(out).not.toContain('tskey-auth-old-fixture');
+    expect(out).not.toContain('tskey-auth-replacement-fixture');
+  });
+
   it('setup does not prompt without a terminal and fails with the use case message', async () => {
     Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: false });
     try {
@@ -301,6 +343,17 @@ describe('mcctl tailscale', () => {
       throw new TailscaleError('auth_key_invalid', 'Tailscale rejected the auth key');
     };
     expect(await tailscaleCommand({ root, subCommand: 'setup', authKey: 'tskey-bad' })).toBe(1);
+    expect(prompts.password).not.toHaveBeenCalled();
+  });
+
+  it('does not prompt for a rejected saved key in a noninteractive setup', async () => {
+    setupImpl = async (input) => {
+      setupCalls.push(input);
+      throw new TailscaleError('auth_key_invalid', 'Invalid stored key');
+    };
+    const services = { setup: { execute: (i: any) => setupImpl(i) } } as never;
+    expect(await runTailscaleSetup(services, {}, { isTerminal: false })).toBe(1);
+    expect(setupCalls.map((call) => call.authKey)).toEqual([undefined]);
     expect(prompts.password).not.toHaveBeenCalled();
   });
 

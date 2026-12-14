@@ -7,7 +7,7 @@ The Windows 11 terminal preview is available through the scoped npm launcher and
 - `install.ps1`, `steps/` and `lib/Engine.ps1` run setup and repair. Start from ordinary Windows PowerShell 5.1 under the Windows account that will run mcctl. The engine requests UAC for system changes.
 - `inspect.ps1`, `start.ps1`, `network.ps1`, `tailscale.ps1` and `uninstall.ps1` provide the operations used by the [npm launcher](../../services/windows-installer). Message catalogs live in `locales/`.
 - The ZIP and npm installer payload carry `version.txt`, the repository [LICENSE](../../../LICENSE) and [component notices](mcctl-components.txt).
-- `wsl/rootfs.json` pins the Ubuntu images. `wsl/provision.sh --check` checks eligibility before any provisioning. Checking a registered distribution can start it. Close running shells and back up data before consenting to changes.
+- `wsl/rootfs.json` pins the Ubuntu images and their official Canonical archive URLs. If the primary download is unavailable, the archive must match the same SHA-256 digest. `wsl/provision.sh --check` checks eligibility before any provisioning. Checking a registered distribution can start it. Close running shells and back up data before consenting to changes.
 - `uninstall.ps1` removes recorded integration. A reused distribution is always kept. Deleting a dedicated distribution requires a separate confirmation.
 - `%LOCALAPPDATA%\mcctl\installer` holds the checkpoint, step log and Windows user-protected Linux credential. The npm launcher passes secrets through redirected stdin. After exit 3010, sign in as the same user to resume with the staged installer. Temporary dashboard resume credentials are cleared once dashboard initialization succeeds.
 

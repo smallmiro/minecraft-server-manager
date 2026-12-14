@@ -86,6 +86,8 @@
   "RecoveryLogMissing": "An installation log is not available yet.",
   "RecoverySelect": "Choose an action [4]",
   "Remediation": {
+    "rootfs-download": "The pinned Ubuntu WSL image is unavailable. Check access to the Canonical release and archive sites, then retry.",
+    "rootfs-checksum": "The Ubuntu WSL image did not pass verification. Obtain a verified installer and retry.",
     "linux-account-conflict": "A Linux user or group already has that name. Retry setup with a different Linux username.",
     "setup-version": "Finish setup with the same installer version you used to start it.",
     "apt": "Check the Ubuntu internet connection, DNS and APT repository, then retry.",

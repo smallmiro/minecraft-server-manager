@@ -86,6 +86,8 @@
   "RecoveryLogMissing": "インストールログはまだありません。",
   "RecoverySelect": "操作を選択してください [4]",
   "Remediation": {
+    "rootfs-download": "固定された Ubuntu WSL イメージをダウンロードできません。Canonical のリリースサイトとアーカイブへの接続を確認してから再試行してください。",
+    "rootfs-checksum": "Ubuntu WSL イメージが整合性検証に失敗しました。検証済みのインストーラーを入手してから再試行してください。",
     "linux-account-conflict": "同名の Linux ユーザーまたはグループが存在します。別の Linux ユーザー名でセットアップを再試行してください。",
     "setup-version": "セットアップを開始したときと同じバージョンのインストーラーを使って再開してください。",
     "apt": "Ubuntu のインターネット接続、DNS、APT リポジトリを確認してから再試行してください。",
