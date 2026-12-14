@@ -104,6 +104,7 @@ else
     [[ $before == "$(snapshot)" ]]
 fi
 if [[ $case_name == new ]]; then
+    provision --check --new-distro --user daemon "$version" | jq -e '.blockers | any(test("system account"))'
     run bash -c 'printf "%s\n" "APT::Update::Pre-Invoke { \"false\"; };" >/etc/apt/apt.conf.d/99-mcctl-test'
     if failure=$(provision --progress "${flags[@]}" --user "$user" "$version" 2>&1); then
         echo 'Package index failure was ignored' >&2
@@ -157,6 +158,14 @@ if [[ $case_name == new ]]; then
     # An unreleased tarball may carry the same version as a published release.
     check | jq -e '.changes | any(test("mcctl package"))'
     apply
+    check | jq -e '.changes == []'
+
+    native=$(run find /usr/local/lib/node_modules/@minecraft-docker/mcctl -name better_sqlite3.node -print -quit)
+    run mv "$native" "$native.broken"
+    check | jq -e '.changes | any(test("Repair the native SQLite dependency"))'
+    provision --progress "${flags[@]}" --user "$user" "$version" |
+        grep -Fx $'MCCTL_PROVISION\tverified\tsqlite'
+    run test -f "$native"
     check | jq -e '.changes == []'
 fi
 if [[ $case_name == existing ]]; then

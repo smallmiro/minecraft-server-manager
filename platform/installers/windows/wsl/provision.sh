@@ -95,11 +95,14 @@ if ! command -v apt-get >/dev/null || [[ $arch != amd64 && $arch != arm64 ]]; th
 fi
 
 account=$(getent passwd "$user" || true)
-IFS=: read -r account_name _ uid _ _ user_home _ <<< "$account"
+IFS=: read -r account_name _ uid _ _ user_home user_shell <<< "$account"
 if [[ $user == root || $uid == 0 ]]; then
     blockers+=('The default Linux user is root. Choose a distro with a non-root default user.')
 elif $new && [[ ! $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
     blockers+=('Use a valid non-root Linux username for the new distro.')
+elif $new && [[ -n $account ]] && { ((uid < 1000 || uid == 65534)) ||
+    [[ $user_home != "/home/$user" || $user_shell != /bin/bash ]]; }; then
+    blockers+=('Choose a login username instead of a Linux system account for the new distro.')
 elif [[ -z $account ]]; then
     if $new; then
         changes+=('Create the selected Linux user.')
@@ -149,15 +152,11 @@ if ! installed systemd || ! installed systemd-sysv; then
     need_init=true
     changes+=('Install systemd and its init entry point for WSL boot.')
 fi
-docker_ready() {
+engine_ready() {
     local version
     installed docker-ce || return 1
     version=$(dpkg-query -W -f='${Version}' docker-ce)
-    dpkg --compare-versions "${version#*:}" ge 24 &&
-        docker --version >/dev/null 2>&1 &&
-        containerd --version >/dev/null 2>&1 &&
-        DOCKER_CONFIG=/var/empty docker buildx version >/dev/null 2>&1 &&
-        compose_ready
+    dpkg --compare-versions "${version#*:}" ge 24
 }
 compose_ready() {
     local version
@@ -165,8 +164,18 @@ compose_ready() {
     version=$(DOCKER_CONFIG=/var/empty docker compose version --short 2>/dev/null) || return 1
     dpkg --compare-versions "${version#v}" ge 2.20.0
 }
+docker_cli_ready() { installed docker-ce-cli && docker --version >/dev/null 2>&1; }
+containerd_ready() { installed containerd.io && containerd --version >/dev/null 2>&1; }
+buildx_ready() { DOCKER_CONFIG=/var/empty docker buildx version >/dev/null 2>&1; }
+docker_packages=()
+docker_components=()
+if ! engine_ready; then docker_packages+=(docker-ce); docker_components+=(docker-engine); fi
+if ! docker_cli_ready; then docker_packages+=(docker-ce-cli); docker_components+=(docker-cli); fi
+if ! containerd_ready; then docker_packages+=(containerd.io); docker_components+=(containerd); fi
+if ! buildx_ready; then docker_packages+=(docker-buildx-plugin); docker_components+=(docker-buildx); fi
+if ! compose_ready; then docker_packages+=(docker-compose-plugin); docker_components+=(docker-compose); fi
 need_docker=false
-if $desktop || ! docker_ready; then
+if $desktop || ((${#docker_packages[@]})); then
     need_docker=true
     changes+=("Install Docker Engine and the Compose plugin from Docker's apt repository.")
 fi
@@ -251,6 +260,26 @@ global_version() {
     package=$(dirname "$(dirname "$bin")")/package.json
     /usr/bin/node -e 'const p = JSON.parse(require("fs").readFileSync(process.argv[1])); if (p.name !== process.argv[2]) process.exit(1); console.log(p.version)' "$package" "$2" 2>/dev/null
 }
+as_managed_user() {
+    local group
+    group=$(id -g "$user") || return 1
+    # Switch for read-only probes without opening a PAM session.
+    setpriv --reuid="$user" --regid="$group" --init-groups --reset-env -- "$@"
+}
+sqlite_ready() {
+    local cli
+    cli=$(command -v mcctl) || return 1
+    as_managed_user /usr/bin/node -e '
+        const { createRequire } = require("node:module");
+        const { realpathSync } = require("node:fs");
+        const Database = createRequire(realpathSync(process.argv[1]))("better-sqlite3");
+        const db = new Database(":memory:");
+        try {
+          if (db.prepare("SELECT 1 AS ok").get().ok !== 1) process.exitCode = 1;
+        } finally {
+          db.close();
+        }' "$cli"
+}
 stamp=/var/lib/mcctl-installer/mcctl-tarball
 mcctl_version=$(global_version mcctl @minecraft-docker/mcctl || true)
 pm2_version=$(global_version pm2 pm2 || true)
@@ -267,6 +296,11 @@ elif $need_node || [[ $mcctl_version != "$spec" || -e $stamp ]]; then
     npm_packages+=("$npm_spec")
 fi
 if $install_mcctl; then changes+=('Install the requested mcctl package globally.'); fi
+repair_sqlite=false
+if ! $install_mcctl && ! sqlite_ready >/dev/null 2>&1; then
+    repair_sqlite=true
+    changes+=('Repair the native SQLite dependency for the installed mcctl package.')
+fi
 if [[ ! $pm2_version =~ ^[0-9]+\. ]] || (( ${pm2_version%%.*} < 6 )); then
     install_pm2=true
     npm_packages+=(pm2)
@@ -296,10 +330,11 @@ report_progress() {
     local state=$1 component
     shift
     for component in "$@"; do
-        printf 'MCCTL_PROVISION\t%s\t%s\n' "$state" "$component"
+        printf 'MCCTL_PROVISION\t%s\t%s\n' "$state" "$component" >&3
     done
 }
 active_components=()
+exec 3>&1
 start_progress() {
     active_components=("$@")
     report_progress installing "$@"
@@ -327,30 +362,24 @@ node_ready() { [[ $(/usr/bin/node --version 2>/dev/null) == v22.* ]]; }
 pm2_ready() {
     local version
     version=$(global_version pm2 pm2) || return 1
-    [[ $version =~ ^[0-9]+\. ]] && (( ${version%%.*} >= 6 ))
+    [[ $version =~ ^[0-9]+\. ]] && (( ${version%%.*} >= 6 )) &&
+        as_managed_user /usr/bin/node --check "$(command -v pm2)"
 }
 mcctl_ready() {
     local version
     version=$(global_version mcctl @minecraft-docker/mcctl) || return 1
     if [[ -n $tar_digest ]]; then
-        [[ -r $stamp && $(cat "$stamp") == "$tar_digest $version" ]]
+        [[ -r $stamp && $(cat "$stamp") == "$tar_digest $version" ]] || return 1
     else
-        [[ $version == "$spec" ]]
+        [[ $version == "$spec" ]] || return 1
     fi
+    [[ $(as_managed_user mcctl --version) == "mcctl version $version" ]]
 }
-sqlite_ready() {
-    local cli
-    cli=$(command -v mcctl) || return 1
-    runuser -u "$user" -- /usr/bin/node -e '
-        const { createRequire } = require("node:module");
-        const { realpathSync } = require("node:fs");
-        const Database = createRequire(realpathSync(process.argv[1]))("better-sqlite3");
-        const db = new Database(":memory:");
-        try {
-          if (db.prepare("SELECT 1 AS ok").get().ok !== 1) process.exitCode = 1;
-        } finally {
-          db.close();
-        }' "$cli"
+verify_docker_component() {
+    local component=$1 state=reused
+    shift
+    if [[ " ${docker_components[*]} " == *" $component "* ]]; then state=verified; fi
+    verify_component "$state" "$component" "$@"
 }
 verify_dependencies() {
     local state pkg
@@ -360,12 +389,11 @@ verify_dependencies() {
         verify_component "$state" "$pkg" installed "$pkg"
     done
     verify_component "$(installed_state "$need_init")" systemd systemctl --version
-    state=$(installed_state "$need_docker")
-    verify_component "$state" docker-engine installed docker-ce
-    verify_component "$state" docker-cli docker --version
-    verify_component "$state" containerd containerd --version
-    verify_component "$state" docker-buildx env DOCKER_CONFIG=/var/empty docker buildx version
-    verify_component "$state" docker-compose compose_ready
+    verify_docker_component docker-engine engine_ready
+    verify_docker_component docker-cli docker_cli_ready
+    verify_docker_component containerd containerd_ready
+    verify_docker_component docker-buildx buildx_ready
+    verify_docker_component docker-compose compose_ready
     state=$(installed_state "$need_node")
     verify_component "$state" nodejs node_ready
     verify_component "$state" npm /usr/bin/npm --version
@@ -375,6 +403,7 @@ verify_dependencies() {
     verify_component "$(installed_state "$install_pm2")" pm2 pm2_ready
     state=$(installed_state "$install_mcctl")
     verify_component "$state" mcctl mcctl_ready
+    if $repair_sqlite; then state=verified; fi
     verify_component "$state" sqlite sqlite_ready
 }
 
@@ -443,8 +472,8 @@ apply_changes() {
                 echo "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.asc] $url $VERSION_CODENAME stable" > /etc/apt/sources.list.d/mcctl-docker.list
                 finish_progress
             fi
-            packages+=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
-            package_components+=(docker-engine docker-cli containerd docker-buildx docker-compose)
+            packages+=("${docker_packages[@]}")
+            package_components+=("${docker_components[@]}")
             for pkg in "${docker_replacements[@]}"; do packages+=("$pkg-"); done
         fi
         if $need_node; then
@@ -464,7 +493,11 @@ apply_changes() {
         if $need_node; then
             # Choose 22 even when Ubuntu or another configured repository offers a higher major.
             node_package=$(apt-cache madison nodejs | awk -F'|' '$3 ~ /deb\.nodesource\.com\/node_22\.x/ && !found {gsub(/ /,"",$2); print $2; found=1}')
-            [[ -n $node_package ]] || { echo 'NodeSource Node.js 22 package unavailable.' >&2; exit 1; }
+            if [[ -z $node_package ]]; then
+                report_progress failed nodejs
+                echo 'NodeSource Node.js 22 package unavailable.' >&2
+                exit 1
+            fi
             packages+=("nodejs=$node_package")
             package_components+=(nodejs npm)
         fi
@@ -505,7 +538,6 @@ HOOK
             active_components=()
         fi
     fi
-    if $need_docker && ! docker_ready; then echo 'Docker Engine or Compose version is unsupported.' >&2; exit 1; fi
     if $join_group; then usermod -aG docker "$user"; fi
     if $enable_docker; then systemctl enable docker; fi
     if ((${#npm_packages[@]})); then
@@ -523,7 +555,17 @@ HOOK
             rm -f -- "$stamp"
         fi
     fi
+    if $repair_sqlite; then
+        start_progress sqlite
+        PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm rebuild -g --prefix /usr/local better-sqlite3
+        active_components=()
+    fi
 }
-apply_changes </dev/null
+if $progress; then
+    # Preserve ERR/errexit while redirecting child diagnostics separately.
+    apply_changes </dev/null >&2
+else
+    apply_changes </dev/null
+fi
 active_components=()
 verify_dependencies

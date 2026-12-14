@@ -321,11 +321,17 @@ Describe 'Provisioning progress' {
             [pscustomobject]@{ blockers = @(); warnings = @(); changes = @(); existingInstall = $true }
         }
         Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0 } } -ParameterFilter { $Command[0] -eq 'systemctl' }
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = '29.1.0' } } -ParameterFilter { $Command -contains 'info' }
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode = 0; Output = 'v2.29.0' } } -ParameterFilter { $Command -contains 'compose' }
         Mock Invoke-ProvisionScript { throw 'Apply was called during verification' }
         Mock Invoke-ProvisionScript {} -ParameterFilter { $VerifyOnly }
         Test-Provisioned $ctx | Should -BeTrue
         Should -Invoke Invoke-ProvisionScript -Times 1 -Exactly -ParameterFilter { $VerifyOnly }
         Should -Invoke Invoke-ProvisionScript -Times 0 -ParameterFilter { !$VerifyOnly }
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $User -eq 'mcctl' -and $Command -contains 'unix:///var/run/docker.sock' -and $Command -contains 'info'
+        }
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $User -eq 'mcctl' -and $Command -contains 'compose' }
     }
 
     It 'prints and records only known provisioning events while apply runs' {
@@ -365,5 +371,17 @@ exit 31
             -Arguments @('-NoProfile','-EncodedCommand',$encoded) -AllowFailure -OnOutputLine $consumer
         $result.ExitCode | Should -Be 0
         Get-Content -LiteralPath $marker | Should -Be 'installing'
+    }
+
+    It 'returns only an exit/result object when it sends native stdin' {
+        $child = 'exit [int]([Console]::ReadLine())'
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+        $arguments = @('-NoProfile','-EncodedCommand',$encoded)
+        foreach ($options in @(@{},@{ OnOutputLine = {} })) {
+            $result = @(Invoke-Wsl -Executable (Join-Path $PSHOME 'powershell.exe') `
+                -Arguments $arguments -InputLine '17' -AllowFailure @options)
+            $result.Count | Should -Be 1
+            $result[0].ExitCode | Should -Be 17
+        }
     }
 }

@@ -155,7 +155,7 @@ function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [swit
                     # Drain output while sending a script, then signal EOF once the write completes.
                     [Threading.Tasks.Task]::WhenAny([Threading.Tasks.Task[]]@($read, $write)).GetAwaiter().GetResult() | Out-Null
                     if ($write.IsCompleted) {
-                        $write.GetAwaiter().GetResult()
+                        $null = $write.GetAwaiter().GetResult()
                         $process.StandardInput.Close()
                         $write = $null
                     }
@@ -167,7 +167,7 @@ function Invoke-Wsl([string[]]$Arguments, [AllowNull()][string]$InputLine, [swit
             }
         }
         if ($write) {
-            $write.GetAwaiter().GetResult()
+            $null = $write.GetAwaiter().GetResult()
             $process.StandardInput.Close()
         }
         $process.WaitForExit()

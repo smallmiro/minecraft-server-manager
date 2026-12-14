@@ -142,7 +142,6 @@ function Set-Distribution($Context) {
         Import-McctlDistribution $Context
         $target = Find-Distribution $Context.State.Distro
         if (!$target) { throw 'Imported distribution was not found in the WSL registry.' }
-        $Context.State.LinuxUser = 'mcctl'
     } else {
         $target = Find-Distribution $Context.State.Distro
         if (!$target) { throw 'The selected WSL distribution does not exist.' }
@@ -159,6 +158,22 @@ function Set-Distribution($Context) {
     Save-InstallState $Context
 }
 
+function Assert-GuestDockerAccess($Context) {
+    $user = $Context.State.LinuxUser
+    $engine = Invoke-Linux $Context @('docker','--host','unix:///var/run/docker.sock','info','--format','{{.ServerVersion}}') -User $user -AllowFailure
+    if ($engine.ExitCode -ne 0 -or !$engine.Output) {
+        Write-StepProgress $Context 'Failed: Docker service'
+        throw 'Docker is not accessible to the selected Linux account. Check the service and docker group in this distribution.'
+    }
+    $compose = Invoke-Linux $Context @('docker','compose','version','--short') -User $user -AllowFailure
+    if ($compose.ExitCode -ne 0 -or $compose.Output -notmatch '^v?(\d+\.\d+\.\d+)(?:[-+].+)?$' -or
+        [version]$Matches[1] -lt [version]'2.20.0') {
+        Write-StepProgress $Context 'Failed: docker-compose'
+        throw 'Docker Compose 2.20 or newer is required for the selected Linux account.'
+    }
+    Write-StepProgress $Context 'Verified: Docker service'
+}
+
 function Test-Provisioned($Context) {
     if ($Context.State.Completed -notcontains 'Provision') { return $false }
     $report = Get-ProvisionReport $Context
@@ -166,6 +181,7 @@ function Test-Provisioned($Context) {
     if ($report.changes.Count -gt 0) { return $false }
     if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -ne 0) { return $false }
     Invoke-ProvisionScript $Context -VerifyOnly | Out-Null
+    Assert-GuestDockerAccess $Context
     return $true
 }
 
@@ -190,10 +206,11 @@ function Install-Provision($Context) {
     Invoke-Linux $Context @('systemctl','enable','--now','docker') -User root | Out-Null
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         if ((Invoke-Linux $Context @('systemctl', 'is-active', '--quiet', 'docker') -User root -AllowFailure).ExitCode -eq 0) {
-            Write-StepProgress $Context 'Verified: Docker service'
+            Assert-GuestDockerAccess $Context
             return
         }
         Start-Sleep -Seconds 2
     }
+    Write-StepProgress $Context 'Failed: Docker service'
     throw 'Docker did not start under systemd after the WSL distribution restarted.'
 }
