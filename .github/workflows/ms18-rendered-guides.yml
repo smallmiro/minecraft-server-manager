@@ -1,0 +1,37 @@
+name: Milestone 18 rendered Windows guides
+
+on:
+  push:
+    branches: [test/ms18-peer-probe]
+    paths: ['.github/workflows/ms18-rendered-guides.yml', '.github/ms18-rendered-guides.py']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-guides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7dfa9c11805bb049769220919f9f82cafb1f6d79
+          path: release-tree
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build and audit the rendered Windows installation guides
+        working-directory: release-tree
+        run: |
+          python -m pip install -r requirements-docs.txt
+          python -m mkdocs build --strict --site-dir "$RUNNER_TEMP/mcctl-site"
+          python ../.github/ms18-rendered-guides.py "$RUNNER_TEMP/mcctl-site" "$RUNNER_TEMP/ms18-guide-receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ms18-rendered-windows-guide-receipt
+          path: ${{ runner.temp }}/ms18-guide-receipt.json
+          if-no-files-found: error
