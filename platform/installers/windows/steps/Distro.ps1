@@ -128,11 +128,26 @@ function Assert-ReviewedPlan($Context, $Target, $Report) {
 }
 
 function Confirm-ProvisionPlan($Context, $Report, [bool]$Consent) {
-    Assert-ReviewedPlan $Context (Find-Distribution $Context.State.Distro) $Report
+    $state = $Context.State
+    $target = Find-Distribution $state.Distro
+    $updatedPlan = $null
+    if ($Context.Messages -and $state.Mode -eq 'existing' -and $state.PlanHash -and $target -and $target.Version -eq 2 -and
+        (!$state.DistroId -or $state.DistroId -eq $target.Id)) {
+        $hash = Get-ProvisionPlanHash $Context $target $Report
+        if ($hash -cne $state.PlanHash) { $updatedPlan = $hash }
+    }
+    if (!$updatedPlan) { Assert-ReviewedPlan $Context $target $Report }
     foreach ($warning in $report.warnings) { Write-Warning $warning }
     foreach ($change in $report.changes) { Write-Host "Planned: $change" }
     Write-Warning 'Provisioning restarts this distribution and closes its running shells.'
     if ($report.existingInstall) { Write-Host 'Existing mcctl data will be kept. Both init commands will be skipped.' }
+    if ($updatedPlan) {
+        if ((Read-Host $Context.Messages.ApproveUpdatedPlan) -ne 'y') {
+            throw 'Review the listed changes before approving the updated plan.'
+        }
+        $state.PlanHash = $updatedPlan
+        $Consent = $true
+    }
     if (!$Consent) { throw 'Review the listed changes, then rerun with -Yes to accept them.' }
     $Context.PlanShown = $true
 }
@@ -193,6 +208,7 @@ function Set-NewDistroPassword($Context) {
     $state = $Context.State
     if ($state.Mode -ne 'new' -or !$state.LinuxCredentialId -or $state.LinuxPasswordApplied) { return }
     if (!$state.DistroId) { throw 'The dedicated distribution must be registered before setting its Linux password.' }
+    Assert-LinuxCredentialRegistration $Context
     $credential = Read-LinuxCredential $Context
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($credential.Password)
     try {

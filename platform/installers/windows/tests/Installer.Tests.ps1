@@ -45,6 +45,30 @@ Describe 'Installer state and repair' {
         Set-Content "$directory/state.json" '{partial'
         { New-InstallContext $directory $installer @{} } | Should -Throw
     }
+    It 'keeps a pending version through resume and permits a version change after system setup' {
+        Save-InstallState $ctx
+        { New-InstallContext $directory $installer @{ Resume=$true; McctlSpec='3.3.0' } } | Should -Throw '*saved installer version*'
+        $ctx.State.Completed = @('System')
+        Save-InstallState $ctx
+        (New-InstallContext $directory $installer @{ Resume=$true; McctlSpec='3.3.0' }).State.McctlSpec |
+            Should -BeExactly '3.3.0'
+    }
+
+    It 'keeps a pending reboot credential attached to its chosen distro before registration' {
+        $ctx.Password = 'test-admin-secret'
+        Save-InstallState $ctx
+        Save-RebootCredentials $ctx
+        { New-InstallContext $directory $installer @{ UseExistingDistro='Ubuntu' } } | Should -Throw '*different target*'
+        { New-InstallContext $directory $installer @{ DistroName='other' } } | Should -Throw '*different target*'
+    }
+
+    It 'reports completed changes and reused checks as distinct results' {
+        Mock Write-StepProgress {}
+        Invoke-InstallStep $ctx 'Preflight' { $false } {}
+        Invoke-InstallStep $ctx 'Preflight' { $true } {}
+        Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Verified: Preflight' }
+        Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Reused: Preflight' }
+    }
     It 'uses only the release version declared by a flat PowerShell ZIP' {
         $root = Join-Path $TestDrive 'zip'
         [IO.Directory]::CreateDirectory($root) | Out-Null
@@ -77,6 +101,7 @@ Describe 'Linux account credentials' {
     It 'sets the password over guest stdin once and keeps it off the command line' {
         Save-LinuxCredential $ctx $secret
         $ctx.State.DistroId = '{registered-new-distro}'
+        Mock Find-Distribution { [pscustomobject]@{ Id='{registered-new-distro}'; Version=2 } }
         Mock Invoke-Linux {}
         Set-NewDistroPassword $ctx
         $resumed = New-InstallContext $directory $installer @{ Resume=$true }
@@ -86,6 +111,32 @@ Describe 'Linux account credentials' {
             $InputLine -ceq "builder:$password"
         }
         $resumed.State.LinuxPasswordApplied | Should -BeTrue
+    }
+
+    It 'stops before distribution changes when the saved credential cannot be read' {
+        Save-LinuxCredential $ctx $secret
+        [IO.File]::WriteAllText("$directory/credentials.clixml", 'invalid private receipt')
+        Mock Test-WindowsHost { $true }
+        Mock Test-WslFeature { $true }
+        Mock Test-Distribution { throw 'Unexpected distribution access' }
+
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*saved Linux credentials*'
+        Should -Invoke Test-Distribution -Times 0 -Exactly
+        (Test-LinuxCredentialRequired $ctx) | Should -BeTrue
+    }
+
+    It 'accepts credential recovery only before application and for the same owned WSL 2 registration' {
+        Save-LinuxCredential $ctx $secret
+        $ctx.State.DistroId = '{registered-new-distro}'
+        [IO.File]::Delete("$directory/credentials.clixml")
+        Mock Find-Distribution { [pscustomobject]@{ Id='{different}'; Version=2 } }
+
+        { Save-LinuxCredential $ctx $secret } | Should -Throw '*registration*'
+        Mock Find-Distribution { [pscustomobject]@{ Id='{registered-new-distro}'; Version=2 } }
+        Save-LinuxCredential $ctx $secret
+        (Test-LinuxCredentialRequired $ctx) | Should -BeFalse
+        $ctx.State.LinuxPasswordApplied = $true
+        { Save-LinuxCredential $ctx $secret } | Should -Throw '*dedicated*'
     }
 
     It 'rejects cross-installation credential reuse' {
@@ -275,6 +326,22 @@ Describe 'WSL feature and distro selection' {
         $ctx.State.LinuxRoot | Should -Be '/srv/existing-mcctl'
     }
 
+    It 'requires an explicit new approval in plain PowerShell when the saved plan changes' {
+        $ctx.State.Mode = 'existing'
+        $ctx.State.DistroId = '{existing}'
+        $ctx.State | Add-Member NoteProperty PlanHash ('a' * 64) -Force
+        $ctx.Messages = @{ ApproveUpdatedPlan = 'Approve the updated plan [y/N]' }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{existing}'; Version=2 } }
+        Mock Read-Host { 'n' }
+        $report = [pscustomobject]@{ existingInstall=$true; warnings=@(); changes=@('Update Node') }
+
+        { Confirm-ProvisionPlan $ctx $report $true } | Should -Throw '*Review the listed changes*'
+        $ctx.State.PlanHash | Should -BeExactly ('a' * 64)
+        Mock Read-Host { 'y' }
+        Confirm-ProvisionPlan $ctx $report $true
+        $ctx.State.PlanHash | Should -BeExactly (Get-ProvisionPlanHash $ctx (Find-Distribution 'existing') $report)
+    }
+
     It 'verifies the pinned download before wsl --import' {
         Mock Get-RootfsEntry { @{ url = 'https://example.com/rootfs'; sha256 = 'a' * 64 } }
         Mock Invoke-WebRequest { Set-Content -Path $OutFile -Value 'wrong archive' }
@@ -308,6 +375,13 @@ Describe 'mcctl initialization' {
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl console service start --console' }
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { ($Command -join ' ') -eq 'mcctl router start' }
         Should -Invoke Invoke-Linux -Times 1 -ParameterFilter { $User -eq 'root' -and $Command -contains 'startup' -and $Command -contains '/home/alex' }
+    }
+
+    It 'clears reboot credentials once console initialization succeeds even if the router fails' {
+        Save-RebootCredentials $ctx
+        Mock Invoke-Linux { throw 'Test router failed.' } -ParameterFilter { ($Command -join ' ') -eq 'mcctl router start' }
+        { Install-McctlServices $ctx } | Should -Throw '*router failed*'
+        Test-Path -LiteralPath "$($ctx.Directory)/resume.clixml" | Should -BeFalse
     }
 
     It 'skips console init when Linux completed before the Windows checkpoint' {

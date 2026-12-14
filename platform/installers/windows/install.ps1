@@ -66,7 +66,9 @@ try {
 $code = 0
 $retry = $false
 try {
-    $context = New-InstallContext $directory $PSScriptRoot $PSBoundParameters
+    $options = @{} + $PSBoundParameters
+    $options.EnforcePendingVersion = $true
+    $context = New-InstallContext $directory $PSScriptRoot $options
     if (!$WizardInput -and !$TerminalInput -and ![Console]::IsInputRedirected) {
         $context.Messages = Get-InstallerMessages $PSScriptRoot $context.State.Locale
     }
@@ -92,7 +94,7 @@ try {
                     $context.State.$field = $secretInput.$field
                 }
             }
-            if ($context.State.Mode -eq 'new' -and !$context.State.DistroId -and !$context.State.LinuxCredentialId) {
+            if (Test-LinuxCredentialRequired $context) {
                 if ($secretInput.LinuxPassword -isnot [string] -or !$secretInput.LinuxPassword) {
                     throw 'A Linux password is required for the selected account.'
                 }
@@ -103,10 +105,11 @@ try {
         $context.PlayitKey = $secretInput.PlayitKey
         $secretInput = $null
     }
-    if (!$WizardInput -and !$TerminalInput -and !$Resume -and ![Console]::IsInputRedirected -and
-        $context.State.Mode -eq 'new' -and !$context.State.DistroId -and !$context.State.LinuxCredentialId) {
-        $name = Read-Host ($context.Messages.LinuxUser -f $context.State.LinuxUser)
-        if ($name) { Set-InstallLinuxUser $context.State $name }
+    if ($context.Messages -and (Test-LinuxCredentialRequired $context)) {
+        if (!$Resume -and !$LinuxUser -and !$context.State.DistroId) {
+            $name = Read-Host ($context.Messages.LinuxUser -f $context.State.LinuxUser)
+            if ($name) { Set-InstallLinuxUser $context.State $name }
+        }
         $password = Read-Host $context.Messages.LinuxPassword -AsSecureString
         $confirmation = Read-Host $context.Messages.LinuxConfirmation -AsSecureString
         if (![PSCredential]::new('linux',$password).GetNetworkCredential().Password.Equals(
@@ -123,7 +126,6 @@ try {
     }
     Restore-RebootCredentials $context
     Invoke-InstallWorkflow $context
-    [IO.File]::Delete((Join-Path $directory 'resume.clixml'))
     Write-StepProgress $context 'Console ready at http://localhost:5000'
     if ($context.Messages) {
         if ($context.State.Locale -ne 'en') { Write-Host $context.Messages.Dashboard }

@@ -1,13 +1,14 @@
 function Get-WindowsSetupInspection($Directory, $InstallerRoot, [string]$Version, [string]$Locale) {
     $options = @{}
-    if ($Version) { $options.McctlSpec = $Version }
+    $saved = Test-Path -LiteralPath (Join-Path $Directory 'state.json') -PathType Leaf
+    if ($Version -and !$saved) { $options.McctlSpec = $Version }
     $ctx = New-InstallContext $Directory $InstallerRoot $options
     $state = $ctx.State
-    $saved = Test-Path -LiteralPath (Join-Path $Directory 'state.json') -PathType Leaf
     $registered = Find-Distribution $state.Distro
     $newAvailable = $state.Mode -eq 'new' -and (!$registered -or
         ($state.DistroId -and $registered.Id -eq $state.DistroId))
-    $completed = $state.Completed -contains 'Verify'
+    $completed = $state.Completed -contains 'System'
+    if ($completed -and $Version) { $state.McctlSpec = $Version }
     $distributions = @()
     $result = Invoke-Wsl @('--list','--quiet') -AllowFailure
     if ($result.ExitCode -eq 0) {
@@ -25,12 +26,13 @@ function Get-WindowsSetupInspection($Directory, $InstallerRoot, [string]$Version
     return [pscustomobject]@{
         installed=$saved -and $completed
         pending=$saved -and !$completed
+        pendingVersion=if ($saved -and !$completed -and $state.McctlSpec -cmatch '^\d{1,6}\.\d{1,6}\.\d{1,6}$') { $state.McctlSpec } else { '' }
         distro=$state.Distro
         linuxUser=$state.LinuxUser
         mode=$state.Mode
         locale=if ($Locale) { $Locale } else { $state.Locale }
         dashboardCredentialsRequired=!$state.ExistingInstall -and $state.Completed -notcontains 'Services'
-        linuxCredentialsRequired=$state.Mode -eq 'new' -and !$state.DistroId -and !$state.LinuxCredentialId
+        linuxCredentialsRequired=Test-LinuxCredentialRequired $ctx
         autoStart=![bool]$state.NoAutoStart
         lanConsole=![bool]$state.DisableLanConsole
         lanMinecraft=![bool]$state.DisableLanMinecraft

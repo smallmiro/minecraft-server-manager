@@ -1,4 +1,5 @@
 {
+  "ApproveUpdatedPlan": "Apply the updated changes? [y/N]",
   "LinuxUser": "Linux username [{0}]",
   "LinuxPassword": "Linux password",
   "LinuxConfirmation": "Confirm Linux password",

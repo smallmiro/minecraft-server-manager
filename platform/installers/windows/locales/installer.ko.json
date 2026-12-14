@@ -1,4 +1,5 @@
 {
+  "ApproveUpdatedPlan": "변경된 계획을 적용할까요? [y/N]",
   "LinuxUser": "Linux 사용자 이름 [{0}]",
   "LinuxPassword": "Linux 계정 암호",
   "LinuxConfirmation": "Linux 계정 암호 확인",

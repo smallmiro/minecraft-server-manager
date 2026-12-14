@@ -7,6 +7,16 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         if ($state.Schema -ne 1 -or $state.Mode -notin 'new','existing' -or !$state.Distro) {
             throw "Unrecognized installer state in $path"
         }
+        if (($Options.Resume -or $Options.EnforcePendingVersion) -and $state.Completed -notcontains 'System' -and $state.McctlSpec) {
+            $payload = Join-Path $InstallerRoot 'version.txt'
+            $proposed = $Options.McctlSpec
+            if (!$proposed -and $state.McctlSpec -cmatch '^\d+\.\d+\.\d+$' -and [IO.File]::Exists($payload)) {
+                $proposed = [IO.File]::ReadAllText($payload).Trim()
+            }
+            if ($proposed -and $proposed -cne $state.McctlSpec) {
+                throw 'Use the saved installer version to finish the pending setup.'
+            }
+        }
     } else {
         if ($Options.Resume) { throw 'Resume requires a saved state.json.' }
         $state = [pscustomobject]@{
@@ -25,7 +35,8 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
             $name = $Options.UseExistingDistro
         }
         if ($name -match '^[\-]|[\x00-\x1f"]') { throw 'Invalid WSL distribution name.' }
-        if ($state.DistroId -and ($name -ne $state.Distro -or $mode -ne $state.Mode)) {
+        $resumeSaved = $state.ResumeRoot -or [IO.File]::Exists((Join-Path $Directory 'resume.clixml'))
+        if (($state.DistroId -or $resumeSaved) -and ($name -ne $state.Distro -or $mode -ne $state.Mode)) {
             throw 'This installation already manages a different target distribution.'
         }
         if ($name -ne $state.Distro -or $mode -ne $state.Mode) {
@@ -143,9 +154,7 @@ function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$I
         Write-StepProgress $Context "Stopped: $Name"
         throw
     }
-    if ($done) {
-        Write-StepProgress $Context "Done: $Name"
-    } else {
+    if (!$done) {
         $Context.State.Completed = @($Context.State.Completed | Where-Object { $_ -ne $Name })
         Save-InstallState $Context
         Write-StepProgress $Context "Running: $Name"
@@ -160,6 +169,8 @@ function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$I
         $Context.State.Completed += $Name
     }
     Save-InstallState $Context
+    $result = if ($done) { 'Reused' } else { 'Verified' }
+    Write-StepProgress $Context ("${result}: $Name")
 }
 
 # Windows PowerShell 5.1 has no ProcessStartInfo.ArgumentList. Quote native argv
@@ -242,6 +253,9 @@ function Invoke-Linux($Context, [string[]]$Command, $User = $Context.State.Linux
 function Invoke-InstallWorkflow($Context) {
     Invoke-InstallStep $Context 'Preflight' { Test-WindowsHost $Context } { throw 'Preflight failed.' }
     Invoke-InstallStep $Context 'WSL' { Test-WslFeature $Context } { Install-WslFeature $Context }
+    if ($Context.State.Mode -eq 'new' -and $Context.State.LinuxCredentialId -and !$Context.State.LinuxPasswordApplied) {
+        Read-LinuxCredential $Context | Out-Null
+    }
     Invoke-InstallStep $Context 'Distribution' { Test-Distribution $Context } { Set-Distribution $Context }
     Initialize-GuestRecord $Context
     $firstProvision = $Context.State.Completed -notcontains 'Provision'
@@ -256,6 +270,7 @@ function Invoke-InstallWorkflow($Context) {
         Install-McctlServices $Context
         Save-GuestServices $Context
     }
+    Clear-RebootCredentials $Context
     Invoke-InstallStep $Context 'Verify' { Test-McctlHealth $Context } { Wait-McctlHealth $Context }
     Invoke-InstallStep $Context 'System' { Test-McctlIntegration $Context } { Install-McctlIntegration $Context }
 }
@@ -275,9 +290,10 @@ function Set-InstallLinuxUser($State, [string]$User) {
 
 function Save-LinuxCredential($Context, [SecureString]$Password) {
     $state = $Context.State
-    if ($state.Mode -ne 'new' -or $state.DistroId) {
-        throw 'A saved Linux password is only accepted before importing a new dedicated distribution.'
+    if ($state.Mode -ne 'new' -or $state.LinuxPasswordApplied -or ($state.DistroId -and !$state.LinuxCredentialId)) {
+        throw 'A saved Linux password is only accepted for an unfinished dedicated distribution.'
     }
+    if ($state.DistroId) { Assert-LinuxCredentialRegistration $Context }
     if (!$Password -or !$Password.Length) { throw 'A Linux password is required for the selected account.' }
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Password)
     try {
@@ -314,12 +330,32 @@ function Read-LinuxCredential($Context) {
     if ($state.Mode -ne 'new' -or !$state.LinuxCredentialId -or ![IO.File]::Exists($path)) {
         throw 'The Linux credentials for this installation are missing.'
     }
-    $record = Import-Clixml -LiteralPath $path
+    try { $record = Import-Clixml -LiteralPath $path -ErrorAction Stop }
+    catch { throw 'Cannot read the saved Linux credentials for this installation.' }
     if ($record.Id -cne $state.LinuxCredentialId -or $record.Distro -ne $state.Distro -or
-        $record.Credential -isnot [PSCredential] -or $record.Credential.UserName -cne $state.LinuxUser) {
+        $record.Credential -isnot [PSCredential] -or $record.Credential.UserName -cne $state.LinuxUser -or
+        !$record.Credential.Password.Length) {
         throw 'The saved Linux credentials belong to a different installation or account.'
     }
     return $record.Credential
+}
+
+function Test-LinuxCredentialRequired($Context) {
+    $state = $Context.State
+    if ($state.Mode -ne 'new' -or $state.LinuxPasswordApplied -or ($state.DistroId -and !$state.LinuxCredentialId)) {
+        return $false
+    }
+    try {
+        Read-LinuxCredential $Context | Out-Null
+        return $false
+    } catch { return $true }
+}
+
+function Assert-LinuxCredentialRegistration($Context) {
+    $registration = Find-Distribution $Context.State.Distro
+    if (!$registration -or $registration.Id -ne $Context.State.DistroId -or $registration.Version -ne 2) {
+        throw 'The WSL registration changed before the Linux password could be applied.'
+    }
 }
 
 function Save-RebootCredentials($Context) {
@@ -329,6 +365,9 @@ function Save-RebootCredentials($Context) {
         if ($Context[$name]) { $values[$name] = ConvertTo-SecureString $Context[$name] -AsPlainText -Force }
     }
     if ($values.Count) {
+        $values.Distro = $Context.State.Distro
+        $values.Mode = $Context.State.Mode
+        $values.AdminEmail = $Context.State.AdminEmail
         $values | Export-Clixml -LiteralPath (Join-Path $Context.Directory 'resume.clixml')
     }
 }
@@ -336,7 +375,12 @@ function Save-RebootCredentials($Context) {
 function Restore-RebootCredentials($Context) {
     $path = Join-Path $Context.Directory 'resume.clixml'
     if (!(Test-Path -LiteralPath $path)) { return }
-    $values = Import-Clixml -LiteralPath $path
+    try { $values = Import-Clixml -LiteralPath $path -ErrorAction Stop }
+    catch { throw 'Cannot read the saved dashboard resume credentials.' }
+    if ($values.Distro -and ($values.Distro -cne $Context.State.Distro -or $values.Mode -cne $Context.State.Mode -or
+        $values.AdminEmail -cne $Context.State.AdminEmail)) {
+        throw 'The saved dashboard resume credentials belong to a different setup.'
+    }
     foreach ($name in 'Password','PlayitKey') {
         if (!$Context[$name] -and $values[$name]) {
             $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($values[$name])
@@ -344,4 +388,10 @@ function Restore-RebootCredentials($Context) {
             finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
         }
     }
+}
+
+function Clear-RebootCredentials($Context) {
+    [IO.File]::Delete((Join-Path $Context.Directory 'resume.clixml'))
+    $Context.Password = $null
+    $Context.PlayitKey = $null
 }

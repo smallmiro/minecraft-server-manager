@@ -101,9 +101,9 @@ function Install-McctlServices($Context) {
             $console = @('mcctl','console','init','--services','api,console','--admin-email',$Context.State.AdminEmail,
                 '--admin-name',$Context.State.AdminName,'--access-mode','internal','--password-stdin')
             Invoke-Linux $Context $console -InputLine $Context.Password | Out-Null
-            $Context.Password = $null
         }
     }
+    Clear-RebootCredentials $Context
     Invoke-Linux $Context @('mcctl','router','start') | Out-Null
     Invoke-Linux $Context @('mcctl','console','service','start','--console') | Out-Null
     if (!$reuseUnit) {
