@@ -98,7 +98,7 @@ test('new distro collects distinct credentials, asks for consent and opens witho
   });
   assert.equal(start.open, true);
   assert.match(h.output.join('\n'), /Docker Engine/);
-  assert.match(h.output.join('\n'), /192\.168\.1\.24:25565/);
+  assert.match(h.output.join('\n'), /<server>\.192\.168\.1\.24\.nip\.io:25565/);
   assert.doesNotMatch(h.output.join('\n'), /Linux-password|Dashboard-password|steve@example.org/);
 });
 
@@ -198,12 +198,12 @@ test('declined or failed optional Tailscale enrollment keeps the completed local
 test('Tailscale shows the console and Minecraft addresses for the verified online node', async () => {
   const h = harness({ interactive: false, results: { tailscale: { code: 0, data: {
     setUp: true, online: true, serveConfigured: true, container: 'running', dnsName: 'games.example.ts.net.',
-    consoleUrl: 'https://games.example.ts.net/', authUrl: 'https://example.org/private',
+    consoleUrl: 'https://games.example.ts.net/', tailnetIPv4: '100.64.2.3', authUrl: 'https://example.org/private',
   } } } });
   assert.equal(await runCli(['tailscale', 'status'], h.options), 0);
   assert.equal(h.calls[0].action, 'status');
   assert.match(h.output.join('\n'), /https:\/\/games\.example\.ts\.net/);
-  assert.match(h.output.join('\n'), /games\.example\.ts\.net:25565/);
+  assert.match(h.output.join('\n'), /<server>\.100\.64\.2\.3\.nip\.io:25565/);
   assert.doesNotMatch(h.output.join('\n'), /private/);
   assert.equal(await runCli(['tailscale', 'setup'], h.options), 2);
   assert.equal(h.calls.length, 1);

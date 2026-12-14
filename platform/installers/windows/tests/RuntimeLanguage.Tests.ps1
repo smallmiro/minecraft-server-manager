@@ -80,8 +80,18 @@ Describe 'Windows installer lifecycle language' {
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
             $Object -eq ($messages.LanConsoleAddress -f '192.168.1.20',5000)
         }
-        Should -Invoke Write-Host -Times 0 -ParameterFilter { $Object -like '*192.168.1.20:25565*' }
+        Should -Invoke Write-Host -Times 0 -ParameterFilter { $Object -like '*25565*' -and $Object -like '*nip.io*' }
         ($status | ConvertTo-Json -Depth 4) | Should -Be $record
+    }
+
+    It 'prints the hostname-based router address for Minecraft' {
+        $messages = Get-InstallerMessages $installer 'ja'
+        $status = [pscustomobject]@{ HostIp='192.168.1.20'; Services=@(
+            [pscustomobject]@{ Name='minecraft'; Port=25565; Enabled=$true; Configured=$true; Pending=$false }
+        ) }
+        Mock Write-Host {}
+        Write-WindowsLanStatus $status $messages -AddressesOnly
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $Object -like '*<server>.192.168.1.20.nip.io:25565*' }
     }
 
     It 'keeps network.ps1 JSON independent of the human-readable locale' {

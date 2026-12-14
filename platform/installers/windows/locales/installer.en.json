@@ -44,7 +44,7 @@
   "LanNeedsRepair": "needs repair",
   "LanDisabled": "disabled",
   "LanConsoleAddress": "LAN dashboard: http://{0}:{1}",
-  "LanMinecraftAddress": "Minecraft Java address: {0}:{1}",
+  "LanMinecraftAddress": "Minecraft Java address: <server>.{0}.nip.io:{1} (replace <server> with your server name)",
   "RemoveMissing": "No recorded installation.",
   "RemoveDone": "Windows integration removed.",
   "RemoveKept": "Kept WSL distribution {0} and its data.",

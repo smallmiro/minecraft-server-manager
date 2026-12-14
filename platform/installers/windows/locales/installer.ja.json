@@ -44,7 +44,7 @@
   "LanNeedsRepair": "修復が必要",
   "LanDisabled": "無効",
   "LanConsoleAddress": "LAN ダッシュボード: http://{0}:{1}",
-  "LanMinecraftAddress": "Minecraft Java の接続先: {0}:{1}",
+  "LanMinecraftAddress": "Minecraft Java の接続先: <server>.{0}.nip.io:{1}（<server> をサーバー名に置き換えてください）",
   "RemoveMissing": "記録済みのインストールがありません。",
   "RemoveDone": "Windows 連携を削除しました。",
   "RemoveKept": "WSL ディストリビューション {0} とそのデータを保持しました。",

@@ -62,7 +62,7 @@ const messages = {
   removed: ['Windows integration removal completed.', 'Windows 연동 제거를 완료했습니다.', 'Windows 連携の削除が完了しました。'],
   localDashboard: ['Local dashboard: http://localhost:5000', '로컬 대시보드: http://localhost:5000', 'ローカルダッシュボード: http://localhost:5000'],
   consoleAddress: ['LAN dashboard: {address}', 'LAN 대시보드: {address}', 'LAN ダッシュボード: {address}'],
-  minecraftAddress: ['Minecraft Java: {address}', 'Minecraft Java: {address}', 'Minecraft Java: {address}'],
+  minecraftAddress: ['Minecraft Java: {address} (replace <server> with your server name)', 'Minecraft Java: {address} (<server>를 서버 이름으로 바꾸세요)', 'Minecraft Java: {address}（<server> をサーバー名に置き換えてください）'],
   noLanAddress: ['No active LAN address is available.', '활성 LAN 주소가 없습니다.', '利用できる LAN アドレスがありません。'],
   networkRepair: ['Needs repair', '복구 필요', '修復が必要'],
   active: ['In progress', '진행 중', '実行中'],

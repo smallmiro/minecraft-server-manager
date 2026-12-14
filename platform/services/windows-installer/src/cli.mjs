@@ -189,8 +189,12 @@ function printNetwork(data, { io, t }) {
     const needsRepair = service.Pending || (service.Enabled && !service.Configured);
     io.write(t(label) + ' · ' + t(needsRepair ? 'networkRepair' : service.Enabled ? 'enabled' : 'disabled'));
     if (service.Enabled && service.Configured && !service.Pending) {
-      const host = isIPv4(ip ?? '') && ip !== '0.0.0.0' && !ip.startsWith('127.') ? ip + ':' + port : '';
-      io.write(host ? t(address, { address: (name === 'console' ? 'http://' : '') + host }) : t('noLanAddress'));
+      if (!isIPv4(ip ?? '') || ip === '0.0.0.0' || ip.startsWith('127.')) {
+        io.write(t('noLanAddress'));
+        continue;
+      }
+      const endpoint = name === 'console' ? `http://${ip}:${port}` : `<server>.${ip}.nip.io:${port}`;
+      io.write(t(address, { address: endpoint }));
     }
   }
 }
@@ -239,11 +243,17 @@ function printTailscale(data, { io, t }) {
     return;
   }
   const host = typeof data.dnsName === 'string' ? data.dnsName.toLowerCase().replace(/\.$/, '') : '';
-  if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2,}ts\.net$/.test(host)) return;
-  if ([`https://${host}`, `https://${host}/`].includes(data.consoleUrl)) {
+  if (host.length <= 253 && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2,}ts\.net$/.test(host) &&
+    [`https://${host}`, `https://${host}/`].includes(data.consoleUrl)) {
     io.write(t('tailscaleConsoleAddress', { address: `https://${host}` }));
   }
-  io.write(t('minecraftAddress', { address: `${host}:25565` }));
+  const ip = data.tailnetIPv4;
+  if (isIPv4(ip ?? '')) {
+    const [first, second] = ip.split('.').map(Number);
+    if (first === 100 && second >= 64 && second <= 127) {
+      io.write(t('minecraftAddress', { address: `<server>.${ip}.nip.io:25565` }));
+    }
+  }
 }
 
 async function tailscale(context, action = 'status', optional = false) {

@@ -44,7 +44,7 @@
   "LanNeedsRepair": "복구 필요",
   "LanDisabled": "사용 안 함",
   "LanConsoleAddress": "LAN 대시보드: http://{0}:{1}",
-  "LanMinecraftAddress": "Minecraft Java 접속 주소: {0}:{1}",
+  "LanMinecraftAddress": "Minecraft Java 접속 주소: <server>.{0}.nip.io:{1} (<server>를 서버 이름으로 바꾸세요)",
   "RemoveMissing": "기록된 설치가 없습니다.",
   "RemoveDone": "Windows 연동을 제거했습니다.",
   "RemoveKept": "WSL 배포판 {0}과(와) 그 데이터를 유지했습니다.",
