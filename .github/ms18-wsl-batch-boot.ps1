@@ -11,8 +11,9 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or !$token.IsInRole([Security.Principal.Win
 . "$InstallerRoot/steps/Startup.ps1"
 
 $record = Join-Path $env:RUNNER_TEMP 'ms18-wsl-batch-boot-result.json'
+$uac=(Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA).EnableLUA -eq 1
 $proof = [ordered]@{ RootfsVerified=$false; BootDefinitions=$false; NoCredentialInDefinitions=$false
-    LimitedBatch=$false; ElevatedBatch=$false; Wsl2InBatch=$false; Cleanup=$false }
+    UacEnabled=[bool]$uac; Limited=$null; LimitedBatch=$false; ElevatedBatch=$false; Wsl2InBatch=$false; Cleanup=$false }
 function Save-Proof { [IO.File]::WriteAllText($record, ($proof | ConvertTo-Json), [Text.UTF8Encoding]::new($false)) }
 Save-Proof
 
@@ -51,7 +52,7 @@ try {
     Save-Proof
     $password = ConvertTo-SecureString ('FixtureA1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
     $createdUser = New-LocalUser -Name $user -Password $password
-    Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]'S-1-5-32-544') -Member $createdUser
+    if($uac){ Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]'S-1-5-32-544') -Member $createdUser }
     & icacls.exe $data /grant "*$($createdUser.SID.Value):(OI)(CI)(M)" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the synthetic user access to its guest data.' }
     $credential = [pscredential]::new("$env:COMPUTERNAME\$user", $password)
@@ -110,16 +111,19 @@ if($receipt.Failure){exit 1}
     if(!$proof.BootDefinitions -or !$proof.NoCredentialInDefinitions) { throw 'Unexpected task definition or exposed credential.' }
     Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
     $limited = Wait-JobReceipt $names[0] (Join-Path $data 'limited.json')
+    $proof.Limited=$limited
     $proof.LimitedBatch=$limited.Owner -and $limited.SessionZero -and !$limited.Administrator -and $limited.AtBoot
     $proof.Wsl2InBatch=[bool]$limited.Wsl2
     Save-Proof
     if (!$proof.LimitedBatch -or !$proof.Wsl2InBatch) { throw "The limited owner task failed: $($limited.Failure)" }
     $ownerServices=$true
-    Start-ScheduledTask -TaskName $names[1] -TaskPath '\'
-    $forward = Wait-JobReceipt $names[1] (Join-Path $data 'forward.json')
-    $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
-    Save-Proof
-    if (!$proof.ElevatedBatch) { throw "The elevated owner task failed: $($forward.Failure)" }
+    if($uac){
+        Start-ScheduledTask -TaskName $names[1] -TaskPath '\'
+        $forward = Wait-JobReceipt $names[1] (Join-Path $data 'forward.json')
+        $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
+        Save-Proof
+        if (!$proof.ElevatedBatch) { throw "The elevated owner task failed: $($forward.Failure)" }
+    } else { 'The disposable runner has UAC off. The WSL task used a standard account in a batch session.' }
 } finally {
     if ($ownerServices) {
         [IO.File]::WriteAllText((Join-Path $bootDir 'cleanup'),'')
