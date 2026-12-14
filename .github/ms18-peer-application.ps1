@@ -138,6 +138,7 @@ for try in $(seq 1 10); do
 done
 exit 1
 '@
+    $stage=$stage.Replace("`r`n","`n")
     GuestRoot @('bash','-c',$stage,'--',$packageMount,$registryMount)|Out-Null
     Install-Provision $ctx
     Set-NewDistroPassword $ctx
