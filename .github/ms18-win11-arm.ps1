@@ -16,7 +16,7 @@ $lab = Join-Path $env:RUNNER_TEMP ('ms18-arm-' + [guid]::NewGuid().ToString('N')
 $receipt = Join-Path $env:RUNNER_TEMP 'ms18-windows11-arm-result.json'
 $proof = [ordered]@{
     Windows = $os.Caption; Build = $os.BuildNumber; Architecture = $arch; SupportedWindowsEdition = $true
-    NodeArm64 = $false; CandidateNpm = $false; ZipChecksumVerified = $false; SelectedArm64Image = $false
+    NodeArm64 = $false; CandidateNpm = $false; ZipChecksumVerified = $false; ZipSha256 = ''; SelectedArm64Image = $false
     VirtualMachinePlatformBefore = ''; WslUsableBefore = $false; FeatureExit = $null
     VirtualMachinePlatformAfter = ''; WslUsableAfter = $false; FeatureRestartRequired = $false
     ArmGuestImported = $false; ArmGuestStarted = $false; FixtureRemoved = $false
@@ -28,8 +28,9 @@ Write-Proof
 $zip = Join-Path $Artifacts 'mcctl-wsl-3.3.0.zip'
 $tgz = Join-Path $Artifacts 'minecraft-docker-mcctl-wsl-3.3.0.tgz'
 $actualHash = (Get-FileHash -LiteralPath $zip).Hash
-if ($actualHash -cne 'D68D95ABA156A28F6C6C4366781973E706F03BF6E81072DE177A1D9550679EB0') { throw 'Unexpected release candidate ZIP.' }
+if ($actualHash -cne 'FE05507FF622204D59EAC47EB81BF097B58B00C64CBF1A5B0D2FC5908363333D') { throw 'Unexpected release candidate ZIP.' }
 $proof.ZipChecksumVerified = $true
+$proof.ZipSha256 = $actualHash
 $payload = Join-Path $lab 'payload'
 Expand-Archive -LiteralPath $zip -DestinationPath $payload
 . (Join-Path $payload 'lib/Engine.ps1')
