@@ -57,7 +57,13 @@ function Invoke-BootForward($Owner, $Attempts=90) {
     for ($i=0; $i -lt $Attempts; $i++) {
         $address = Read-BootAddress $Owner
         if ($address -and (Test-WslNatPeer $address)) {
-            Set-McctlForward $Owner $address
+            Invoke-McctlMachineLock {
+                $installed = Get-MachineState
+                if (!$installed -or $installed.Id -ne $Owner.Id -or $installed.DistroId -ne $Owner.DistroId) {
+                    throw 'Windows integration ownership changed.'
+                }
+                Set-McctlForward $installed $address
+            }
             return
         }
         Start-Sleep -Seconds 2

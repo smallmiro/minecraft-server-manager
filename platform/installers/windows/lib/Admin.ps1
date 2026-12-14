@@ -1,10 +1,11 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Features','Prepare','Install','Remove')][string]$Action = 'Features',
+    [ValidateSet('Features','Prepare','Install','Network','Remove')][string]$Action = 'Features',
     [string]$Channel, [string]$Id, [string]$Sid, [string]$Distro, [string]$DistroId,
     [ValidateSet('existing','new')][string]$Mode,
-    [string]$HostIp, [string]$Destination, [switch]$KeepAwake, [switch]$PublicNetwork, [switch]$NoAutoStart
+    [string]$HostIp, [string]$Destination, [switch]$KeepAwake, [switch]$PublicNetwork, [switch]$NoAutoStart,
+    [switch]$DisableLanConsole, [switch]$DisableLanMinecraft
 )
 # Guest provisioning and HKCU stay in the ordinary user process.
 $ErrorActionPreference = 'Stop'
@@ -19,10 +20,15 @@ if ($Action -ne 'Features') {
     $config = [pscustomobject]@{
         Id=([guid]$Id).ToString(); Sid=$Sid; Distro=$Distro; DistroId=$DistroId; Mode=$Mode
         NoAutoStart=[bool]$NoAutoStart
+        DisableLanConsole=[bool]$DisableLanConsole; DisableLanMinecraft=[bool]$DisableLanMinecraft
         HostIp=$HostIp; Destination=$Destination; KeepAwake=[bool]$KeepAwake; PublicNetwork=[bool]$PublicNetwork
     }
     if ($Action -eq 'Remove') {
-        Invoke-MachineSetup $config $root -Remove
+        Invoke-McctlMachineLock { Invoke-MachineSetup $config $root -Remove }
+        exit 0
+    }
+    if ($Action -eq 'Network') {
+        Invoke-McctlMachineLock { Invoke-MachineSetup $config $root -NetworkOnly }
         exit 0
     }
 }
@@ -40,5 +46,5 @@ if ($Action -eq 'Prepare') {
     . "$PSScriptRoot/Batch.ps1"
     Wait-BatchRequest $Channel $config
 }
-if ($Action -in 'Install','Prepare') { Invoke-MachineSetup $config $root }
+if ($Action -in 'Install','Prepare') { Invoke-McctlMachineLock { Invoke-MachineSetup $config $root } }
 exit 0

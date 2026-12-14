@@ -1,5 +1,19 @@
 # The elevated batch keeps the authoritative ownership journal in HKLM.
 # The user state file is never a source of elevated command paths or port numbers.
+function Invoke-McctlMachineLock([scriptblock]$Operation) {
+    $mutex = [Threading.Mutex]::new($false, 'Global\mcctl-windows-integration')
+    $held = $false
+    try {
+        try { $held = $mutex.WaitOne([TimeSpan]::FromSeconds(30)) }
+        catch [Threading.AbandonedMutexException] { $held = $true }
+        if (!$held) { throw 'Another mcctl Windows integration operation is running.' }
+        & $Operation
+    } finally {
+        if ($held) { $mutex.ReleaseMutex() }
+        $mutex.Dispose()
+    }
+}
+
 function Get-MachineState {
     $key = Get-Item -LiteralPath 'HKLM:\SOFTWARE\mcctl\Installer' -ErrorAction SilentlyContinue
     if ($key -and $key.GetValue('State')) {
@@ -64,9 +78,15 @@ function Test-RecordedTarget($Entry, $Target) {
         ($Entry.Pending -and $Target -eq "$($Entry.Pending)/$($Entry.Port)"))
 }
 
+function Get-McctlLanPorts($Owner) {
+    if (!$Owner.DisableLanConsole) { 5000 }
+    if (!$Owner.DisableLanMinecraft) { 25565 }
+}
+
 function Set-McctlForward($Owner, $Destination) {
     $pending = @()
-    foreach ($port in 5000,25565) {
+    $enabled = @(Get-McctlLanPorts $Owner)
+    foreach ($port in $enabled) {
         $entry = $Owner.Ports | Where-Object Port -eq $port
         $target = Get-ForwardTarget $Owner.HostIp $port
         if ((Get-ForwardTarget '0.0.0.0' $port) -or
@@ -100,12 +120,18 @@ function Set-McctlForward($Owner, $Destination) {
         $entry.Pending = $null
         Save-MachineState $Owner
     }
+    $disabled = @(5000,25565 | Where-Object { $_ -notin $enabled })
+    if ($Owner.Ports | Where-Object { $_.Port -in $disabled }) {
+        Remove-McctlForward $Owner -Ports $disabled
+        $Owner.Ports = @($Owner.Ports | Where-Object { $_.Port -notin $disabled })
+        Save-MachineState $Owner
+    }
 }
 
-function Remove-McctlForward($Owner) {
+function Remove-McctlForward($Owner, [int[]]$Ports = @(5000,25565)) {
     foreach ($entry in $Owner.Ports) {
         if ($entry.Port -notin 5000,25565) { throw 'Unknown port in ownership journal.' }
-        if (Test-RecordedTarget $entry (Get-ForwardTarget $Owner.HostIp $entry.Port)) {
+        if ($entry.Port -in $Ports -and (Test-RecordedTarget $entry (Get-ForwardTarget $Owner.HostIp $entry.Port))) {
             Invoke-PortProxy delete $Owner.HostIp $entry.Port
         }
     }
@@ -133,9 +159,18 @@ function Test-McctlRule($Owner, $Rule, $Port) {
 
 function Set-McctlFirewall($Owner) {
     $profile = if ($Owner.PublicNetwork) { @('Private','Public') } else { 'Private' }
+    $enabled = @(Get-McctlLanPorts $Owner)
     foreach ($port in 5000,25565) {
         $name = if ($port -eq 5000) { 'mcctl-console' } else { 'mcctl-router' }
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
+        if ($port -notin $enabled) {
+            if ($name -in $Owner.Rules) {
+                if ($rule -and $rule.Description -eq $Owner.Id) { Remove-NetFirewallRule -Name $name }
+                $Owner.Rules = @($Owner.Rules | Where-Object { $_ -ne $name })
+                Save-MachineState $Owner
+            }
+            continue
+        }
         if ($rule) {
             if ($name -notin $Owner.Rules -or $rule.Description -ne $Owner.Id) { throw "Firewall rule $name already exists." }
             if (Test-McctlRule $Owner $rule $port) { continue }

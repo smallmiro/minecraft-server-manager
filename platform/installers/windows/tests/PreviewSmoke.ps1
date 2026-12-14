@@ -113,6 +113,21 @@ try {
     Set-McctlForward $journal '127.0.0.3'
     if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) { throw 'Loopback destination refresh failed.' }
     if (Get-ForwardTarget $journal.HostIp 5001) { throw 'Unexpected API forwarding.' }
+    $journal | Add-Member NoteProperty DisableLanConsole $true
+    $ctx.State.DisableLanConsole = $true
+    Set-McctlForward $journal '127.0.0.3'
+    Set-McctlFirewall $journal
+    if ((Get-ForwardTarget $journal.HostIp 5000) -or
+        (Get-NetFirewallRule -Name mcctl-console -ErrorAction SilentlyContinue) -or
+        (Get-ForwardTarget $journal.HostIp 25565) -ne '127.0.0.3/25565' -or
+        !(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) {
+        throw 'Turning off dashboard LAN access changed the Minecraft listener or left dashboard resources behind.'
+    }
+    $journal.DisableLanConsole = $false
+    $ctx.State.DisableLanConsole = $false
+    Set-McctlForward $journal '127.0.0.3'
+    Set-McctlFirewall $journal
+    if (!(Test-SystemResources $ctx (Get-MachineState) '127.0.0.3')) { throw 'Dashboard LAN access did not recover.' }
     Set-McctlPower $journal
     if ($journal.Power.Scheme -ne $scheme -or (Get-AcTimeout $scheme STANDBYIDLE) -ne 0 -or
         (Get-AcTimeout $scheme HIBERNATEIDLE) -ne 0) { throw 'AC sleep opt-in did not take effect.' }

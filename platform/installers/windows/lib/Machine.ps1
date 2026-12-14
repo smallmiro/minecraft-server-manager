@@ -10,7 +10,7 @@ function Remove-BootFiles($Owner) {
     if (!(Get-ChildItem -LiteralPath $folder -Force)) { [IO.Directory]::Delete($folder) }
 }
 
-function Invoke-MachineSetup($Config, $Root, [switch]$Remove) {
+function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOnly) {
     $owner = Get-MachineState
     if ($Config.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -or
         ($owner -and ($owner.Id -ne $Config.Id -or $owner.Sid -ne $Config.Sid))) {
@@ -26,6 +26,9 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove) {
         Remove-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\mcctl\Installer' -Name State
         return
     }
+    if ($NetworkOnly -and (!$owner -or !$owner.Ready)) {
+        throw 'Windows integration must finish setup or repair before managing LAN access.'
+    }
     if (!(Test-WslNatPeer $Config.Destination)) { throw 'Invalid WSL NAT destination.' }
     if (!(Get-NetIPAddress -AddressFamily IPv4 -IPAddress $Config.HostIp -ErrorAction SilentlyContinue)) {
         throw 'The LAN address is no longer assigned to this computer.'
@@ -40,6 +43,16 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove) {
             Mode=$Config.Mode; HostIp=$Config.HostIp; PublicNetwork=$Config.PublicNetwork
             KeepAwake=$Config.KeepAwake; NoAutoStart=$Config.NoAutoStart; Power=$null; Tasks=@(); Rules=@(); Ports=@(); Ready=$false
         }
+    }
+    foreach ($key in 'DisableLanConsole','DisableLanMinecraft') {
+        $owner | Add-Member NoteProperty $key ([bool]$Config.$key) -Force
+    }
+    if ($NetworkOnly) {
+        Save-MachineState $owner
+        Set-McctlForward $owner $Config.Destination
+        Set-McctlFirewall $owner
+        if (!(Test-McctlLanResources $owner $Config.Destination)) { throw 'Windows LAN integration verification failed.' }
+        return
     }
     $owner.Ready = $false
     Save-MachineState $owner
