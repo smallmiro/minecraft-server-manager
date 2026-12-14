@@ -32,6 +32,9 @@ try {
         Remove-ItemProperty -LiteralPath $key -Name 'mcctlInstall'
     }
     [IO.File]::Delete((Join-Path $directory 'resume.clixml'))
+    foreach ($file in 'credentials.clixml','credentials.clixml.tmp','credentials.clixml.bak') {
+        [IO.File]::Delete((Join-Path $directory $file))
+    }
     [IO.File]::Delete($path)
     Write-StepProgress $context 'Windows integration removed.'
 } finally { $lock.Dispose() }

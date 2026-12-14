@@ -91,13 +91,29 @@ function Invoke-WslAdminBatch($Context) {
 }
 
 function Get-ResumeCommand($Context) {
-    $entry = if ($Context.WizardInput) { 'Wizard.ps1' } else { 'install.ps1' }
-    $script = Join-Path $Context.InstallerRoot $entry
+    $entry = 'install.ps1'
+    $root = $Context.InstallerRoot
+    if ($Context.WizardInput -and !$Context.TerminalInput) { $entry = 'Wizard.ps1' }
+    elseif ($Context.State.ResumeRoot) { $root = $Context.State.ResumeRoot }
+    $script = Join-Path $root $entry
     return 'powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File ' + (ConvertTo-NativeArgument $script) + ' -Resume'
 }
 
 function Register-InstallResume($Context) {
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+    if (!$Context.WizardInput -or $Context.TerminalInput) {
+        if (!$Context.State.ResumeRoot -or $Context.InstallerRoot -ne $Context.State.ResumeRoot) {
+            $parent = Join-Path $Context.Directory 'r'
+            $payload = Join-Path $parent ([guid]::NewGuid().ToString('N').Substring(0,12))
+            [IO.Directory]::CreateDirectory($payload) | Out-Null
+            foreach ($item in 'install.ps1','uninstall.ps1','mcctl-boot.ps1','lib','steps','wsl','inspect.ps1','start.ps1','network.ps1','locales') {
+                $source = Join-Path $Context.InstallerRoot $item
+                if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $payload -Recurse }
+            }
+            $Context.State | Add-Member NoteProperty ResumeRoot $payload -Force
+        }
+        Save-InstallState $Context
+    }
     $command = Get-ResumeCommand $Context
     if ($command.Length -gt 260) { throw 'Installer path too long for RunOnce. Move the installer to a shorter path and rerun.' }
     if (!(Test-Path -LiteralPath $key)) { New-Item -Path $key | Out-Null }

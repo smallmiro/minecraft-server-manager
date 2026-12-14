@@ -47,6 +47,118 @@ Describe 'Installer state and repair' {
     }
 }
 
+Describe 'Linux account credentials' {
+    BeforeEach {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $directory $installer @{ McctlSpec='3.2.1'; LinuxUser='builder' }
+        $password = 'local-test:' + [char]0xD14C + [char]0xC2A4
+        $secret = ConvertTo-SecureString $password -AsPlainText -Force
+    }
+
+    It 'stores the selected account separately and restores the encrypted record after a reopen' {
+        Save-LinuxCredential $ctx $secret
+        $resumed = New-InstallContext $directory $installer @{ Resume=$true }
+        $credential = Read-LinuxCredential $resumed
+        $credential.UserName | Should -BeExactly 'builder'
+        $credential.GetNetworkCredential().Password | Should -BeExactly $password
+        Get-Content "$directory/state.json","$directory/credentials.clixml" -Raw |
+            Should -Not -Match ([regex]::Escape($password))
+    }
+
+    It 'sets the password over guest stdin once and keeps it off the command line' {
+        Save-LinuxCredential $ctx $secret
+        $ctx.State.DistroId = '{registered-new-distro}'
+        Mock Invoke-Linux {}
+        Set-NewDistroPassword $ctx
+        $resumed = New-InstallContext $directory $installer @{ Resume=$true }
+        Set-NewDistroPassword $resumed
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter {
+            $User -eq 'root' -and ($Command -join ' ') -eq '/usr/sbin/chpasswd' -and
+            $InputLine -ceq "builder:$password"
+        }
+        $resumed.State.LinuxPasswordApplied | Should -BeTrue
+    }
+
+    It 'rejects cross-installation credential reuse' {
+        Save-LinuxCredential $ctx $secret
+        $ctx.State.Distro = 'other-distro'
+        { Read-LinuxCredential $ctx } | Should -Throw '*installation*'
+    }
+
+    It 'keeps an existing WSL account out of the managed credential workflow' {
+        $existing = New-InstallContext $directory $installer @{ McctlSpec='3.2.1'; UseExistingDistro='Ubuntu' }
+        { Save-LinuxCredential $existing $secret } | Should -Throw '*dedicated*'
+        Test-Path -LiteralPath "$directory/credentials.clixml" | Should -BeFalse
+    }
+}
+
+Describe 'Terminal account input' {
+    It 'accepts separate Unicode secrets through native stdin and retains only the encrypted Linux credential' {
+        $copy = Join-Path $TestDrive 'terminal assets'
+        New-Item -ItemType Directory -Path $copy | Out-Null
+        foreach ($asset in 'lib','steps','wsl') {
+            Copy-Item -LiteralPath (Join-Path $installer $asset) -Destination $copy -Recurse
+        }
+        $script = [IO.File]::ReadAllText((Join-Path $installer 'install.ps1'))
+        $fake = @'
+    if ($context.Password -cne 'dashboard-only-secret') { throw 'Wrong dashboard credential' }
+    $credential = Read-LinuxCredential $context
+    if ($credential.UserName -cne 'builder' -or
+        $credential.GetNetworkCredential().Password -cne ('linux-secret:' + [char]0x30C6)) { throw 'Wrong Linux credential' }
+'@
+        [IO.File]::WriteAllText((Join-Path $copy 'install.ps1'), $script.Replace('Invoke-InstallWorkflow $context',$fake))
+        $start = New-Object Diagnostics.ProcessStartInfo
+        $start.FileName = Join-Path $PSHOME 'powershell.exe'
+        $arguments = @('-NoProfile','-ExecutionPolicy','RemoteSigned','-File',(Join-Path $copy 'install.ps1'),
+            '-TerminalInput','-LinuxUser','builder','-McctlSpec','3.2.1')
+        $start.Arguments = ($arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
+        $start.UseShellExecute = $false
+        $start.RedirectStandardInput = $true
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $start.EnvironmentVariables['LOCALAPPDATA'] = $TestDrive
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            $stdout = $process.StandardOutput.ReadToEndAsync()
+            $stderr = $process.StandardError.ReadToEndAsync()
+            $payload = @{ Password='dashboard-only-secret'; LinuxPassword=('linux-secret:' + [char]0x30C6) } |
+                ConvertTo-Json -Compress
+            $bytes = [Text.Encoding]::UTF8.GetBytes($payload + [char]10)
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $process.StandardInput.Close()
+            $process.WaitForExit(15000) | Should -BeTrue
+            $process.ExitCode | Should -Be 0 -Because $stderr.Result
+            $folder = Join-Path $TestDrive 'mcctl/installer'
+            $disk = Get-Content "$folder/state.json","$folder/install.log","$folder/credentials.clixml" -Raw
+            ($stdout.Result + $stderr.Result + ($disk -join '')) | Should -Not -Match 'dashboard-only-secret|linux-secret'
+            Test-Path "$folder/resume.clixml" | Should -BeFalse
+        } finally { $process.Dispose() }
+    }
+}
+
+Describe 'Terminal Windows inspection' {
+    BeforeAll {
+        . "$installer/lib/Wizard.ps1"
+        if (Test-Path "$installer/lib/Inspection.ps1") { . "$installer/lib/Inspection.ps1" }
+    }
+
+    It 'returns safe distro choices, locale, and a reason to avoid a taken default name' {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="Games`nminecraft-os`ndocker-desktop" } }
+        Mock Find-Distribution { [pscustomobject]@{ Id='{other}' } } -ParameterFilter { $Name -eq 'minecraft-os' }
+        Mock Get-DistributionChoice {
+            [pscustomobject]@{ Name=$Name; Eligible=$true; ExistingInstall=$false; Details='Install Docker'; PlanHash='hash' }
+        }
+        $result = Get-WindowsSetupInspection $directory $installer '3.2.1' 'ja'
+        $result.locale | Should -Be 'ja'
+        $result.newAvailable | Should -BeFalse
+        $result.installed | Should -BeFalse
+        $result.distro | Should -Be 'minecraft-os'
+        $result.distributions.name | Should -Be @('Games','minecraft-os')
+        $result.distributions[0].planHash | Should -Be 'hash'
+    }
+}
+
 Describe 'WSL feature and distro selection' {
     BeforeEach {
         $ctx = New-InstallContext (Join-Path $TestDrive ([guid]::NewGuid())) $installer @{ McctlSpec = '3.2.0' }
@@ -72,6 +184,21 @@ Describe 'WSL feature and distro selection' {
         { Install-WslFeature $ctx } | Should -Throw '*reboot*'
         $ctx.RebootRequired | Should -BeTrue
         Should -Invoke Register-InstallResume -Times 1
+    }
+
+    It 'registers a terminal resume against a local copy with the same saved version' {
+        $ctx.TerminalInput = $true
+        Mock New-ItemProperty {}
+        Register-InstallResume $ctx
+        $staged = $ctx.State.ResumeRoot
+        $staged | Should -Not -Be $installer
+        $staged.StartsWith($ctx.Directory + [IO.Path]::DirectorySeparatorChar) | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $staged 'install.ps1') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $staged 'wsl/rootfs.json') | Should -BeTrue
+        $restored = New-InstallContext $ctx.Directory $staged @{ Resume = $true }
+        $restored.State.McctlSpec | Should -Be '3.2.0'
+        Get-ResumeCommand $ctx | Should -Match ([regex]::Escape($staged))
+        Get-ResumeCommand $ctx | Should -Match 'install\.ps1.*-Resume'
     }
 
     It 'does not adopt a distro registered by another installer or user' {

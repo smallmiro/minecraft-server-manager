@@ -120,7 +120,7 @@ function Get-ProvisionPlanHash($Context, $Target, $Report) {
 }
 
 function Assert-ReviewedPlan($Context, $Target, $Report) {
-    if ($Context.WizardInput -and $Context.State.Mode -eq 'existing' -and
+    if (($Context.WizardInput -or $Context.TerminalInput -or $Context.State.PlanHash) -and $Context.State.Mode -eq 'existing' -and
         (!$Target -or !$Context.State.PlanHash -or
         (Get-ProvisionPlanHash $Context $Target $Report) -ne $Context.State.PlanHash)) {
         throw 'The distribution or planned changes differ. Review the current plan again.'
@@ -187,6 +187,20 @@ function Test-Provisioned($Context) {
     Invoke-ProvisionScript $Context -VerifyOnly | Out-Null
     Assert-GuestDockerAccess $Context
     return $true
+}
+
+function Set-NewDistroPassword($Context) {
+    $state = $Context.State
+    if ($state.Mode -ne 'new' -or !$state.LinuxCredentialId -or $state.LinuxPasswordApplied) { return }
+    if (!$state.DistroId) { throw 'The dedicated distribution must be registered before setting its Linux password.' }
+    $credential = Read-LinuxCredential $Context
+    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($credential.Password)
+    try {
+        $password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+        Invoke-Linux $Context @('/usr/sbin/chpasswd') -User root -InputLine "$($state.LinuxUser):$password" | Out-Null
+    } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+    $state.LinuxPasswordApplied = $true
+    Save-InstallState $Context
 }
 
 function Install-Provision($Context) {

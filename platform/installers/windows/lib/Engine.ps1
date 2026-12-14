@@ -35,6 +35,18 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         $state.Mode = $mode
         $state.Distro = $name
     }
+    if (!$state.PSObject.Properties['LinuxPasswordApplied']) {
+        $state | Add-Member NoteProperty LinuxPasswordApplied $false
+    }
+    if ($Options.LinuxUser) {
+        Set-InstallLinuxUser $state ([string]$Options.LinuxUser)
+    }
+    if (!$state.PSObject.Properties['Locale']) {
+        $language = [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName
+        if ($language -notin 'en','ko','ja') { $language = 'en' }
+        $state | Add-Member NoteProperty Locale $language
+    }
+    if ($Options.Locale) { $state.Locale = $Options.Locale }
     # A submitted settings page replaces earlier choices. A resume or repair without
     # a settings page uses the checkpoint, including the original privacy preference.
     if ($Options.WizardInput -and $Options.HostIp) {
@@ -71,7 +83,7 @@ function New-InstallContext($Directory, $InstallerRoot, $Options) {
         State = $state; Directory = $Directory; InstallerRoot = $InstallerRoot
         Password = $null; PlayitKey = $Options.PlayitKey; RebootRequired = $false
         ConfirmChanges = [bool]$Options.Yes; PlanShown = $false
-        WizardInput = [bool]$Options.WizardInput
+        WizardInput = [bool]$Options.WizardInput; TerminalInput = [bool]$Options.TerminalInput
     }
 }
 
@@ -90,9 +102,28 @@ function Save-InstallState($Context) {
 }
 
 function Write-StepProgress($Context, $Message) {
+    if ($Context.TerminalInput -and $Message -cmatch '^(Running|Installing|Done|Verified|Reused|Stopped|Failed): ([a-zA-Z0-9-]+(?: [a-zA-Z0-9-]+)*)$') {
+        $status = @{ Running='active'; Installing='active'; Done='verified'; Verified='verified'; Reused='reused'; Stopped='failed'; Failed='failed' }
+        $component = $Matches[2].ToLowerInvariant().Replace(' ', '-')
+        if ($status[$Matches[1]] -eq 'failed' -and !$Context.FailedComponent) { $Context.FailedComponent = $component }
+        [Console]::WriteLine("MCCTL_STATUS`t{0}`t{1}", $component, $status[$Matches[1]])
+    }
     Write-Host $Message
     $line = '{0:o} {1}{2}' -f [DateTimeOffset]::Now, $Message, [Environment]::NewLine
     [IO.File]::AppendAllText((Join-Path $Context.Directory 'install.log'), $line)
+}
+
+function Write-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
+    $component = if ($Context -and $Context.FailedComponent) { $Context.FailedComponent } else { 'setup' }
+    $code = if ($ExitCode -eq 3010) { 'reboot-required' }
+    elseif ($ExitCode -eq 1223) { 'uac-cancelled' }
+    elseif ($Detail -match 'planned changes differ|Review the (distribution|listed) changes') { 'plan-changed' }
+    elseif ($Detail -match 'port.*(in use|already|owned|occupied)|portproxy owns') { 'port-in-use' }
+    elseif ($component -in 'package-index','docker-repository','nodejs-repository','ca-certificates','curl') { 'apt' }
+    elseif ($component -eq 'preflight') { 'prerequisites' }
+    elseif ($Detail -match 'Missing installer asset|requires a saved state|not found') { 'not-found' }
+    else { 'internal' }
+    [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $component, $code)
 }
 
 function Invoke-InstallStep($Context, $Name, [scriptblock]$Test, [scriptblock]$Invoke) {
@@ -204,6 +235,7 @@ function Invoke-InstallWorkflow($Context) {
     Initialize-GuestRecord $Context
     $firstProvision = $Context.State.Completed -notcontains 'Provision'
     Invoke-InstallStep $Context 'Provision' { Test-Provisioned $Context } { Install-Provision $Context }
+    Set-NewDistroPassword $Context
     $record = $Context.State.Guest
     if ($firstProvision -and $record -and !$record.ExistingCli) {
         $record.Cli = Get-GuestFileStamp $Context Cli
@@ -215,6 +247,65 @@ function Invoke-InstallWorkflow($Context) {
     }
     Invoke-InstallStep $Context 'Verify' { Test-McctlHealth $Context } { Wait-McctlHealth $Context }
     Invoke-InstallStep $Context 'System' { Test-McctlIntegration $Context } { Install-McctlIntegration $Context }
+}
+
+function Set-InstallLinuxUser($State, [string]$User) {
+    if ($User -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$' -or $User -ceq 'root') {
+        throw 'Choose a valid non-root Linux username.'
+    }
+    if ($State.Mode -ne 'new' -or ($State.DistroId -and $State.LinuxUser -cne $User)) {
+        throw 'The Linux account can be selected only for a new dedicated distribution.'
+    }
+    $State.LinuxUser = $User
+}
+
+function Save-LinuxCredential($Context, [SecureString]$Password) {
+    $state = $Context.State
+    if ($state.Mode -ne 'new' -or $state.DistroId) {
+        throw 'A saved Linux password is only accepted before importing a new dedicated distribution.'
+    }
+    if (!$Password -or !$Password.Length) { throw 'A Linux password is required for the selected account.' }
+    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Password)
+    try {
+        if ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) -match '[\r\n\x00]') {
+            throw 'The Linux password must be a single line.'
+        }
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+    }
+    $id = [guid]::NewGuid().ToString()
+    $record = [pscustomobject]@{
+        Id = $id
+        Distro = $state.Distro
+        Credential = [PSCredential]::new($state.LinuxUser, $Password)
+    }
+    $path = Join-Path $Context.Directory 'credentials.clixml'
+    $temp = "$path.tmp"
+    try {
+        $record | Export-Clixml -LiteralPath $temp
+        if ([IO.File]::Exists($path)) {
+            [IO.File]::Replace($temp, $path, "$path.bak")
+            [IO.File]::Delete("$path.bak")
+        } else {
+            [IO.File]::Move($temp, $path)
+        }
+    } finally { [IO.File]::Delete($temp) }
+    $state | Add-Member NoteProperty LinuxCredentialId $id -Force
+    Save-InstallState $Context
+}
+
+function Read-LinuxCredential($Context) {
+    $state = $Context.State
+    $path = Join-Path $Context.Directory 'credentials.clixml'
+    if ($state.Mode -ne 'new' -or !$state.LinuxCredentialId -or ![IO.File]::Exists($path)) {
+        throw 'The Linux credentials for this installation are missing.'
+    }
+    $record = Import-Clixml -LiteralPath $path
+    if ($record.Id -cne $state.LinuxCredentialId -or $record.Distro -ne $state.Distro -or
+        $record.Credential -isnot [PSCredential] -or $record.Credential.UserName -cne $state.LinuxUser) {
+        throw 'The saved Linux credentials belong to a different installation or account.'
+    }
+    return $record.Credential
 }
 
 function Save-RebootCredentials($Context) {
