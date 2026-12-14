@@ -30,7 +30,7 @@ param(
     [switch]$WizardInput,
     [switch]$TerminalInput,
     [string]$LinuxUser,
-    [ValidateSet('en','ko','ja')][string]$Locale,
+    [string]$Locale,
     [ValidateRange(1,4096)][int]$MemoryGB,
     [ValidateSet('Enabled','Disabled')][string]$LanConsole,
     [ValidateSet('Enabled','Disabled')][string]$LanMinecraft,
@@ -56,6 +56,7 @@ if ($WizardInput -and $TerminalInput) { throw 'Choose one setup input format.' }
 . "$PSScriptRoot/steps/Network.ps1"
 . "$PSScriptRoot/steps/Startup.ps1"
 . "$PSScriptRoot/steps/Integration.ps1"
+. "$PSScriptRoot/lib/Runtime.ps1"
 
 $directory = Join-Path $env:LOCALAPPDATA 'mcctl/installer'
 [IO.Directory]::CreateDirectory($directory) | Out-Null
@@ -65,12 +66,17 @@ try {
 
 $code = 0
 $retry = $false
+$interactive = !$WizardInput -and !$TerminalInput -and ![Console]::IsInputRedirected
 try {
     $options = @{} + $PSBoundParameters
+    if ($Locale) { $options.Locale = Resolve-InstallerLocale $Locale }
     $options.EnforcePendingVersion = $true
     $context = New-InstallContext $directory $PSScriptRoot $options
-    if (!$WizardInput -and !$TerminalInput -and ![Console]::IsInputRedirected) {
+    if ($interactive) {
         $context.Messages = Get-InstallerMessages $PSScriptRoot $context.State.Locale
+        if (!$Resume -and $context.State.Mode -eq 'new' -and !$context.State.Completed) {
+            Read-InstallerStartupChoices $context $options
+        }
     }
     foreach ($asset in 'wsl/provision.sh','wsl/rootfs.json') {
         if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot $asset) -PathType Leaf)) { throw "Missing installer asset: $asset" }
@@ -105,18 +111,8 @@ try {
         $context.PlayitKey = $secretInput.PlayitKey
         $secretInput = $null
     }
-    if ($context.Messages -and (Test-LinuxCredentialRequired $context)) {
-        if (!$Resume -and !$LinuxUser -and !$context.State.DistroId) {
-            $name = Read-Host ($context.Messages.LinuxUser -f $context.State.LinuxUser)
-            if ($name) { Set-InstallLinuxUser $context.State $name }
-        }
-        $password = Read-Host $context.Messages.LinuxPassword -AsSecureString
-        $confirmation = Read-Host $context.Messages.LinuxConfirmation -AsSecureString
-        if (![PSCredential]::new('linux',$password).GetNetworkCredential().Password.Equals(
-            [PSCredential]::new('linux',$confirmation).GetNetworkCredential().Password, [StringComparison]::Ordinal)) {
-            throw $context.Messages.LinuxMismatch
-        }
-        Save-LinuxCredential $context $password
+    if ($context.Messages) {
+        Read-InstallerLinuxCredential $context -PromptForNewUsername:(!$Resume -and !$LinuxUser -and !$context.State.DistroId)
     }
     if (!$WizardInput -and !$TerminalInput -and !$Resume -and ![Console]::IsInputRedirected -and
         $context.State.Mode -eq 'new' -and !$context.State.Completed) {
@@ -126,11 +122,13 @@ try {
     }
     Restore-RebootCredentials $context
     Invoke-InstallWorkflow $context
-    Write-StepProgress $context 'Console ready at http://localhost:5000'
     if ($context.Messages) {
-        if ($context.State.Locale -ne 'en') { Write-Host $context.Messages.Dashboard }
-        Start-Process -FilePath 'http://localhost:5000'
-    }
+        Write-StepProgress $context $context.Messages.Dashboard
+        try { Start-Process -FilePath 'http://localhost:5000' }
+        catch { Write-Warning $context.Messages.DashboardBrowser }
+        try { Write-WindowsLanStatus (Get-WindowsLanStatus $context) $context.Messages -AddressesOnly }
+        catch { Write-Warning $context.Messages.LanUnavailable }
+    } else { Write-StepProgress $context 'Console ready at http://localhost:5000' }
 } catch {
     if ($context -and $context.RebootRequired) {
         if ([Console]::IsInputRedirected -and !$context.Password) { $context.Password = [Console]::ReadLine() }
@@ -147,18 +145,28 @@ try {
     $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message
     if ($TerminalInput) {
         [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $failure.Component, $failure.Code)
-    } else {
-        Write-Error -Message $_.Exception.Message -ErrorAction Continue
-        if ($context -and $context.Messages -and $code -eq 1) {
-            $retry = Invoke-InstallerRecovery $context $failure
+    } elseif ($interactive) {
+        $messages = Get-InstallerOperationMessages $PSScriptRoot (Join-Path $directory 'state.json') $Locale
+        if ($code -eq 3010) { Write-Host $messages.RebootRequired }
+        elseif ($code -eq 1223) { Write-Warning $messages.UacCancelled }
+        elseif ($context) { $retry = Invoke-InstallerRecovery $context $failure }
+        else {
+            $suggestion = $messages.Remediation.($failure.Code)
+            if (!$suggestion) { $suggestion = $messages.Remediation.internal }
+            Write-Warning $suggestion
         }
-    }
+    } else { Write-Error -Message $_.Exception.Message -ErrorAction Continue }
 } finally {
     Close-AdminBatch $context
     $lock.Dispose()
 }
 if ($retry) {
-    & $PSCommandPath @PSBoundParameters
+    $retryOptions = @{} + $PSBoundParameters
+    if ($failure.Code -eq 'linux-account-conflict') {
+        $retryOptions.Remove('LinuxUser')
+        $retryOptions.Resume = $true
+    }
+    & $PSCommandPath @retryOptions
     $code = $LASTEXITCODE
 }
 exit $code

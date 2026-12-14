@@ -33,6 +33,7 @@ function Get-WindowsSetupInspection($Directory, $InstallerRoot, [string]$Version
         locale=if ($Locale) { $Locale } else { $state.Locale }
         dashboardCredentialsRequired=!$state.ExistingInstall -and $state.Completed -notcontains 'Services'
         linuxCredentialsRequired=Test-LinuxCredentialRequired $ctx
+        linuxUserReselectRequired=($state.LinuxAccountConflict -ceq $state.LinuxUser) -and (Test-LinuxAccountReselection $state)
         autoStart=![bool]$state.NoAutoStart
         lanConsole=![bool]$state.DisableLanConsole
         lanMinecraft=![bool]$state.DisableLanMinecraft

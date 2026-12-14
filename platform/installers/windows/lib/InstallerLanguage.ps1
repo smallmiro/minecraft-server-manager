@@ -1,13 +1,73 @@
-function Get-InstallerMessages($Root, [ValidateSet('en','ko','ja')][string]$Locale) {
-    if (!$Locale) { $Locale = 'en' }
+function Resolve-InstallerLocale([string]$Locale, [string]$SavedLocale,
+    [Globalization.CultureInfo]$UiCulture = [Globalization.CultureInfo]::CurrentUICulture) {
+    $selected = if ($Locale) { $Locale } elseif ($SavedLocale) { $SavedLocale } else { $UiCulture.Name }
+    $language = ($selected -split '[-_]', 2)[0].ToLowerInvariant()
+    if ($language -in 'en','ko','ja') { return $language }
+    return 'en'
+}
+
+function Get-InstallerMessages($Root, [string]$Locale) {
+    $Locale = Resolve-InstallerLocale $Locale
     $path = Join-Path $Root "locales/installer.$Locale.json"
     return Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+}
+
+function Get-InstallerOperationMessages($Root, $StatePath, [string]$Locale) {
+    $saved = if (!$Locale -and [IO.File]::Exists($StatePath)) {
+        try { (Get-Content -LiteralPath $StatePath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).Locale }
+        catch { $null }
+    }
+    return Get-InstallerMessages $Root (Resolve-InstallerLocale $Locale $saved)
+}
+
+function New-InstallerOperationContext($Directory, $Root, $Options) {
+    if ($Options.Locale) { $Options.Locale = Resolve-InstallerLocale $Options.Locale }
+    try { $context = New-InstallContext $Directory $Root $Options }
+    catch {
+        $messages = Get-InstallerOperationMessages $Root (Join-Path $Directory 'state.json') $Options.Locale
+        throw $messages.OperationState
+    }
+    $context.Messages = Get-InstallerMessages $Root $context.State.Locale
+    return $context
+}
+
+function Get-InstallerContextMessages($Context) {
+    if ($Context.Messages) { return $Context.Messages }
+    return Get-InstallerMessages $Context.InstallerRoot $Context.State.Locale
+}
+
+function Read-InstallerStartupChoices($Context, $Options) {
+    $state = $Context.State
+    $messages = $Context.Messages
+    if (!$Options.ContainsKey('LanConsole')) { $state.DisableLanConsole = (Read-Host $messages.ChooseLanConsole) -ne 'y' }
+    if (!$Options.ContainsKey('LanMinecraft')) { $state.DisableLanMinecraft = (Read-Host $messages.ChooseLanMinecraft) -ne 'y' }
+    if (!$Options.ContainsKey('NoAutoStart')) { $state.NoAutoStart = (Read-Host $messages.ChooseAutoStart) -ne 'y' }
+}
+
+function Read-InstallerLinuxCredential($Context, [switch]$PromptForNewUsername) {
+    if (!(Test-LinuxCredentialRequired $Context)) { return }
+    $state = $Context.State
+    $messages = $Context.Messages
+    if ($state.LinuxAccountConflict -ceq $state.LinuxUser) {
+        Set-InstallLinuxUser $state (Read-Host $messages.LinuxUserReplacement)
+    } elseif ($PromptForNewUsername) {
+        $name = Read-Host ($messages.LinuxUser -f $state.LinuxUser)
+        if ($name) { Set-InstallLinuxUser $state $name }
+    }
+    $password = Read-Host $messages.LinuxPassword -AsSecureString
+    $confirmation = Read-Host $messages.LinuxConfirmation -AsSecureString
+    if (![PSCredential]::new('linux',$password).GetNetworkCredential().Password.Equals(
+        [PSCredential]::new('linux',$confirmation).GetNetworkCredential().Password, [StringComparison]::Ordinal)) {
+        throw $messages.LinuxMismatch
+    }
+    Save-LinuxCredential $Context $password
 }
 
 function Get-InstallerSearchUrl($Failure, [string]$Version) {
     $terms = @{
         apt='APT package repository problem'
         'plan-changed'='review WSL provisioning changes'
+        'linux-account-conflict'='Linux username already exists as a user or group'
         'port-in-use'='Windows TCP port already in use'
         prerequisites='Windows 11 WSL 2 required components'
         'not-found'='installation files missing'
@@ -26,7 +86,9 @@ function Invoke-InstallerRecovery($Context, $Failure) {
     $suggestion = $messages.Remediation.($Failure.Code)
     if (!$suggestion) { $suggestion = $messages.Remediation.internal }
     $log = Join-Path $Context.Directory 'install.log'
-    Write-Warning ("{0}: {1}. {2}" -f $messages.StatusFailed, $Failure.Component, $suggestion)
+    $component = $messages.Components.($Failure.Component)
+    if (!$component) { $component = $Failure.Component }
+    Write-Warning ("{0}: {1} ({2}). {3}" -f $messages.StatusFailed, $component, $Failure.Code, $suggestion)
     Write-Host ("{0}: {1}" -f $messages.RecoveryLogLabel, $log)
     while ($true) {
         Write-Host ("1. {0}   2. {1}   3. {2}   4. {3}" -f

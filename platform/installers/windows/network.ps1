@@ -3,10 +3,11 @@
 param(
     [ValidateSet('Enabled','Disabled')][string]$LanConsole,
     [ValidateSet('Enabled','Disabled')][string]$LanMinecraft,
-    [ValidateSet('en','ko','ja')][string]$Locale,
+    [string]$Locale,
     [switch]$Json
 )
 $ErrorActionPreference = 'Stop'
+if ([Console]::IsOutputRedirected) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) }
 . "$PSScriptRoot/lib/Engine.ps1"
 . "$PSScriptRoot/steps/Windows.ps1"
 . "$PSScriptRoot/steps/Network.ps1"
@@ -15,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/Runtime.ps1"
 
 $options = @{ Resume = $true; LanConsole = $LanConsole; LanMinecraft = $LanMinecraft; Locale = $Locale }
-$status = Invoke-WindowsRuntimeOperation $PSScriptRoot $options {
+Invoke-WindowsRuntimeOperation $PSScriptRoot $options {
     param($Context)
     if ($LanConsole -or $LanMinecraft) {
         $owner = Get-WindowsRuntimeOwner $Context
@@ -24,11 +25,7 @@ $status = Invoke-WindowsRuntimeOperation $PSScriptRoot $options {
         if ($LanMinecraft) { $ports += 25565 }
         Update-WindowsLan $Context $owner -Ports $ports
     }
-    Get-WindowsLanStatus $Context
-}
-if ($Json) { $status | ConvertTo-Json -Depth 4; return }
-Write-Host "Windows LAN address: $($status.HostIp)"
-foreach ($service in $status.Services) {
-    $result = if ($service.Configured) { 'configured' } elseif ($service.Pending) { 'needs repair' } else { 'disabled' }
-    Write-Host "$($service.Name) (TCP $($service.Port)): $result"
+    $status = Get-WindowsLanStatus $Context
+    if ($Json) { $status | ConvertTo-Json -Depth 4; return }
+    Write-WindowsLanStatus $status $Context.Messages
 }

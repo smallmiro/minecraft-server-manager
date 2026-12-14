@@ -196,6 +196,112 @@ Describe 'Terminal account input' {
     }
 }
 
+Describe 'Dedicated WSL account conflicts' {
+    BeforeAll {
+        . "$installer/lib/Wizard.ps1"
+        . "$installer/lib/Inspection.ps1"
+        . "$installer/lib/InstallerLanguage.ps1"
+    }
+
+    BeforeEach {
+        $directory = Join-Path $TestDrive ([guid]::NewGuid())
+        $ctx = New-InstallContext $directory $installer @{ McctlSpec='3.2.1'; LinuxUser='daemon' }
+        $secret = ConvertTo-SecureString 'synthetic-password' -AsPlainText -Force
+        Save-LinuxCredential $ctx $secret
+        Mock Import-McctlDistribution {}
+        Mock Find-Distribution { [pscustomobject]@{ Id='{owned-distro}'; Version=2 } }
+        Mock Test-WindowsHost { $true }
+        Mock Test-WslFeature { $true }
+        Mock Test-Provisioned { $false }
+        Mock Install-Provision { throw 'Unexpected provision' }
+        Mock Set-NewDistroPassword { throw 'Unexpected password application' }
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode=2; Output='' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='' } }
+        Set-Distribution $ctx
+    }
+
+    It 'records a <conflictingDatabase> conflict before provisioning and offers replacement on the same distribution' -ForEach @(
+        @{ conflictingDatabase='passwd' }
+        @{ conflictingDatabase='group' }
+    ) {
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode=0; Output='internal guest account data' } } -ParameterFilter {
+            $User -eq 'root' -and $Command[0] -eq '/usr/bin/getent' -and
+                $Command[1] -eq $conflictingDatabase -and $Command[2] -eq 'daemon'
+        }
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*conflicts with an existing user or group*'
+        Should -Invoke Install-Provision -Times 0 -Exactly
+        Should -Invoke Set-NewDistroPassword -Times 0 -Exactly
+        Should -Invoke Invoke-Linux -Times 1 -Exactly -ParameterFilter { $Command[1] -eq $conflictingDatabase }
+        $state = Get-Content "$directory/state.json" -Raw | ConvertFrom-Json
+        $state.DistroId | Should -BeExactly '{owned-distro}'
+        $state.LinuxAccountConflict | Should -BeExactly 'daemon'
+        $state.LinuxCredentialId | Should -BeNullOrEmpty
+        $inspection = Get-WindowsSetupInspection $directory $installer '3.2.1' 'en'
+        $inspection.linuxUserReselectRequired | Should -BeTrue
+        $inspection.linuxCredentialsRequired | Should -BeTrue
+        { Save-LinuxCredential $ctx $secret } | Should -Throw '*conflicts with an existing user or group*'
+        (Get-TerminalInstallFailure $ctx 1 'The Linux username conflicts with an existing user or group in this WSL distribution.').Code |
+            Should -BeExactly 'linux-account-conflict'
+    }
+
+    It 'binds a replacement credential to the new name and keeps a previously verified account through a partial retry' {
+        $ctx.State | Add-Member NoteProperty LinuxAccountConflict 'daemon' -Force
+        $ctx.State.LinuxCredentialId = ''
+        Save-InstallState $ctx
+        $replacement = New-InstallContext $directory $installer @{ Resume=$true; LinuxUser='builder' }
+        Save-LinuxCredential $replacement $secret
+        Assert-DedicatedLinuxAccount $replacement
+        (Read-LinuxCredential $replacement).UserName | Should -BeExactly 'builder'
+        $replacement.State.LinuxAccountChecked | Should -BeTrue
+        $replacement.State.LinuxAccountConflict | Should -BeNullOrEmpty
+        $resumed = New-InstallContext $directory $installer @{ Resume=$true }
+        Assert-DedicatedLinuxAccount $resumed
+        Should -Invoke Invoke-Linux -Times 2 -Exactly
+        { New-InstallContext $directory $installer @{ Resume=$true; LinuxUser='different' } } |
+            Should -Throw '*new dedicated distribution*'
+    }
+
+    It 'asks for a new username and masked credential on plain interactive resume' {
+        $ctx.State | Add-Member NoteProperty LinuxAccountConflict 'daemon' -Force
+        $ctx.State.LinuxCredentialId = ''
+        Save-InstallState $ctx
+        $resumed = New-InstallContext $directory $installer @{ Resume=$true }
+        $resumed.Messages = Get-InstallerMessages $installer 'en'
+        Mock Read-Host { 'builder' } -ParameterFilter { !$AsSecureString }
+        Mock Read-Host { $secret } -ParameterFilter { $AsSecureString }
+        Read-InstallerLinuxCredential $resumed
+        Should -Invoke Read-Host -Times 1 -Exactly -ParameterFilter {
+            $Prompt -eq $resumed.Messages.LinuxUserReplacement
+        }
+        Should -Invoke Read-Host -Times 2 -Exactly -ParameterFilter { $AsSecureString }
+        (Read-LinuxCredential $resumed).UserName | Should -BeExactly 'builder'
+    }
+
+    It 'rejects a replacement after provisioning, password application or registration replacement' {
+        $ctx.State | Add-Member NoteProperty LinuxAccountConflict 'daemon' -Force
+        $ctx.State.Completed = @('Provision')
+        Save-InstallState $ctx
+        { New-InstallContext $directory $installer @{ Resume=$true; LinuxUser='builder' } } | Should -Throw
+        $ctx.State.Completed = @('Distribution')
+        $ctx.State.LinuxPasswordApplied = $true
+        Save-InstallState $ctx
+        { New-InstallContext $directory $installer @{ Resume=$true; LinuxUser='builder' } } | Should -Throw
+        $ctx.State.LinuxPasswordApplied = $false
+        Save-InstallState $ctx
+        Mock Find-Distribution { [pscustomobject]@{ Id='{replacement}'; Version=2 } }
+        $inspection = Get-WindowsSetupInspection $directory $installer '3.2.1' 'en'
+        $inspection.linuxUserReselectRequired | Should -BeFalse
+        { New-InstallContext $directory $installer @{ Resume=$true; LinuxUser='builder' } } | Should -Throw
+    }
+
+    It 'distinguishes lookup failures from a confirmed conflict' {
+        Mock Invoke-Linux { [pscustomobject]@{ ExitCode=1; Output='unexpected failure' } }
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*check the Linux username*'
+        $ctx.State.LinuxAccountConflict | Should -BeNullOrEmpty
+        Should -Invoke Install-Provision -Times 0 -Exactly
+    }
+}
+
 Describe 'Terminal Windows inspection' {
     BeforeAll {
         . "$installer/lib/Wizard.ps1"
@@ -241,6 +347,19 @@ Describe 'Plain PowerShell localization and recovery' {
         [Uri]::UnescapeDataString($link) | Should -Match 'Ubuntu 26\.04.*mcctl 3\.3\.0.*package-index'
         $link | Should -Not -Match 'private-user|private'
         Get-InstallerSearchUrl $failure 'C:\private\guest-package.tgz' | Should -Not -Match 'private|guest-package'
+    }
+
+    It 'makes interactive LAN and sign-in choices opt in while honoring explicit options' {
+        $ctx = New-InstallContext (Join-Path $TestDrive 'interactive-state') $installer @{ LanConsole='Enabled'; McctlSpec='3.3.0' }
+        $ctx.Messages = Get-InstallerMessages $installer ja
+        Mock Read-Host { '' }
+
+        Read-InstallerStartupChoices $ctx @{ LanConsole='Enabled' }
+
+        $ctx.State.DisableLanConsole | Should -BeFalse
+        $ctx.State.DisableLanMinecraft | Should -BeTrue
+        $ctx.State.NoAutoStart | Should -BeTrue
+        Should -Invoke Read-Host -Times 2 -Exactly
     }
 }
 
