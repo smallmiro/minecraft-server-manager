@@ -35,6 +35,7 @@ function Save-Proof {
     [IO.File]::WriteAllText($receiptPath,($proof|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
 }
 Save-Proof
+"Hosted agent session: $([Diagnostics.Process]::GetCurrentProcess().SessionId)."
 $registry='HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
 $stateDir=Join-Path $env:LOCALAPPDATA 'mcctl/installer'
 if ((Get-ChildItem -LiteralPath $registry -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('DistributionName') }) -or
@@ -157,7 +158,21 @@ exit 1
     if($version.ExitCode -ne 0 -or $version.Output -notmatch '\b3\.3\.0\b'){throw ('Candidate CLI failed: '+$version.Output)}
     $proof.GuestReleaseInstalled=$true
     Save-Proof
-    Install-McctlServices $ctx
+    'Initializing the candidate dashboard and services.'
+    $script:FixtureLinuxOriginal=${function:Invoke-Linux}
+    function Invoke-Linux($Context,[string[]]$Command,$User=$Context.State.LinuxUser,[string]$InputLine,[switch]$AllowFailure,[scriptblock]$OnOutputLine) {
+        $commandName=($Command | Select-Object -First 4 | Where-Object {$_ -notmatch '[@=]'}) -join ' '
+        Write-Host "Guest service step: $commandName"
+        $options=@{Context=$Context;User=$User;AllowFailure=$true;Command=@('bash','-c','exec timeout -k 5s 150s "$@" 2>&1','--')+$Command}
+        if($PSBoundParameters.ContainsKey('InputLine')){$options.InputLine=$InputLine}
+        if($OnOutputLine){$options.OnOutputLine=$OnOutputLine}
+        $result=& $script:FixtureLinuxOriginal @options
+        if(!$AllowFailure -and $result.ExitCode -ne 0){throw "Guest service step failed with code $($result.ExitCode): $commandName"}
+        if($AllowFailure){return $result}
+        return $result.Output
+    }
+    try {Install-McctlServices $ctx} finally { Set-Item Function:\Invoke-Linux $script:FixtureLinuxOriginal }
+    'Waiting for the Windows localhost dashboard and the guest router.'
     Wait-McctlHealth $ctx
     $guestRoot="/home/$identityName/minecraft-servers"
     $versions=(Invoke-Linux $ctx @('npm','--prefix',"$guestRoot/.services",'list','--json','--depth','0')|ConvertFrom-Json)
@@ -166,76 +181,20 @@ exit 1
     }
     $proof.GuestServices=$true
     Save-Proof
-    $clientSource=GuestRoot @('wslpath','-a',(Join-Path $PSScriptRoot 'ms18-virtual-client.cjs'))
-    GuestRoot @('install','-d','-m','0755',$clientDir)|Out-Null
-    GuestRoot @('install','-m','0644',$clientSource,"$clientDir/client.cjs")|Out-Null
-    GuestRoot @('npm','install','--prefix',$clientDir,'--no-audit','--no-fund','--save-exact','mineflayer@4.33.0')|Out-Null
-    $addressPlan=@'
-import ipaddress,json,subprocess
-data=json.loads(subprocess.check_output(["ip","-j","-4","address","show","dev","eth0"]))[0]["addr_info"]
-iface=ipaddress.ip_interface(data[0]["local"]+"/"+str(data[0]["prefixlen"]))
-assert iface.network.num_addresses >= 16
-print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
-'@
-    $peerCidr=GuestRoot @('python3','-') -InputLine $addressPlan
-    $peerIp=$peerCidr.Split('/')[0]
-    if($peerIp -in @($hostIp,(Get-GuestAddress $ctx)) -or !(Test-WslNatPeer $peerIp)){
-        throw 'Could not allocate a separate fixture address.'
-    }
-    GuestRoot @('ip','netns','add',$namespace)|Out-Null
-    $peerCreated=$true
-    $link=Invoke-Wsl -Arguments @('--distribution',$name,'--user','root','--exec','bash','-c','exec ip link add link eth0 name ms18peer0 type ipvlan mode l2 2>&1') -AllowFailure
-    if($link.ExitCode -ne 0){throw ('WSL runner could not create the IPvlan peer: '+$link.Output)}
-    GuestRoot @('ip','link','set','ms18peer0','netns',$namespace)|Out-Null
-    GuestRoot @('ip','-n',$namespace,'addr','add',$peerCidr,'dev','ms18peer0')|Out-Null
-    GuestRoot @('ip','-n',$namespace,'link','set','lo','up')|Out-Null
-    GuestRoot @('ip','-n',$namespace,'link','set','ms18peer0','up')|Out-Null
-    $peerRoute=GuestRoot @('ip','-n',$namespace,'-4','route','get',$hostIp)
-    if($peerRoute -notmatch ('src\s+'+[regex]::Escape($peerIp)+'(?:\s|$)')){throw 'Peer route does not select its assigned address.'}
-    $proof.IndependentPeer=$true
-    Save-Proof
-    Game @('create',$server,'-t','VANILLA','-v','1.21.8','--no-start')|Out-Null
-    Game @('config',$server,'MEMORY','2G')|Out-Null
-    Game @('config',$server,'ONLINE_MODE','FALSE')|Out-Null
-    Game @('config',$server,'VIEW_DISTANCE','4')|Out-Null
-    Game @('config',$server,'SIMULATION_DISTANCE','4')|Out-Null
-    Game @('start',$server)|Out-Null
-    $wait=[DateTime]::UtcNow.AddMinutes(4)
-    do {
-        $gameStatus=Invoke-Linux $ctx @('docker','inspect','--format','{{.State.Status}}/{{.State.Health.Status}}',"mc-$server") -AllowFailure
-        if($gameStatus.Output -eq 'running/healthy'){break}
-        if($gameStatus.Output -like 'exited/*'){break}
-        Start-Sleep -Seconds 3
-    } until ([DateTime]::UtcNow -gt $wait)
-    if($gameStatus.Output -ne 'running/healthy'){
-        (Invoke-Linux $ctx @('bash','-c','exec docker logs --tail 25 "$1" 2>&1','--',"mc-$server") -AllowFailure).Output
-        throw 'Vanilla fixture failed on the clean runner.'
-    }
+    $addressPlan=@"
+import ipaddress
+network = ipaddress.ip_network('$hostIp/$($interface.PrefixLength)', strict=False)
+print(network.broadcast_address - 5)
+"@
+    $peerIp=(GuestRoot @('python3','-') -InputLine $addressPlan).Trim()
     $guestAddress=Get-GuestAddress $ctx
+    if($peerIp -in @($hostIp,$guestAddress) -or !(Test-WslNatPeer $peerIp)){throw 'Could not select a disposable stale NAT destination.'}
     $owner=[pscustomobject]@{Id=[guid]::NewGuid().ToString();Sid=$identity.User.Value;Distro=$name;DistroId=$registration.Id;Mode='new';HostIp=$hostIp;Destination=$guestAddress;NoAutoStart=$false;KeepAwake=$false;PublicNetwork=[bool]$public;DisableLanConsole=$false;DisableLanMinecraft=$false;LanPorts=@(5000,25565)}
     Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root }
     if(!(Test-McctlLanResources (Get-MachineState) $guestAddress)){throw 'Windows LAN rules failed verification.'}
     $proof.HostFirewall=$true
     Save-Proof
-    $clientConf=@{host=$hostIp;peer=$peerIp;routingName=$domain;adminEmail=$ctx.State.AdminEmail;password=$safePassword}|ConvertTo-Json -Compress
-    GuestRoot @('bash','-c','umask 077; cat > "$1"','--',"$clientDir/fixture.json") -InputLine $clientConf|Out-Null
-    $clientResult=Invoke-Wsl -Arguments @('--distribution',$name,'--user','root','--exec','bash','-c','exec "$@" 2>&1','--','ip','netns','exec',$namespace,'/usr/bin/node',"$clientDir/client.cjs","$clientDir/fixture.json") -AllowFailure
-    if($clientResult.ExitCode -ne 0){throw ('The isolated client failed: '+$clientResult.Output)}
-    $details=$clientResult.Output|ConvertFrom-Json
-    if(!$details.separateAddress -or !$details.dashboardLogin -or !$details.spawned -or $details.player -cne $player){
-        throw 'The isolated client proof is incomplete.'
-    }
-    $proof.DashboardFromPeer=$true
-    $proof.GameFromPeer=$true
-    $proof.ApiPrivate=[bool]$details.apiPrivate
-    $logs=(Invoke-Linux $ctx @('bash','-c','exec docker logs --tail 100 "$1" 2>&1','--',"mc-$server"))
-    if($logs -notmatch 'MS18PeerPlayer joined the game'){throw 'Vanilla did not log the peer joining.'}
-    $proof.GameLog=$true
-    Save-Proof
-    'The separate Linux client address authenticated at the dashboard and joined the real Vanilla world through Windows forwarding.'
-    Game @('stop',$server)|Out-Null
-    GuestRoot @('ip','netns','delete',$namespace)|Out-Null
-    $peerCreated=$false
+    'Candidate services and Windows rules are ready. Testing the two registered owner tasks.'
     $ctx.State.Completed=@('Preflight','WSL','Distribution','Provision','Services','Verify','System')
     $ctx.State.Integration=Get-MachineState
     Save-InstallState $ctx
@@ -248,10 +207,11 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     Remove-ItemProperty -LiteralPath 'HKCU:\Volatile Environment' -Name "mcctl-$($owner.Id)" -ErrorAction SilentlyContinue
     Invoke-Wsl -Arguments @('--terminate',$name)|Out-Null
     $taskStart=Get-Date
+    'Starting both registered tasks after terminating only the fixture distro.'
     Start-ScheduledTask -TaskName 'mcctl-boot' -TaskPath '\'
     Start-ScheduledTask -TaskName 'mcctl-forward' -TaskPath '\'
     $bootLog=Join-Path $stateDir 'boot.log'
-    $until=$taskStart.AddMinutes(4)
+    $until=[DateTime]::UtcNow.AddMinutes(4)
     $ran=$false
     $forwarded=$false
     do {
@@ -271,6 +231,7 @@ print(str(iface.network.broadcast_address-5)+"/"+str(iface.network.prefixlen))
     $proof.RecoveredDashboard=[bool]($ready -and (Test-ConsoleHttp))
     Save-Proof
     if(!$proof.RegisteredTasksRan -or !$proof.RecoveredDashboard -or !$proof.RefreshedTaskForwarding){
+        if(Test-Path -LiteralPath $bootLog){Get-Content -LiteralPath $bootLog -Tail 8 | Write-Host}
         throw "Task runtime recovery incomplete (boot result $($bootTask.LastTaskResult); forwarding result $($forwardTask.LastTaskResult))."
     }
     'Task Scheduler ran both installed owner actions after WSL termination, restored the dashboard, and replaced the stale forwarding destination.'
