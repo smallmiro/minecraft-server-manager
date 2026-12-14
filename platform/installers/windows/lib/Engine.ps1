@@ -375,23 +375,27 @@ function Save-RebootCredentials($Context) {
 function Restore-RebootCredentials($Context) {
     $path = Join-Path $Context.Directory 'resume.clixml'
     if (!(Test-Path -LiteralPath $path)) { return }
-    try { $values = Import-Clixml -LiteralPath $path -ErrorAction Stop }
-    catch {
-        if ($Context.Password) { return }
-        throw 'Cannot read the saved dashboard resume credentials.'
-    }
-    if ($values.Distro -and ($values.Distro -cne $Context.State.Distro -or $values.Mode -cne $Context.State.Mode -or
-        $values.AdminEmail -cne $Context.State.AdminEmail)) {
-        if ($Context.Password) { return }
-        throw 'The saved dashboard resume credentials belong to a different setup.'
-    }
-    foreach ($name in 'Password','PlayitKey') {
-        if (!$Context[$name] -and $values[$name]) {
+    $restored = @{}
+    try {
+        $values = Import-Clixml -LiteralPath $path -ErrorAction Stop
+        if ($values -isnot [Collections.IDictionary] -or ($values.Distro -and
+            ($values.Distro -cne $Context.State.Distro -or $values.Mode -cne $Context.State.Mode -or
+                $values.AdminEmail -cne $Context.State.AdminEmail))) {
+            throw 'Invalid credential scope.'
+        }
+        foreach ($name in 'Password','PlayitKey') {
+            if ($null -eq $values[$name]) { continue }
+            if ($values[$name] -isnot [SecureString]) { throw 'Invalid credential type.' }
+            if ($Context[$name]) { continue }
             $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($values[$name])
-            try { $Context[$name] = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
+            try { $restored[$name] = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
             finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
         }
+    } catch {
+        if ($Context.Password -or $Context.Messages) { return }
+        throw 'Cannot read the saved dashboard resume credentials. Re-enter the dashboard password in an interactive setup.'
     }
+    foreach ($name in $restored.Keys) { $Context[$name] = $restored[$name] }
 }
 
 function Clear-RebootCredentials($Context) {

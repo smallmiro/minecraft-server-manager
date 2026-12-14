@@ -454,6 +454,26 @@ Describe 'Installation workflow' {
         { Restore-RebootCredentials $ctx } | Should -Not -Throw
         $ctx.Password | Should -BeExactly 'new-test-password'
     }
+
+    It 'lets an interactive resume replace an unreadable receipt and keeps headless errors safe' {
+        [IO.File]::WriteAllText("$($ctx.Directory)/resume.clixml", 'private fixture data')
+        { Restore-RebootCredentials $ctx } | Should -Throw '*saved dashboard resume credentials*'
+        $ctx.Messages = @{ AdminPassword = 'Localized dashboard password' }
+
+        { Restore-RebootCredentials $ctx } | Should -Not -Throw
+        $ctx.Password | Should -BeNullOrEmpty
+    }
+
+    It 'discards an unexpected credential type before restoring any values' {
+        $valid = ConvertTo-SecureString 'valid-test-password' -AsPlainText -Force
+        @{ Password=$valid; PlayitKey='unexpected private data' } |
+            Export-Clixml -LiteralPath "$($ctx.Directory)/resume.clixml"
+        $ctx.Password = 'new-test-password'
+
+        { Restore-RebootCredentials $ctx } | Should -Not -Throw
+        $ctx.Password | Should -BeExactly 'new-test-password'
+        $ctx.PlayitKey | Should -BeNullOrEmpty
+    }
 }
 
 Describe 'Windows native WSL argument transport' {
