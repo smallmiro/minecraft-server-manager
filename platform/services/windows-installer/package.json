@@ -1,0 +1,38 @@
+{
+  "name": "@minecraft-docker/mcctl-wsl",
+  "version": "3.2.1",
+  "description": "Windows terminal setup for mcctl on WSL 2",
+  "type": "module",
+  "bin": {
+    "mcctl-wsl": "src/index.mjs"
+  },
+  "files": [
+    "src",
+    "installer"
+  ],
+  "scripts": {
+    "build": "node tools/stage-installer.mjs",
+    "clean": "node tools/stage-installer.mjs --clean",
+    "prepack": "npm run build",
+    "test": "node --test"
+  },
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "smallmiro",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/smallmiro/minecraft-server-manager.git",
+    "directory": "platform/services/windows-installer"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.8.0"
+  }
+}
