@@ -8,6 +8,7 @@ import { headers } from 'next/headers';
 import { EXISTING_SERVER_NAME_PATTERN } from '@minecraft-docker/shared/naming';
 import { requireAuth, requireServerPermission, AuthError } from '@/lib/auth-utils';
 import { apiUserHeader } from '@/lib/api-user-header';
+import { getApiProxyAuth } from '@/lib/api-proxy-auth';
 import { linkAbort, createProxyStream, CLIENT_CLOSED_STATUS } from '@/lib/sse-proxy';
 
 export const dynamic = 'force-dynamic';
@@ -93,11 +94,8 @@ export async function GET(
   }
 
   const targetUrl = buildTargetUrl(request, stream.path);
-
-  // Internal mode uses the API's loopback allowlist instead of an API key.
-  const apiKey = process.env.MCCTL_API_KEY;
-  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(targetUrl).hostname);
-  if (!apiKey && !local) {
+  const auth = getApiProxyAuth(targetUrl);
+  if (!auth) {
     return new Response('API key not configured', { status: 500 });
   }
 
@@ -106,9 +104,9 @@ export async function GET(
   try {
     // Fetch SSE stream from mcctl-api
     const response = await fetch(targetUrl, {
-      redirect: apiKey ? 'follow' : 'error',
+      redirect: auth.redirect,
       headers: {
-        ...(apiKey && { 'X-API-Key': apiKey }),
+        ...auth.headers,
         'X-User': apiUserHeader(session.user),
         'X-Role': session.user.role || 'user',
       },
