@@ -109,6 +109,8 @@ npm을 쓴 경우 새 세션에서 같은 `$Version`을 다시 입력하세요. 
 
 Windows 계정 암호를 바꿨다면 활성화 명령을 다시 실행하세요. `status`로 설정을 확인하고 Windows를 재부팅한 뒤 로그인 화면에서 다른 기기로 대시보드와 Minecraft에 접속해 보세요. 호스트가 켜져 있고 절전 상태가 아닐 때 기존 LAN 설정을 사용해 시작합니다.
 
+재부팅 후 대시보드나 Minecraft에 접속할 수 없다면 작업 스케줄러에서 `mcctl-boot-at-startup`과 `mcctl-forward-at-startup`의 **마지막 실행 결과**를 확인하세요. 로그인한 뒤 `%LOCALAPPDATA%\mcctl\installer\boot.log`에서 이번 부팅의 `Console ready` 기록을 찾을 수 있습니다. 예약 작업을 점검하는 동안 위의 수동 시작 명령으로 서비스를 다시 열 수 있습니다.
+
 ## 같은 LAN의 다른 PC에서 접속
 
 Windows에서 대시보드 TCP **5000**과 Minecraft Java TCP **25565**를 각각 관리합니다. 신뢰하는 **개인** 네트워크 프로필을 사용하세요. 공용 프로필을 사용하려면 설치할 때 명시적으로 설정합니다. 설치기는 LAN 접근을 켠 서비스에만 Windows 포트 전달을 구성합니다. 내부 API의 TCP **5001** 포트는 루프백에 바인딩하세요. 재사용한 배포판의 경우 API 수신 주소와 해당 포트의 기존 Windows 전달 규칙을 확인하세요.
