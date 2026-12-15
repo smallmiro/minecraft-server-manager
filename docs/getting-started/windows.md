@@ -109,7 +109,7 @@ On a dedicated host, enable startup before sign-in after setup is complete. Run 
 
 Run the enable command again after changing the Windows account password. Use `status` to check the configuration, then reboot and verify the LAN dashboard and Minecraft connection from another device before signing in to Windows. Startup runs while the host is awake and uses the existing LAN settings.
 
-If either service is unavailable after reboot, check **Last Run Result** for `mcctl-boot-at-startup` and `mcctl-forward-at-startup` in Task Scheduler. After signing in, look for `Console ready` from the current boot in `%LOCALAPPDATA%\mcctl\installer\boot.log`. Use the manual start commands above to restore access while you investigate the scheduled tasks.
+If either service is unavailable after reboot, check **Last Run Result** for `mcctl-boot-at-startup` and `mcctl-forward-at-startup` in Task Scheduler. A result of `0x0` means the task completed successfully. Check that **Last Run Time** falls between the reboot and sign-in. After signing in, look for a `Console ready` entry from that same interval in `%LOCALAPPDATA%\mcctl\installer\boot.log`. Use the manual start commands above to restore access while you investigate the scheduled tasks.
 
 ## Connect from another PC on your LAN
 
