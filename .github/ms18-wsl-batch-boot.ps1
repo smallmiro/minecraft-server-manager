@@ -95,7 +95,12 @@ try {
         $ps=Join-Path $system 'WindowsPowerShell/v1.0/powershell.exe'
         $parentStart=(Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
         $eventName='Local\mcctl-boot-fixture-' + [guid]::NewGuid().ToString('N')
-        $complete=[Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $eventName)
+        $eventAcl=[Security.AccessControl.EventWaitHandleSecurity]::new()
+        $rule=[Security.AccessControl.EventWaitHandleAccessRule]::new($sid.User, [Security.AccessControl.EventWaitHandleRights]::FullControl, [Security.AccessControl.AccessControlType]::Allow)
+        $eventAcl.AddAccessRule($rule)
+        $created=$false
+        $complete=[Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $eventName, [ref]$created, $eventAcl)
+        if(!$created){throw 'The randomized completion event already exists.'}
         try {
             $invocation="& '" + $PSCommandPath.Replace("'","''") + "' -AtBoot -RestrictedFixture -ParentProcessId $PID -ParentStart $parentStart -CompletionEvent '$eventName'"
             $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($invocation))
@@ -112,7 +117,7 @@ try {
     if($RestrictedFixture){
         $parent=Get-Process -Id $ParentProcessId
         if($parent.StartTime.ToUniversalTime().Ticks -ne $ParentStart){throw 'Boot parent changed.'}
-        $completion=[Threading.EventWaitHandle]::OpenExisting($CompletionEvent)
+        $completion=[Threading.EventWaitHandle]::OpenExisting($CompletionEvent, [Security.AccessControl.EventWaitHandleRights]::Modify)
         $watch=[PowerShell]::Create()
         $null=$watch.AddScript({
             param($Process)
