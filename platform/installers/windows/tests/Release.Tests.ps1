@@ -35,7 +35,7 @@ Describe 'Packaged preview inspection' {
         foreach ($path in 'Wizard.ps1','install.ps1','inspect.ps1','uninstall.ps1','start.ps1','network.ps1','mcctl-boot.ps1','privacy.txt','mcctl-components.txt','lib','locales','steps','wsl') {
             Copy-Item -LiteralPath (Join-Path $installer $path) -Destination $target -Recurse
         }
-        Remove-Item -LiteralPath "$target/lib/Tailscale.ps1","$target/lib/BootToken.cs"
+        Remove-Item -LiteralPath "$target/lib/Tailscale.ps1"
         Copy-Item -LiteralPath "$installer/../../../LICENSE" -Destination "$target/mcctl-LICENSE.txt"
         [IO.File]::WriteAllText("$target/version.txt",'3.2.1')
         $uninstall=Join-Path $target 'uninstall.exe'
@@ -80,7 +80,6 @@ Describe 'Packaged preview inspection' {
         @{ RelativePath = 'tailscale.ps1' }
         @{ RelativePath = 'lib\Tailscale.ps1' }
         @{ RelativePath = 'startup.ps1' }
-        @{ RelativePath = 'lib\BootToken.cs' }
     ) {
         param($RelativePath)
         Copy-Item -LiteralPath (Join-Path $installer $RelativePath) -Destination (Join-Path $target $RelativePath)

@@ -46,7 +46,7 @@ try {
         $owner = Get-WindowsRuntimeOwner $Context
         if (!$owner.Ready) { throw $messages.BootStartupNotReady }
         if ($Action -eq 'status') {
-            $state = Get-McctlBootStartupStatus $owner
+            $state = Get-McctlBootStartupStatus $owner $PSScriptRoot
             if ($Json) { @{ state=$state } | ConvertTo-Json -Compress }
             else { Write-Host $messages.("BootStartup" + $state) }
             return

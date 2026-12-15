@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_PATH = Path("platform/services/windows-installer")
 REQUIRED_PAYLOAD = {
     "install.ps1", "inspect.ps1", "start.ps1", "network.ps1", "uninstall.ps1",
-    "startup.ps1", "tailscale.ps1", "lib/Tailscale.ps1", "lib/BootToken.cs",
+    "startup.ps1", "tailscale.ps1", "lib/Tailscale.ps1",
     "mcctl-boot.ps1", "mcctl-LICENSE.txt", "lib/Engine.ps1", "wsl/provision.sh",
     "wsl/rootfs.json", "locales/installer.en.json", "locales/installer.ko.json",
     "locales/installer.ja.json",
@@ -80,7 +80,7 @@ def read_payload(tarball, version):
         if re.fullmatch(r"package/(src/[A-Za-z0-9_-]+\.mjs|README\.md|LICENSE)", name):
             continue
         if not re.fullmatch(r"package/installer/([A-Za-z0-9_-]+\.(ps1|txt)|"
-                            r"(lib|steps)/[A-Za-z0-9_-]+\.ps1|lib/BootToken\.cs|locales/installer\.[a-z]+\.json|"
+                            r"(lib|steps)/[A-Za-z0-9_-]+\.ps1|locales/installer\.[a-z]+\.json|"
                             r"wsl/(provision\.sh|rootfs\.json))", name):
             raise ValueError(f"Unexpected npm package file {name}")
         relative = name.removeprefix("package/installer/")

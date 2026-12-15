@@ -9,16 +9,91 @@ BeforeAll {
 }
 
 Describe 'Restricted Windows boot helper' {
-    It 'compiles the restricted token helper as a managed assembly in the requested directory' {
-        $directory = Join-Path $TestDrive 'boot-helper'
+    It 'installs the boot payload without compiling an unsigned DLL' {
+        $directory = Join-Path $TestDrive 'installed-boot'
+        Mock Get-BootDirectory { Join-Path $TestDrive 'installed-boot' }
+        $owner = @{ Tasks = @('mcctl-boot-at-startup') }
+
+        Install-BootFiles $owner $installer
+
+        (Join-Path $directory 'mcctl-boot.ps1') | Should -Exist
+        (Join-Path $directory 'BootToken.dll') | Should -Not -Exist
+    }
+
+    It 'reports the reduced-token worker result <Result> to Task Scheduler' -TestCases @(
+        @{ Result = 0; Expected = 0 }
+        @{ Result = 1; Expected = 1 }
+        @{ Result = 42; Expected = 1 }
+    ) {
+        param($Result, $Expected)
+        $worker = Join-Path $TestDrive "worker-$Result.ps1"
+        $script = @'
+param([switch]$AtBoot, [switch]$RestrictedBoot, [string]$BootControlChannel)
+$ErrorActionPreference = 'Stop'
+if (!$AtBoot -or !$RestrictedBoot) { exit 2 }
+$name = $BootControlChannel
+. '__BOOT_SCRIPT__'
+$channel = Connect-BootWorkerChannel $name
+Complete-BootWorkerChannel $channel __STATUS__
+[IO.File]::WriteAllText('__RECEIPT__','closed')
+'@
+        $receipt = Join-Path $TestDrive "completed-$Result"
+        $source = (Join-Path $installer 'mcctl-boot.ps1').Replace("'", "''")
+        [IO.File]::WriteAllText($worker, $script.Replace('__BOOT_SCRIPT__', $source).Replace('__STATUS__', [string]$Result).Replace('__RECEIPT__', $receipt.Replace("'", "''")))
+
+        Invoke-RestrictedBootWorker $worker ([Security.Principal.WindowsIdentity]::GetCurrent().User) | Should -Be $Expected
+        for ($i = 0; $i -lt 30 -and !(Test-Path -LiteralPath $receipt); $i++) { Start-Sleep -Milliseconds 100 }
+        $receipt | Should -Exist
+    }
+
+    It 'rejects an installed boot script from a previous package' {
+        $directory = Join-Path $TestDrive 'old-boot'
         [IO.Directory]::CreateDirectory($directory) | Out-Null
-        Install-BootTokenHelper $installer $directory
-        $assemblyPath = Join-Path $directory 'BootToken.dll'
-        $bytes = [IO.File]::ReadAllBytes($assemblyPath)
-        $bytes.Length | Should -BeGreaterThan 1024
-        [Text.Encoding]::ASCII.GetString($bytes, 0, 2) | Should -Be 'MZ'
-        Install-BootTokenHelper $installer $directory
-        @(Get-ChildItem -LiteralPath $directory -File).Name | Should -Be @('BootToken.dll')
+        Mock Get-BootDirectory { Join-Path $TestDrive 'old-boot' }
+        $destination = Join-Path $directory 'mcctl-boot.ps1'
+        [IO.File]::WriteAllText($destination, '# Previous boot action')
+        Test-InstalledBootScript @{} $installer | Should -BeFalse
+        Copy-Item -LiteralPath (Join-Path $installer 'mcctl-boot.ps1') -Destination $destination -Force
+        Test-InstalledBootScript @{} $installer | Should -BeTrue
+    }
+
+    It 'ends the reduced-token worker when its launcher is stopped' {
+        $worker = Join-Path $TestDrive 'holding-worker.ps1'
+        $receipt = Join-Path $TestDrive 'holding-worker.json'
+        $source = (Join-Path $installer 'mcctl-boot.ps1').Replace("'", "''")
+        $script = @'
+param([switch]$AtBoot, [switch]$RestrictedBoot, [string]$BootControlChannel)
+$ErrorActionPreference = 'Stop'
+$name = $BootControlChannel
+. '__BOOT_SCRIPT__'
+$channel = Connect-BootWorkerChannel $name
+$worker = Get-Process -Id $PID
+$receipt = @{ Id = $PID; Started = $worker.StartTime.ToUniversalTime().Ticks } | ConvertTo-Json -Compress
+[IO.File]::WriteAllText('__RECEIPT__', $receipt)
+Start-Sleep -Seconds 45
+Complete-BootWorkerChannel $channel 0
+'@
+        [IO.File]::WriteAllText($worker, $script.Replace('__BOOT_SCRIPT__', $source).Replace('__RECEIPT__', $receipt.Replace("'", "''")))
+        $command = ". '$source'; Invoke-RestrictedBootWorker '" + $worker.Replace("'", "''") + "' ([Security.Principal.WindowsIdentity]::GetCurrent().User)"
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+        $launcher = Start-Process -FilePath (Get-BootPowerShellPath) -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand',$encoded -WindowStyle Hidden -PassThru
+        $running = $null
+        try {
+            for ($i = 0; $i -lt 50 -and !(Test-Path -LiteralPath $receipt); $i++) { Start-Sleep -Milliseconds 200 }
+            $receipt | Should -Exist
+            $reported = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+            # Accessing the process handle pins this instance even if Windows recycles the ID.
+            $running = Get-Process -Id $reported.Id
+            $null = $running.Handle
+            $running.StartTime.ToUniversalTime().Ticks | Should -Be $reported.Started
+            Stop-Process -InputObject $launcher
+            $running.WaitForExit(5000) | Should -BeTrue
+        } finally {
+            if (!$launcher.HasExited) { Stop-Process -InputObject $launcher }
+            if ($running -and !$running.HasExited -and $running.StartTime.ToUniversalTime().Ticks -eq $reported.Started) {
+                Stop-Process -InputObject $running
+            }
+        }
     }
 }
 
@@ -29,7 +104,7 @@ Describe 'Windows startup before sign-in' {
         $credential = [pscredential]::new($owner.Sid, $password)
         Mock Save-MachineState {}
         Mock Install-BootFiles {}
-        Mock Test-BootTokenHelper { $true }
+        Mock Test-InstalledBootScript { $true }
         Mock Get-ScheduledTask { $null }
         Mock Unregister-ScheduledTask {}
         Mock Stop-ScheduledTask {}
@@ -127,7 +202,7 @@ Describe 'Windows startup before sign-in' {
             $Name -eq 'mcctl-forward-at-startup'
         }
         { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*interrupted*'
-        Get-McctlBootStartupStatus $owner | Should -Be 'needsRepair'
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'needsRepair'
         Should -Invoke Unregister-ScheduledTask -Times 0
     }
 
@@ -141,7 +216,7 @@ Describe 'Windows startup before sign-in' {
             throw $error
         }
         { Set-McctlBootStartup $owner $installer $credential } | Should -Throw '*invalid password*'
-        Get-McctlBootStartupStatus $owner | Should -Be 'enabled'
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'enabled'
         Should -Invoke Register-BootJob -Times 1 -Exactly
         Should -Invoke Unregister-ScheduledTask -Times 0
     }

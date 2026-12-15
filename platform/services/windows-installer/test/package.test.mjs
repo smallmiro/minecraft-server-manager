@@ -12,7 +12,8 @@ test('the npm payload includes only runtime files and a failed rebuild preserves
   const output = join(directory, 'installer');
   const license = join(directory, 'LICENSE');
   writeFileSync(license, 'Apache-2.0');
-  for (const name of [...installerFiles, 'tests/test.ps1', 'private.env', 'lib/Unknown.ps1']) {
+  const excluded = ['tests/test.ps1', 'private.env', 'lib/Unknown.ps1', 'lib/BootToken.cs'];
+  for (const name of [...installerFiles, ...excluded]) {
     const file = join(source, name);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, 'source:' + name + (name === 'wsl/provision.sh' ? '\r\n' : ''));
@@ -25,8 +26,7 @@ test('the npm payload includes only runtime files and a failed rebuild preserves
   assert.equal(readFileSync(join(output, 'version.txt'), 'utf8'), '3.3.0');
   assert(existsSync(join(output, 'tailscale.ps1')));
   assert(existsSync(join(output, 'startup.ps1')));
-  assert(existsSync(join(output, 'lib/BootToken.cs')));
-  for (const name of ['tests/test.ps1', 'private.env', 'lib/Unknown.ps1']) assert(!existsSync(join(output, name)));
+  for (const name of excluded) assert(!existsSync(join(output, name)));
   rmSync(join(source, 'install.ps1'));
   assert.throws(() => copyInstaller(source, output, license, '3.3.1'), /Missing or unexpected installer asset/);
   assert.equal(readFileSync(join(output, 'install.ps1'), 'utf8'), 'source:install.ps1');

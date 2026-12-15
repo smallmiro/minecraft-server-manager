@@ -29,7 +29,7 @@ class TerminalReleaseTest(unittest.TestCase):
         self.payload = dict.fromkeys([
             "install.ps1", "inspect.ps1", "start.ps1", "network.ps1", "uninstall.ps1",
             "startup.ps1", "tailscale.ps1", "lib/Tailscale.ps1", "mcctl-boot.ps1", "mcctl-LICENSE.txt",
-            "lib/Engine.ps1", "lib/BootToken.cs", "wsl/rootfs.json",
+            "lib/Engine.ps1", "wsl/rootfs.json",
             "locales/installer.en.json", "locales/installer.ko.json", "locales/installer.ja.json",
         ], b"fixture\n")
         self.payload["wsl/provision.sh"] = b"#!/bin/bash\n"
@@ -98,7 +98,7 @@ class TerminalReleaseTest(unittest.TestCase):
                 self.payload[name] = data
 
     def test_startup_script_is_a_required_terminal_runtime_asset(self):
-        for name in ("startup.ps1", "lib/BootToken.cs"):
+        for name in ("startup.ps1", "mcctl-boot.ps1"):
             with self.subTest(name=name):
                 data = self.payload.pop(name, b"fixture\n")
                 self.pack()
