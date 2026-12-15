@@ -1,0 +1,10 @@
+name: Milestone 18 Windows field candidate
+on:
+  push:
+    branches: [test/ms18-windows-field-final]
+    paths: ['.github/workflows/ms18-windows-field-final.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    uses: smallmiro/minecraft-server-manager/.github/workflows/windows-installer.yml@a235f3e3fbb9da0d7699e29b9cdda189d048613a
