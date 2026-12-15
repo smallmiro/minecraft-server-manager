@@ -110,8 +110,7 @@ try {
         if(Test-Path "$PSScriptRoot/force-failure") { throw 'Intentional worker failure.' }
         if(Test-Path "$PSScriptRoot/hold"){
             $current=Get-Process -Id $PID
-            $ps=Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell/v1.0/powershell.exe'
-            $child=Start-Process -FilePath $ps -ArgumentList '-NoProfile','-NonInteractive','-Command','"Start-Sleep -Seconds 90"' -WindowStyle Hidden -PassThru
+            $child=Start-Process -FilePath $wsl -ArgumentList '--distribution',$distro,'--exec','/bin/sleep','90' -WindowStyle Hidden -PassThru
             [IO.File]::WriteAllText((Join-Path $config.Data 'holding.json'),
                 (@{P=$PID;Started=$current.StartTime.ToUniversalTime().Ticks;Child=$child.Id;ChildStarted=$child.StartTime.ToUniversalTime().Ticks}|ConvertTo-Json))
             Start-Sleep -Seconds 90
