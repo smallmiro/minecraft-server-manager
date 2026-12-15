@@ -1,0 +1,63 @@
+name: Update milestone 18 verification record
+on:
+  push:
+    branches: [test/ms18-milestone-evidence]
+    paths: ['.github/workflows/ms18-milestone-evidence.yml']
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  update:
+    if: github.repository == 'smallmiro/minecraft-server-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Replace the verified milestone description only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_SHA256: 'e3b46a1a2e39e6554e4c85e06e23e56e21fc8fc14f9aeb952c52b2f0dd0f03fd'
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.request
+
+          url = 'https://api.github.com/repos/smallmiro/minecraft-server-manager/milestones/18'
+          headers = {
+              'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+              'Accept': 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28',
+              'User-Agent': 'mcctl-milestone-18-verification',
+          }
+
+          def request(method, body=None):
+              payload = json.dumps(body).encode('utf-8') if body is not None else None
+              request_headers = dict(headers)
+              if payload is not None:
+                  request_headers['Content-Type'] = 'application/json'
+              req = urllib.request.Request(url, data=payload, headers=request_headers, method=method)
+              with urllib.request.urlopen(req, timeout=15) as response:
+                  return json.load(response)
+
+          def verify(milestone):
+              assert milestone['number'] == 18 and milestone['state'] == 'open'
+              assert milestone['title'] == 'Windows Support - WSL2 Installer'
+
+          proposed = Path('.github/ms18-milestone-description.md').read_text(encoding='utf-8')
+          existing = request('GET')
+          verify(existing)
+          if existing['description'] != proposed:
+              before = hashlib.sha256(existing['description'].encode('utf-8')).hexdigest()
+              assert before == os.environ['PRIOR_SHA256'], 'The milestone description changed. Reconcile it before retrying.'
+              update = request('PATCH', {'description': proposed})
+              verify(update)
+              assert update['description'] == proposed
+          print('Milestone 18 is open and contains the checked field evidence.')
+          PY
