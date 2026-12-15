@@ -1,7 +1,7 @@
-name: WSL startup owner password task test
+name: WSL startup Windows reduced-token test
 on:
   push:
-    branches: [test/ms18-peer-probe]
+    branches: [test/ms18-run-as-boot]
     paths: ['.github/workflows/ms18-wsl-batch-boot.yml', '.github/ms18-wsl-batch-boot.ps1']
 
 permissions:
@@ -27,6 +27,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ms18-wsl-batch-boot-result
+          name: ms18-windows-runas-boot-result
           path: ${{ runner.temp }}/ms18-wsl-batch-boot-result.json
           if-no-files-found: error
