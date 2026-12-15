@@ -119,7 +119,7 @@ function Save-InstallState($Context) {
     }
 }
 
-function Write-StepProgress($Context, $Message) {
+function Write-StepProgress($Context, $Message, [switch]$GuestProgress) {
     $display = $Message
     if ($Message -cmatch '^(Running|Installing|Done|Verified|Reused|Stopped|Failed): ([a-zA-Z0-9-]+(?: [a-zA-Z0-9-]+)*)$') {
         $status = @{ Running='active'; Installing='active'; Done='verified'; Verified='verified'; Reused='reused'; Stopped='failed'; Failed='failed' }
@@ -134,7 +134,12 @@ function Write-StepProgress($Context, $Message) {
             $display = '{0}: {1}' -f $Context.Messages.("Status$action"),$label
         }
     }
-    Write-Host $display
+    if ($GuestProgress -and !$Context.TerminalInput -and !$Context.WizardInput) {
+        # WSL can change the shared console mode during streaming. Write both CR and LF explicitly.
+        Write-Host -NoNewline "`r$display`r`n"
+    } else {
+        Write-Host $display
+    }
     $line = '{0:o} {1}{2}' -f [DateTimeOffset]::Now, $Message, [Environment]::NewLine
     [IO.File]::AppendAllText((Join-Path $Context.Directory 'install.log'), $line)
 }
