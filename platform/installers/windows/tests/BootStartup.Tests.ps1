@@ -36,6 +36,14 @@ Describe 'Windows startup before sign-in' {
         Mock Remove-ItemProperty {}
     }
 
+    It 'preserves the caller operation while dispatching startup under the machine lock' {
+        $operation = 'enable'
+        $dispatched = Invoke-McctlMachineLock {
+            if ($operation -eq 'enable') { 'enable' } else { 'disable' }
+        }
+        $dispatched | Should -Be 'enable'
+    }
+
     It 'builds native boot task definitions with separate privilege levels and no password' {
         $scheduler = New-Object -ComObject 'Schedule.Service'
         $scheduler.Connect()

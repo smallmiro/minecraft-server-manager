@@ -1,13 +1,13 @@
 # The elevated batch keeps the authoritative ownership journal in HKLM.
 # The user state file is never a source of elevated command paths or port numbers.
-function Invoke-McctlMachineLock([scriptblock]$Operation) {
+function Invoke-McctlMachineLock([scriptblock]$LockedAction) {
     $mutex = [Threading.Mutex]::new($false, 'Global\mcctl-windows-integration')
     $held = $false
     try {
         try { $held = $mutex.WaitOne([TimeSpan]::FromSeconds(30)) }
         catch [Threading.AbandonedMutexException] { $held = $true }
         if (!$held) { throw 'Another mcctl Windows integration operation is running.' }
-        & $Operation
+        & $LockedAction
     } finally {
         if ($held) { $mutex.ReleaseMutex() }
         $mutex.Dispose()

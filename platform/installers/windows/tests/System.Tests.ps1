@@ -281,7 +281,7 @@ Describe 'Logon orchestration' {
         Mock Test-WslNatPeer { $true }
         Mock Set-McctlForward {}
         Mock Get-MachineState { $owner }
-        Mock Invoke-McctlMachineLock { & $Operation }
+        Mock Invoke-McctlMachineLock { & $LockedAction }
         Mock Start-Sleep {}
         Mock Write-BootTailscaleStatus {}
     }
@@ -336,7 +336,7 @@ Describe 'Logon orchestration' {
     }
     It 'does not apply an older guest address after receiving a new signal while waiting' {
         $script:insideMachineLock = $false
-        Mock Invoke-McctlMachineLock { $script:insideMachineLock = $true; & $Operation }
+        Mock Invoke-McctlMachineLock { $script:insideMachineLock = $true; & $LockedAction }
         Mock Read-BootAddress { if ($script:insideMachineLock) { '172.27.102.70' } else { '172.27.102.69' } }
         Invoke-BootForward $owner
         Should -Invoke Set-McctlForward -Times 1 -Exactly -ParameterFilter { $Destination -eq '172.27.102.70' }
