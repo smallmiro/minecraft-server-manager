@@ -2,7 +2,7 @@ name: Milestone 18 field test guest packages
 
 on:
   push:
-    branches: [test/ms18-peer-probe]
+    branches: [test/ms18-map-console]
     paths: ['.github/workflows/ms18-field-guest-packages.yml']
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7175c50404fd9d79847defa03b243e412cbbee61
+          ref: f414989e113c68af36dd7287935d9be01c088316
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
