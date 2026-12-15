@@ -45,6 +45,49 @@ $bytes = New-Object IO.MemoryStream
 }
 
 Describe 'Native WSL feature setup' {
+    It 'decodes elevated UTF-8 output and restores the caller legacy code page' {
+        $admin = (Join-Path $installer 'lib/Admin.ps1').Replace("'", "''")
+        $sample = 'WSL: ' + [char]0xD14C + [char]0x30C6
+        $expected = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sample))
+        $nativeFixture = @'
+$utf8 = [Text.UTF8Encoding]::new($false)
+$bytes = $utf8.GetBytes(('WSL: ' + [char]0xD14C + [char]0x30C6 + "`n"))
+[Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
+exit 55
+'@
+        $nativePayload = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($nativeFixture))
+        $child = @"
+`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::GetEncoding(949)
+`$captured = [Collections.Generic.List[string]]::new()
+function Get-WindowsOptionalFeature { [pscustomobject]@{State='Enabled'} }
+function Out-Host {
+    param([Parameter(ValueFromPipeline=`$true)]`$InputObject)
+    process { `$captured.Add([string]`$InputObject) }
+}
+function Invoke-WslFeatureFixture {
+    `$ps = Join-Path `$env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    if (`$args[0] -eq '--version') {
+        & `$ps -NoProfile -NonInteractive -Command 'exit 0'
+    } else {
+        & `$ps -NoProfile -NonInteractive -EncodedCommand '$nativePayload'
+    }
+}
+Set-Alias -Scope Global -Option AllScope -Name "`$env:SystemRoot/System32/wsl.exe" -Value Invoke-WslFeatureFixture
+& '$admin' -Action Features
+`$savedExit = `$LASTEXITCODE
+[Console]::WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((`$captured -join ''))))
+[Console]::WriteLine('Encoding:' + [Console]::OutputEncoding.CodePage)
+exit `$savedExit
+"@
+        $payload = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+        $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        $actual = Invoke-Wsl -Executable $powershell -Arguments @('-NoProfile','-NonInteractive','-EncodedCommand',$payload) -AllowFailure
+
+        $actual.ExitCode | Should -Be 55 -Because $actual.Output
+        ($actual.Output -split '\r?\n') | Should -Be @($expected, 'Encoding:949')
+    }
+
     It 'uses native exit codes when WSL writes stderr (<Name>)' -TestCases @(
         @{ Name='missing runtime'; Feature='Enabled'; Version=23; Install=0; Update=0; Result=0; Steps='--version|--install --no-distribution|--update' }
         @{ Name='feature disabled'; Feature='Disabled'; Version=23; Install=0; Update=0; Result=3010; Steps='--install --no-distribution' }
