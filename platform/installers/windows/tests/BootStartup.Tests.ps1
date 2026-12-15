@@ -74,7 +74,8 @@ $receipt = @{
     Id = $PID; Started = $worker.StartTime.ToUniversalTime().Ticks
     ChildId = $child.Id; ChildStarted = $child.StartTime.ToUniversalTime().Ticks
 } | ConvertTo-Json -Compress
-[IO.File]::WriteAllText('__RECEIPT__', $receipt)
+[IO.File]::WriteAllText('__RECEIPT__.tmp', $receipt)
+[IO.File]::Move('__RECEIPT__.tmp', '__RECEIPT__')
 Start-Sleep -Seconds 45
 Complete-BootWorkerChannel $channel 0
 '@
@@ -85,8 +86,15 @@ Complete-BootWorkerChannel $channel 0
         $running = $null
         $child = $null
         try {
-            for ($i = 0; $i -lt 50 -and !(Test-Path -LiteralPath $receipt); $i++) { Start-Sleep -Milliseconds 200 }
-            $receipt | Should -Exist
+            # Allow the launcher its full connection window before judging worker readiness.
+            $deadline = [datetime]::UtcNow.AddSeconds(25)
+            while (!(Test-Path -LiteralPath $receipt) -and !$launcher.HasExited -and [datetime]::UtcNow -lt $deadline) {
+                Start-Sleep -Milliseconds 200
+            }
+            if (!(Test-Path -LiteralPath $receipt)) {
+                if ($launcher.HasExited) { throw "The boot fixture launcher exited with code $($launcher.ExitCode) before the worker was ready." }
+                throw 'The boot fixture worker did not become ready within 25 seconds.'
+            }
             $reported = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
             # Accessing the process handle pins this instance even if Windows recycles the ID.
             $running = Get-Process -Id $reported.Id
