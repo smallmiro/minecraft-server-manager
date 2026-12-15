@@ -41,7 +41,11 @@ function Wait-JobReceipt($Name, $Path) {
         Start-Sleep -Seconds 2
     } while ((Get-Date) -lt $deadline)
     $run = Get-ScheduledTaskInfo -TaskName $Name
-    throw "The batch job did not complete (last task result $($run.LastTaskResult))."
+    $launcherLog=Join-Path $data 'windows-launcher-result.txt'
+    $launcherExit=if(Test-Path -LiteralPath $launcherLog){Get-Content -LiteralPath $launcherLog -Raw}else{'missing'}
+    $proof.LauncherExit=$launcherExit
+    Save-Proof
+    throw "The batch job did not complete (task result $($run.LastTaskResult), launcher result $launcherExit)."
 }
 
 try {
@@ -61,7 +65,6 @@ try {
     $bootDir = Get-BootDirectory $owner
     [IO.Directory]::CreateDirectory($bootDir) | Out-Null
     [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image } | ConvertTo-Json))
-    Install-BootTokenHelper $InstallerRoot $bootDir
     $probe = @'
 param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedFixture)
 $ErrorActionPreference='Stop'
@@ -69,9 +72,12 @@ $config=Get-Content -LiteralPath "$PSScriptRoot/fixture.json" -Raw|ConvertFrom-J
 $sid=[Security.Principal.WindowsIdentity]::GetCurrent()
 $principal=[Security.Principal.WindowsPrincipal]::new($sid)
 $administrator=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$groups = & "$env:SystemRoot/System32/whoami.exe" /groups /fo csv /nh
+$integritySid = [regex]::Match(($groups -join ' '), 'S-1-16-(\d+)')
+$integrity = if ($integritySid.Success) { [int]$integritySid.Groups[1].Value } else { 0 }
 $path=Join-Path $config.Data $(if($Forward){'forward.json'}else{'limited.json'})
 $receipt=[ordered]@{ Owner=$sid.User.Value -eq $config.User; SessionZero=(Get-Process -Id $PID).SessionId -eq 0
-    Administrator=$administrator; AtBoot=[bool]$AtBoot; Wsl2=$false; Failure='' }
+    Administrator=$administrator; Integrity=$integrity; AtBoot=[bool]$AtBoot; Wsl2=$false; Failure='' }
 $wsl="$env:SystemRoot/System32/wsl.exe"
 $distro='mcctl-batch-wsl-fixture'
 function Run-Wsl([string[]]$Arguments) {
@@ -81,10 +87,14 @@ function Run-Wsl([string[]]$Arguments) {
 }
 try {
     if(!$Forward -and $administrator -and !$RestrictedFixture -and $receipt.Owner -and $receipt.SessionZero){
-        $null=[Reflection.Assembly]::LoadFrom("$PSScriptRoot/BootToken.dll")
-        $ps="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-        $command='"'+$ps+'" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -AtBoot -RestrictedFixture'
-        exit [McctlWindowsBootToken]::Run($ps,$command,$PSScriptRoot)
+        $system=[Environment]::SystemDirectory
+        $ps=Join-Path $system 'WindowsPowerShell/v1.0/powershell.exe'
+        $invocation="& '" + $PSCommandPath.Replace("'","''") + "' -AtBoot -RestrictedFixture"
+        $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($invocation))
+        $command='"'+$ps+' -NoProfile -NonInteractive -EncodedCommand '+$encoded+'"'
+        $launcher=Start-Process -FilePath (Join-Path $system 'runas.exe') -ArgumentList '/trustlevel:0x20000',$command -WindowStyle Hidden -Wait -PassThru
+        [IO.File]::WriteAllText((Join-Path $config.Data 'windows-launcher-result.txt'), [string]$launcher.ExitCode)
+        exit $launcher.ExitCode
     }
     if(!$receipt.Owner -or !$AtBoot -or !$receipt.SessionZero -or $administrator -ne [bool]$Forward){
         throw 'Incorrect Windows owner, privilege, or session.'
@@ -127,7 +137,7 @@ if($receipt.Failure){exit 1}
     Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
     $limited = Wait-JobReceipt $names[0] (Join-Path $data 'limited.json')
     $proof.Limited=$limited
-    $proof.LimitedBatch=$limited.Owner -and $limited.SessionZero -and !$limited.Administrator -and $limited.AtBoot
+    $proof.LimitedBatch=$limited.Owner -and $limited.SessionZero -and !$limited.Administrator -and $limited.AtBoot -and $limited.Integrity -gt 0 -and $limited.Integrity -le 8192
     $proof.Wsl2InBatch=[bool]$limited.Wsl2
     Save-Proof
     if (!$proof.LimitedBatch -or !$proof.Wsl2InBatch) { throw "The limited owner task failed: $($limited.Failure)" }
@@ -164,7 +174,7 @@ if($receipt.Failure){exit 1}
     if ($owner) { Remove-McctlStartup $owner }
     if ($createdUser) { Remove-LocalUser -SID $createdUser.SID }
     if ($bootDir -and $bootDir -ceq (Get-BootDirectory $owner)) {
-        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup','BootToken.dll') { [IO.File]::Delete((Join-Path $bootDir $name)) }
+        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup') { [IO.File]::Delete((Join-Path $bootDir $name)) }
         [IO.Directory]::Delete($bootDir)
     }
 }
