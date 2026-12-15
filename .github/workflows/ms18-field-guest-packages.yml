@@ -72,7 +72,7 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/ms18-bin" @minecraft-docker/mcctl@3.3.0 pm2@6
           export PATH="$RUNNER_TEMP/ms18-bin/bin:$PATH"
           export MCCTL_ROOT="$RUNNER_TEMP/ms18-map-worlds"
-          export FIXTURE_PASSWORD="$(openssl rand -hex 17)"
+          export FIXTURE_PASSWORD="Aa1!$(openssl rand -hex 17)"
           echo "::add-mask::$FIXTURE_PASSWORD"
           unset MCCTL_API_KEY API_KEY
           mcctl init --host-ip 127.0.0.1 --no-playit --no-telemetry
