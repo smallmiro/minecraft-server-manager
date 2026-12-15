@@ -70,7 +70,11 @@ function Test-WindowsHost($Context, [switch]$BeforeSelection) {
 }
 
 function Test-WslFeature($Context) {
-    if ((Invoke-Wsl @('--status') -AllowFailure).ExitCode -ne 0) { return $false }
+    $status = Invoke-Wsl @('--status') -AllowFailure
+    # WSL reports unavailable virtualization with exit code zero and a command that is not localized.
+    if ($status.ExitCode -ne 0 -or $status.Output -match '\bwsl(?:\.exe)?[ \t]+--install[ \t]+--no-distribution\b') {
+        return $false
+    }
     $wsl = Invoke-Wsl @('--version') -AllowFailure
     # The first line is the WSL package version. Later lines describe its components.
     $versionLine = ($wsl.Output -split '\r?\n' | Where-Object { $_.Trim() } | Select-Object -First 1)
