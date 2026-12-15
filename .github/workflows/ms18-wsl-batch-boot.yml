@@ -1,7 +1,7 @@
-name: WSL startup Windows reduced-token test
+name: WSL startup exact worker validation
 on:
   push:
-    branches: [test/ms18-run-as-boot]
+    branches: [test/ms18-exact-wsl-worker]
     paths: ['.github/workflows/ms18-wsl-batch-boot.yml', '.github/ms18-wsl-batch-boot.ps1']
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 86f78cf3d6ff2409b02373a6790920c6626d1848
+          ref: b0fbf64967360049b423281e15e30f4af7a2975c
           path: feature
           persist-credentials: false
       - name: Run real password tasks without an interactive owner session
@@ -27,6 +27,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ms18-windows-runas-boot-result
+          name: ms18-exact-wsl-worker-result
           path: ${{ runner.temp }}/ms18-wsl-batch-boot-result.json
           if-no-files-found: error
