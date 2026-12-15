@@ -11,7 +11,7 @@ permissions:
 jobs:
   guest-packages:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,3 +48,77 @@ jobs:
           name: ms18-field-guest-packages
           path: ${{ runner.temp }}/ms18-field-guest-packages
           if-no-files-found: error
+      - uses: actions/checkout@v4
+        with:
+          ref: c5524babb97bdb11cc74290710800981d4fd03f9
+          path: field-fixtures
+          persist-credentials: false
+      - name: Render and analyze a disposable world through the installed console
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/ms18-field-guest-packages"
+          (cd "$target" && sha256sum --check SHA256SUMS)
+          python3 "$GITHUB_WORKSPACE/field-fixtures/.github/ms18-fixture-registry.py" "$target" > "$RUNNER_TEMP/registry.log" 2>&1 &
+          registry=$!
+          trap 'kill "$registry"; pm2 kill >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..15}; do
+            if curl -fsS -o /dev/null 'http://127.0.0.1:49185/@minecraft-docker%2fmcctl'; then break; fi
+            sleep 1
+          done
+          printf '%s\n' '@minecraft-docker:registry=http://127.0.0.1:49185' > "$RUNNER_TEMP/ms18-map.npmrc"
+          export npm_config_userconfig="$RUNNER_TEMP/ms18-map.npmrc"
+          npm install -g --prefix "$RUNNER_TEMP/ms18-bin" @minecraft-docker/mcctl@3.3.0 pm2@6
+          export PATH="$RUNNER_TEMP/ms18-bin/bin:$PATH"
+          export MCCTL_ROOT="$RUNNER_TEMP/ms18-map-worlds"
+          export FIXTURE_PASSWORD="$(openssl rand -hex 17)"
+          echo "::add-mask::$FIXTURE_PASSWORD"
+          unset MCCTL_API_KEY API_KEY
+          mcctl init --host-ip 127.0.0.1 --no-playit --no-telemetry
+          mcctl router start
+          mcctl create mapfixture -t VANILLA -v 1.21.8 --no-start
+          mcctl start mapfixture
+          printf '%s\n' "$FIXTURE_PASSWORD" | mcctl console init --services api,console --admin-email map-check@example.test --admin-name 'Map Check' --access-mode internal --password-stdin
+          mcctl console service start --console
+          for attempt in {1..100}; do
+            if docker exec mc-mapfixture rcon-cli 'save-all flush' >/dev/null 2>&1; then break; fi
+            sleep 3
+          done
+          test "$attempt" -lt 100
+          for attempt in {1..30}; do
+            if curl -fsS -o /dev/null http://localhost:5000/; then break; fi
+            sleep 1
+          done
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const origin = 'http://localhost:5000';
+          const world = '/api/worlds/mapfixture';
+          async function post(path, headers, body, timeout = 30000) {
+            return fetch(origin + path, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
+          }
+          async function verifyStream(path, headers, data) {
+            const response = await post(world + path, headers, data, 360000);
+            if (response.status !== 200) throw new Error(`Unexpected response from ${path}: ${response.status} ${await response.text()}`);
+            assert.match(response.headers.get('content-type'), /text\/event-stream/);
+            const stream = await response.text();
+            const errors = stream.split('\n\n').filter(event => /^event: (error|cancelled)/m.test(event));
+            assert.deepEqual(errors, [], path);
+            assert.match(stream, /^event: done/m, `No completion signal from ${path}`);
+            console.log(`Completed ${path}`);
+          }
+          (async () => {
+            const headers = { origin, 'content-type': 'application/json' };
+            const login = await post('/api/auth/sign-in/email', headers, { email: 'map-check@example.test', password: process.env.FIXTURE_PASSWORD, callbackURL: '/dashboard' });
+            assert.equal(login.status, 200, 'Console fixture login failed');
+            headers.cookie = login.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ');
+            assert(headers.cookie, 'Dashboard did not return a session cookie');
+            await verifyStream('/stats/analyze', headers, {});
+            await verifyStream('/map/render?follow=true', headers, { dimensions: ['overworld'] });
+            const viewer = await fetch(origin + world + '/map/web/index.html', { headers });
+            assert.equal(viewer.status, 200, 'Map viewer failed to load');
+            assert.match(viewer.headers.get('content-type'), /text\/html/);
+            assert.match(await viewer.text(), /bluemap/i);
+            console.log('Loaded rendered map viewer');
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
