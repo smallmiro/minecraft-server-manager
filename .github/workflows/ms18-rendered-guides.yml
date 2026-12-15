@@ -2,7 +2,7 @@ name: Milestone 18 rendered Windows guides
 
 on:
   push:
-    branches: [test/ms18-peer-probe]
+    branches: [test/ms18-boot-guide-verification]
     paths: ['.github/workflows/ms18-rendered-guides.yml', '.github/ms18-rendered-guides.py']
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2efbe21a764994028395488d8e52ca52efa54629
+          ref: d2fcb34f79d4db038ebc499c1b3262b35199b6ff
           path: release-tree
           persist-credentials: false
       - uses: actions/setup-python@v5
