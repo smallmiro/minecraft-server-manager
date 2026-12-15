@@ -58,13 +58,17 @@ try {
     $password = ConvertTo-SecureString ('FixtureA1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
     $createdUser = New-LocalUser -Name $user -Password $password
     Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]'S-1-5-32-544') -Member $createdUser
+    $guard = Join-Path $lab 'administrator-only'
+    [IO.Directory]::CreateDirectory($guard) | Out-Null
+    & icacls.exe $guard /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)(F)' '*S-1-5-18:(OI)(CI)(F)' "*$($createdUser.SID.Value):(OI)(CI)(RX)" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot set the protected fixture access rules.' }
     & icacls.exe $data /grant "*$($createdUser.SID.Value):(OI)(CI)(M)" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the synthetic user access to its guest data.' }
     $credential = [pscredential]::new("$env:COMPUTERNAME\$user", $password)
     $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Sid=$createdUser.SID.Value; Tasks=$names }
     $bootDir = Get-BootDirectory $owner
     [IO.Directory]::CreateDirectory($bootDir) | Out-Null
-    [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image } | ConvertTo-Json))
+    [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image; Guard=$guard } | ConvertTo-Json))
     $probe = @'
 param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedFixture)
 $ErrorActionPreference='Stop'
@@ -77,7 +81,7 @@ $integritySid = [regex]::Match(($groups -join ' '), 'S-1-16-(\d+)')
 $integrity = if ($integritySid.Success) { [int]$integritySid.Groups[1].Value } else { 0 }
 $path=Join-Path $config.Data $(if($Forward){'forward.json'}else{'limited.json'})
 $receipt=[ordered]@{ Owner=$sid.User.Value -eq $config.User; SessionZero=(Get-Process -Id $PID).SessionId -eq 0
-    Administrator=$administrator; Integrity=$integrity; AtBoot=[bool]$AtBoot; Wsl2=$false; Failure='' }
+    Administrator=$administrator; Integrity=$integrity; AtBoot=[bool]$AtBoot; Wsl2=$false; ProtectedWriteDenied=$false; Failure='' }
 $wsl="$env:SystemRoot/System32/wsl.exe"
 $distro='mcctl-batch-wsl-fixture'
 function Run-Wsl([string[]]$Arguments) {
@@ -100,6 +104,9 @@ try {
         throw 'Incorrect Windows owner, privilege, or session.'
     }
     if(!$Forward){
+        try { [IO.File]::WriteAllText((Join-Path $config.Guard 'probe.txt'),'fixture') }
+        catch [UnauthorizedAccessException] { $receipt.ProtectedWriteDenied=$true }
+        if(!$receipt.ProtectedWriteDenied){throw 'The worker could write to the administrator-only fixture directory.'}
         if(Test-Path "$PSScriptRoot/hold"){
             $current=Get-Process -Id $PID
             [IO.File]::WriteAllText((Join-Path $config.Data 'holding.json'),
@@ -137,11 +144,11 @@ if($receipt.Failure){exit 1}
     Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
     $limited = Wait-JobReceipt $names[0] (Join-Path $data 'limited.json')
     $proof.Limited=$limited
-    $proof.LimitedBatch=$limited.Owner -and $limited.SessionZero -and !$limited.Administrator -and $limited.AtBoot -and $limited.Integrity -gt 0 -and $limited.Integrity -le 8192
+    $proof.LimitedBatch=$limited.Owner -and $limited.SessionZero -and !$limited.Administrator -and $limited.AtBoot -and $limited.ProtectedWriteDenied
     $proof.Wsl2InBatch=[bool]$limited.Wsl2
+    $ownerServices=$proof.Wsl2InBatch
     Save-Proof
     if (!$proof.LimitedBatch -or !$proof.Wsl2InBatch) { throw "The limited owner task failed: $($limited.Failure)" }
-    $ownerServices=$true
     Start-ScheduledTask -TaskName $names[1] -TaskPath '\'
     $forward = Wait-JobReceipt $names[1] (Join-Path $data 'forward.json')
     $proof.ElevatedBatch=$forward.Owner -and $forward.SessionZero -and $forward.Administrator -and $forward.AtBoot
