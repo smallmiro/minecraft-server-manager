@@ -461,11 +461,11 @@ Describe 'WSL feature and distro selection' {
     It 'enters the WSL enablement and resume path when the CLI works but the WSL 2 VM cannot start' {
         Mock Test-WindowsHost { $true }
         Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="$([char]0x6709): wsl.exe --install --no-distribution`nhttps://aka.ms/enablevirtualization" } } -ParameterFilter {
+            $Arguments -contains '--status'
+        }
         Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='WSL version: 3.0.5.0' } } -ParameterFilter {
             $Arguments -contains '--version'
-        }
-        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=-1; Output='HCS_E_SERVICE_NOT_AVAILABLE' } } -ParameterFilter {
-            ($Arguments -join ' ') -ceq '--system --exec /bin/true'
         }
         Mock Invoke-WslAdminBatch { 3010 }
         Mock Register-InstallResume {}

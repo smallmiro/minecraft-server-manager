@@ -70,14 +70,16 @@ function Test-WindowsHost($Context, [switch]$BeforeSelection) {
 }
 
 function Test-WslFeature($Context) {
-    if ((Invoke-Wsl @('--status') -AllowFailure).ExitCode -ne 0) { return $false }
+    $status = Invoke-Wsl @('--status') -AllowFailure
+    # WSL reports unavailable virtualization with exit code zero and a command that is not localized.
+    if ($status.ExitCode -ne 0 -or $status.Output -match '\bwsl(?:\.exe)?[ \t]+--install[ \t]+--no-distribution\b') {
+        return $false
+    }
     $wsl = Invoke-Wsl @('--version') -AllowFailure
     # The first line is the WSL package version. Later lines describe its components.
     $versionLine = ($wsl.Output -split '\r?\n' | Where-Object { $_.Trim() } | Select-Object -First 1)
-    # --status can succeed even when Virtual Machine Platform is disabled.
     return $wsl.ExitCode -eq 0 -and $versionLine -match '\b(\d+\.\d+\.\d+(?:\.\d+)?)\b' -and
-        [version]$Matches[1] -ge [version]'2.4.10' -and
-        (Invoke-Wsl @('--system','--exec','/bin/true') -AllowFailure).ExitCode -eq 0
+        [version]$Matches[1] -ge [version]'2.4.10'
 }
 
 function Invoke-WslAdminBatch($Context) {

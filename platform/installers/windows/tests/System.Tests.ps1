@@ -768,6 +768,8 @@ Describe 'Single elevation batch' {
     }
     AfterEach { Close-AdminBatch $ctx }
     It 'keeps a single elevated process across guest preparation when WSL needs no reboot' {
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='' } } -ParameterFilter { $Arguments -contains '--status' }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='WSL version: 2.4.10.0' } } -ParameterFilter { $Arguments -contains '--version' }
         Mock Start-SystemBatch {
             $ctx.Batch.View.Write(0,[byte]1)
             $fake = [pscustomobject]@{ ExitCode=0; HasExited=$false }
