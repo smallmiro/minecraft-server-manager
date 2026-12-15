@@ -458,6 +458,25 @@ Describe 'WSL feature and distro selection' {
         Should -Invoke Register-InstallResume -Times 1
     }
 
+    It 'enters the WSL enablement and resume path when the CLI works but the WSL 2 VM cannot start' {
+        Mock Test-WindowsHost { $true }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='WSL version: 3.0.5.0' } } -ParameterFilter {
+            $Arguments -contains '--version'
+        }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=-1; Output='HCS_E_SERVICE_NOT_AVAILABLE' } } -ParameterFilter {
+            ($Arguments -join ' ') -ceq '--system --exec /bin/true'
+        }
+        Mock Invoke-WslAdminBatch { 3010 }
+        Mock Register-InstallResume {}
+        Mock Test-Distribution { throw 'Distribution setup ran before WSL was usable.' }
+
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*reboot*'
+        $ctx.RebootRequired | Should -BeTrue
+        Should -Invoke Register-InstallResume -Times 1 -Exactly
+        Should -Invoke Test-Distribution -Times 0 -Exactly
+    }
+
     It 'requires a WSL release that can import the current Ubuntu image regardless of Windows display language' {
         Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='ready' } }
         Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="WSL $([char]0x30D0): 2.4.9.0`nKernel version: 6.18.58.1" } } -ParameterFilter { $Arguments -contains '--version' }

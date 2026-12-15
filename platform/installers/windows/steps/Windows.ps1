@@ -74,8 +74,10 @@ function Test-WslFeature($Context) {
     $wsl = Invoke-Wsl @('--version') -AllowFailure
     # The first line is the WSL package version. Later lines describe its components.
     $versionLine = ($wsl.Output -split '\r?\n' | Where-Object { $_.Trim() } | Select-Object -First 1)
+    # --status can succeed even when Virtual Machine Platform is disabled.
     return $wsl.ExitCode -eq 0 -and $versionLine -match '\b(\d+\.\d+\.\d+(?:\.\d+)?)\b' -and
-        [version]$Matches[1] -ge [version]'2.4.10'
+        [version]$Matches[1] -ge [version]'2.4.10' -and
+        (Invoke-Wsl @('--system','--exec','/bin/true') -AllowFailure).ExitCode -eq 0
 }
 
 function Invoke-WslAdminBatch($Context) {
