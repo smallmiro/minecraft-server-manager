@@ -70,7 +70,7 @@ try {
     [IO.Directory]::CreateDirectory($bootDir) | Out-Null
     [IO.File]::WriteAllText((Join-Path $bootDir 'fixture.json'), (@{ User=$owner.Sid; Data=$data; Image=$image; Guard=$guard } | ConvertTo-Json))
     $probe = @'
-param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedFixture)
+param([switch]$Forward, [switch]$AtBoot, [switch]$RestrictedFixture, [int]$ParentProcessId, [long]$ParentStart, [string]$CompletionEvent)
 $ErrorActionPreference='Stop'
 $config=Get-Content -LiteralPath "$PSScriptRoot/fixture.json" -Raw|ConvertFrom-Json
 $sid=[Security.Principal.WindowsIdentity]::GetCurrent()
@@ -93,20 +93,37 @@ try {
     if(!$Forward -and $administrator -and !$RestrictedFixture -and $receipt.Owner -and $receipt.SessionZero){
         $system=[Environment]::SystemDirectory
         $ps=Join-Path $system 'WindowsPowerShell/v1.0/powershell.exe'
-        $invocation="& '" + $PSCommandPath.Replace("'","''") + "' -AtBoot -RestrictedFixture"
-        $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($invocation))
-        $command='"'+$ps+' -NoProfile -NonInteractive -EncodedCommand '+$encoded+'"'
-        $launcher=Start-Process -FilePath (Join-Path $system 'runas.exe') -ArgumentList '/trustlevel:0x20000',$command -WindowStyle Hidden -Wait -PassThru
-        [IO.File]::WriteAllText((Join-Path $config.Data 'windows-launcher-result.txt'), [string]$launcher.ExitCode)
-        exit $launcher.ExitCode
+        $parentStart=(Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
+        $eventName='Local\mcctl-boot-fixture-' + [guid]::NewGuid().ToString('N')
+        $complete=[Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $eventName)
+        try {
+            $invocation="& '" + $PSCommandPath.Replace("'","''") + "' -AtBoot -RestrictedFixture -ParentProcessId $PID -ParentStart $parentStart -CompletionEvent '$eventName'"
+            $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($invocation))
+            $command='"'+$ps+' -NoProfile -NonInteractive -EncodedCommand '+$encoded+'"'
+            $launcher=Start-Process -FilePath (Join-Path $system 'runas.exe') -ArgumentList '/trustlevel:0x20000',$command -WindowStyle Hidden -Wait -PassThru
+            [IO.File]::WriteAllText((Join-Path $config.Data 'windows-launcher-result.txt'), [string]$launcher.ExitCode)
+            if($launcher.ExitCode -ne 0 -or !$complete.WaitOne(0)){exit 1}
+            exit 0
+        } finally { $complete.Dispose() }
     }
     if(!$receipt.Owner -or !$AtBoot -or !$receipt.SessionZero -or $administrator -ne [bool]$Forward){
         throw 'Incorrect Windows owner, privilege, or session.'
+    }
+    if($RestrictedFixture){
+        $parent=Get-Process -Id $ParentProcessId
+        if($parent.StartTime.ToUniversalTime().Ticks -ne $ParentStart){throw 'Boot parent changed.'}
+        $completion=[Threading.EventWaitHandle]::OpenExisting($CompletionEvent)
+        $watch=[PowerShell]::Create()
+        $null=$watch.AddScript({
+            param($Process)
+            try { $Process.WaitForExit() } finally { [Environment]::Exit(1) }
+        }).AddArgument($parent).BeginInvoke()
     }
     if(!$Forward){
         try { [IO.File]::WriteAllText((Join-Path $config.Guard 'probe.txt'),'fixture') }
         catch [UnauthorizedAccessException] { $receipt.ProtectedWriteDenied=$true }
         if(!$receipt.ProtectedWriteDenied){throw 'The worker could write to the administrator-only fixture directory.'}
+        if(Test-Path "$PSScriptRoot/force-failure") { throw 'Intentional worker failure.' }
         if(Test-Path "$PSScriptRoot/hold"){
             $current=Get-Process -Id $PID
             [IO.File]::WriteAllText((Join-Path $config.Data 'holding.json'),
@@ -127,6 +144,7 @@ try {
 }catch{ $receipt.Failure=$_.Exception.Message }
 [IO.File]::WriteAllText($path, ($receipt|ConvertTo-Json))
 if($receipt.Failure){exit 1}
+if($completion){ $null=$completion.Set(); $completion.Dispose() }
 '@
     [IO.File]::WriteAllText((Join-Path $bootDir 'mcctl-boot.ps1'),$probe)
     Register-BootJob $owner $names[0] $credential
@@ -169,6 +187,22 @@ if($receipt.Failure){exit 1}
         Save-Proof
         if(!$proof.StopEndsRestrictedChild){throw 'The restricted worker survived stopping its task.'}
     } finally { [IO.File]::Delete((Join-Path $bootDir 'hold')) }
+    [IO.File]::WriteAllText((Join-Path $bootDir 'force-failure'),'')
+    try {
+        Remove-Item -LiteralPath (Join-Path $data 'limited.json')
+        Start-ScheduledTask -TaskName $names[0] -TaskPath '\'
+        $failed=Wait-JobReceipt $names[0] (Join-Path $data 'limited.json')
+        $deadline=(Get-Date).AddSeconds(20)
+        do {
+            $state=(Get-ScheduledTask -TaskName $names[0]).State
+            if($state -ne 'Running'){break}
+            Start-Sleep -Milliseconds 500
+        } while((Get-Date) -lt $deadline)
+        $proof.WorkerFailureReported=($failed.Failure -eq 'Intentional worker failure.') -and $state -ne 'Running' -and
+            (Get-ScheduledTaskInfo -TaskName $names[0]).LastTaskResult -eq 1
+        Save-Proof
+        if(!$proof.WorkerFailureReported){throw 'Task Scheduler did not receive a failure.'}
+    } finally { [IO.File]::Delete((Join-Path $bootDir 'force-failure')) }
 } finally {
     if ($ownerServices) {
         [IO.File]::WriteAllText((Join-Path $bootDir 'cleanup'),'')
@@ -181,7 +215,7 @@ if($receipt.Failure){exit 1}
     if ($owner) { Remove-McctlStartup $owner }
     if ($createdUser) { Remove-LocalUser -SID $createdUser.SID }
     if ($bootDir -and $bootDir -ceq (Get-BootDirectory $owner)) {
-        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup') { [IO.File]::Delete((Join-Path $bootDir $name)) }
+        foreach ($name in 'fixture.json','mcctl-boot.ps1','cleanup','force-failure') { [IO.File]::Delete((Join-Path $bootDir $name)) }
         [IO.Directory]::Delete($bootDir)
     }
 }
