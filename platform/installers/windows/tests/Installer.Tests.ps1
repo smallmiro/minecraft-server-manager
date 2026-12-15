@@ -137,6 +137,44 @@ Describe 'Installer state and repair' {
         Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Verified: Preflight' }
         Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Reused: Preflight' }
     }
+    It 'explicitly returns to the first console column for each localized guest progress row (<Locale>)' -ForEach @(
+        @{ Locale='en' }, @{ Locale='ko' }, @{ Locale='ja' }
+    ) {
+        . "$installer/lib/InstallerLanguage.ps1"
+        $ctx.Messages = Get-InstallerMessages $installer $Locale
+
+        $rows = @(
+            Write-ProvisionProgress $ctx "MCCTL_PROVISION`tinstalling`tdocker-service" 6>&1
+            Write-ProvisionProgress $ctx "MCCTL_PROVISION`tverified`tdocker-service" 6>&1
+        )
+
+        $label = $ctx.Messages.Components.'docker-service'
+        $installing = $ctx.Messages.StatusInstalling
+        $verified = $ctx.Messages.StatusVerified
+        $rows.Count | Should -Be 2
+        $rows[0].MessageData.Message | Should -BeExactly "`r${installing}: $label`r`n"
+        $rows[1].MessageData.Message | Should -BeExactly "`r${verified}: $label`r`n"
+        $rows[0].MessageData.NoNewLine | Should -BeTrue
+        $rows[1].MessageData.NoNewLine | Should -BeTrue
+        Get-Content -LiteralPath (Join-Path $ctx.Directory 'install.log') | ForEach-Object {
+            ($_ -split ' ', 2)[1]
+        } | Should -Be @('Installing: docker-service', 'Verified: docker-service')
+    }
+
+    It 'keeps <Frontend> guest progress messages free of console cursor controls' -ForEach @(
+        @{ Frontend='Clack' }, @{ Frontend='GUI' }
+    ) {
+        $ctx.TerminalInput = $Frontend -eq 'Clack'
+        $ctx.WizardInput = $Frontend -eq 'GUI'
+        Mock Write-Host {}
+
+        Write-ProvisionProgress $ctx "MCCTL_PROVISION`tinstalling`tdocker-compose"
+
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
+            !$NoNewline -and $Object -ceq 'Installing: docker-compose'
+        }
+    }
+
     It 'uses only the release version declared by a flat PowerShell ZIP' {
         $root = Join-Path $TestDrive 'zip'
         [IO.Directory]::CreateDirectory($root) | Out-Null

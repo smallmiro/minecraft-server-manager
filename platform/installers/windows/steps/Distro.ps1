@@ -26,7 +26,7 @@ function Write-ProvisionProgress($Context, [string]$Line) {
     )
     if ($components -cnotcontains $component) { return }
     $status = @{ installing = 'Installing'; verified = 'Verified'; reused = 'Reused'; failed = 'Failed' }
-    Write-StepProgress $Context "$($status[$state]): $component"
+    Write-StepProgress $Context "$($status[$state]): $component" -GuestProgress
 }
 
 function Invoke-ProvisionScript($Context, [switch]$Check, [switch]$VerifyOnly) {
