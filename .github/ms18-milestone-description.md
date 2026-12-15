@@ -1,10 +1,10 @@
 ## 목표
 
-Windows 11에서 PowerShell로 설치를 시작하면 WSL 2, 최신 Ubuntu WSL LTS, Docker와 mcctl이 자동으로 준비된다. Windows 브라우저가 로컬 대시보드를 열고, 사용자가 허용한 LAN 기기는 대시보드에 로그인하고 Minecraft Java 월드에 들어갈 수 있다. Windows 재부팅 후 설치를 재개하거나 설치된 서비스를 다시 시작할 수 있다. 전용 호스트는 Windows 로그인 화면에서 서비스가 자동으로 시작되도록 설정할 수 있으며, Tailscale 원격 접속은 선택 기능으로 제공한다.
+Windows 11의 기본 설치 경로는 Windows 전용 npm 패키지 `@minecraft-docker/mcctl-wsl`이다. npm으로 시작하면 WSL 2, 최신 Ubuntu WSL LTS, Docker와 mcctl이 자동으로 준비되고, 설치 후에도 Windows의 `mcctl-wsl` 명령으로 서비스를 관리한다. Windows 브라우저가 로컬 대시보드를 열고, 사용자가 허용한 LAN 기기는 대시보드에 로그인하고 Minecraft Java 월드에 들어갈 수 있다. Windows 재부팅 후 설치를 재개하거나 설치된 서비스를 다시 시작할 수 있다. 전용 호스트는 Windows 로그인 화면에서 서비스가 자동으로 시작되도록 설정할 수 있으며, Tailscale 원격 접속은 선택 기능으로 제공한다.
 
 ## 사용자 흐름
 
-1. **설치 시작.** Windows Node.js/npm이 있는 사용자는 Windows 전용 `@minecraft-docker/mcctl-wsl`의 Clack 화면에서 시작한다. Windows Node.js가 없는 사용자는 버전이 고정된 PowerShell ZIP과 SHA-256 체크섬을 내려받아 Windows PowerShell 5.1에서 실행한다. 두 경로는 같은 PowerShell 엔진을 사용하며 영어·한국어·일본어(`en`/`ko`/`ja`)를 지원한다. Windows 표시 언어를 기본으로 삼고 사용자가 바꾼 언어를 설치 재개에도 적용한다.
+1. **기본 설치 경로.** Windows Node.js/npm이 있는 사용자는 Windows 전용 `@minecraft-docker/mcctl-wsl`의 Clack 화면에서 시작한다. Windows Node.js가 없는 사용자는 버전이 고정된 PowerShell ZIP과 SHA-256 체크섬을 내려받아 Windows PowerShell 5.1에서 실행한다. 두 경로는 같은 PowerShell 엔진을 사용하며 영어·한국어·일본어(`en`/`ko`/`ja`)를 지원한다. Windows 표시 언어를 기본으로 삼고 사용자가 바꾼 언어를 설치 재개에도 적용한다.
 2. **WSL과 Ubuntu 준비.** Windows 11, 가상화, 로컬 관리자 그룹과 자원을 검사한다. 일반 PowerShell에서 시작하고 Windows 변경에 필요한 단계에 UAC를 요청한다. WSL 2가 준비되면 공식 Ubuntu **26.04.1 LTS** WSL 이미지(이번 프리뷰의 기준)를 아키텍처별 고정 URL과 SHA-256으로 검증하고 기본 전용 배포판 `minecraft-os`를 만든다. 기존 설치는 저장된 배포판 이름을 사용한다. 기존의 호환 배포판을 선택하면 읽기 전용 검사와 변경 계획을 먼저 보여준다.
 3. **계정 설정.** 새 배포판에 쓸 Linux 사용자명과 암호를 가려서 받고 확인한 뒤 기본 비-root 계정으로 지정한다. 웹 콘솔 관리자 계정은 별도로 초기화한다. 원래 있던 배포판의 계정과 mcctl 데이터는 보존한다. 비밀이 아닌 설정과 단계는 `%LOCALAPPDATA%\mcctl\installer\state.json`에 기록하고, Linux 암호는 같은 Windows 계정에서 보호되는 DPAPI `credentials.clixml`에 별도로 보관한다. 초기화에 쓰는 임시 콘솔 암호는 재부팅 재개에 필요한 동안만 DPAPI로 보관한다. 설치기 제거 시 저장된 설치 자격 증명을 정리한다.
 4. **필수 프로그램 자동 설치.** WSL 안에서 systemd를 확인한다. 필요한 경우 Docker 공식 서명 APT 저장소를 사용해 Docker Engine, CLI, containerd, Buildx와 Docker Compose 플러그인을 설치한다. Node.js 22와 npm, PM2, CA 인증서와 다운로드 도구, `build-essential`과 Python 3, 릴리스와 버전이 맞는 mcctl을 준비한다. 호환되는 구성은 재사용하고 Docker 데몬, Compose 및 mcctl의 SQLite 네이티브 의존성까지 검증한다. Clack과 기본 PowerShell에 **프로그램별 설치 중·재사용·검증 완료·실패**를 표시한다.
