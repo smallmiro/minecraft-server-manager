@@ -127,7 +127,7 @@ function Invoke-RestrictedBootWorker($ScriptPath, [Security.Principal.SecurityId
         $powershell = Join-Path $system 'WindowsPowerShell/v1.0/powershell.exe'
         $invocation = "& '" + $ScriptPath.Replace("'", "''") + "' -AtBoot -RestrictedBoot -BootControlChannel '$name'"
         $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($invocation))
-        $command = '"\"' + $powershell + '\" -NoProfile -NonInteractive -EncodedCommand ' + $encoded + '"'
+        $command = '"\"' + $powershell + '\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ' + $encoded + '"'
         Start-Process -FilePath (Join-Path $system 'runas.exe') -ArgumentList '/trustlevel:0x20000',$command -WindowStyle Hidden
 
         if (!$pipe.WaitForConnectionAsync().Wait(15000)) {
@@ -155,7 +155,13 @@ function Connect-BootWorkerChannel([string]$Name) {
         $null = $watcher.AddScript({
             param($Channel, $Finished)
             try { $null = $Channel.ReadByte() }
-            finally { if (!$Finished.IsSet) { [Environment]::Exit(1) } }
+            finally {
+                if (!$Finished.IsSet) {
+                    $taskkill = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
+                    try { & $taskkill /PID $PID /T /F *> $null }
+                    finally { [Environment]::Exit(1) }
+                }
+            }
         }).AddArgument($pipe).AddArgument($finished).BeginInvoke()
         return [pscustomobject]@{ Pipe=$pipe; Finished=$finished; Watcher=$watcher }
     } catch {

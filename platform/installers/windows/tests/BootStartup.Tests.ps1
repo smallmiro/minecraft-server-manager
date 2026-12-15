@@ -68,7 +68,12 @@ $name = $BootControlChannel
 . '__BOOT_SCRIPT__'
 $channel = Connect-BootWorkerChannel $name
 $worker = Get-Process -Id $PID
-$receipt = @{ Id = $PID; Started = $worker.StartTime.ToUniversalTime().Ticks } | ConvertTo-Json -Compress
+$powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell/v1.0/powershell.exe'
+$child = Start-Process -FilePath $powershell -ArgumentList '-NoProfile','-NonInteractive','-Command','"Start-Sleep -Seconds 45"' -WindowStyle Hidden -PassThru
+$receipt = @{
+    Id = $PID; Started = $worker.StartTime.ToUniversalTime().Ticks
+    ChildId = $child.Id; ChildStarted = $child.StartTime.ToUniversalTime().Ticks
+} | ConvertTo-Json -Compress
 [IO.File]::WriteAllText('__RECEIPT__', $receipt)
 Start-Sleep -Seconds 45
 Complete-BootWorkerChannel $channel 0
@@ -78,6 +83,7 @@ Complete-BootWorkerChannel $channel 0
         $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
         $launcher = Start-Process -FilePath (Get-BootPowerShellPath) -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand',$encoded -WindowStyle Hidden -PassThru
         $running = $null
+        $child = $null
         try {
             for ($i = 0; $i -lt 50 -and !(Test-Path -LiteralPath $receipt); $i++) { Start-Sleep -Milliseconds 200 }
             $receipt | Should -Exist
@@ -86,12 +92,19 @@ Complete-BootWorkerChannel $channel 0
             $running = Get-Process -Id $reported.Id
             $null = $running.Handle
             $running.StartTime.ToUniversalTime().Ticks | Should -Be $reported.Started
+            $child = Get-Process -Id $reported.ChildId
+            $null = $child.Handle
+            $child.StartTime.ToUniversalTime().Ticks | Should -Be $reported.ChildStarted
             Stop-Process -InputObject $launcher
             $running.WaitForExit(5000) | Should -BeTrue
+            $child.WaitForExit(5000) | Should -BeTrue
         } finally {
             if (!$launcher.HasExited) { Stop-Process -InputObject $launcher }
             if ($running -and !$running.HasExited -and $running.StartTime.ToUniversalTime().Ticks -eq $reported.Started) {
                 Stop-Process -InputObject $running
+            }
+            if ($child -and !$child.HasExited -and $child.StartTime.ToUniversalTime().Ticks -eq $reported.ChildStarted) {
+                Stop-Process -InputObject $child
             }
         }
     }
