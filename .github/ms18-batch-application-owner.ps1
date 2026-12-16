@@ -199,8 +199,12 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
         Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null
         Wait-Game $ctx
+        $container = GuestRoot @('docker','inspect',"mc-$server") | ConvertFrom-Json
+        $dataPath = $container.Mounts | Where-Object { $_.Type -eq 'bind' -and $_.Destination -ceq '/data' } |
+            Select-Object -First 1 -ExpandProperty Source
+        if (!$dataPath) { throw 'The Minecraft container has no /data bind mount.' }
         Invoke-Linux $ctx @('mcctl','stop',$server) | Out-Null
-        $world = GuestRoot @('find','/home/bootqa','-type','f','-path','*/world/level.dat','-print','-quit')
+        $world = GuestRoot @('find','-L',$dataPath,'-type','f','-name','level.dat','-print','-quit')
         if (!$world) { throw 'The real Minecraft world was not found.' }
         $levelBefore = GuestRoot @('sha256sum','--',$world)
         & "$root/uninstall.ps1" -KeepDistro
