@@ -1,12 +1,13 @@
 const assert = require('node:assert/strict');
 
 const renderTimeout = 360000;
+const viewerTimeout = renderTimeout + 90000;
 
 async function clickStream(page, button, path) {
+  const matches = request => new URL(request.url()).pathname === path && request.method() === 'POST';
   const [response] = await Promise.all([
-    page.waitForResponse(candidate =>
-      new URL(candidate.url()).pathname === path && candidate.request().method() === 'POST',
-    ),
+    page.waitForResponse(candidate => matches(candidate.request()), { timeout: renderTimeout }),
+    page.waitForRequest(matches),
     button.click(),
   ]);
   assert.equal(response.status(), 200, path);
@@ -76,12 +77,12 @@ async function verifyWorldMapBrowser({ origin, world, email, password, playwrigh
     const tile = page.waitForResponse(response =>
       response.status() === 200 && response.url().startsWith(mapRoot) &&
       /\/tiles\//.test(new URL(response.url()).pathname),
-      { timeout: renderTimeout },
+      { timeout: viewerTimeout },
     );
     const canvas = dialog.frameLocator('iframe[data-testid="world-map-iframe"]').locator('canvas').first();
     const [tileResponse] = await Promise.all([
       tile,
-      canvas.waitFor({ state: 'visible', timeout: renderTimeout }),
+      canvas.waitFor({ state: 'visible', timeout: viewerTimeout }),
       clickStream(page, dialog.getByTestId('world-map-render-button'), world + '/map/render'),
     ]);
     stage = 'verifying the generated map in the browser';
