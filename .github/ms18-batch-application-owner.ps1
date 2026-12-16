@@ -197,15 +197,28 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
     } elseif ($Phase -eq 'KeepDistro') {
         $stage = 'Packaged uninstall with world preservation'
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
-        Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null
+        $running = GuestRoot @('docker','inspect','--format','{{.State.Running}}',"mc-$server")
+        if ($running -cne 'true') { Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null }
         Wait-Game $ctx
+        $containerPath = GuestRoot @('docker','exec',"mc-$server",'find','-L','/data','/worlds',
+            '-type','f','-name','level.dat','-print','-quit')
+        if (!$containerPath) { throw 'The running Minecraft container has no level.dat under its world mounts.' }
+        $resolvedPath = GuestRoot @('docker','exec',"mc-$server",'readlink','-f','--',$containerPath)
+        $paths = @($resolvedPath, $containerPath)
         $container = GuestRoot @('docker','inspect',"mc-$server") | ConvertFrom-Json
-        $dataPath = $container.Mounts | Where-Object { $_.Type -eq 'bind' -and $_.Destination -ceq '/data' } |
-            Select-Object -First 1 -ExpandProperty Source
-        if (!$dataPath) { throw 'The Minecraft container has no /data bind mount.' }
+        $world = $null
+        foreach ($path in $paths) {
+            $mount = $container.Mounts |
+                Where-Object { $path.StartsWith($_.Destination.TrimEnd('/') + '/', [StringComparison]::Ordinal) } |
+                Sort-Object { $_.Destination.Length } -Descending |
+                Select-Object -First 1
+            if ($mount) {
+                $world = $mount.Source.TrimEnd('/') + $path.Substring($mount.Destination.Length)
+                break
+            }
+        }
+        if (!$world) { throw 'The live world path could not be tied to a persistent Docker mount.' }
         Invoke-Linux $ctx @('mcctl','stop',$server) | Out-Null
-        $world = GuestRoot @('find','-L',$dataPath,'-type','f','-name','level.dat','-print','-quit')
-        if (!$world) { throw 'The real Minecraft world was not found.' }
         $levelBefore = GuestRoot @('sha256sum','--',$world)
         & "$root/uninstall.ps1" -KeepDistro
         $result.RegistrationKept = (Find-Distribution $name).Id -ceq $ctx.State.DistroId

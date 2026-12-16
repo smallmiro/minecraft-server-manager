@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][string]$Artifacts, [Parameter(Mandatory)][string]$GuestPackages)
+param([Parameter(Mandatory)][string]$Artifacts, [Parameter(Mandatory)][string]$GuestPackages, [switch]$SkipManual)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -188,7 +188,9 @@ try {
     Save-Proof
     if (!$proof.DisabledBootKeptSignInTasks) { throw 'Disabling at-boot startup changed the original sign-in tasks.' }
     $manualError = $null
-    try { $proof.ManualStart = Invoke-OwnerPhase Manual 6 } catch { $manualError = $_ }
+    if (!$SkipManual) {
+        try { $proof.ManualStart = Invoke-OwnerPhase Manual 6 } catch { $manualError = $_ }
+    }
     Save-Proof
     Set-McctlBootStartup (Get-MachineState) $payload $credential
     if ((Get-McctlBootStartupStatus (Get-MachineState) $payload) -cne 'runUnverified') {
