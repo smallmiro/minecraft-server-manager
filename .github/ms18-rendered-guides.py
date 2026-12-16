@@ -32,19 +32,19 @@ class Document(HTMLParser):
 site = Path(sys.argv[1])
 receipt = Path(sys.argv[2])
 current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-assert current == "ab4273a12895a58254e0a980ad2da056b764789b", current
+assert current == "fcf741def3faf222ce040fdcbb089588f1768a6d", current
 locale_roots = {"en": site, "ko": site / "ko", "ja": site / "ja"}
 content = {
-    "en": ("Windows 11", "dashboard"),
-    "ko": ("Windows 11", "대시보드"),
-    "ja": ("Windows 11 のターミナルセットアップ", "ダッシュボード"),
+    "en": ("Windows 11", "dashboard", "most recent scheduled run failed"),
+    "ko": ("Windows 11", "대시보드", "마지막 예약 실행의 실패 여부"),
+    "ja": ("Windows 11 のターミナルセットアップ", "ダッシュボード", "前回の実行が失敗したか"),
 }
 expected_controls = (
     "npx.cmd --yes", "@minecraft-docker/mcctl-wsl@", "SHA256SUMS", "install.ps1",
     "start.ps1", "network.ps1", "tailscale.ps1", "uninstall.ps1", "--keep-distro",
     "--lan-console", "--lan-minecraft", "minecraft-os", "26.04.1", "http://localhost:5000",
     "ip -4 route show scope link", "--profile tailscale down", "MINECRAFT_SUBNET", "docker network inspect",
-    '$Version" repair', "--locale", "docker", "PM2",
+    '$Version" repair', "--locale", "docker", "PM2", "startup status", "startup.ps1 -Action status",
 )
 results = {}
 for locale, root in locale_roots.items():
@@ -59,6 +59,6 @@ for locale, root in locale_roots.items():
     results[locale] = {"localized": True, "navigation": True, "publishedReleaseLink": True,
                        "releaseCommands": True, "dockerRecovery": True}
 
-proof = {"release": "v3.3.1", "commit": current, "strictBuild": True, "windowsGuides": results}
+proof = {"commit": current, "strictBuild": True, "windowsGuides": results}
 receipt.write_text(json.dumps(proof, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(json.dumps(proof, ensure_ascii=False, indent=2))

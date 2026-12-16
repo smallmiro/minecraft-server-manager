@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: v3.3.1
+          ref: fcf741def3faf222ce040fdcbb089588f1768a6d
           path: release-tree
           persist-credentials: false
       - uses: actions/setup-python@v5
