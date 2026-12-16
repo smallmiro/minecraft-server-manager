@@ -99,16 +99,17 @@ function Invoke-InstallerRecovery($Context, $Failure) {
     $component = $messages.Components.($Failure.Component)
     if (!$component) { $component = $Failure.Component }
     Write-Warning ("{0}: {1} ({2}). {3}" -f $messages.StatusFailed, $component, $Failure.Code, $suggestion)
-    Write-Host ("{0}: {1}" -f $messages.RecoveryLogLabel, $log)
+    # Native WSL streaming can leave the console in a mode that does not return to column zero.
+    Write-Host -NoNewline ("`r{0}: {1}`r`n" -f $messages.RecoveryLogLabel, $log)
     while ($true) {
-        Write-Host ("1. {0}   2. {1}   3. {2}   4. {3}" -f
+        Write-Host -NoNewline ("`r1. {0}   2. {1}   3. {2}   4. {3}`r`n" -f
             $messages.RecoverySearch,$messages.RecoveryLog,$messages.RecoveryRetry,$messages.RecoveryExit)
         switch (Read-Host $messages.RecoverySelect) {
             '1' { Start-Process -FilePath (Get-InstallerSearchUrl $Failure $Context.State.McctlSpec) }
             '2' {
                 if (Test-Path -LiteralPath $log -PathType Leaf) {
                     Start-Process -FilePath notepad.exe -ArgumentList (ConvertTo-NativeArgument $log)
-                } else { Write-Host $messages.RecoveryLogMissing }
+                } else { Write-Host -NoNewline ("`r{0}`r`n" -f $messages.RecoveryLogMissing) }
             }
             '3' { return $true }
             default { return $false }
