@@ -79,6 +79,11 @@
   "RecoveryLogMissing": "インストールログはまだありません。",
   "RecoverySelect": "操作を選択してください [4]",
   "Remediation": {
+    "npm-unavailable": "npm パッケージまたは指定したバージョンを取得できません。必要なバージョンが公開され、アクセスできることを確認してから再試行してください。",
+    "npm-network": "WSL から npm レジストリに接続できません。DNS、ネットワーク接続、プロキシ設定を確認してから再試行してください。",
+    "npm-tls": "npm がレジストリの証明書を検証できません。Windows の時刻と WSL 内の信頼済み CA 証明書を確認してから再試行してください。",
+    "npm-sqlite": "SQLite のネイティブ依存関係をビルドできません。WSL 内の Node.js、build-essential、Python を確認してから再試行してください。",
+    "npm-install": "npm がパッケージをインストールできません。ログに記録されたコンポーネントと WSL の空き容量を確認してから再試行してください。",
     "rootfs-download": "固定された Ubuntu WSL イメージをダウンロードできません。Canonical のリリースサイトとアーカイブへの接続を確認してから再試行してください。",
     "rootfs-checksum": "Ubuntu WSL イメージが整合性検証に失敗しました。検証済みのインストーラーを入手してから再試行してください。",
     "linux-account-conflict": "同名の Linux ユーザーまたはグループが存在します。別の Linux ユーザー名でセットアップを再試行してください。",
