@@ -1,0 +1,28 @@
+name: Release 3.3.2 image manifest verification
+on:
+  push:
+    branches: [test/ms18-map-console]
+    paths: ['.github/workflows/ms18-release-332-image-pins.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  image-pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 39120fc899e49b35eb420f77cc61e9e76b9c9376
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Verify the release image digests and platform coverage
+        run: node scripts/pin-images.mjs 3.3.2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-332-image-pins
+          path: image-pins.json
+          if-no-files-found: error
