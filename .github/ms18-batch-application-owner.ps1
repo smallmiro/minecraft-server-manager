@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','Cleanup')][string]$Phase)
+param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','Manual','KeepDistro','Cleanup')][string]$Phase)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -18,6 +18,7 @@ $name = 'minecraft-os'
 $server = 'bootfixture'
 $clientRoot = '/opt/mcctl-boot-peer'
 $stateDir = Join-Path $env:LOCALAPPDATA 'mcctl/installer'
+$distroProof = Join-Path $data 'distro-id.txt'
 try {
     foreach ($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','steps/Settings.ps1',
         'steps/Guest.ps1','steps/Services.ps1','steps/Network.ps1','steps/Startup.ps1','steps/Power.ps1',
@@ -46,7 +47,7 @@ try {
             (Get-MachineState) -or (Test-Path -LiteralPath $stateDir)) { throw 'The fixture owner is not clean.' }
         [IO.File]::WriteAllText((Join-Path $env:USERPROFILE '.wslconfig'), "[wsl2]`r`nnetworkingMode=nat`r`nvmIdleTimeout=600000`r`n")
         $ctx = New-InstallContext $stateDir $root @{
-            DistroName=$name; LinuxUser='bootqa'; McctlSpec='3.3.1'; NoAutoStart=$true; NoTelemetry=$true
+            DistroName=$name; LinuxUser='bootqa'; McctlSpec='3.3.1'; NoAutoStart=$false; NoTelemetry=$true; PublicNetwork=$true
             AdminEmail='boot-check@example.test'; AdminName='Boot Check'
         }
         Set-WslSettings $ctx
@@ -60,6 +61,7 @@ try {
         if (!$registration -or $registration.Id -ne $ctx.State.DistroId -or $registration.Version -ne 2) {
             throw 'The installer did not register the fixture distro.'
         }
+        [IO.File]::WriteAllText($distroProof, [string]$registration.Id)
         $route = GuestRoot @('ip','-4','route','show','default','dev','eth0')
         if ($route -notmatch '^default via (\d+\.\d+\.\d+\.\d+) ') { throw 'No WSL gateway address.' }
         $ctx.State.HostIp = $Matches[1]
@@ -100,10 +102,13 @@ try {
         $stage = 'Forwarding and peer preparation'
         $owner = [pscustomobject]@{
             Id=[guid]::NewGuid().ToString(); Sid=$identity.User.Value; Distro=$name; DistroId=$registration.Id; Mode='new'
-            HostIp=$ctx.State.HostIp; Destination=(Get-GuestAddress $ctx); NoAutoStart=$true; KeepAwake=$false
+            HostIp=$ctx.State.HostIp; Destination=(Get-GuestAddress $ctx); NoAutoStart=$false; KeepAwake=$false
             PublicNetwork=$true; DisableLanConsole=$false; DisableLanMinecraft=$false
         }
         Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root }
+        $ctx.State.Integration = Get-MachineState
+        if ($ctx.State.Completed -notcontains 'System') { $ctx.State.Completed += 'System' }
+        Save-InstallState $ctx
         GuestRoot @('install','-d','-m','0755',$clientRoot) | Out-Null
         $client = GuestRoot @('wslpath','-a',(Join-Path $PSScriptRoot 'ms18-idle-client.cjs'))
         GuestRoot @('install','-m','0644',$client,"$clientRoot/client.cjs") | Out-Null
@@ -167,17 +172,48 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $result.MinecraftJoin = [bool]$client.spawned
         $result.SeparateAddress = [bool]$client.separateAddress
         $result.InternalApiPrivate = [bool]$client.apiPrivate
+    } elseif ($Phase -eq 'Manual') {
+        $stage = 'Manual startup after disabling boot startup'
+        & "$root/startup.ps1" -Action disable | Out-Null
+        $status = & "$root/startup.ps1" -Action status -Json | ConvertFrom-Json
+        if ($status.state -cne 'disabled') { throw 'The installed startup command did not report disabled.' }
+        Invoke-Wsl @('--terminate',$name) | Out-Null
+        if ((Invoke-Wsl @('--list','--running','--quiet')).Output.Contains($name)) {
+            throw 'The guest remained running before the manual start.'
+        }
+        & "$root/start.ps1" | Out-Null
+        $ctx = New-InstallContext $stateDir $root @{Resume=$true}
+        $result.DashboardAndRouterReady = [bool](Test-McctlHealth $ctx -GuestConsole)
+        if (!$result.DashboardAndRouterReady) { throw 'Manual startup did not restore the dashboard and router.' }
+    } elseif ($Phase -eq 'KeepDistro') {
+        $stage = 'Packaged uninstall with world preservation'
+        $ctx = New-InstallContext $stateDir $root @{Resume=$true}
+        Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null
+        Wait-Game $ctx
+        Invoke-Linux $ctx @('mcctl','stop',$server) | Out-Null
+        $world = GuestRoot @('find','/home/bootqa','-type','f','-path','*/world/level.dat','-print','-quit')
+        if (!$world) { throw 'The real Minecraft world was not found.' }
+        $levelBefore = GuestRoot @('sha256sum','--',$world)
+        & "$root/uninstall.ps1" -KeepDistro
+        $result.RegistrationKept = (Find-Distribution $name).Id -ceq $ctx.State.DistroId
+        $result.WorldKept = $result.RegistrationKept -and (GuestRoot @('sha256sum','--',$world)) -ceq $levelBefore
+        $result.IntegrationRemoved = !(Get-MachineState) -and
+            !(Get-ScheduledTask -TaskName (@(Get-BootTaskNames) + @('mcctl-boot','mcctl-forward')) -ErrorAction SilentlyContinue) -and
+            !(Get-NetFirewallRule -Name 'mcctl-console','mcctl-router' -ErrorAction SilentlyContinue) -and
+            !(Test-Path -LiteralPath (Join-Path $stateDir 'state.json'))
+        if (!$result.RegistrationKept -or !$result.WorldKept -or !$result.IntegrationRemoved) {
+            throw 'The installer did not cleanly remove Windows integration while keeping the world.'
+        }
     } else {
         $stage = 'Removal of the disposable installation'
         $owner = Get-MachineState
         if ($owner -and $owner.Sid -ceq $identity.User.Value) {
             Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root -Remove }
         }
-        $stateFile = Join-Path $stateDir 'state.json'
-        if (Test-Path -LiteralPath $stateFile) {
-            $state = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (Test-Path -LiteralPath $distroProof -PathType Leaf) {
+            $distroId = [IO.File]::ReadAllText($distroProof)
             $registration = Find-Distribution $name
-            if ($state.Distro -ceq $name -and $registration -and $registration.Id -ceq $state.DistroId) {
+            if ($registration -and $registration.Id -ceq $distroId) {
                 Invoke-Wsl @('--unregister',$name) | Out-Null
             }
         }

@@ -53,6 +53,9 @@ $proof = [ordered]@{
     ConsoleReadyLog = $false
     Peer = $null
     WrongPasswordPreservedTasks = $false
+    DisabledBootKeptSignInTasks = $false
+    ManualStart = $null
+    KeepDistro = $null
     NoInteractiveFixtureSession = $false
     CleanedUp = $false
 }
@@ -171,6 +174,26 @@ try {
     if (!$proof.ConsoleReadyLog -or !$proof.NoInteractiveFixtureSession -or !$proof.WrongPasswordPreservedTasks) {
         throw 'The post-startup validation is incomplete.'
     }
+    $loginJobs = 'mcctl-boot','mcctl-forward'
+    $originalTasks = @{}
+    foreach ($task in $loginJobs) {
+        $definition = Get-ScheduledTask -TaskName $task -TaskPath '\'
+        if (!(Test-LoginJob $owner $definition $task)) { throw 'The expected Windows sign-in task was not installed.' }
+        $originalTasks[$task] = Export-ScheduledTask -TaskName $task -TaskPath '\'
+    }
+    $proof.ManualStart = Invoke-OwnerPhase Manual 6
+    $proof.DisabledBootKeptSignInTasks = !(Get-ScheduledTask -TaskName $names -ErrorAction SilentlyContinue) -and
+        @($loginJobs | Where-Object { (Export-ScheduledTask -TaskName $_ -TaskPath '\') -ceq $originalTasks[$_] }).Count -eq $loginJobs.Count
+    Save-Proof
+    if (!$proof.DisabledBootKeptSignInTasks -or !$proof.ManualStart.DashboardAndRouterReady) {
+        throw 'Disabling at-boot startup changed the original sign-in tasks or prevented manual startup.'
+    }
+    Set-McctlBootStartup (Get-MachineState) $payload $credential
+    if ((Get-McctlBootStartupStatus (Get-MachineState) $payload) -cne 'runUnverified') {
+        throw 'The boot tasks must be installed again before testing uninstall.'
+    }
+    $proof.KeepDistro = Invoke-OwnerPhase KeepDistro 8
+    Save-Proof
 } finally {
     try {
         if ($created -and ($phases -match '-Prepare$')) {
