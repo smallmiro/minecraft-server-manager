@@ -1,9 +1,10 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Artifacts, [switch]$Repair)
+param([Parameter(Mandatory)][string]$Artifacts, [switch]$Repair, [switch]$NpmRepair)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $windows = Get-CimInstance Win32_OperatingSystem
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -14,6 +15,7 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or $windows.ProductType -eq 1 -or
 
 $system = [Environment]::SystemDirectory
 $shell = Join-Path $system 'WindowsPowerShell/v1.0/powershell.exe'
+$windowsPathWithNode = $env:PATH
 $env:PATH = ($system, $env:SystemRoot, (Split-Path $shell -Parent)) -join ';'
 if (Get-Command -Name node.exe,npm.cmd -ErrorAction SilentlyContinue) {
     throw 'Windows Node.js or npm is accessible to the ZIP test.'
@@ -83,6 +85,70 @@ function Test-DashboardLogin([string]$Email, [string]$Password) {
     return $login.StatusCode -eq 200 -and $session.user.email -ceq $Email -and $page.StatusCode -eq 200
 }
 
+function Install-RepairLauncher {
+    $env:PATH = $windowsPathWithNode
+    $public = 'https://registry.npmjs.org/@minecraft-docker/mcctl-wsl/-/mcctl-wsl-3.3.2.tgz'
+    $tarball = Join-Path $Artifacts 'mcctl-wsl-3.3.2.tgz'
+    Invoke-WebRequest -UseBasicParsing -Uri $public -OutFile $tarball
+    if ((Get-FileHash -LiteralPath $tarball -Algorithm SHA256).Hash -cne
+        'D9F161859918A6058B86D44FA9024F4649F24FCFE9322380813694128D77326E') {
+        throw 'The 3.3.2 public Windows tarball failed its official build digest.'
+    }
+    $prefix = Join-Path $Artifacts 'installed-npm'
+    & npm.cmd install --global --prefix $prefix --ignore-scripts --no-audit --no-fund --loglevel error $tarball | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not install the public repair launcher.' }
+    $launcher = Join-Path $prefix 'mcctl-wsl.cmd'
+    $version = & $launcher --version --locale ja
+    if ($LASTEXITCODE -ne 0 -or $version -cne '3.3.2') { throw 'Unexpected repair launcher version.' }
+
+    # Leave the package intact except for the hosted runner eligibility checks.
+    $backend = Join-Path $prefix 'node_modules/@minecraft-docker/mcctl-wsl/installer/steps/Windows.ps1'
+    $source = [IO.File]::ReadAllText($backend)
+    $clientOnly = ' -or $os.ProductType -ne 1'
+    $requireUnelevated = 'if ((New-Object Security.Principal.WindowsPrincipal($identity)).IsInRole($admins))'
+    foreach ($clause in $clientOnly,$requireUnelevated) {
+        if ([regex]::Matches($source,[regex]::Escape($clause)).Count -ne 1) { throw 'Host eligibility check changed.' }
+    }
+    $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false)')
+    [IO.File]::WriteAllText($backend,$source,[Text.UTF8Encoding]::new($false))
+    return $launcher
+}
+
+function Get-StoppedWorldPath($Context, [string]$Server) {
+    Invoke-Linux $Context @('mcctl','create',$Server,'-t','VANILLA','-v','1.21.8','--no-start') | Out-Null
+    foreach ($setting in @(@('MEMORY','2G'),@('VIEW_DISTANCE','4'),@('SIMULATION_DISTANCE','4'))) {
+        Invoke-Linux $Context (@('mcctl','config',$Server)+$setting) | Out-Null
+    }
+    Invoke-Linux $Context @('mcctl','start',$Server) | Out-Null
+    $container = "mc-$Server"
+    $deadline = [datetime]::UtcNow.AddMinutes(5)
+    do {
+        $health = Invoke-Linux $Context @('docker','inspect','--format','{{.State.Status}}/{{.State.Health.Status}}',$container) -AllowFailure
+        if ($health.Output -ceq 'running/healthy') { break }
+        Start-Sleep -Seconds 3
+    } while ([datetime]::UtcNow -lt $deadline)
+    if ($health.Output -cne 'running/healthy') { throw 'The fixture Minecraft world did not become healthy.' }
+    $level = Invoke-Linux $Context @('docker','exec',$container,'find','-L','/data','/worlds','-type','f','-name','level.dat','-print','-quit') -User root
+    if (!$level) { throw 'The running Minecraft container did not create level.dat.' }
+    $resolved = Invoke-Linux $Context @('docker','exec',$container,'readlink','-f','--',$level) -User root
+    $inspect = Invoke-Linux $Context @('docker','inspect',$container) -User root | ConvertFrom-Json
+    $world = $null
+    foreach ($path in $resolved,$level) {
+        $mount = $inspect.Mounts | Where-Object {
+            $path.StartsWith($_.Destination.TrimEnd('/') + '/', [StringComparison]::Ordinal)
+        } | Sort-Object { $_.Destination.Length } -Descending | Select-Object -First 1
+        if ($mount) {
+            $world = $mount.Source.TrimEnd('/') + $path.Substring($mount.Destination.Length)
+            break
+        }
+    }
+    if (!$world) { throw 'The world was not backed by a persistent mount.' }
+    Invoke-Linux $Context @('mcctl','stop',$Server) | Out-Null
+    $stopped = Invoke-Linux $Context @('docker','inspect','--format','{{.State.Running}}',$container) -AllowFailure
+    if ($stopped.ExitCode -eq 0 -and $stopped.Output -ceq 'true') { throw 'Stop the test world before comparing its checksum.' }
+    return $world
+}
+
 $proof = [ordered]@{
     Windows=$windows.Caption
     ZipSha256=$sha
@@ -96,6 +162,13 @@ $proof = [ordered]@{
     InstalledConfigurationPreserved=$false
     NoResumeSecret=$false
     CleanedUp=$false
+}
+$launcher = $null
+if ($NpmRepair) {
+    $proof.PublicNpmRepair = $false
+    $proof.GuestVersionUpdated = $false
+    $proof.GeneratedWorldPreserved = $false
+    $proof.ManualStartAfterWslStop = $false
 }
 $proofFile = Join-Path $env:RUNNER_TEMP 'mcctl-node-free-repair.json'
 function Save-Proof {
@@ -123,7 +196,7 @@ try {
     [IO.Directory]::CreateDirectory($stateDir) | Out-Null
     $context = New-InstallContext $stateDir $payload @{
         DistroName=$name; LinuxUser='ziprepair'; HostIp=$address; McctlSpec='3.3.1'
-        AdminEmail=$email; AdminName='ZIP Repair'; NoTelemetry=$true
+        AdminEmail=$email; AdminName='ZIP Repair'; NoTelemetry=$true; LanConsole='Disabled'; LanMinecraft='Disabled'
     }
     $context.Password = $password
     Save-LinuxCredential $context (ConvertTo-SecureString $linuxPassword -AsPlainText -Force)
@@ -141,11 +214,32 @@ try {
     $check = @('sha256sum',"$dataRoot/ecosystem.config.cjs","$dataRoot/.mcctl-admin.yml")
     $guestConfig = Invoke-Linux $context $check
     $log = Join-Path $stateDir 'install.log'
+    if ($NpmRepair) {
+        $stage = 'Create a persistent Minecraft world and stop it before repair'
+        $world = Get-StoppedWorldPath $context 'repairworld'
+        $worldArg = @('sha256sum','--',$world)
+        $worldHash = Invoke-Linux $context $worldArg -User root
+        if ($worldHash -cnotmatch '^[a-f0-9]{64}\s') { throw 'Could not hash the generated world.' }
+        $stage = 'Repair the ZIP installation using the public Windows npm launcher'
+        $launcher = Install-RepairLauncher
+        & $launcher repair --locale ja | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'The published npm repair command failed.' }
+        $repairState = Get-Content -LiteralPath $statePath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $proof.PublicNpmRepair = $repairState.McctlSpec -ceq '3.3.2' -and $repairState.Locale -ceq 'ja'
+        $proof.GuestVersionUpdated = (Invoke-Linux $context @('mcctl','--version')) -match '\b3\.3\.2\b'
+        $proof.GeneratedWorldPreserved = (Invoke-Linux $context $worldArg -User root) -ceq $worldHash
+        if (!$proof.PublicNpmRepair -or !$proof.GuestVersionUpdated -or !$proof.GeneratedWorldPreserved) {
+            throw 'The cross-channel repair did not update and preserve the installed instance.'
+        }
+        $proof.RepairDashboardLogin = Test-DashboardLogin $email $password
+        if (!$proof.RepairDashboardLogin) { throw 'The original administrator could not log in after the npm repair.' }
+    }
     $before = @(Get-Content -LiteralPath $log).Count
     Save-Proof
 
-    $stage = 'Reopening the completed installation in another PowerShell process'
-    & $shell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File $PSCommandPath -Artifacts $Artifacts -Repair
+    $stage = 'Reopening the completed installation in another process'
+    if ($NpmRepair) { & $launcher repair --locale ja | Out-Null }
+    else { & $shell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File $PSCommandPath -Artifacts $Artifacts -Repair }
     if ($LASTEXITCODE -ne 0) { throw 'The second installer workflow returned a failure.' }
     $reused = @(Get-Content -LiteralPath $log | Select-Object -Skip $before | ForEach-Object {
         if ($_ -match '\sReused: (Preflight|WSL|Distribution|Provision|Services|Verify|System)$') { $Matches[1] }
@@ -162,6 +256,17 @@ try {
     if (!$proof.AllStepsReused -or !$proof.RegistrationPreserved -or !$proof.LinuxCredentialPreserved -or
         !$proof.InstalledConfigurationPreserved -or !$proof.NoResumeSecret -or !$proof.RepairDashboardLogin) {
         throw 'The second installer workflow did not preserve the completed installation.'
+    }
+    if ($NpmRepair) {
+        $stage = 'Start the dashboard from the public npm launcher after stopping the fixture WSL registration'
+        Invoke-Wsl @('--terminate',$name) | Out-Null
+        & $launcher start --open --locale ja | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'The public npm start command failed after WSL stopped.' }
+        $proof.ManualStartAfterWslStop = Test-DashboardLogin $email $password
+        $proof.GeneratedWorldPreserved = (Invoke-Linux $context $worldArg -User root) -ceq $worldHash
+        if (!$proof.ManualStartAfterWslStop -or !$proof.GeneratedWorldPreserved) {
+            throw 'The dashboard or persistent world did not survive the WSL restart.'
+        }
     }
 } catch {
     $proof.FailedStage = $stage
