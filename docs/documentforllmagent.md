@@ -1,7 +1,7 @@
 # mcctl - Docker Minecraft Server Management CLI
 
 > **Version**: 3.3.2
-> **Last Updated**: 2026-12-14
+> **Last Updated**: 2026-12-17
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
 ---
