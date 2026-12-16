@@ -181,19 +181,22 @@ try {
         if (!(Test-LoginJob $owner $definition $task)) { throw 'The expected Windows sign-in task was not installed.' }
         $originalTasks[$task] = Export-ScheduledTask -TaskName $task -TaskPath '\'
     }
-    $proof.ManualStart = Invoke-OwnerPhase Manual 6
-    $proof.DisabledBootKeptSignInTasks = !(Get-ScheduledTask -TaskName $names -ErrorAction SilentlyContinue) -and
+    $disabled = Invoke-OwnerPhase Disable 3
+    $proof.DisabledBootKeptSignInTasks = $disabled.Disabled -and
+        !(Get-ScheduledTask -TaskName $names -ErrorAction SilentlyContinue) -and
         @($loginJobs | Where-Object { (Export-ScheduledTask -TaskName $_ -TaskPath '\') -ceq $originalTasks[$_] }).Count -eq $loginJobs.Count
     Save-Proof
-    if (!$proof.DisabledBootKeptSignInTasks -or !$proof.ManualStart.DashboardAndRouterReady) {
-        throw 'Disabling at-boot startup changed the original sign-in tasks or prevented manual startup.'
-    }
+    if (!$proof.DisabledBootKeptSignInTasks) { throw 'Disabling at-boot startup changed the original sign-in tasks.' }
+    $manualError = $null
+    try { $proof.ManualStart = Invoke-OwnerPhase Manual 6 } catch { $manualError = $_ }
+    Save-Proof
     Set-McctlBootStartup (Get-MachineState) $payload $credential
     if ((Get-McctlBootStartupStatus (Get-MachineState) $payload) -cne 'runUnverified') {
         throw 'The boot tasks must be installed again before testing uninstall.'
     }
     $proof.KeepDistro = Invoke-OwnerPhase KeepDistro 8
     Save-Proof
+    if ($manualError) { throw $manualError }
 } finally {
     try {
         if ($created -and ($phases -match '-Prepare$')) {

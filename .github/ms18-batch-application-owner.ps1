@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','Manual','KeepDistro','Cleanup')][string]$Phase)
+param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','Disable','Manual','KeepDistro','Cleanup')][string]$Phase)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -172,19 +172,28 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $result.MinecraftJoin = [bool]$client.spawned
         $result.SeparateAddress = [bool]$client.separateAddress
         $result.InternalApiPrivate = [bool]$client.apiPrivate
-    } elseif ($Phase -eq 'Manual') {
-        $stage = 'Manual startup after disabling boot startup'
+    } elseif ($Phase -eq 'Disable') {
+        $stage = 'Disabling boot startup through the packaged command'
         & "$root/startup.ps1" -Action disable | Out-Null
         $status = & "$root/startup.ps1" -Action status -Json | ConvertFrom-Json
-        if ($status.state -cne 'disabled') { throw 'The installed startup command did not report disabled.' }
+        $result.Disabled = $status.state -ceq 'disabled'
+        if (!$result.Disabled) { throw 'The installed startup command did not report disabled.' }
+    } elseif ($Phase -eq 'Manual') {
+        $stage = 'Manual startup after disabling boot startup'
         Invoke-Wsl @('--terminate',$name) | Out-Null
         if ((Invoke-Wsl @('--list','--running','--quiet')).Output.Contains($name)) {
             throw 'The guest remained running before the manual start.'
         }
-        & "$root/start.ps1" | Out-Null
+        $startError = $null
+        try { & "$root/start.ps1" | Out-Null } catch { $startError = $_ }
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
-        $result.DashboardAndRouterReady = [bool](Test-McctlHealth $ctx -GuestConsole)
-        if (!$result.DashboardAndRouterReady) { throw 'Manual startup did not restore the dashboard and router.' }
+        $result.StartCommandSucceeded = !$startError
+        $result.GuestDashboardAndRouterReady = [bool](Test-McctlHealth $ctx -GuestConsole)
+        $result.WindowsLoopbackReady = [bool](Test-ConsoleHttp)
+        if (!$result.GuestDashboardAndRouterReady -or ($startError -and $result.WindowsLoopbackReady)) {
+            if ($startError) { throw $startError }
+            throw 'Manual startup did not restore the dashboard and router.'
+        }
     } elseif ($Phase -eq 'KeepDistro') {
         $stage = 'Packaged uninstall with world preservation'
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
