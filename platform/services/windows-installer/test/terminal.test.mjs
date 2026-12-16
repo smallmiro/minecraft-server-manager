@@ -436,6 +436,21 @@ test('startup controls use the same Windows installation and a local masked pass
   assert(status.args.includes('-Json'));
 });
 
+test('startup status explains a failed scheduled run and manual recovery in each locale', async () => {
+  for (const [locale, failure] of [['en', /last.*failed/i], ['ko', /실행.*실패/], ['ja', /前回.*失敗/]]) {
+    const h = harness({ results: { startup: { code: 0, data: { state: 'runFailed' } } } });
+    assert.equal(await runCli(['startup', 'status', '--locale', locale], h.options), 0);
+    assert.match(h.output.join('\n'), failure);
+    assert.match(h.output.join('\n'), /\nnpx\.cmd --yes "@minecraft-docker\/mcctl-wsl@3\.2\.1" start --open$/);
+  }
+});
+
+test('startup status can report that the last run has not been verified', async () => {
+  const h = harness({ results: { startup: { code: 0, data: { state: 'runUnverified' } } } });
+  assert.equal(await runCli(['startup', 'status'], h.options), 0);
+  assert.match(h.output.join('\n'), /no completed.*result/i);
+});
+
 test('PowerShell receives one UTF-8 JSON line and no credentials in argv', () => {
   const payload = {
     LinuxPassword: 'Linux\u30D1\u30B9-1', Password: 'Dashboard-password-2',

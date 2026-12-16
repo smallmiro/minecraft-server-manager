@@ -127,6 +127,7 @@ Describe 'Windows startup before sign-in' {
         Mock Install-BootFiles {}
         Mock Test-InstalledBootScript { $true }
         Mock Get-ScheduledTask { $null }
+        Mock Get-ScheduledTaskInfo { [pscustomobject]@{LastTaskResult=0} }
         Mock Unregister-ScheduledTask {}
         Mock Stop-ScheduledTask {}
         Mock Remove-ItemProperty {}
@@ -240,6 +241,75 @@ Describe 'Windows startup before sign-in' {
         Get-McctlBootStartupStatus $owner $installer | Should -Be 'enabled'
         Should -Invoke Register-BootJob -Times 1 -Exactly
         Should -Invoke Unregister-ScheduledTask -Times 0
+    }
+
+    It 'reports failure from either verified boot job even when both task definitions are valid' -ForEach @(
+        @{ failedTask='mcctl-boot-at-startup' }
+        @{ failedTask='mcctl-forward-at-startup' }
+    ) {
+        $owner.Tasks=@(Get-BootTaskNames)
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Test-BootJob { $true }
+        Mock Get-ScheduledTaskInfo { [pscustomobject]@{LastTaskResult=1} } -ParameterFilter {
+            $TaskName -eq $failedTask
+        }
+
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'runFailed'
+    }
+
+    It 'reports an unverified run when a verified task has not run yet' {
+        $owner.Tasks=@(Get-BootTaskNames)
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Test-BootJob { $true }
+        Mock Get-ScheduledTaskInfo { [pscustomobject]@{LastTaskResult=0x00041303} } -ParameterFilter {
+            $TaskName -eq 'mcctl-forward-at-startup'
+        }
+
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'runUnverified'
+    }
+
+    It 'reports an unverified run when Windows denies access to the last run information' {
+        $owner.Tasks=@(Get-BootTaskNames)
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Test-BootJob { $true }
+        Mock Get-ScheduledTaskInfo { throw 'access denied' }
+
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'runUnverified'
+    }
+
+    It 'waits for a running job to finish before judging its previous result' {
+        $owner.Tasks=@(Get-BootTaskNames)
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Running'} } -ParameterFilter {
+            $TaskName -eq 'mcctl-boot-at-startup'
+        }
+        Mock Test-BootJob { $true }
+
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'runUnverified'
+        Should -Invoke Get-ScheduledTaskInfo -Times 0 -Exactly -ParameterFilter { $TaskName -eq 'mcctl-boot-at-startup' }
+    }
+
+    It 'can verify registration before the jobs have a completed run' {
+        $owner.Tasks=@(Get-BootTaskNames)
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Test-BootJob { $true }
+        Mock Register-BootJob {}
+
+        { Set-McctlBootStartup $owner $installer $credential } | Should -Not -Throw
+        Should -Invoke Register-BootJob -Times 2 -Exactly
+        Should -Invoke Get-ScheduledTaskInfo -Times 0 -Exactly
+    }
+
+    It 'never reads run information for an incomplete or replaced boot pair' {
+        $owner.Tasks=@(Get-BootTaskNames)
+        Mock Get-ScheduledTask { [pscustomobject]@{Description=$owner.Id;State='Ready'} }
+        Mock Get-ScheduledTask { [pscustomobject]@{Description='replacement';State='Ready'} } -ParameterFilter {
+            $TaskName -eq 'mcctl-forward-at-startup'
+        }
+        Mock Test-BootJob { $Task.Description -eq $Owner.Id }
+
+        Get-McctlBootStartupStatus $owner $installer | Should -Be 'needsRepair'
+        Should -Invoke Get-ScheduledTaskInfo -Times 0 -Exactly
     }
 
     It 'disables the installed boot pair while preserving the independently installed login pair' {

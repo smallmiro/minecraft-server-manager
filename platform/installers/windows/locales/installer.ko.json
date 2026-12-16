@@ -4,6 +4,8 @@
   "RestartFailed": "다시 시작을 요청할 수 없습니다. 수동으로 다시 시작하기 전에 저장된 설치 상태를 확인하거나 복구하세요.",
   "BootStartupSplitToken": "로그인 전 자동 시작에는 제한된 토큰을 사용할 수 있는 Windows 관리자 계정이 필요합니다. UAC가 켜진 일반 관리자 계정을 사용하세요.",
   "BootStartupEnabled": "Windows 로그인 전 자동 시작을 켰습니다.",
+  "BootStartupRunFailed": "Windows 로그인 전 자동 시작의 마지막 실행이 실패했습니다. 작업 스케줄러의 마지막 실행 결과와 %LOCALAPPDATA%\\mcctl\\installer\\boot.log를 확인하세요. 수동으로 시작하려면 아래 명령을 실행하세요.\n.\\start.ps1 -Open",
+  "BootStartupRunUnverified": "완료된 자동 시작 결과를 확인할 수 없습니다. Windows가 시작된 뒤 작업 스케줄러를 확인하세요.",
   "BootStartupDisabled": "Windows 로그인 전 자동 시작을 껐습니다.",
   "BootStartupNeedsRepair": "Windows 로그인 전 자동 시작을 복구하려면 현재 Windows 계정 암호로 다시 설정하세요.",
   "BootStartupElevation": "로그인 전 자동 시작을 변경하려면 Windows 관리자 승인이 필요합니다.",

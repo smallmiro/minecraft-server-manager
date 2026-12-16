@@ -218,7 +218,7 @@ async function start(context, open) {
 }
 
 async function startup(context, action = 'status') {
-  const { io, t, interactive } = context;
+  const { io, t, interactive, version } = context;
   if (action === 'enable' && !interactive) {
     io.write(t('bootStartupConsole'));
     return 1;
@@ -229,12 +229,18 @@ async function startup(context, action = 'status') {
     return result.code;
   }
   const state = action === 'status' ? result.data?.state : action === 'enable' ? 'enabled' : 'disabled';
-  const labels = { enabled: 'bootStartupEnabled', disabled: 'bootStartupDisabled', needsRepair: 'bootStartupNeedsRepair' };
+  const labels = {
+    enabled: 'bootStartupEnabled',
+    disabled: 'bootStartupDisabled',
+    needsRepair: 'bootStartupNeedsRepair',
+    runFailed: 'bootStartupRunFailed',
+    runUnverified: 'bootStartupRunUnverified',
+  };
   if (!Object.hasOwn(labels, state)) {
     io.write(t('bootStartupFailed'));
     return 1;
   }
-  io.write(t(labels[state]));
+  io.write(t(labels[state], { version }));
   return 0;
 }
 

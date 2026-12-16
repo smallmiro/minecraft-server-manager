@@ -4,6 +4,8 @@
   "RestartFailed": "Setup could not request a restart. Review or repair the saved installation before restarting manually.",
   "BootStartupSplitToken": "Startup requires a Windows administrator account that supports a limited token. Use a regular administrator account with UAC enabled.",
   "BootStartupEnabled": "Startup before Windows sign-in is enabled.",
+  "BootStartupRunFailed": "The last startup before Windows sign-in failed. Check Last Run Result in Task Scheduler and %LOCALAPPDATA%\\mcctl\\installer\\boot.log. To start manually, run this command.\n.\\start.ps1 -Open",
+  "BootStartupRunUnverified": "No completed startup result could be verified. Check Task Scheduler after Windows starts.",
   "BootStartupDisabled": "Startup before Windows sign-in is disabled.",
   "BootStartupNeedsRepair": "Startup before Windows sign-in needs repair. Enable it again with the current Windows account password.",
   "BootStartupElevation": "Administrator approval is required to change startup before sign-in.",

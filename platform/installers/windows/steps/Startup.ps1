@@ -151,20 +151,41 @@ function Register-BootJob($Owner, $Name, [pscredential]$Credential, [switch]$For
     }
 }
 
-function Get-McctlBootStartupStatus($Owner, $Root, [switch]$IgnorePending) {
+function Get-McctlBootStartupStatus($Owner, $Root, [switch]$VerifyRegistration) {
     $expected = @(Get-BootTaskNames)
     $owned = 0
-    $configured = 0
-    foreach ($name in $expected) {
+    $configured = @(foreach ($name in $expected) {
         $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
         if ($name -notin $Owner.Tasks) { continue }
         $owned++
-        if (Test-BootJob $Owner $task $name) { $configured++ }
+        if (Test-BootJob $Owner $task $name) {
+            [pscustomobject]@{ Name=$name; State=$task.State }
+        }
+    })
+    if (!$owned) { return 'disabled' }
+    if ($configured.Count -ne $expected.Count -or (!$VerifyRegistration -and $Owner.BootStartupPending) -or
+        !(Test-InstalledBootScript $Owner $Root)) { return 'needsRepair' }
+    if ($VerifyRegistration) { return 'enabled' }
+
+    $allCompleted = $true
+    foreach ($task in $configured) {
+        $result = $null
+        if ($task.State -notin 'Queued','Running') {
+            try {
+                $result = (Get-ScheduledTaskInfo -TaskName $task.Name -TaskPath '\' -ErrorAction Stop).LastTaskResult
+            } catch {
+                # The scheduler may allow reading the task definition but deny its run information.
+            }
+        }
+        # Task Scheduler reports 0x41301 while running and 0x41303 before the first run.
+        if ($null -eq $result -or $result -in 0x00041301,0x00041303) {
+            $allCompleted = $false
+        } elseif ($result -ne 0) {
+            return 'runFailed'
+        }
     }
-    if ($configured -eq $expected.Count -and ($IgnorePending -or !$Owner.BootStartupPending) -and
-        (Test-InstalledBootScript $Owner $Root)) { return 'enabled' }
-    if ($owned) { return 'needsRepair' }
-    return 'disabled'
+    if ($allCompleted) { return 'enabled' }
+    return 'runUnverified'
 }
 
 function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
@@ -195,7 +216,7 @@ function Set-McctlBootStartup($Owner, $Root, [pscredential]$Credential) {
                 -Replace:($name -notin $pending)
             $registered++
         }
-        if ((Get-McctlBootStartupStatus $Owner $Root -IgnorePending) -ne 'enabled') { throw 'Boot startup verification failed.' }
+        if ((Get-McctlBootStartupStatus $Owner $Root -VerifyRegistration) -ne 'enabled') { throw 'Boot startup verification failed.' }
     } catch {
         # A refresh may already have replaced the credential of an existing task.
         # Roll back only new tasks and keep the existing pair available for retry.
