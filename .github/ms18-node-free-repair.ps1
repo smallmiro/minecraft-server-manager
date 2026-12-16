@@ -40,9 +40,9 @@ foreach ($file in 'lib/Engine.ps1','lib/Batch.ps1','steps/Windows.ps1','steps/Di
 # The hosted fixture substitutes only that eligibility check.
 function Test-WindowsHost($Context) {
     $state = $Context.State
-    if ($state.Distro -cne $name -or !$state.HostIp -or
-        !(Get-NetIPAddress -AddressFamily IPv4 -IPAddress $state.HostIp -ErrorAction SilentlyContinue)) {
-        throw 'The state does not describe the disposable Windows NIC and WSL installation.'
+    if ($state.Distro -cne 'minecraft-os') { throw 'Unexpected WSL distribution in the disposable state.' }
+    if (!$state.HostIp -or !(Get-NetIPAddress -AddressFamily IPv4 -IPAddress $state.HostIp -ErrorAction SilentlyContinue)) {
+        throw 'The recorded address does not belong to the disposable Windows NIC.'
     }
     return $true
 }
@@ -113,7 +113,8 @@ Write-Host "::add-mask::$password"
 Write-Host "::add-mask::$linuxPassword"
 $email = 'node-free-repair@example.test'
 $settings = Join-Path $env:USERPROFILE '.wslconfig'
-$oldSettings = if ([IO.File]::Exists($settings)) { [IO.File]::ReadAllBytes($settings) }
+$settingsExisted = [IO.File]::Exists($settings)
+$oldSettings = if ($settingsExisted) { ,([IO.File]::ReadAllBytes($settings)) }
 $context = $null
 $stage = 'Starting a clean WSL installation'
 try {
@@ -178,7 +179,7 @@ try {
         }
         $proof.CleanedUp = !(Find-Distribution $name) -and !(Get-MachineState)
     } finally {
-        if ($oldSettings) { [IO.File]::WriteAllBytes($settings,$oldSettings) }
+        if ($settingsExisted) { [IO.File]::WriteAllBytes($settings,$oldSettings) }
         elseif ([IO.File]::Exists($settings)) { [IO.File]::Delete($settings) }
         Save-Proof
     }
