@@ -1,0 +1,85 @@
+name: Start reviewed v3.3.2 release
+on:
+  push:
+    branches: [test/release-330-launch]
+    paths: ['.github/workflows/release-332-launch.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    if: github.repository == 'smallmiro/minecraft-server-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Create the reviewed annotated tag and start the official Release workflow
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          base = 'https://api.github.com/repos/smallmiro/minecraft-server-manager/'
+          tag = 'v3.3.2'
+          target = '5faca99a15c6e6833cdefb797e88ec9f3ddadb55'
+          head = '052ba93d759e2b4e6365861c4a361a76ff765f6d'
+          tree = 'f6b224f7ef9feb0552a13ca08021201c08566237'
+          headers = {
+              'Accept': 'application/vnd.github+json',
+              'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+              'X-GitHub-Api-Version': '2022-11-28',
+              'User-Agent': 'mcctl-release',
+              'Content-Type': 'application/json',
+          }
+
+          def api(path, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              with urlopen(Request(base + path, data=data, headers=headers), timeout=20) as response:
+                  raw = response.read()
+                  return json.loads(raw) if raw else None
+
+          pr = api('pulls/1017')
+          assert pr['merged'] and pr['base']['ref'] == 'develop'
+          assert pr['head']['sha'] == head and pr['merge_commit_sha'] == target
+          assert api('git/ref/heads/develop')['object']['sha'] == target
+          assert api('git/commits/' + target)['tree']['sha'] == tree
+          for run_id, name in ((49885768202, 'CI'), (49885768205, 'Windows installer')):
+              run = api(f'actions/runs/{run_id}')
+              assert run['head_sha'] == head and run['name'] == name and run['conclusion'] == 'success'
+          assert api('actions/workflows/release.yml')['state'] == 'active'
+
+          try:
+              ref = api('git/ref/tags/' + tag)
+          except HTTPError as error:
+              if error.code != 404:
+                  raise
+              ref = None
+
+          if ref is None:
+              obj = api('git/tags', {
+                  'tag': tag, 'message': 'Release ' + tag, 'type': 'commit', 'object': target,
+                  'tagger': {
+                      'name': 'github-actions[bot]',
+                      'email': '41898282+github-actions[bot]@users.noreply.github.com',
+                      'date': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+                  },
+              })
+              ref = api('git/refs', {'ref': 'refs/tags/' + tag, 'sha': obj['sha']})
+          assert ref['object']['type'] == 'tag'
+          assert api('git/tags/' + ref['object']['sha'])['object']['sha'] == target
+          print(f'{tag} points to {target}')
+
+          runs = api('actions/workflows/release.yml/runs?' + urlencode({'head_sha': target}))['workflow_runs']
+          if runs:
+              print('Release workflow URL:', runs[0]['html_url'])
+          else:
+              api('actions/workflows/release.yml/dispatches', {'ref': tag})
+              print(f'Dispatched release.yml on {tag}')
+          PY
