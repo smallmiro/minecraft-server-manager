@@ -441,7 +441,7 @@ test('startup status explains a failed scheduled run and manual recovery in each
     const h = harness({ results: { startup: { code: 0, data: { state: 'runFailed' } } } });
     assert.equal(await runCli(['startup', 'status', '--locale', locale], h.options), 0);
     assert.match(h.output.join('\n'), failure);
-    assert.match(h.output.join('\n'), /mcctl-wsl start --open/);
+    assert.match(h.output.join('\n'), /\nnpx\.cmd --yes "@minecraft-docker\/mcctl-wsl@3\.2\.1" start --open$/);
   }
 });
 

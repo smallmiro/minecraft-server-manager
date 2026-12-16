@@ -218,7 +218,7 @@ async function start(context, open) {
 }
 
 async function startup(context, action = 'status') {
-  const { io, t, interactive } = context;
+  const { io, t, interactive, version } = context;
   if (action === 'enable' && !interactive) {
     io.write(t('bootStartupConsole'));
     return 1;
@@ -240,7 +240,7 @@ async function startup(context, action = 'status') {
     io.write(t('bootStartupFailed'));
     return 1;
   }
-  io.write(t(labels[state]));
+  io.write(t(labels[state], { version }));
   return 0;
 }
 

@@ -4,7 +4,7 @@
   "RestartFailed": "再起動を要求できませんでした。手動で再起動する前に、保存したセットアップの状態を確認するか修復してください。",
   "BootStartupSplitToken": "サインイン前の自動起動には、制限付きトークンを使用できる Windows 管理者アカウントが必要です。UAC が有効な通常の管理者アカウントで実行してください。",
   "BootStartupEnabled": "Windows サインイン前の自動起動が有効です。",
-  "BootStartupRunFailed": "Windows サインイン前の自動起動は前回の実行に失敗しました。タスク スケジューラの前回の実行結果と %LOCALAPPDATA%\\mcctl\\installer\\boot.log を確認してください。 今すぐ起動するには .\\start.ps1 -Open を実行してください。",
+  "BootStartupRunFailed": "Windows サインイン前の自動起動は前回の実行に失敗しました。タスク スケジューラの前回の実行結果と %LOCALAPPDATA%\\mcctl\\installer\\boot.log を確認してください。 手動で起動するには、次のコマンドを実行してください。\n.\\start.ps1 -Open",
   "BootStartupRunUnverified": "完了した自動起動の結果を確認できません。Windows の起動後にタスク スケジューラを確認してください。",
   "BootStartupDisabled": "Windows サインイン前の自動起動は無効です。",
   "BootStartupNeedsRepair": "Windows サインイン前の自動起動を修復するには、現在の Windows アカウントのパスワードで再度有効にしてください。",
