@@ -67,6 +67,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -UseExisti
 3. 설치기는 systemd를 검사하고 Docker Engine, Docker CLI, containerd, Buildx, Docker Compose 플러그인, Node.js 22와 npm, PM2, CA 인증서와 다운로드 도구, `build-essential`, Python 3, 릴리스 버전에 맞는 mcctl CLI를 **WSL 내부에** 설치하거나 재사용합니다. 구성 요소마다 진행 중, 대기, 재사용, 검증 완료 또는 실패 상태를 표시합니다. Docker 데몬, Compose, mcctl의 SQLite 네이티브 의존성도 검증합니다. 선택한 Linux 사용자가 `docker` 그룹에 없다면 설치기가 그룹에 추가하고 그 사용자로 Docker 접근을 검증합니다. 이 그룹에 속하면 배포판에서 root와 같은 수준으로 Docker를 제어할 수 있습니다. [Docker 그룹 권한](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user)
 4. WSL을 활성화하려고 Windows 재부팅을 요청하면 작업을 저장하고 재시작한 다음 **같은 Windows 계정**으로 로그인하세요. 같은 버전의 설치 파일과 저장된 선택으로 이어서 설치합니다. 대시보드가 준비되면 [http://localhost:5000](http://localhost:5000)이 열립니다. 만든 대시보드 관리자 계정으로 로그인하세요. 아래 접속 예제를 따라 하려면 [Minecraft EULA](https://www.minecraft.net/eula)를 검토하고 서버를 만드세요.
 
+자동 재시작을 지원하는 버전에서 확인을 선택하면 30초 카운트다운이 시작됩니다. Ctrl+C로 취소한 뒤 나중에 직접 다시 시작할 수 있습니다. 자동화에서 이 동작을 요청하려면 npm의 `install` 또는 `repair` 명령에 `--restart`를, `install.ps1`에는 `-RestartWhenReady`를 추가하세요. 옵션 없이 실행한 비대화형 설치에서 재시작이 필요하면 기존과 같이 `3010`을 반환합니다.
+
 비밀 정보가 아닌 설치 설정과 진행 상태는 `%LOCALAPPDATA%\mcctl\installer\state.json`에 저장됩니다. 새 Linux 비밀번호는 별도의 `credentials.clixml`에 저장되며 설치한 Windows 계정의 DPAPI로 보호됩니다. 임시 대시보드 자격 증명은 재부팅 후 설치를 이어가는 동안 보호되며, 대시보드 초기화 후 삭제됩니다. Windows 연동을 제거하면 설치기에 보관된 자격 증명도 삭제됩니다.
 
 ## 재부팅 후 시작

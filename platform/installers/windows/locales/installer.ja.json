@@ -1,4 +1,7 @@
 {
+  "ChooseRestart": "30 秒のカウントダウン後に Windows を再起動しますか？ [y/N]",
+  "RestartCountdown": "{0} 秒後に Windows を再起動します。作業を保存してください。Ctrl+C で中止できます。",
+  "RestartFailed": "再起動を要求できませんでした。手動で再起動する前に、保存したセットアップの状態を確認するか修復してください。",
   "ChooseLanConsole": "プライベート LAN からダッシュボードへのアクセスを許可しますか？ [y/N]",
   "ChooseLanMinecraft": "プライベート LAN から Minecraft Java への接続を許可しますか？ [y/N]",
   "ChooseAutoStart": "Windows へのサインイン時に mcctl を起動しますか？ [y/N]",

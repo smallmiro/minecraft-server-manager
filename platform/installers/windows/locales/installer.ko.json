@@ -1,4 +1,7 @@
 {
+  "ChooseRestart": "30초 후 Windows를 다시 시작할까요? [y/N]",
+  "RestartCountdown": "{0}초 후 Windows를 다시 시작합니다. 작업을 저장하세요. 취소하려면 Ctrl+C를 누르세요.",
+  "RestartFailed": "다시 시작을 요청할 수 없습니다. 수동으로 다시 시작하기 전에 저장된 설치 상태를 확인하거나 복구하세요.",
   "ChooseLanConsole": "개인 LAN에서 대시보드 접근을 허용할까요? [y/N]",
   "ChooseLanMinecraft": "개인 LAN에서 Minecraft Java 접속을 허용할까요? [y/N]",
   "ChooseAutoStart": "Windows에 로그인할 때 mcctl을 시작할까요? [y/N]",

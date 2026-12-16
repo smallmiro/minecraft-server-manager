@@ -5,7 +5,7 @@ import { safeFailure, searchUrl } from './powershell.mjs';
 const commands = new Set(['install', 'start', 'network', 'repair', 'uninstall', 'tailscale']);
 const tailscaleActions = new Set(['setup', 'status', 'start', 'stop']);
 const booleans = { '--help': 'help', '-h': 'help', '--version': 'version', '-v': 'version',
-  '--open': 'open', '--keep-distro': 'keepDistro' };
+  '--open': 'open', '--keep-distro': 'keepDistro', '--restart': 'restart' };
 const values = { '--locale': 'locale', '--lan-console': 'lanConsole', '--lan-minecraft': 'lanMinecraft' };
 const cancelled = Symbol('cancelled');
 const cleanLine = (value) => typeof value === 'string' ? value.replace(/[\p{C}]/gu, '').trim() : '';
@@ -34,6 +34,7 @@ function parseArguments(argv) {
   }
   options.command ??= 'install';
   if ((options.open && options.command !== 'start') || (options.keepDistro && options.command !== 'uninstall') ||
+    (options.restart && !['install', 'repair'].includes(options.command)) ||
     ((options.lanConsole !== undefined || options.lanMinecraft !== undefined) && options.command !== 'network')) {
     options.invalid = true;
   }
@@ -43,9 +44,9 @@ function parseArguments(argv) {
 function printHelp(write, t) {
   write(t('helpUsage'));
   for (const [label, key] of [
-    ['install', 'helpInstall'], ['start [--open]', 'helpStart'],
+    ['install [--restart]', 'helpInstall'], ['start [--open]', 'helpStart'],
     ['network [--lan-console on|off] [--lan-minecraft on|off]', 'helpNetwork'],
-    ['repair', 'helpRepair'], ['uninstall [--keep-distro]', 'helpUninstall'],
+    ['repair [--restart]', 'helpRepair'], ['uninstall [--keep-distro]', 'helpUninstall'],
     ['tailscale [status|setup|start|stop]', 'helpTailscale'],
     ['--locale en|ko|ja', 'helpLocale'], ['--help | --version', 'helpFlags'],
   ]) write('  ' + label + '\n    ' + t(key));
@@ -378,6 +379,14 @@ async function install(context, args) {
     if (['plan-changed', 'linux-account-conflict'].includes(attempt.failure?.code)) plan = undefined;
     return attempt;
   }, context);
+  if (result.code === 3010 && result.restartId && (args.restart || (context.interactive &&
+    await context.io.confirm({
+      message: context.t('restartPrompt'), initialValue: false,
+      active: context.t('yes'), inactive: context.t('no'),
+    }) === true))) {
+    const restart = await runBackend('restart', context, { restartId: result.restartId });
+    if (restart.failure?.code === 'launch') context.io.write(context.t('restartFailed'));
+  }
   if (result.code !== 0) return result.code;
   context.io.write(context.t('done'));
   const code = await start(context, true);

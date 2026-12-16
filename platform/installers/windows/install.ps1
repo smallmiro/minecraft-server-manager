@@ -16,6 +16,8 @@ Opt in to disabling AC sleep and hibernation on the active Windows power plan.
 CLI version (defaults to the source checkout version) or a tarball path inside WSL.
 .PARAMETER UseExistingDistro
 Run a read-only check on this distribution. Pass -Yes to accept the changes.
+.PARAMETER RestartWhenReady
+Request a normal restart after a cancellable countdown when setup requires a reboot.
 .EXAMPLE
 .\install.ps1 -AdminEmail admin@example.com -AdminName Admin -NoTelemetry
 #>
@@ -40,6 +42,8 @@ param(
     [string]$DistroName,
     [switch]$Yes,
     [switch]$Resume,
+    [switch]$RestartWhenReady,
+    [ValidatePattern('^[a-f0-9]{32}$')][string]$RestartPending,
     [string]$McctlSpec
 )
 $ErrorActionPreference = 'Stop'
@@ -66,11 +70,27 @@ try {
 
 $code = 0
 $retry = $false
+$restart = $false
+$restartId = $null
 $interactive = !$WizardInput -and !$TerminalInput -and ![Console]::IsInputRedirected
 try {
     $options = @{} + $PSBoundParameters
     if ($Locale) { $options.Locale = Resolve-InstallerLocale $Locale }
     $options.EnforcePendingVersion = $true
+    if ($RestartPending) {
+        $messages = Get-InstallerOperationMessages $PSScriptRoot (Join-Path $directory 'state.json') $Locale
+        try {
+            $restartOptions = @{ Resume = $true }
+            if ($McctlSpec) { $restartOptions.McctlSpec = $McctlSpec }
+            $context = New-InstallContext $directory $PSScriptRoot $restartOptions
+            Invoke-InstallerRestart $context $messages $RestartPending
+        } catch {
+            Write-Warning $messages.RestartFailed
+            exit 1
+        }
+        exit 0
+    }
+    Clear-InstallerRestartCheckpoint $directory
     $context = New-InstallContext $directory $PSScriptRoot $options
     if ($interactive) {
         $context.Messages = Get-InstallerMessages $PSScriptRoot $context.State.Locale
@@ -134,6 +154,12 @@ try {
         if ([Console]::IsInputRedirected -and !$context.Password) { $context.Password = [Console]::ReadLine() }
         Save-RebootCredentials $context
         $code = 3010
+        if (!$WizardInput) {
+            $restartId = [guid]::NewGuid().ToString('N')
+            $context.State | Add-Member NoteProperty RestartCheckpoint $restartId -Force
+            Save-InstallState $context
+        }
+        $restart = $RestartWhenReady -and !$WizardInput -and !$TerminalInput
     } else {
         $code = 1
         $cause = $_.Exception
@@ -145,9 +171,13 @@ try {
     $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message
     if ($TerminalInput) {
         [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $failure.Component, $failure.Code)
+        if ($restartId) { [Console]::WriteLine("MCCTL_RESTART`t{0}", $restartId) }
     } elseif ($interactive) {
         $messages = Get-InstallerOperationMessages $PSScriptRoot (Join-Path $directory 'state.json') $Locale
-        if ($code -eq 3010) { Write-Host $messages.RebootRequired }
+        if ($code -eq 3010) {
+            Write-Host $messages.RebootRequired
+            if (!$RestartWhenReady) { $restart = Read-InstallerRestartChoice $messages }
+        }
         elseif ($code -eq 1223) { Write-Warning $messages.UacCancelled }
         elseif ($context) { $retry = Invoke-InstallerRecovery $context $failure }
         else {
@@ -168,5 +198,8 @@ if ($retry) {
     }
     & $PSCommandPath @retryOptions
     $code = $LASTEXITCODE
+}
+if ($restart -and $restartId) {
+    & $PSCommandPath -RestartPending $restartId -Locale $context.State.Locale -McctlSpec $context.State.McctlSpec
 }
 exit $code
