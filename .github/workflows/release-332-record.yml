@@ -1,0 +1,133 @@
+name: Record the verified v3.3.2 release
+on:
+  push:
+    branches: [test/release-330-launch]
+    paths: ['.github/workflows/release-332-record.yml']
+
+permissions:
+  actions: read
+  contents: write
+  issues: write
+
+jobs:
+  record:
+    if: github.repository == 'smallmiro/minecraft-server-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3.3.2
+          persist-credentials: false
+      - name: Verify public packages and record the release in milestone 18
+        run: |
+          python3 - <<'PY'
+          from base64 import b64encode
+          from hashlib import sha256, sha512
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          from urllib.parse import quote
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+          import time
+
+          def command(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          def github(endpoint):
+              return json.loads(command("gh", "api", endpoint))
+
+          def download(url):
+              for attempt in range(4):
+                  try:
+                      request = Request(url, headers={"Cache-Control": "no-cache"})
+                      with urlopen(request, timeout=20) as response:
+                          return response.read()
+                  except HTTPError as error:
+                      if error.code != 404 or attempt == 3:
+                          raise
+                      time.sleep(5)
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          target = "5faca99a15c6e6833cdefb797e88ec9f3ddadb55"
+          version = "3.3.2"
+          tag = f"v{version}"
+          run_id = 49887449678
+          assert command("git", "rev-parse", "HEAD") == target
+          run = github(f"repos/{repo}/actions/runs/{run_id}")
+          assert run["head_sha"] == target and run["conclusion"] == "success"
+          jobs = github(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+          for job_name in ("Publish to npm", "Verify the published guest CLI for Windows",
+                           "Publish the verified Windows terminal release", "Deploy Documentation"):
+              assert any(j["name"] == job_name and j["conclusion"] == "success" for j in jobs), job_name
+
+          release_endpoint = f"repos/{repo}/releases/tags/{tag}"
+          release = github(release_endpoint)
+          assert not release["draft"] and release["tag_name"] == tag
+          assets = {item["name"]: item for item in release["assets"]}
+          zip_name = f"mcctl-wsl-{version}.zip"
+          checksums = download(assets["SHA256SUMS"]["browser_download_url"]).decode()
+          digest = sha256(download(assets[zip_name]["browser_download_url"])).hexdigest()
+          assert checksums == f"{digest}  {zip_name}\n"
+          print(f"Verified ZIP SHA-256 {digest}")
+
+          names = ("shared", "mod-source-modrinth", "mcctl", "mcctl-api", "mcctl-console", "mcctl-wsl")
+          for name in names:
+              package = f"@minecraft-docker/{name}"
+              item = json.loads(download(f"https://registry.npmjs.org/{quote(package, safe='')}/{version}"))
+              assert item["name"] == package and item["version"] == version
+              assert item["dist"]["integrity"].startswith("sha512-")
+              assert item["dist"]["attestations"]["provenance"]
+              if name == "mcctl-wsl":
+                  assert item["os"] == ["win32"]
+                  tarball = download(item["dist"]["tarball"])
+                  assert sha256(tarball).hexdigest() == "d9f161859918a6058b86d44fa9024f4649f24fcfe9322380813694128d77326e"
+                  assert item["dist"]["integrity"] == "sha512-" + b64encode(sha512(tarball).digest()).decode()
+              else:
+                  assert item["gitHead"] == target
+              print(f"Verified {package}@{version}")
+
+          original = release["body"]
+          assert f"<!-- mcctl-windows-terminal-release:{tag} -->" in original
+          section = f"## Container images checked for {version}"
+          if section not in original:
+              pins = json.loads(Path("image-pins.json").read_text())
+              assert pins["release"] == version
+              root = f"https://github.com/{repo}/blob/{tag}/docs/getting-started"
+              guides = ("windows.md", "windows.ko.md", "windows.ja.md")
+              for guide in guides:
+                  assert Path("docs/getting-started", guide).is_file()
+              rows = ["## Windows installation guides", "",
+                      f"[English]({root}/windows.md) · [한국어]({root}/windows.ko.md) · [日本語]({root}/windows.ja.md)",
+                      "", section, "", f"The registries were checked on {pins['checkedAt']}.", "",
+                      "| Image | Manifest digest | Published platforms |", "| --- | --- | --- |"]
+              for image in pins["images"]:
+                  rows.append(f"| `{image['image']}` | `{image['digest']}` | {', '.join(image['platforms'])} |")
+              path = Path(os.environ["RUNNER_TEMP"]) / "mcctl-332-release-notes.md"
+              path.write_text(original.rstrip() + "\n\n" + "\n".join(rows) + "\n", encoding="utf-8")
+              assert github(release_endpoint)["body"] == original
+              command("gh", "release", "edit", tag, "--repo", repo, "--notes-file", str(path))
+              assert section in github(release_endpoint)["body"]
+
+          milestone_endpoint = f"repos/{repo}/milestones/18"
+          milestone = github(milestone_endpoint)
+          assert milestone["title"] == "Windows Support - WSL2 Installer" and milestone["state"] == "open"
+          description = milestone["description"]
+          marker = f"## {version} 공개 배포"
+          if marker not in description:
+              body = description.rstrip() + "\n\n" + marker + "\n\n"
+              body += (
+                  f"- Windows 전용 npm 런처 `@minecraft-docker/mcctl-wsl@{version}`과 같은 버전의 PowerShell ZIP을 공개했다. "
+                  "Ubuntu 다운로드 진행 표시, WSL 설정 후 선택형 재시작, npm 오류 진단을 개선했다. "
+                  f"[npm](https://www.npmjs.com/package/@minecraft-docker/mcctl-wsl/v/{version}) · "
+                  f"[GitHub 릴리스]({release['html_url']}) · [배포 검증]({run['html_url']})\n"
+                  "- 실제 Windows 11에서 npm 첫 설치와 재부팅 재개, 로그인 전 자동 시작, 외부 네트워크의 Tailscale 접속을 계속 검증한다.\n"
+              )
+              assert github(milestone_endpoint)["description"] == description
+              command("gh", "api", "--method", "PATCH", milestone_endpoint, "-f", f"description={body}", "--silent")
+              assert marker in github(milestone_endpoint)["description"]
+          PY
