@@ -34,7 +34,7 @@ if ($Phase -eq 'Import') {
     $proof = [ordered]@{
         Platform=$windows.Caption; Release=$version; ZipVerified=$false; Stage='checking the archive'
         ImportedWsl2=$false; NativeConsole=$false; Provisioned=$false; CleanedUp=$false
-        PackageColumns=[ordered]@{}
+        PackageColumns=[ordered]@{}; UnmatchedPackageRows=[ordered]@{}
     }
     Save-Proof $proof
     $zipName = "mcctl-wsl-$version.zip"
@@ -94,6 +94,7 @@ switch ($Phase) {
     'Record' {
         $expectedPackages = 'ca-certificates','docker-engine','docker-compose','nodejs','npm','pm2','mcctl','sqlite'
         $proof.PackageColumns = [ordered]@{}
+        $proof.UnmatchedPackageRows = [ordered]@{}
         $proof.Stage = 'opening the native console'
         Save-Proof $proof
         try {
@@ -118,21 +119,35 @@ switch ($Phase) {
                 $caption = $Context.Messages.Components.$name
                 if (!$caption) { $caption = $name }
                 $label = '{0}: {1}' -f $Context.Messages.('Status' + $event.Groups['status'].Value),$caption
-                $row = $script:terminal.CursorPosition.Y - 1
-                if ($row -lt 0) { throw 'The progress row was outside the native console buffer.' }
+                $cursor = $script:terminal.CursorPosition
                 $width = $script:terminal.BufferSize.Width
-                $rectangle = [Management.Automation.Host.Rectangle]::new(0,$row,$width - 1,$row)
-                $cells = $script:terminal.GetBufferContents($rectangle)
-                $line = [Text.StringBuilder]::new()
-                $columns = [Collections.Generic.List[int]]::new()
-                for ($i=0; $i -lt $width; $i++) {
-                    $cell = $cells[0,$i]
-                    if ($cell.BufferCellType -eq [Management.Automation.Host.BufferCellType]::Trailing) { continue }
-                    $null = $line.Append($cell.Character)
-                    $columns.Add($i)
+                $column = -1
+                $nearby = @()
+                for ($row=$cursor.Y; $row -ge [Math]::Max(0,$cursor.Y - 4); $row--) {
+                    $rectangle = [Management.Automation.Host.Rectangle]::new(0,$row,$width - 1,$row)
+                    $cells = $script:terminal.GetBufferContents($rectangle)
+                    $line = [Text.StringBuilder]::new()
+                    $columns = [Collections.Generic.List[int]]::new()
+                    for ($i=0; $i -lt $width; $i++) {
+                        $cell = $cells[0,$i]
+                        if ($cell.BufferCellType -eq [Management.Automation.Host.BufferCellType]::Trailing) { continue }
+                        $null = $line.Append($cell.Character)
+                        $columns.Add($i)
+                    }
+                    $text = $line.ToString()
+                    $offset = $text.IndexOf($label,[StringComparison]::Ordinal)
+                    if ($offset -ge 0) {
+                        $column = $columns[$offset]
+                        break
+                    }
+                    $package = $text.IndexOf($name,[StringComparison]::Ordinal)
+                    if ($package -ge 0 -and $package -le 28 -and $text.TrimEnd().EndsWith($name,[StringComparison]::Ordinal)) {
+                        $prefix = $text.Substring(0,$package)
+                        $nearby += @{ Row=$row - $cursor.Y; PackageColumn=$columns[$package]
+                            PrefixCodes=@($prefix.ToCharArray() | ForEach-Object { [int]$_ }) }
+                    }
                 }
-                $offset = $line.ToString().IndexOf($label,[StringComparison]::Ordinal)
-                $column = if ($offset -ge 0) { $columns[$offset] } else { -1 }
+                if ($column -lt 0) { $proof.UnmatchedPackageRows[$name] = @{ CursorX=$cursor.X; Nearby=$nearby } }
                 if (!$proof.PackageColumns.Contains($name) -or $column -ne 0) { $proof.PackageColumns[$name] = $column }
                 Save-Proof $proof
             }
