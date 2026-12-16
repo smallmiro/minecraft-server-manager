@@ -119,6 +119,8 @@ switch ($Phase) {
                 $caption = $Context.Messages.Components.$name
                 if (!$caption) { $caption = $name }
                 $label = '{0}: {1}' -f $Context.Messages.('Status' + $event.Groups['status'].Value),$caption
+                # Some Windows consoles return the wide Hangul glyph in both cells without a trailing flag.
+                $wideLabel = [regex]::Replace($label,'[\uAC00-\uD7A3]','$0$0')
                 $cursor = $script:terminal.CursorPosition
                 $width = $script:terminal.BufferSize.Width
                 $column = -1
@@ -136,6 +138,7 @@ switch ($Phase) {
                     }
                     $text = $line.ToString()
                     $offset = $text.IndexOf($label,[StringComparison]::Ordinal)
+                    if ($offset -lt 0) { $offset = $text.IndexOf($wideLabel,[StringComparison]::Ordinal) }
                     if ($offset -ge 0) {
                         $column = $columns[$offset]
                         break
