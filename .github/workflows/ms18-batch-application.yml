@@ -1,0 +1,43 @@
+name: Windows WSL application startup jobs
+on:
+  push:
+    branches: [test/ms18-map-console]
+    paths:
+      - '.github/ms18-batch-application.ps1'
+      - '.github/ms18-batch-application-owner.ps1'
+      - '.github/workflows/ms18-batch-application.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  batch-application:
+    runs-on: windows-2025
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49812968740
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-batch-windows
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49807452729
+          name: ms18-field-guest-packages
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-batch-cli
+      - name: Exercise the installed startup jobs with a real dashboard and Minecraft world
+        shell: powershell
+        run: |
+          & .github/ms18-batch-application.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-batch-windows') -GuestPackages (Join-Path $env:RUNNER_TEMP 'mcctl-batch-cli')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-batch-application-proof
+          path: ${{ runner.temp }}/mcctl-batch-application-proof.json
+          if-no-files-found: error

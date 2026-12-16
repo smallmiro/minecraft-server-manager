@@ -1,0 +1,176 @@
+#requires -Version 5.1
+param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','Cleanup')][string]$Phase)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$expected = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'owner.txt'))
+$labPrefix = [IO.Path]::GetFullPath($env:ProgramData).TrimEnd('\') + '\mcctl-boot-app-'
+if (!$PSScriptRoot.StartsWith($labPrefix, [StringComparison]::OrdinalIgnoreCase) -or
+    $identity.User.Value -cne $expected -or (Get-Process -Id $PID).SessionId -ne 0) {
+    throw 'Use the isolated session-zero fixture task.'
+}
+$root = Join-Path $PSScriptRoot 'payload'
+$data = Join-Path $PSScriptRoot 'data'
+$stage = 'Loading package'
+$result = [ordered]@{}
+$name = 'minecraft-os'
+$server = 'bootfixture'
+$clientRoot = '/opt/mcctl-boot-peer'
+$stateDir = Join-Path $env:LOCALAPPDATA 'mcctl/installer'
+try {
+    foreach ($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','steps/Settings.ps1',
+        'steps/Guest.ps1','steps/Services.ps1','steps/Network.ps1','steps/Startup.ps1','steps/Power.ps1',
+        'steps/Integration.ps1','lib/Machine.ps1','mcctl-boot.ps1') {
+        . (Join-Path $root $script)
+    }
+    function GuestRoot([string[]]$Command,[string]$InputLine) {
+        $params = @{Arguments=@('--distribution',$name,'--user','root','--exec')+$Command}
+        if ($PSBoundParameters.ContainsKey('InputLine')) { $params.InputLine = $InputLine }
+        return (Invoke-Wsl @params).Output
+    }
+    function Wait-Game($Context) {
+        $until = (Get-Date).AddMinutes(4)
+        do {
+            $state = Invoke-Linux $Context @('docker','inspect','--format','{{.State.Status}}/{{.State.Health.Status}}',"mc-$server") -AllowFailure
+            if ($state.Output -ceq 'running/healthy') { return }
+            Start-Sleep -Seconds 3
+        } while ((Get-Date) -lt $until)
+        throw 'The Vanilla world did not become healthy.'
+    }
+
+    if ($Phase -eq 'Prepare') {
+        $stage = 'Isolated WSL registration'
+        $lxx = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+        if ((Get-ChildItem -LiteralPath $lxx -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('DistributionName') }) -or
+            (Get-MachineState) -or (Test-Path -LiteralPath $stateDir)) { throw 'The fixture owner is not clean.' }
+        [IO.File]::WriteAllText((Join-Path $env:USERPROFILE '.wslconfig'), "[wsl2]`r`nnetworkingMode=nat`r`nvmIdleTimeout=600000`r`n")
+        $ctx = New-InstallContext $stateDir $root @{
+            DistroName=$name; LinuxUser='bootqa'; McctlSpec='3.3.1'; NoAutoStart=$true; NoTelemetry=$true
+            AdminEmail='boot-check@example.test'; AdminName='Boot Check'
+        }
+        if (!(Test-WslFeature $ctx)) { throw 'The hosted runner cannot start WSL2.' }
+        $ctx.State | Add-Member NoteProperty LinuxAccountChecked $false
+        $password = 'Aa1!' + [guid]::NewGuid().ToString('N')
+        $ctx.Password = $password
+        Save-LinuxCredential $ctx (ConvertTo-SecureString ('Aa1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force)
+        Set-Distribution $ctx
+        $registration = Find-Distribution $name
+        if (!$registration -or $registration.Id -ne $ctx.State.DistroId -or $registration.Version -ne 2) {
+            throw 'The installer did not register the fixture distro.'
+        }
+        $route = GuestRoot @('ip','-4','route','show','default','dev','eth0')
+        if ($route -notmatch '^default via (\d+\.\d+\.\d+\.\d+) ') { throw 'No WSL gateway address.' }
+        $ctx.State.HostIp = $Matches[1]
+        Save-InstallState $ctx
+
+        $stage = 'Published guest and application setup'
+        Assert-DedicatedLinuxAccount $ctx
+        Invoke-InstallStep $ctx 'Provision' { Test-Provisioned $ctx } { Install-Provision $ctx }
+        Set-NewDistroPassword $ctx
+        Invoke-InstallStep $ctx 'Services' { Test-McctlServices $ctx } { Install-McctlServices $ctx }
+        Wait-McctlHealth $ctx
+        Invoke-Linux $ctx @('mcctl','create',$server,'-t','VANILLA','-v','1.21.8','--no-start') | Out-Null
+        foreach ($setting in @(@('MEMORY','2G'),@('ONLINE_MODE','FALSE'),@('VIEW_DISTANCE','4'),@('SIMULATION_DISTANCE','4'))) {
+            Invoke-Linux $ctx (@('mcctl','config',$server)+$setting) | Out-Null
+        }
+        Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null
+        Wait-Game $ctx
+        $stage = 'JSON readiness regression'
+        Invoke-Linux $ctx @('node','-e','require("node:fs").writeFileSync(require("node:os").homedir()+"/.mcctl-update-check.json",JSON.stringify({lastCheck:Date.now(),latestVersion:"99.0.0"}))') | Out-Null
+        $before = Invoke-Linux $ctx @('mcctl','console','service','status','--json') -AllowFailure
+        $result.BannerBeforeFix = $before.ExitCode -eq 0 -and $before.Output -match 'Update available:' -and
+            $before.Output -match '"healthy":\s*true' -and $before.Output -notmatch '^\s*\{'
+        if (!$result.BannerBeforeFix) { throw 'The published CLI did not reproduce the expected update banner.' }
+        $guestTarball = GuestRoot @('wslpath','-a',(Join-Path $PSScriptRoot 'candidate-cli.tgz'))
+        GuestRoot @('npm','install','--global','--prefix','/usr/local','--no-audit','--no-fund',$guestTarball) | Out-Null
+        $after = Invoke-Linux $ctx @('mcctl','console','service','status','--json') | ConvertFrom-Json
+        $result.FixedStatusJson = $after.healthy -eq $true
+        if (!$result.FixedStatusJson) { throw 'The patched CLI did not return healthy JSON.' }
+
+        $stage = 'Forwarding and peer preparation'
+        $owner = [pscustomobject]@{
+            Id=[guid]::NewGuid().ToString(); Sid=$identity.User.Value; Distro=$name; DistroId=$registration.Id; Mode='new'
+            HostIp=$ctx.State.HostIp; Destination=(Get-GuestAddress $ctx); NoAutoStart=$true; KeepAwake=$false
+            PublicNetwork=$true; DisableLanConsole=$false; DisableLanMinecraft=$false
+        }
+        Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root }
+        GuestRoot @('install','-d','-m','0755',$clientRoot) | Out-Null
+        $client = GuestRoot @('wslpath','-a',(Join-Path $PSScriptRoot 'ms18-idle-client.cjs'))
+        GuestRoot @('install','-m','0644',$client,"$clientRoot/client.cjs") | Out-Null
+        GuestRoot @('npm','install','--prefix',$clientRoot,'--no-fund','--no-audit','--save-exact','mineflayer@4.33.0') | Out-Null
+        # The disposable peer keeps its random dashboard credential only in the distro that is removed at cleanup.
+        $private = @{adminEmail=$ctx.State.AdminEmail;password=$password;player='MS18ColdBoot'}
+        GuestRoot @('sh','-c','umask 077; cat > "$1"','--',"$clientRoot/private.json") -InputLine ($private | ConvertTo-Json -Compress) | Out-Null
+        Invoke-Wsl @('--terminate',$name) | Out-Null
+        $result.WslStopped = -not (Invoke-Wsl @('--list','--running','--quiet')).Output.Contains($name)
+        $result.DistroId = $registration.Id
+        if (!$result.WslStopped) { throw 'The guest did not stop before the boot task test.' }
+    } elseif ($Phase -eq 'Peer') {
+        $stage = 'Boot log and separate client'
+        $ctx = New-InstallContext $stateDir $root @{Resume=$true}
+        $result.ConsoleReadyLog = [bool](Select-String -LiteralPath (Join-Path $stateDir 'boot.log') -Pattern ' Console ready$' -Quiet)
+        if (!$result.ConsoleReadyLog) { throw 'The production worker did not report console readiness.' }
+        Wait-Game $ctx
+        $owner = Get-MachineState
+        if ($owner.Sid -cne $identity.User.Value -or $owner.DistroId -ne $ctx.State.DistroId) { throw 'Unexpected peer installation.' }
+        $peerAddressPlan = @'
+import ipaddress, json, subprocess
+entry = json.loads(subprocess.check_output(["ip","-j","-4","address","show","dev","eth0"]))[0]["addr_info"][0]
+source = ipaddress.ip_interface(f'{entry["local"]}/{entry["prefixlen"]}')
+assert source.network.num_addresses >= 16
+print(str(source.network.broadcast_address-5)+"/"+str(source.network.prefixlen))
+'@
+        $peerCidr = GuestRoot @('python3','-') -InputLine $peerAddressPlan
+        $peer = $peerCidr.Split('/')[0]
+        if ($peer -in @($owner.HostIp,(Get-GuestAddress $ctx)) -or !(Test-WslNatPeer $peer)) { throw 'The peer address is unsuitable.' }
+        GuestRoot @('ip','netns','add','mcctl-boot-peer') | Out-Null
+        GuestRoot @('ip','link','add','link','eth0','name','ms18peer0','type','ipvlan','mode','l2') | Out-Null
+        GuestRoot @('ip','link','set','ms18peer0','netns','mcctl-boot-peer') | Out-Null
+        GuestRoot @('ip','-n','mcctl-boot-peer','addr','add',$peerCidr,'dev','ms18peer0') | Out-Null
+        GuestRoot @('ip','-n','mcctl-boot-peer','link','set','lo','up') | Out-Null
+        GuestRoot @('ip','-n','mcctl-boot-peer','link','set','ms18peer0','up') | Out-Null
+        $compose = @'
+const fs = require('node:fs');
+const [root, host, peer, routingName] = process.argv.slice(2);
+const config = JSON.parse(fs.readFileSync(root + '/private.json', 'utf8'));
+fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, routingName}), { mode: 0o600 });
+'@
+        $routing = "$server.$($owner.HostIp).nip.io"
+        GuestRoot @('node','-',$clientRoot,$owner.HostIp,$peer,$routing) -InputLine $compose | Out-Null
+        $client = GuestRoot @('ip','netns','exec','mcctl-boot-peer','node',"$clientRoot/client.cjs","$clientRoot/fixture.json") | ConvertFrom-Json
+        if (!$client.separateAddress -or !$client.dashboardLogin -or !$client.spawned -or !$client.apiPrivate) {
+            throw 'The separate network client proof is incomplete.'
+        }
+        $logs = GuestRoot @('docker','logs','--tail','80',"mc-$server")
+        if ($logs -notmatch 'MS18ColdBoot joined the game') { throw 'Vanilla did not record the join.' }
+        $result.DashboardLogin = [bool]$client.dashboardLogin
+        $result.MinecraftJoin = [bool]$client.spawned
+        $result.SeparateAddress = [bool]$client.separateAddress
+        $result.InternalApiPrivate = [bool]$client.apiPrivate
+    } else {
+        $stage = 'Removal of the disposable installation'
+        $owner = Get-MachineState
+        if ($owner -and $owner.Sid -ceq $identity.User.Value) {
+            Invoke-McctlMachineLock { Invoke-MachineSetup $owner $root -Remove }
+        }
+        $stateFile = Join-Path $stateDir 'state.json'
+        if (Test-Path -LiteralPath $stateFile) {
+            $state = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $registration = Find-Distribution $name
+            if ($state.Distro -ceq $name -and $registration -and $registration.Id -ceq $state.DistroId) {
+                Invoke-Wsl @('--unregister',$name) | Out-Null
+            }
+        }
+        $result.Removed = !(Find-Distribution $name) -and !(Get-MachineState) -and
+            !(Get-ScheduledTask -TaskName (Get-BootTaskNames) -ErrorAction SilentlyContinue)
+    }
+} catch {
+    $result.Stage = $stage
+    $result.Error = $_.Exception.Message
+}
+$target = Join-Path $data ($Phase + '.json')
+$staging = $target + '.tmp'
+[IO.File]::WriteAllText($staging,($result | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+[IO.File]::Move($staging,$target)
+if ($result.Error) { exit 1 }
