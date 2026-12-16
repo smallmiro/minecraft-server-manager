@@ -32,7 +32,7 @@ class Document(HTMLParser):
 site = Path(sys.argv[1])
 receipt = Path(sys.argv[2])
 current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-assert current == "ab4273a12895a58254e0a980ad2da056b764789b", current
+assert current == "5faca99a15c6e6833cdefb797e88ec9f3ddadb55", current
 locale_roots = {"en": site, "ko": site / "ko", "ja": site / "ja"}
 content = {
     "en": ("Windows 11", "dashboard"),
@@ -46,6 +46,7 @@ expected_controls = (
     "ip -4 route show scope link", "--profile tailscale down", "MINECRAFT_SUBNET", "docker network inspect",
     '$Version" repair', "--locale", "docker", "PM2",
 )
+restart_controls = ("--restart", "-RestartWhenReady", "Ctrl+C", "3010")
 results = {}
 for locale, root in locale_roots.items():
     guide = Document(root / "getting-started/windows/index.html")
@@ -53,12 +54,12 @@ for locale, root in locale_roots.items():
     assert guide.language == locale, (locale, guide.language)
     assert homepage.language == locale, (locale, homepage.language)
     assert any("getting-started/windows/" in link and not link.startswith("http") for link in homepage.links), locale
-    for phrase in (*content[locale], *expected_controls):
+    for phrase in (*content[locale], *expected_controls, *restart_controls):
         assert phrase in guide.text, (locale, phrase)
     assert "https://github.com/smallmiro/minecraft-server-manager/releases" in guide.links, locale
     results[locale] = {"localized": True, "navigation": True, "publishedReleaseLink": True,
-                       "releaseCommands": True, "dockerRecovery": True}
+                       "releaseCommands": True, "dockerRecovery": True, "restartAndCancellation": True}
 
-proof = {"release": "v3.3.1", "commit": current, "strictBuild": True, "windowsGuides": results}
+proof = {"release": "v3.3.2", "commit": current, "strictBuild": True, "windowsGuides": results}
 receipt.write_text(json.dumps(proof, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(json.dumps(proof, ensure_ascii=False, indent=2))
