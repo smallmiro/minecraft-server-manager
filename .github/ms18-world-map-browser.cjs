@@ -25,6 +25,7 @@ async function verifyWorldMapBrowser({ origin, world, email, password, playwrigh
     args: ['--use-gl=angle', '--use-angle=swiftshader'],
   });
   let stage = 'opening the login form';
+  let page;
   const mapRoot = origin + world + '/map/web/';
   const assets = [];
   try {
@@ -36,11 +37,13 @@ async function verifyWorldMapBrowser({ origin, world, email, password, playwrigh
       }
       return route.continue();
     });
-    const page = await context.newPage();
+    page = await context.newPage();
     page.setDefaultTimeout(30000);
-    await page.goto(origin + '/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill(password);
+    const loginPage = await page.goto(origin + '/login');
+    assert.equal(loginPage?.status(), 200, 'The login page did not load');
+    const form = page.getByTestId('auth-shell').locator('form');
+    await form.locator('input[type="email"]').fill(email);
+    await form.locator('input[type="password"]').fill(password);
     await Promise.all([
       page.waitForURL('**/dashboard'),
       page.getByRole('button', { name: 'Sign In', exact: true }).click(),
@@ -90,7 +93,8 @@ async function verifyWorldMapBrowser({ origin, world, email, password, playwrigh
     return { BrowserLogin: true, BrowserAnalyze: true, BrowserRender: true, ViewerCanvas: true, LoadedMapTile: true };
   } catch (error) {
     const lastAssets = assets.slice(-10).map(asset => `${asset.status} ${asset.path}`).join(', ');
-    throw new Error(`${stage}: ${error.message}${lastAssets ? ` | Map responses: ${lastAssets}` : ''}`);
+    const location = page && new URL(page.url()).pathname;
+    throw new Error(`${stage} (${location ?? 'no page'}): ${error.message}${lastAssets ? ` | Map responses: ${lastAssets}` : ''}`);
   } finally {
     await browser.close();
   }
