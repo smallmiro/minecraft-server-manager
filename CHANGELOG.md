@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-17
+
+### Added
+
+- Windows setup offers an optional, cancellable restart after enabling WSL when a restart is required. The saved installation resumes when the same Windows user signs in again (#1001).
+
+### Fixed
+
+- The npm installer keeps the localized Clack indicator active while downloading Ubuntu and suppresses the redundant Windows PowerShell progress stream (#892).
+- Windows setup identifies npm registry, network, TLS, installation and SQLite failures with sanitized recovery guidance (#1002).
+- The standalone PowerShell installer's recovery messages start on their own lines (#1003).
+- Commands that emit JSON keep upgrade notices out of their machine-readable output (#994).
+
 ## [3.3.1] - 2026-12-16
 
 ### Added

@@ -91,6 +91,12 @@ mcctl logs myserver
 
 ## Changelog
 
+### v3.3.2 (2026-12-17)
+
+- Windows setup offers a cancellable restart when WSL needs one and resumes at the next sign-in (#1001).
+- The npm installer keeps its Clack indicator responsive while downloading Ubuntu. Windows setup also improves npm failure messages and aligns standalone recovery output (#892, #1002, #1003).
+- Commands that emit JSON omit upgrade notices from the machine-readable output (#994).
+
 ### v3.3.1 (2026-12-16)
 
 - **Windows 11 terminal preview:** set up `minecraft-os` in WSL 2 with the versioned Windows npm launcher or a Node-free PowerShell ZIP.
