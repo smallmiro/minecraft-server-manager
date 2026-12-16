@@ -120,10 +120,19 @@ switch ($Phase) {
                 $label = '{0}: {1}' -f $Context.Messages.('Status' + $event.Groups['status'].Value),$caption
                 $row = $script:terminal.CursorPosition.Y - 1
                 if ($row -lt 0) { throw 'The progress row was outside the native console buffer.' }
-                $rectangle = [Management.Automation.Host.Rectangle]::new(0,$row,$script:terminal.BufferSize.Width - 1,$row)
+                $width = $script:terminal.BufferSize.Width
+                $rectangle = [Management.Automation.Host.Rectangle]::new(0,$row,$width - 1,$row)
                 $cells = $script:terminal.GetBufferContents($rectangle)
-                $line = -join @(foreach ($cell in $cells) { $cell.Character })
-                $column = $line.IndexOf($label,[StringComparison]::Ordinal)
+                $line = [Text.StringBuilder]::new()
+                $columns = [Collections.Generic.List[int]]::new()
+                for ($i=0; $i -lt $width; $i++) {
+                    $cell = $cells[0,$i]
+                    if ($cell.BufferCellType -eq [Management.Automation.Host.BufferCellType]::Trailing) { continue }
+                    $null = $line.Append($cell.Character)
+                    $columns.Add($i)
+                }
+                $offset = $line.ToString().IndexOf($label,[StringComparison]::Ordinal)
+                $column = if ($offset -ge 0) { $columns[$offset] } else { -1 }
                 if (!$proof.PackageColumns.Contains($name) -or $column -ne 0) { $proof.PackageColumns[$name] = $column }
                 Save-Proof $proof
             }
