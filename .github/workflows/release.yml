@@ -285,10 +285,15 @@ jobs:
             exit 0
           fi
           NOTES="$RUNNER_TEMP/release-notes.md"
-          PREV_TAG=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
-          if [ -n "$PREV_TAG" ] && ! git merge-base --is-ancestor "$PREV_TAG" HEAD^; then
-            PREV_TAG=""
-          fi
+          PUBLISHED_TAGS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          PREV_TAG=""
+          while IFS= read -r tag; do
+            if [ -n "$tag" ] && git merge-base --is-ancestor "refs/tags/$tag" HEAD^ 2>/dev/null; then
+              PREV_TAG="$tag"
+              break
+            fi
+          done <<< "$PUBLISHED_TAGS"
           {
             printf "## What's Changed\n\n"
             if [ -z "$PREV_TAG" ]; then
