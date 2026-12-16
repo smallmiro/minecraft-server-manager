@@ -44,7 +44,7 @@ expected_controls = (
     "start.ps1", "network.ps1", "tailscale.ps1", "uninstall.ps1", "--keep-distro",
     "--lan-console", "--lan-minecraft", "minecraft-os", "26.04.1", "http://localhost:5000",
     "ip -4 route show scope link", "--profile tailscale down", "MINECRAFT_SUBNET", "docker network inspect",
-    "repair.ps1", "--locale", "docker", "PM2",
+    '$Version" repair', "--locale", "docker", "PM2",
 )
 results = {}
 for locale, root in locale_roots.items():
