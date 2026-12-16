@@ -32,7 +32,7 @@ class Document(HTMLParser):
 site = Path(sys.argv[1])
 receipt = Path(sys.argv[2])
 current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-assert current == "d2fcb34f79d4db038ebc499c1b3262b35199b6ff", current
+assert current == "ab4273a12895a58254e0a980ad2da056b764789b", current
 locale_roots = {"en": site, "ko": site / "ko", "ja": site / "ja"}
 content = {
     "en": ("Windows 11", "dashboard"),
@@ -44,9 +44,7 @@ expected_controls = (
     "start.ps1", "network.ps1", "tailscale.ps1", "uninstall.ps1", "--keep-distro",
     "--lan-console", "--lan-minecraft", "minecraft-os", "26.04.1", "http://localhost:5000",
     "ip -4 route show scope link", "--profile tailscale down", "MINECRAFT_SUBNET", "docker network inspect",
-    "startup enable", "startup status", "startup disable", "startup.ps1",
-    "mcctl-boot-at-startup", "mcctl-forward-at-startup", "0x0", "boot.log", "Console ready",
-    "-Action enable", "-Action status", "-Action disable",
+    "repair.ps1", "--locale", "docker", "PM2",
 )
 results = {}
 for locale, root in locale_roots.items():
@@ -59,8 +57,8 @@ for locale, root in locale_roots.items():
         assert phrase in guide.text, (locale, phrase)
     assert "https://github.com/smallmiro/minecraft-server-manager/releases" in guide.links, locale
     results[locale] = {"localized": True, "navigation": True, "publishedReleaseLink": True,
-                       "candidateCommands": True, "dockerRecovery": True, "bootRecovery": True}
+                       "releaseCommands": True, "dockerRecovery": True}
 
-proof = {"commit": current, "strictBuild": True, "windowsGuides": results}
+proof = {"release": "v3.3.1", "commit": current, "strictBuild": True, "windowsGuides": results}
 receipt.write_text(json.dumps(proof, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(json.dumps(proof, ensure_ascii=False, indent=2))
