@@ -313,6 +313,33 @@ test('Tailscale passes no auth key and uses native terminal input for enrollment
   assert.deepEqual(status.args.slice(-3), ['-Action', 'status', '-Json']);
 });
 
+test('npm registry recovery names the failed package and retries without forwarding registry details', async () => {
+  let attempts = 0;
+  const h = harness({
+    input: ['google', 'retry'],
+    results: {
+      inspect: { code: 0, data: installed },
+      install: ({ onStatus }) => {
+        onStatus({ component: 'mcctl', state: 'active' });
+        if (++attempts === 2) {
+          onStatus({ component: 'mcctl', state: 'verified' });
+          return { code: 0 };
+        }
+        return { code: 1, failure: { component: 'mcctl', code: 'npm-unavailable',
+          message: 'https://alice:private-token@registry.example' } };
+      },
+    },
+  });
+  assert.equal(await runCli(['repair'], h.options), 0);
+  const output = h.output.join('\n');
+  assert.match(output, /mcctl failed \(npm-unavailable\)/);
+  assert.match(output, /package or version is unavailable/i);
+  assert.doesNotMatch(output, /PM2 failed|alice|private-token|registry.example/);
+  assert.match(decodeURIComponent(h.opened[0]), /mcctl\+npm-unavailable/);
+  assert.doesNotMatch(h.opened[0], /alice|private-token|registry.example/);
+  assert.equal(attempts, 2);
+});
+
 test('known diagnostics offer local recovery and retry without passing raw output to Google', async () => {
   let attempts = 0;
   const h = harness({

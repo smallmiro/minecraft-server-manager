@@ -498,6 +498,19 @@ Describe 'Plain PowerShell localization and recovery' {
         Get-InstallerSearchUrl $failure 'C:\private\guest-package.tgz' | Should -Not -Match 'private|guest-package'
     }
 
+    It 'reports a bounded npm registry error without writing raw package diagnostics' {
+        $ctx = New-InstallContext (Join-Path $TestDrive 'npm-error') $installer @{ McctlSpec = '3.3.1' }
+        Write-ProvisionProgress $ctx "MCCTL_NPM_FAILURE`tmcctl`tnpm-unavailable"
+        Write-ProvisionProgress $ctx "MCCTL_NPM_FAILURE`tpm2`tnpm-network`thttps://alice:private-token@registry.example"
+        $failure = Get-TerminalInstallFailure $ctx 1 'wsl installation failed'
+
+        $failure.Code | Should -BeExactly 'npm-unavailable'
+        $failure.Component | Should -BeExactly 'mcctl'
+        Get-Content -LiteralPath (Join-Path $ctx.Directory 'install.log') -Raw | Should -Match 'mcctl.*npm-unavailable'
+        Get-Content -LiteralPath (Join-Path $ctx.Directory 'install.log') -Raw | Should -Not -Match 'private-token|registry.example'
+        [uri]::UnescapeDataString((Get-InstallerSearchUrl $failure $ctx.State.McctlSpec)) | Should -Match '3\.3\.1.*mcctl.*npm-unavailable'
+    }
+
     It 'makes interactive LAN and sign-in choices opt in while honoring explicit options' {
         $ctx = New-InstallContext (Join-Path $TestDrive 'interactive-state') $installer @{ LanConsole='Enabled'; McctlSpec='3.3.0' }
         $ctx.Messages = Get-InstallerMessages $installer ja

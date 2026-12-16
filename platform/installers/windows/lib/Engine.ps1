@@ -163,6 +163,10 @@ function Get-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
     }
     elseif ($Detail -match 'planned changes differ|Review the (distribution|listed) changes') { 'plan-changed' }
     elseif ($Detail -match 'port.*(in use|already|owned|occupied)|portproxy owns') { 'port-in-use' }
+    elseif ($Context -and $Context.NpmFailure) {
+        $component = $Context.NpmFailure.Component
+        $Context.NpmFailure.Code
+    }
     elseif ($component -in 'package-index','docker-repository','nodejs-repository','ca-certificates','curl') { 'apt' }
     elseif ($component -eq 'preflight') { 'prerequisites' }
     elseif ($Detail -match 'Missing installer asset|requires a saved state|not found') { 'not-found' }

@@ -79,6 +79,11 @@
   "RecoveryLogMissing": "An installation log is not available yet.",
   "RecoverySelect": "Choose an action [4]",
   "Remediation": {
+    "npm-unavailable": "The npm package or version is unavailable. Check that the required version is published and accessible, then retry.",
+    "npm-network": "WSL could not reach the npm registry. Check DNS, the network connection, and any configured proxy, then retry.",
+    "npm-tls": "npm could not verify the registry certificate. Check the Windows clock and trusted CA certificates inside WSL, then retry.",
+    "npm-sqlite": "The native SQLite dependency failed to build. Check Node.js, build-essential and Python in WSL, then retry.",
+    "npm-install": "npm could not install the package. Check the recorded component and make sure WSL has free space, then retry.",
     "rootfs-download": "The pinned Ubuntu WSL image is unavailable. Check access to the Canonical release and archive sites, then retry.",
     "rootfs-checksum": "The Ubuntu WSL image did not pass verification. Obtain a verified installer and retry.",
     "linux-account-conflict": "A Linux user or group already has that name. Retry setup with a different Linux username.",

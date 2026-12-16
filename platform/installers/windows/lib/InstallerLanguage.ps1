@@ -70,6 +70,11 @@ function Read-InstallerLinuxCredential($Context, [switch]$PromptForNewUsername) 
 
 function Get-InstallerSearchUrl($Failure, [string]$Version) {
     $terms = @{
+        'npm-unavailable'='npm-unavailable npm package or version unavailable'
+        'npm-network'='npm-network npm registry connection failure'
+        'npm-tls'='npm-tls npm registry certificate verification'
+        'npm-sqlite'='npm-sqlite better-sqlite3 native build failure'
+        'npm-install'='npm-install npm global package installation'
         apt='APT package repository problem'
         'plan-changed'='review WSL provisioning changes'
         'linux-account-conflict'='Linux username already exists as a user or group'
