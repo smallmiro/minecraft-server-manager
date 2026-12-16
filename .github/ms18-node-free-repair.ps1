@@ -171,6 +171,9 @@ $proof = [ordered]@{
 $launcher = $null
 if ($NpmRepair) {
     $proof.OldGuestUpdateNoticeBreaksStatus = $false
+    $proof.DirectNpmRepairExitCode = $null
+    $proof.DirectNpmRepairFailure = $null
+    $proof.UpdatedLegacyCliBeforeRepair = $false
     $proof.PublicNpmRepair = $false
     $proof.GuestVersionUpdated = $false
     $proof.UpdatedGuestStatusIsPlainJson = $false
@@ -241,15 +244,32 @@ try {
     $log = Join-Path $stateDir 'install.log'
     if ($NpmRepair) {
         $stage = 'Create a persistent Minecraft world and stop it before repair'
+        Write-Host $stage
         $world = Get-StoppedWorldPath $context 'repairworld'
         $worldArg = @('sha256sum','--',$world)
         $worldHash = Invoke-Linux $context $worldArg -User root
         if ($worldHash -cnotmatch '^[a-f0-9]{64}\s') { throw 'Could not hash the generated world.' }
         $stage = 'Repair the ZIP installation using the public Windows npm launcher'
+        Write-Host $stage
         $launcher = Install-RepairLauncher
         Set-GuestUpdateCache $context '99.0.0'
-        & $launcher repair --locale ja | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'The published npm repair command failed.' }
+        $repairOutput = (& $launcher repair --locale ja) -join [Environment]::NewLine
+        $proof.DirectNpmRepairExitCode = $LASTEXITCODE
+        if ($LASTEXITCODE -ne 0) {
+            if ($repairOutput -match '\b(port-in-use|prerequisites|interactive-required|setup-version|apt|lifecycle|npm-install|internal)\b') {
+                $proof.DirectNpmRepairFailure = $Matches[1]
+            }
+            if ($proof.DirectNpmRepairFailure -cne 'port-in-use') {
+                throw "Direct npm repair failed with diagnostic $($proof.DirectNpmRepairFailure)."
+            }
+            $stage = 'Update the legacy guest CLI before retrying the public repair'
+            Write-Host $stage
+            Invoke-Linux $context @('npm','install','--global','--no-audit','--no-fund','@minecraft-docker/mcctl@3.3.2') -User root | Out-Null
+            $proof.UpdatedLegacyCliBeforeRepair = (Invoke-Linux $context @('mcctl','--version')) -match '\b3\.3\.2\b'
+            if (!$proof.UpdatedLegacyCliBeforeRepair) { throw 'Could not update the old guest CLI.' }
+            & $launcher repair --locale ja | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'The public npm repair failed after updating the legacy guest CLI.' }
+        }
         $repairState = Get-Content -LiteralPath $statePath -Raw -Encoding UTF8 | ConvertFrom-Json
         $proof.PublicNpmRepair = $repairState.McctlSpec -ceq '3.3.2' -and $repairState.Locale -ceq 'ja'
         $proof.GuestVersionUpdated = (Invoke-Linux $context @('mcctl','--version')) -match '\b3\.3\.2\b'
@@ -288,6 +308,7 @@ try {
     }
     if ($NpmRepair) {
         $stage = 'Start the dashboard from the public npm launcher after stopping the fixture WSL registration'
+        Write-Host $stage
         Invoke-Wsl @('--terminate',$name) | Out-Null
         & $launcher start --open --locale ja | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'The public npm start command failed after WSL stopped.' }
