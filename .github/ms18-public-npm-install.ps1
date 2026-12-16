@@ -27,6 +27,7 @@ $package = Join-Path $root 'node_modules/@minecraft-docker/mcctl-wsl'
 $installer = Join-Path $package 'installer'
 $version = & (Join-Path $root 'mcctl-wsl.cmd') --version
 if ($LASTEXITCODE -ne 0 -or $version -cne '3.3.1') { throw 'Unexpected public npm launcher version.' }
+Write-Host 'Pinned public npm package verified and installed.'
 
 $moduleUrl = ([uri](Join-Path $package 'src/messages.mjs')).AbsoluteUri
 $catalog = & node.exe --input-type=module -e "import { catalogs } from '$moduleUrl'; console.log(JSON.stringify(catalogs.ja))"
@@ -60,7 +61,7 @@ $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
     Windows11AndUnelevatedGatesSubstituted=$true
-    DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false
+    DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false; CustomLinuxUser=$false
     LinuxDpapiCredential=$false; ResumeSecretRemoved=$false; CleanedUp=$false
 }
 $settings = Join-Path $env:USERPROFILE '.wslconfig'
@@ -69,6 +70,7 @@ $ctx = $null
 try {
     [IO.File]::WriteAllLines($settings,[string[]]@('[wsl2]','networkingMode=nat'))
     Invoke-Wsl @('--shutdown') | Out-Null
+    Write-Host 'Clean fixture confirmed. Starting the public Clack terminal.'
     & python.exe -X utf8 (Join-Path $PSScriptRoot 'ms18-public-npm-install.py') $root
     if ($LASTEXITCODE -ne 0) { throw 'The public npm setup failed its interactive check.' }
     $ctx = New-InstallContext $stateDir $installer @{ Resume=$true }
@@ -77,9 +79,10 @@ try {
     $report.DedicatedWsl2 = $registered -and $registered.Version -eq 2 -and $registered.Id -ceq $ctx.State.DistroId
     $report.WindowsReady = $machine -and $machine.Ready -and $machine.DistroId -ceq $registered.Id -and $ctx.State.Completed -contains 'System'
     $report.SavedJapaneseLocale = $ctx.State.Locale -ceq 'ja'
+    $report.CustomLinuxUser = $ctx.State.LinuxUser -ceq 'clackfixture'
     $report.LinuxDpapiCredential = (Read-LinuxCredential $ctx) -is [pscredential]
     $report.ResumeSecretRemoved = !(Test-Path -LiteralPath (Join-Path $stateDir 'resume.clixml'))
-    foreach ($test in 'DedicatedWsl2','WindowsReady','SavedJapaneseLocale','LinuxDpapiCredential','ResumeSecretRemoved') {
+    foreach ($test in 'DedicatedWsl2','WindowsReady','SavedJapaneseLocale','CustomLinuxUser','LinuxDpapiCredential','ResumeSecretRemoved') {
         if (!$report[$test]) { throw "Failed to verify $test." }
     }
 } finally {

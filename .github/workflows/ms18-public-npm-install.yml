@@ -23,11 +23,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install the public npm package and exercise Japanese Clack in Windows PowerShell
+      - name: Prepare the ConPTY driver
         shell: powershell
         run: |
           python.exe -m pip install pywinpty==3.0.2
           if ($LASTEXITCODE -ne 0) { throw 'Could not install the test ConPTY driver.' }
+      - name: Install the public npm package and exercise Japanese Clack in Windows PowerShell
+        shell: powershell
+        timeout-minutes: 27
+        run: |
           & .github/ms18-public-npm-install.ps1
       - uses: actions/upload-artifact@v4
         if: always()

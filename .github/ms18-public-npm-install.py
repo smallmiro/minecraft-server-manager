@@ -68,7 +68,7 @@ class Terminal:
         self.raw += chunk
         return True
 
-    def expect(self, message, timeout=45):
+    def expect(self, message, timeout=45, track_progress=False):
         deadline = time.monotonic() + timeout
         while True:
             plain = ansi.sub("", self.raw).replace("\r", "")
@@ -76,6 +76,16 @@ class Terminal:
             if match >= 0:
                 self.cursor = match + len(message)
                 return
+            if track_progress:
+                final_states = (catalog["verified"], catalog["reused"])
+                for key, label in catalog.items():
+                    component = key.removeprefix("component:")
+                    if key.startswith("component:") and component not in messages["Components"] and any(
+                        label + " · " + state in plain for state in final_states
+                    ):
+                        messages["Components"].append(component)
+                        print(f"Verified terminal completion for {component}", flush=True)
+                        save()
             if catalog["recovery"] in plain[self.cursor:]:
                 observed = [
                     key[10:] for key, label in catalog.items()
@@ -128,7 +138,7 @@ try:
     terminal.expect("minecraft-os")
     terminal.pty.write("\r")
     messages["DedicatedDistributionSelected"] = True
-    terminal.answer("linuxUser", "clackfixture")
+    terminal.answer("linuxUser", "\x7f" * len("mcctl") + "clackfixture")
     terminal.answer("linuxPassword", linux_password)
     terminal.answer("linuxPasswordConfirm", linux_password)
     terminal.answer("adminName", "Clack fixture")
@@ -147,7 +157,7 @@ try:
     terminal.answer("consent", "\x1b[D")
     save()
     print("The public Clack wizard accepted the Japanese setup prompts.", flush=True)
-    terminal.expect(catalog["done"], 30 * 60)
+    terminal.expect(catalog["done"], 20 * 60, track_progress=True)
     terminal.expect(catalog["localDashboard"], 160)
     terminal.answer("tailscalePrompt")
     output = terminal.finish()
@@ -160,7 +170,8 @@ try:
     ):
         label = catalog["component:" + name]
         assert any(label + " · " + catalog[key] in output for key in ("verified", "reused")), name
-        messages["Components"].append(name)
+        if name not in messages["Components"]:
+            messages["Components"].append(name)
     verify_dashboard()
     messages["AuthenticatedDashboard"] = True
     print("The Windows-local dashboard accepted the account created by the wizard.", flush=True)
