@@ -1,0 +1,39 @@
+name: Milestone 18 interactive Node-free Windows ZIP
+
+on:
+  push:
+    branches: [test/ms18-map-console]
+    paths: ['.github/workflows/ms18-zip-terminal.yml', '.github/ms18-zip-terminal.ps1', '.github/ms18-zip-terminal.py']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-zip-console:
+    runs-on: windows-2025
+    timeout-minutes: 31
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run the released PowerShell installer in a Korean console
+        shell: powershell
+        timeout-minutes: 23
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python.exe -m pip install pywinpty==3.0.2 pyte==0.8.2
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the console test driver.' }
+          python.exe -m py_compile .github/ms18-zip-terminal.py
+          if ($LASTEXITCODE -ne 0) { throw 'The console test driver has invalid syntax.' }
+          & .github/ms18-zip-terminal.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-zip-terminal-proof
+          path: |
+            ${{ runner.temp }}/mcctl-zip-terminal/setup-proof.json
+            ${{ runner.temp }}/mcctl-zip-terminal/terminal-proof.json
+          if-no-files-found: error
