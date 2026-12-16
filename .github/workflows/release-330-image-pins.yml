@@ -1,0 +1,26 @@
+name: Verify v3.3.0 release image pins
+on:
+  push:
+    branches: [test/release-330-image-pins]
+    paths: ['.github/workflows/release-330-image-pins.yml']
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a235f3e3fbb9da0d7699e29b9cdda189d048613a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/pin-images.mjs 3.3.0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-330-image-pins
+          path: image-pins.json
+          if-no-files-found: error
