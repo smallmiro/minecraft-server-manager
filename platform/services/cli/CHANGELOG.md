@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.3.0]
+## [3.3.0] - 2026-12-16
 
 ### Added
 
@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Fresh installs ship their server Compose include template** (#955). `mcctl init` can generate `servers/compose.yml` so the router starts with a fresh workspace.
+- **Windows first install and recovery** (#979, #987, #990, #991, #992, #1000). Setup verifies that WSL 2 can start, falls back to Canonical's official archive for the pinned Ubuntu image, preserves the chosen language on resume, and reports APT failures with guidance.
+- **Windows installer output** (#1005, #1008). PowerShell displays progress on aligned lines and decodes elevated WSL output as UTF-8.
+- **World tools with the internal API** (#1007). Signed-in console users can render and analyze worlds through the loopback API without configuring a separate API key.
+- **WSL Docker network recovery and Tailscale enrollment** (#996, #998). The Windows guide covers overlapping Docker subnets, and setup allows one masked retry after a rejected Tailscale key.
 
 ## [3.2.1] - 2026-12-09
 

@@ -1,6 +1,6 @@
 {
   "release": "3.3.0",
-  "checkedAt": "2026-12-14",
+  "checkedAt": "2026-12-16",
   "images": [
     {
       "image": "eclipse-temurin:25-jre",
@@ -31,7 +31,7 @@
     },
     {
       "image": "itzg/minecraft-server:java8",
-      "digest": "sha256:35d5dfa39d2281232f7702c858965981952d692bd2a397e92553cbbfa9a45b3f",
+      "digest": "sha256:6d1f932ced0afa6d48bc62e4a48eb863939c5a52c10c624c66c00639d99dc6f0",
       "platforms": [
         "linux/amd64",
         "linux/arm/v7",
@@ -40,7 +40,7 @@
     },
     {
       "image": "itzg/minecraft-server:java17",
-      "digest": "sha256:65c635291ac1927347b01e21af29260156e5cffae62c1a12738dc72991a073fc",
+      "digest": "sha256:6c07c493382cbf3b4a4c9da389296b93dc97c9d5014fd7f204e3e67123d9915b",
       "platforms": [
         "linux/amd64",
         "linux/arm/v7",
@@ -49,7 +49,7 @@
     },
     {
       "image": "itzg/minecraft-server:java21",
-      "digest": "sha256:883a9884c3bdd131fe702aa950adeafc94938d165453518331d9a1d02fb4d9ee",
+      "digest": "sha256:9098b22a758b6d89a291211dc03e9708760ce2c746c57c03195dfc5bbff85160",
       "platforms": [
         "linux/amd64",
         "linux/arm64"
@@ -57,7 +57,7 @@
     },
     {
       "image": "itzg/minecraft-server:java25",
-      "digest": "sha256:9bbee43a27ee44b771d02958e5b759cc28efe59b8b6190be43b8ef0430ef625f",
+      "digest": "sha256:045e9d2cf555c0b1d06eec8b9e5831886f3f711403ca89367dd8c910644abbe4",
       "platforms": [
         "linux/amd64",
         "linux/arm64",
