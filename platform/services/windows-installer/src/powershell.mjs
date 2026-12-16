@@ -163,7 +163,9 @@ export function createBackend({ env = process.env, root = installerRoot() } = {}
         },
       });
       if (result.code !== 0) {
-        return { ...result, failure: failure ?? result.failure, restartId: result.code === 3010 ? restartId : undefined };
+        const diagnostic = { ...result, failure: failure ?? result.failure };
+        if (result.code === 3010 && restartId) diagnostic.restartId = restartId;
+        return diagnostic;
       }
       if (!readsJson) return result;
       try {
