@@ -4,6 +4,8 @@ const net = require('node:net');
 const mineflayer = require('mineflayer');
 
 const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''));
+const mode = process.argv[3] ?? 'both';
+assert(['both', 'console-only', 'game-only'].includes(mode), 'Unexpected LAN test mode');
 const origin = `http://${config.host}:5000`;
 
 async function dashboard() {
@@ -82,6 +84,24 @@ function world() {
   });
 }
 
+function closedPort(port) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect({ host: config.host, port });
+    socket.once('connect', () => {
+      socket.destroy();
+      reject(new Error(`A disabled LAN service accepted connections on port ${port}`));
+    });
+    socket.once('error', (error) => {
+      if (['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ETIMEDOUT'].includes(error.code)) resolve();
+      else reject(error);
+    });
+    socket.setTimeout(3000, () => {
+      socket.destroy();
+      resolve();
+    });
+  });
+}
+
 (async () => {
   let apiPrivate = false;
   try {
@@ -90,6 +110,18 @@ function world() {
     apiPrivate = true;
   }
   assert(apiPrivate, 'The private API accepted traffic through the Windows client network');
+  if (mode === 'game-only') {
+    await closedPort(5000);
+    const game = await world();
+    console.log(JSON.stringify({ consoleBlocked: true, spawned: true, apiPrivate, ...game }));
+    return;
+  }
+  if (mode === 'console-only') {
+    await closedPort(25565);
+    await dashboard();
+    console.log(JSON.stringify({ minecraftBlocked: true, dashboardLogin: true, apiPrivate }));
+    return;
+  }
   await dashboard();
   const game = await world();
   console.log(JSON.stringify({ dashboardLogin: true, spawned: true, apiPrivate, ...game }));

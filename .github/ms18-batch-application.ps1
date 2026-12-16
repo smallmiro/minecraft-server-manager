@@ -1,5 +1,10 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][string]$Artifacts, [Parameter(Mandatory)][string]$GuestPackages, [switch]$UninstallOnly)
+param(
+    [Parameter(Mandatory)][string]$Artifacts,
+    [Parameter(Mandatory)][string]$GuestPackages,
+    [switch]$UninstallOnly,
+    [switch]$LanToggleOnly
+)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -66,6 +71,7 @@ $proof = [ordered]@{
     WrongPasswordPreservedTasks = $false
     CancelledPasswordPreservedTasks = $false
     FailureStatus = $null
+    LanControls = $null
     StartupRecoveredAfterFailure = $false
     UninstallOnly = [bool]$UninstallOnly
     DisabledBootKeptSignInTasks = $false
@@ -108,6 +114,7 @@ function Invoke-OwnerPhase([string]$Phase, [int]$Minutes) {
     $action.Path = Get-BootPowerShellPath
     $action.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' +
         (Join-Path $lab 'ms18-batch-application-owner.ps1') + '" -Phase ' + $Phase
+    if ($LanToggleOnly -and $Phase -eq 'Prepare') { $action.Arguments += ' -KeepWslRunning' }
     $null = $folder.RegisterTaskDefinition($task,$definition,2,$credential.UserName,
         $credential.GetNetworkCredential().Password,1,$null)
     $phases.Add($task)
@@ -147,12 +154,17 @@ try {
     if (!$owner.Ready -or $owner.Sid -ne $identity -or $owner.DistroId -ne $prepared.DistroId) {
         throw 'The prepared WSL integration does not belong to the test account.'
     }
-    $proof.Prepared = [bool]$prepared.WslStopped
+    $proof.Prepared = if ($LanToggleOnly) { [bool]$prepared.InitialWorldReady } else { [bool]$prepared.WslStopped }
     $proof.ReadinessRegressionReproduced = [bool]$prepared.BannerBeforeFix
     $proof.FixedStatusJson = [bool]$prepared.FixedStatusJson
     Save-Proof
     if (!$proof.Prepared -or !$proof.ReadinessRegressionReproduced -or !$proof.FixedStatusJson) {
         throw 'The WSL preparation proof is incomplete.'
+    }
+    if ($LanToggleOnly) {
+        $proof.LanControls = Invoke-OwnerPhase LanControls 10
+        Save-Proof
+        return
     }
 
     Set-McctlBootStartup $owner $payload $credential
@@ -261,6 +273,7 @@ try {
             }
             $cleanup = Invoke-OwnerPhase Cleanup 2
             $proof.CleanedUp = [bool]$cleanup.Removed
+            if (!$proof.CleanedUp) { throw 'The fixture resources were not removed.' }
         }
     } finally {
         foreach ($task in $phases) {

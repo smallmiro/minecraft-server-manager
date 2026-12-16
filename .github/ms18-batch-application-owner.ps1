@@ -1,5 +1,10 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','CancelStartup','FailureStatus','Disable','Manual','KeepDistro','Cleanup')][string]$Phase)
+param(
+    [Parameter(Mandatory)]
+    [ValidateSet('Prepare','Peer','LanControls','CancelStartup','FailureStatus','Disable','Manual','KeepDistro','Cleanup')]
+    [string]$Phase,
+    [switch]$KeepWslRunning
+)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -55,6 +60,46 @@ try {
         }
         throw 'The live world path could not be tied to a persistent Docker mount.'
     }
+    function Get-VerifiedLanState([bool]$Console, [bool]$Minecraft) {
+        $network = & "$root/network.ps1" -Locale en -Json | ConvertFrom-Json
+        $expected = @{ 5000=$Console; 25565=$Minecraft }
+        $ports = @($network.Services.Port | Sort-Object)
+        if (($ports -join ',') -cne '5000,25565' -or $network.HostIp -cne $owner.HostIp -or
+            [bool]$network.PublicNetwork -ne [bool]$owner.PublicNetwork) {
+            throw 'The Windows LAN identity or network profile changed.'
+        }
+        foreach ($service in $network.Services) {
+            $enabled = $expected[$service.Port]
+            if ($service.Enabled -ne $enabled -or $service.Configured -ne $enabled -or $service.Pending) {
+                throw "Unexpected Windows configuration for TCP $($service.Port)."
+            }
+        }
+        return $network
+    }
+
+    function Invoke-LanToggleMatrix([string[]]$ClientArguments) {
+        $node = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'node.txt'))
+        $launcher = Join-Path $PSScriptRoot 'npm/node_modules/@minecraft-docker/mcctl-wsl/src/index.mjs'
+        $network = Get-VerifiedLanState $true $true
+        $proof = [ordered]@{ PublicNetwork=[bool]$network.PublicNetwork }
+        $proof.BothEnabled = (Invoke-Wsl $ClientArguments).Output | ConvertFrom-Json
+        try {
+            Invoke-Wsl -Executable $node -Arguments @($launcher,'network','--lan-console','off','--locale','en') | Out-Null
+            Get-VerifiedLanState $false $true | Out-Null
+            $proof.ConsoleOff = (Invoke-Wsl ($ClientArguments + 'game-only')).Output | ConvertFrom-Json
+            Invoke-Wsl -Executable $node -Arguments @($launcher,'network','--lan-console','on','--locale','en') | Out-Null
+            Get-VerifiedLanState $true $true | Out-Null
+
+            & "$root/network.ps1" -LanMinecraft Disabled -Locale en | Out-Null
+            Get-VerifiedLanState $true $false | Out-Null
+            $proof.MinecraftOff = (Invoke-Wsl ($ClientArguments + 'console-only')).Output | ConvertFrom-Json
+        } finally {
+            & "$root/network.ps1" -LanConsole Enabled -LanMinecraft Enabled -Locale en | Out-Null
+            Get-VerifiedLanState $true $true | Out-Null
+        }
+        $proof.BothRestored = (Invoke-Wsl $ClientArguments).Output | ConvertFrom-Json
+        return $proof
+    }
 
     if ($Phase -eq 'Prepare') {
         $stage = 'Isolated WSL registration'
@@ -103,6 +148,7 @@ try {
         }
         Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null
         Wait-Game $ctx
+        $result.InitialWorldReady = $true
         [IO.File]::WriteAllText($worldProof, (Get-FixtureWorldPath))
         $stage = 'JSON readiness regression'
         Invoke-Linux $ctx @('node','-e','require("node:fs").writeFileSync(require("node:os").homedir()+"/.mcctl-update-check.json",JSON.stringify({lastCheck:Date.now(),latestVersion:"99.0.0"}))') | Out-Null
@@ -133,15 +179,20 @@ try {
         # The disposable peer keeps its random dashboard credential only in the distro that is removed at cleanup.
         $private = @{adminEmail=$ctx.State.AdminEmail;password=$password;player='MS18ColdBoot'}
         GuestRoot @('sh','-c','umask 077; cat > "$1"','--',"$clientRoot/private.json") -InputLine ($private | ConvertTo-Json -Compress) | Out-Null
-        Invoke-Wsl @('--terminate',$name) | Out-Null
         $result.WslStopped = -not (Invoke-Wsl @('--list','--running','--quiet')).Output.Contains($name)
         $result.DistroId = $registration.Id
-        if (!$result.WslStopped) { throw 'The guest did not stop before the boot task test.' }
-    } elseif ($Phase -eq 'Peer') {
+        if (!$KeepWslRunning) {
+            Invoke-Wsl @('--terminate',$name) | Out-Null
+            $result.WslStopped = -not (Invoke-Wsl @('--list','--running','--quiet')).Output.Contains($name)
+            if (!$result.WslStopped) { throw 'The guest did not stop before the boot task test.' }
+        }
+    } elseif ($Phase -in 'Peer','LanControls') {
         $stage = 'Boot log and separate client'
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
-        $result.ConsoleReadyLog = [bool](Select-String -LiteralPath (Join-Path $stateDir 'boot.log') -Pattern ' Console ready$' -Quiet)
-        if (!$result.ConsoleReadyLog) { throw 'The production worker did not report console readiness.' }
+        if ($Phase -eq 'Peer') {
+            $result.ConsoleReadyLog = [bool](Select-String -LiteralPath (Join-Path $stateDir 'boot.log') -Pattern ' Console ready$' -Quiet)
+            if (!$result.ConsoleReadyLog) { throw 'The production worker did not report console readiness.' }
+        }
         $owner = Get-MachineState
         if ($owner.Sid -cne $identity.User.Value -or $owner.DistroId -ne $ctx.State.DistroId) { throw 'Unexpected peer installation.' }
         $peerAddressPlan = @'
@@ -172,23 +223,28 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $result.WorldInitiallyStopped = $initialGame -ne 'running'
         $clientArgs = @('--distribution',$name,'--user','root','--exec','bash','-c','exec "$@" 2>&1','--',
             'ip','netns','exec','mcctl-boot-peer','node',"$clientRoot/client.cjs","$clientRoot/fixture.json")
-        # The fixture uses the standard mc-router auto-scale policy. The first login starts a sleeping world.
-        $attempt = Invoke-Wsl -Arguments $clientArgs -AllowFailure
-        if ($attempt.ExitCode -ne 0 -and $attempt.Output -match 'Minecraft login did not reach the world|Peer stayed outside the game') {
-            Wait-Game $ctx
+        if ($Phase -eq 'LanControls') {
+            $stage = 'Checking independent LAN switches through real peer connections'
+            $result = Invoke-LanToggleMatrix $clientArgs
+        } else {
+            # The fixture uses the standard mc-router auto-scale policy. The first login starts a sleeping world.
             $attempt = Invoke-Wsl -Arguments $clientArgs -AllowFailure
+            if ($attempt.ExitCode -ne 0 -and $attempt.Output -match 'Minecraft login did not reach the world|Peer stayed outside the game') {
+                Wait-Game $ctx
+                $attempt = Invoke-Wsl -Arguments $clientArgs -AllowFailure
+            }
+            if ($attempt.ExitCode -ne 0) { throw ('The routed client failed: ' + $attempt.Output) }
+            $client = $attempt.Output | ConvertFrom-Json
+            if (!$client.separateAddress -or !$client.dashboardLogin -or !$client.spawned -or !$client.apiPrivate) {
+                throw 'The separate network client proof is incomplete.'
+            }
+            $logs = GuestRoot @('bash','-c','exec docker logs --tail 80 "$1" 2>&1','--',"mc-$server")
+            if ($logs -notmatch 'MS18ColdBoot joined the game') { throw 'Vanilla did not record the join.' }
+            $result.DashboardLogin = [bool]$client.dashboardLogin
+            $result.MinecraftJoin = [bool]$client.spawned
+            $result.SeparateAddress = [bool]$client.separateAddress
+            $result.InternalApiPrivate = [bool]$client.apiPrivate
         }
-        if ($attempt.ExitCode -ne 0) { throw ('The routed client failed: ' + $attempt.Output) }
-        $client = $attempt.Output | ConvertFrom-Json
-        if (!$client.separateAddress -or !$client.dashboardLogin -or !$client.spawned -or !$client.apiPrivate) {
-            throw 'The separate network client proof is incomplete.'
-        }
-        $logs = GuestRoot @('bash','-c','exec docker logs --tail 80 "$1" 2>&1','--',"mc-$server")
-        if ($logs -notmatch 'MS18ColdBoot joined the game') { throw 'Vanilla did not record the join.' }
-        $result.DashboardLogin = [bool]$client.dashboardLogin
-        $result.MinecraftJoin = [bool]$client.spawned
-        $result.SeparateAddress = [bool]$client.separateAddress
-        $result.InternalApiPrivate = [bool]$client.apiPrivate
     } elseif ($Phase -eq 'CancelStartup') {
         $stage = 'Cancelling the packaged Windows password prompt'
         . "$root/lib/InstallerLanguage.ps1"
