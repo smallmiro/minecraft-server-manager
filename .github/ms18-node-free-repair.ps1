@@ -85,7 +85,9 @@ $proof = [ordered]@{
     Windows11PreflightSubstituted=$true
     InitialDashboardLogin=$false
     RepairDashboardLogin=$false
-    AllStepsReused=$false
+    ExistingInstallationReused=$false
+    WindowsIntegration=$null
+    WindowsIntegrationReady=$false
     RegistrationPreserved=$false
     LinuxCredentialPreserved=$false
     InstalledConfigurationPreserved=$false
@@ -158,7 +160,7 @@ try {
     Invoke-Wsl @('--shutdown') | Out-Null
     [IO.Directory]::CreateDirectory($stateDir) | Out-Null
     $context = New-InstallContext $stateDir $payload @{
-        DistroName=$name; LinuxUser='ziprepair'; HostIp=$address; McctlSpec=$version
+        DistroName=$name; LinuxUser='ziprepair'; HostIp=$address; McctlSpec=$version; Locale='ja'
         AdminEmail=$email; AdminName='ZIP Repair'; NoTelemetry=$true
     }
     $context.Password = $password
@@ -185,19 +187,32 @@ try {
     $proof.RepairExitCode = $LASTEXITCODE
     Save-Proof
     if ($proof.RepairExitCode -ne 0) { throw 'The public npm repair command returned a failure.' }
-    $reused = @(Get-Content -LiteralPath $log | Select-Object -Skip $before | ForEach-Object {
-        if ($_ -match '\sReused: (Preflight|WSL|Distribution|Provision|Services|Verify|System)$') { $Matches[1] }
+    $repairLog = Get-Content -LiteralPath $log | Select-Object -Skip $before
+    $reused = @($repairLog | ForEach-Object {
+        if ($_ -match '\sReused: (Preflight|WSL|Distribution|Provision|Services|Verify)$') { $Matches[1] }
     })
     $proof.ReusedSteps = $reused
-    $proof.AllStepsReused = ($reused -join ',') -ceq 'Preflight,WSL,Distribution,Provision,Services,Verify,System'
+    $proof.ExistingInstallationReused = ($reused -join ',') -ceq 'Preflight,WSL,Distribution,Provision,Services,Verify'
+    # The isolated npm copy patches Windows.ps1, which the installer fingerprints in its boot resources.
+    # Repair may refresh those resources while preserving the same Windows integration identity.
+    $proof.WindowsIntegration = @($repairLog | ForEach-Object {
+        if ($_ -match '\s(Reused|Verified): System$') { $Matches[1] }
+    })
     $after = Get-MachineState
+    $repairedContext = New-InstallContext $stateDir $payload @{ Resume=$true }
+    $proof.WindowsIntegrationReady = $proof.WindowsIntegration.Count -eq 1 -and $after.Ready -and
+        $after.HostIp -ceq $first.HostIp -and [bool]$after.PublicNetwork -eq [bool]$first.PublicNetwork -and
+        [bool]$after.DisableLanConsole -eq [bool]$first.DisableLanConsole -and
+        [bool]$after.DisableLanMinecraft -eq [bool]$first.DisableLanMinecraft -and
+        [bool]$after.NoAutoStart -eq [bool]$first.NoAutoStart -and $repairedContext.State.Locale -ceq 'ja'
     $proof.RegistrationPreserved = $after.Id -ceq $first.Id -and $after.DistroId -ceq $registration.Id -and
         (Find-Distribution $name).Id -ceq $registration.Id
     $proof.LinuxCredentialPreserved = (Get-FileHash -LiteralPath $credential).Hash -ceq $credentialHash
     $proof.InstalledConfigurationPreserved = (Invoke-Linux $context $check) -ceq $guestConfig
     $proof.NoResumeSecret = !(Test-Path -LiteralPath (Join-Path $stateDir 'resume.clixml'))
     $proof.RepairDashboardLogin = Test-DashboardLogin $email $password
-    if (!$proof.AllStepsReused -or !$proof.RegistrationPreserved -or !$proof.LinuxCredentialPreserved -or
+    if (!$proof.ExistingInstallationReused -or !$proof.WindowsIntegrationReady -or
+        !$proof.RegistrationPreserved -or !$proof.LinuxCredentialPreserved -or
         !$proof.InstalledConfigurationPreserved -or !$proof.NoResumeSecret -or !$proof.RepairDashboardLogin) {
         throw 'The second installer workflow did not preserve the completed installation.'
     }
