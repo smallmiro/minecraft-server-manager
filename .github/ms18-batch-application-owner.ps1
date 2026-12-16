@@ -191,6 +191,7 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $result.InternalApiPrivate = [bool]$client.apiPrivate
     } elseif ($Phase -eq 'CancelStartup') {
         $stage = 'Cancelling the packaged Windows password prompt'
+        . "$root/lib/InstallerLanguage.ps1"
         . "$PSScriptRoot/ms18-startup-prompt.ps1"
         $names = @(Get-BootTaskNames)
         $definitions = @{}
