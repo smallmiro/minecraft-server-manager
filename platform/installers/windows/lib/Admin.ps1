@@ -42,9 +42,16 @@ $wsl = Get-Command "$env:SystemRoot/System32/wsl.exe"
 function Invoke-WslFeatureCommand([string[]]$Arguments, [switch]$Quiet) {
     # Windows PowerShell can turn native stderr into a terminating error when redirected.
     $ErrorActionPreference = 'Continue'
-    if ($Quiet) { & $wsl @Arguments *> $null }
-    else { & $wsl @Arguments | Out-Host }
-    return $LASTEXITCODE
+    $previousEncoding = [Console]::OutputEncoding
+    try {
+        # WSL_UTF8 requests UTF-8 output, regardless of the current Windows code page.
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        if ($Quiet) { & $wsl @Arguments *> $null }
+        else { & $wsl @Arguments | Out-Host }
+        return $LASTEXITCODE
+    } finally {
+        [Console]::OutputEncoding = $previousEncoding
+    }
 }
 
 if ($feature.State -ne 'Enabled' -or (Invoke-WslFeatureCommand @('--version') -Quiet) -ne 0) {

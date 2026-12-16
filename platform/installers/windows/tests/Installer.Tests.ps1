@@ -45,6 +45,49 @@ $bytes = New-Object IO.MemoryStream
 }
 
 Describe 'Native WSL feature setup' {
+    It 'decodes elevated UTF-8 output and restores the caller legacy code page' {
+        $admin = (Join-Path $installer 'lib/Admin.ps1').Replace("'", "''")
+        $sample = 'WSL: ' + [char]0xD14C + [char]0x30C6
+        $expected = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sample))
+        $nativeFixture = @'
+$utf8 = [Text.UTF8Encoding]::new($false)
+$bytes = $utf8.GetBytes(('WSL: ' + [char]0xD14C + [char]0x30C6 + "`n"))
+[Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
+exit 55
+'@
+        $nativePayload = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($nativeFixture))
+        $child = @"
+`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::GetEncoding(949)
+`$captured = [Collections.Generic.List[string]]::new()
+function Get-WindowsOptionalFeature { [pscustomobject]@{State='Enabled'} }
+function Out-Host {
+    param([Parameter(ValueFromPipeline=`$true)]`$InputObject)
+    process { `$captured.Add([string]`$InputObject) }
+}
+function Invoke-WslFeatureFixture {
+    `$ps = Join-Path `$env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    if (`$args[0] -eq '--version') {
+        & `$ps -NoProfile -NonInteractive -Command 'exit 0'
+    } else {
+        & `$ps -NoProfile -NonInteractive -EncodedCommand '$nativePayload'
+    }
+}
+Set-Alias -Scope Global -Option AllScope -Name "`$env:SystemRoot/System32/wsl.exe" -Value Invoke-WslFeatureFixture
+& '$admin' -Action Features
+`$savedExit = `$LASTEXITCODE
+[Console]::WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((`$captured -join ''))))
+[Console]::WriteLine('Encoding:' + [Console]::OutputEncoding.CodePage)
+exit `$savedExit
+"@
+        $payload = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+        $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        $actual = Invoke-Wsl -Executable $powershell -Arguments @('-NoProfile','-NonInteractive','-EncodedCommand',$payload) -AllowFailure
+
+        $actual.ExitCode | Should -Be 55 -Because $actual.Output
+        ($actual.Output -split '\r?\n') | Should -Be @($expected, 'Encoding:949')
+    }
+
     It 'uses native exit codes when WSL writes stderr (<Name>)' -TestCases @(
         @{ Name='missing runtime'; Feature='Enabled'; Version=23; Install=0; Update=0; Result=0; Steps='--version|--install --no-distribution|--update' }
         @{ Name='feature disabled'; Feature='Disabled'; Version=23; Install=0; Update=0; Result=3010; Steps='--install --no-distribution' }
@@ -137,6 +180,44 @@ Describe 'Installer state and repair' {
         Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Verified: Preflight' }
         Should -Invoke Write-StepProgress -Times 1 -Exactly -ParameterFilter { $Message -eq 'Reused: Preflight' }
     }
+    It 'explicitly returns to the first console column for each localized guest progress row (<Locale>)' -ForEach @(
+        @{ Locale='en' }, @{ Locale='ko' }, @{ Locale='ja' }
+    ) {
+        . "$installer/lib/InstallerLanguage.ps1"
+        $ctx.Messages = Get-InstallerMessages $installer $Locale
+
+        $rows = @(
+            Write-ProvisionProgress $ctx "MCCTL_PROVISION`tinstalling`tdocker-service" 6>&1
+            Write-ProvisionProgress $ctx "MCCTL_PROVISION`tverified`tdocker-service" 6>&1
+        )
+
+        $label = $ctx.Messages.Components.'docker-service'
+        $installing = $ctx.Messages.StatusInstalling
+        $verified = $ctx.Messages.StatusVerified
+        $rows.Count | Should -Be 2
+        $rows[0].MessageData.Message | Should -BeExactly "`r${installing}: $label`r`n"
+        $rows[1].MessageData.Message | Should -BeExactly "`r${verified}: $label`r`n"
+        $rows[0].MessageData.NoNewLine | Should -BeTrue
+        $rows[1].MessageData.NoNewLine | Should -BeTrue
+        Get-Content -LiteralPath (Join-Path $ctx.Directory 'install.log') | ForEach-Object {
+            ($_ -split ' ', 2)[1]
+        } | Should -Be @('Installing: docker-service', 'Verified: docker-service')
+    }
+
+    It 'keeps <Frontend> guest progress messages free of console cursor controls' -ForEach @(
+        @{ Frontend='Clack' }, @{ Frontend='GUI' }
+    ) {
+        $ctx.TerminalInput = $Frontend -eq 'Clack'
+        $ctx.WizardInput = $Frontend -eq 'GUI'
+        Mock Write-Host {}
+
+        Write-ProvisionProgress $ctx "MCCTL_PROVISION`tinstalling`tdocker-compose"
+
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
+            !$NoNewline -and $Object -ceq 'Installing: docker-compose'
+        }
+    }
+
     It 'uses only the release version declared by a flat PowerShell ZIP' {
         $root = Join-Path $TestDrive 'zip'
         [IO.Directory]::CreateDirectory($root) | Out-Null
@@ -417,6 +498,19 @@ Describe 'Plain PowerShell localization and recovery' {
         Get-InstallerSearchUrl $failure 'C:\private\guest-package.tgz' | Should -Not -Match 'private|guest-package'
     }
 
+    It 'reports a bounded npm registry error without writing raw package diagnostics' {
+        $ctx = New-InstallContext (Join-Path $TestDrive 'npm-error') $installer @{ McctlSpec = '3.3.1' }
+        Write-ProvisionProgress $ctx "MCCTL_NPM_FAILURE`tmcctl`tnpm-unavailable"
+        Write-ProvisionProgress $ctx "MCCTL_NPM_FAILURE`tpm2`tnpm-network`thttps://alice:private-token@registry.example"
+        $failure = Get-TerminalInstallFailure $ctx 1 'wsl installation failed'
+
+        $failure.Code | Should -BeExactly 'npm-unavailable'
+        $failure.Component | Should -BeExactly 'mcctl'
+        Get-Content -LiteralPath (Join-Path $ctx.Directory 'install.log') -Raw | Should -Match 'mcctl.*npm-unavailable'
+        Get-Content -LiteralPath (Join-Path $ctx.Directory 'install.log') -Raw | Should -Not -Match 'private-token|registry.example'
+        [uri]::UnescapeDataString((Get-InstallerSearchUrl $failure $ctx.State.McctlSpec)) | Should -Match '3\.3\.1.*mcctl.*npm-unavailable'
+    }
+
     It 'makes interactive LAN and sign-in choices opt in while honoring explicit options' {
         $ctx = New-InstallContext (Join-Path $TestDrive 'interactive-state') $installer @{ LanConsole='Enabled'; McctlSpec='3.3.0' }
         $ctx.Messages = Get-InstallerMessages $installer ja
@@ -456,6 +550,25 @@ Describe 'WSL feature and distro selection' {
         { Install-WslFeature $ctx } | Should -Throw '*reboot*'
         $ctx.RebootRequired | Should -BeTrue
         Should -Invoke Register-InstallResume -Times 1
+    }
+
+    It 'enters the WSL enablement and resume path when the CLI works but the WSL 2 VM cannot start' {
+        Mock Test-WindowsHost { $true }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='' } }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output="$([char]0x6709): wsl.exe --install --no-distribution`nhttps://aka.ms/enablevirtualization" } } -ParameterFilter {
+            $Arguments -contains '--status'
+        }
+        Mock Invoke-Wsl { [pscustomobject]@{ ExitCode=0; Output='WSL version: 3.0.5.0' } } -ParameterFilter {
+            $Arguments -contains '--version'
+        }
+        Mock Invoke-WslAdminBatch { 3010 }
+        Mock Register-InstallResume {}
+        Mock Test-Distribution { throw 'Distribution setup ran before WSL was usable.' }
+
+        { Invoke-InstallWorkflow $ctx } | Should -Throw '*reboot*'
+        $ctx.RebootRequired | Should -BeTrue
+        Should -Invoke Register-InstallResume -Times 1 -Exactly
+        Should -Invoke Test-Distribution -Times 0 -Exactly
     }
 
     It 'requires a WSL release that can import the current Ubuntu image regardless of Windows display language' {

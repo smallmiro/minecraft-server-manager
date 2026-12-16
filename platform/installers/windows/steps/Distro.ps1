@@ -17,6 +17,12 @@ function Get-LinuxDataRoot($Context) {
 }
 
 function Write-ProvisionProgress($Context, [string]$Line) {
+    if ($Line -cmatch '^MCCTL_NPM_FAILURE\t(mcctl|pm2|sqlite)\t(npm-(?:unavailable|network|tls|sqlite|install))$') {
+        $component, $code = $Matches[1], $Matches[2]
+        $Context.NpmFailure = [pscustomobject]@{ Component = $component; Code = $code }
+        Write-StepProgress $Context "$component failed ($code)" -GuestProgress
+        return
+    }
     if ($Line -cnotmatch '^MCCTL_PROVISION\t(installing|verified|reused|failed)\t([a-z0-9-]+)$') { return }
     $state, $component = $Matches[1], $Matches[2]
     $components = @(
@@ -26,7 +32,7 @@ function Write-ProvisionProgress($Context, [string]$Line) {
     )
     if ($components -cnotcontains $component) { return }
     $status = @{ installing = 'Installing'; verified = 'Verified'; reused = 'Reused'; failed = 'Failed' }
-    Write-StepProgress $Context "$($status[$state]): $component"
+    Write-StepProgress $Context "$($status[$state]): $component" -GuestProgress
 }
 
 function Invoke-ProvisionScript($Context, [switch]$Check, [switch]$VerifyOnly) {

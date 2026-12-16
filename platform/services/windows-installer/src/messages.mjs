@@ -1,5 +1,7 @@
 // Technical identifiers stay stable across the PowerShell protocol and these catalogs.
 const messages = {
+  restartPrompt: ['Restart Windows after a 30-second countdown?', '30초 후 Windows를 다시 시작할까요?', '30 秒のカウントダウン後に Windows を再起動しますか？'],
+  restartFailed: ['Windows did not restart. Restart it manually to continue setup.', 'Windows가 다시 시작되지 않았습니다. 설치를 계속하려면 수동으로 다시 시작하세요.', 'Windows は再起動しませんでした。手動で再起動してセットアップを続けてください。'],
   'fix:rootfs-download': ["The pinned Ubuntu WSL image is unavailable. Check access to the Canonical release and archive sites, then retry.","고정된 Ubuntu WSL 이미지를 다운로드할 수 없습니다. Canonical 릴리스 및 보관 사이트에 접속할 수 있는지 확인한 뒤 다시 시도하세요.","固定された Ubuntu WSL イメージをダウンロードできません。Canonical のリリースサイトとアーカイブへの接続を確認してから再試行してください。"],
   'fix:rootfs-checksum': ["The Ubuntu WSL image did not pass verification. Obtain a verified installer and retry.","Ubuntu WSL 이미지가 무결성 검증에 실패했습니다. 검증된 설치 프로그램을 다시 받아 시도하세요.","Ubuntu WSL イメージが整合性検証に失敗しました。検証済みのインストーラーを入手してから再試行してください。"],
   introduction: ['mcctl setup for Windows', 'Windows용 mcctl 설정', 'Windows 用 mcctl セットアップ'],
@@ -132,6 +134,11 @@ const messages = {
   'component:network': ['LAN access', 'LAN 액세스', 'LAN アクセス'],
   'component:startup': ['Windows sign-in startup', 'Windows 로그인 시 시작', 'Windows サインイン時の起動'],
   'component:removal': ['Uninstall', '제거', 'アンインストール'],
+  'fix:npm-unavailable': ["The npm package or version is unavailable. Check that the required version is published and accessible, then retry.","npm 패키지나 버전을 받을 수 없습니다. 필요한 버전이 게시되었고 접근할 수 있는지 확인한 뒤 다시 시도하세요.","npm パッケージまたは指定したバージョンを取得できません。必要なバージョンが公開され、アクセスできることを確認してから再試行してください。"],
+  'fix:npm-network': ["WSL could not reach the npm registry. Check DNS, the network connection, and any configured proxy, then retry.","WSL에서 npm 레지스트리에 연결하지 못했습니다. DNS, 네트워크 연결 및 프록시 구성을 확인한 뒤 다시 시도하세요.","WSL から npm レジストリに接続できません。DNS、ネットワーク接続、プロキシ設定を確認してから再試行してください。"],
+  'fix:npm-tls': ["npm could not verify the registry certificate. Check the Windows clock and trusted CA certificates inside WSL, then retry.","npm이 레지스트리 인증서를 확인하지 못했습니다. Windows 시계와 WSL의 신뢰할 수 있는 CA 인증서를 확인한 뒤 다시 시도하세요.","npm がレジストリの証明書を検証できません。Windows の時刻と WSL 内の信頼済み CA 証明書を確認してから再試行してください。"],
+  'fix:npm-sqlite': ["The native SQLite dependency failed to build. Check Node.js, build-essential and Python in WSL, then retry.","SQLite 네이티브 의존성을 빌드하지 못했습니다. WSL의 Node.js, build-essential 및 Python을 확인한 뒤 다시 시도하세요.","SQLite のネイティブ依存関係をビルドできません。WSL 内の Node.js、build-essential、Python を確認してから再試行してください。"],
+  'fix:npm-install': ["npm could not install the package. Check the recorded component and make sure WSL has free space, then retry.","npm이 패키지를 설치하지 못했습니다. 로그에 기록된 구성요소와 WSL의 여유 공간을 확인한 뒤 다시 시도하세요.","npm がパッケージをインストールできません。ログに記録されたコンポーネントと WSL の空き容量を確認してから再試行してください。"],
 };
 
 export const catalogs = Object.fromEntries(['en', 'ko', 'ja'].map((locale, index) => [

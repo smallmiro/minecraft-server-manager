@@ -17,6 +17,7 @@ const legacyStates = {
 const scripts = {
   inspect: 'inspect.ps1',
   install: 'install.ps1',
+  restart: 'install.ps1',
   start: 'start.ps1',
   network: 'network.ps1',
   uninstall: 'uninstall.ps1',
@@ -43,6 +44,7 @@ export function searchUrl(failure, version) {
 
 export function parseStatus(line) {
   const [marker, component, value, extra] = line.trim().split(/\s+/);
+  if (marker === 'MCCTL_RESTART' && /^[a-f0-9]{32}$/.test(component ?? '') && value === undefined) return { restartId: component };
   if (extra === undefined && components.has(component)) {
     if (marker === 'MCCTL_STATUS' && states.has(value)) return { component, state: value };
     if (marker === 'MCCTL_FAILURE' && failureCodes.has(value)) return { component, code: value };
@@ -65,7 +67,7 @@ function addNetworkOptions(args, settings = {}) {
 export function makePowerShellCall(command, options, installerRoot) {
   if (!Object.hasOwn(scripts, command)) throw new TypeError('Unknown PowerShell command');
   const { locale, version, settings = {}, credentials = {} } = options;
-  const interactive = (command === 'uninstall' && !options.keepDistro) ||
+  const interactive = command === 'restart' || (command === 'uninstall' && !options.keepDistro) ||
     (command === 'startup' && options.action === 'enable') ||
     (command === 'tailscale' && ['setup', 'start'].includes(options.action));
   const args = ['-NoLogo', '-NoProfile'];
@@ -74,6 +76,7 @@ export function makePowerShellCall(command, options, installerRoot) {
   if (locale) args.push('-Locale', locale);
 
   if (command === 'inspect') args.push('-McctlSpec', version);
+  if (command === 'restart') args.push('-RestartPending', options.restartId, '-McctlSpec', version);
   if (command === 'install') {
     args.push('-TerminalInput', '-McctlSpec', version);
     if (options.resume) args.push('-Resume');
@@ -149,16 +152,24 @@ export function createBackend({ env = process.env, root = installerRoot() } = {}
         ((command === 'tailscale' || command === 'startup') && options.action === 'status');
       let json = '';
       let failure;
+      let restartId;
       const result = await powershell(executable, call.args, {
         ...call,
         onLine(line, stdout) {
           const event = parseStatus(line);
           if (event?.code) failure = event;
+          else if (event?.restartId) {
+            if (stdout && command === 'install') restartId = event.restartId;
+          }
           else if (event) options.onStatus?.(event);
           else if (stdout && readsJson && json.length < 256_000) json += line + '\n';
         },
       });
-      if (result.code !== 0) return { ...result, failure: failure ?? result.failure };
+      if (result.code !== 0) {
+        const diagnostic = { ...result, failure: failure ?? result.failure };
+        if (result.code === 3010 && restartId) diagnostic.restartId = restartId;
+        return diagnostic;
+      }
       if (!readsJson) return result;
       try {
         const data = JSON.parse(json.replace(/^\uFEFF/, ''));

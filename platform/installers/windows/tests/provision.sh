@@ -174,6 +174,58 @@ if [[ $case_name == new ]]; then
     run test -f "$native"
     run test ! -e /tmp/other-cli-rebuilt
     check | jq -e '.changes == []'
+
+    # Use a loopback-only disposable registry to reproduce a missing package
+    # without relying on npm propagation or passing real registry credentials.
+    docker exec -i "$container" sh -c 'cat >/tmp/mcctl-registry-fixture.cjs' <<'JS'
+const { createServer } = require('node:http');
+const { writeFileSync } = require('node:fs');
+const server = createServer((_req, res) => {
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'fixture-private-token at https://registry.invalid/private' }));
+});
+server.listen(0, '127.0.0.1', () => writeFileSync('/tmp/mcctl-registry-fixture-port', String(server.address().port)));
+JS
+    docker exec -d "$container" /usr/bin/node /tmp/mcctl-registry-fixture.cjs
+    for _ in {1..20}; do
+        if run test -s /tmp/mcctl-registry-fixture-port; then break; fi
+        sleep 0.25
+    done
+    port=$(run cat /tmp/mcctl-registry-fixture-port)
+    retry_version=3.2.1
+    run /usr/bin/npm uninstall -g --prefix /usr/local pm2
+    check "$retry_version" | jq -e '.changes | any(contains("Install PM2 globally"))'
+    if failure=$(run env "npm_config_registry=http://127.0.0.1:$port" npm_config_fetch_retries=0 \
+        bash /test/provision.sh --progress "${flags[@]}" --user "$user" "$retry_version" 2>&1); then
+        echo 'The unavailable npm package did not stop provisioning' >&2
+        exit 1
+    fi
+    grep -Fx $'MCCTL_NPM_FAILURE\tmcctl\tnpm-unavailable' <<<"$failure"
+    grep -Fx $'MCCTL_PROVISION\tfailed\tmcctl' <<<"$failure"
+    if grep -Eq 'fixture-private-token|registry\.invalid|^MCCTL_PROVISION[[:space:]]+((installing|failed|verified)[[:space:]]+pm2|verified[[:space:]]+mcctl)$' <<<"$failure"; then
+        echo 'The failure exposed private registry details or reported an incorrect component state' >&2
+        exit 1
+    fi
+    progress=$(provision --progress "${flags[@]}" --user "$user" "$retry_version")
+    grep -Fx $'MCCTL_PROVISION\tverified\tmcctl' <<<"$progress"
+    grep -Fx $'MCCTL_PROVISION\tverified\tpm2' <<<"$progress"
+    check "$retry_version" | jq -e '.blockers == [] and .changes == []'
+
+    run mkdir -p /tmp/mcctl-failing-native
+    docker exec -i "$container" sh -c 'cat >/tmp/mcctl-failing-native/package.json' <<'JSON'
+{"name":"better-sqlite3","version":"0.0.1","scripts":{"install":"echo fixture-native-detail >&2; exit 1"}}
+JSON
+    run /usr/bin/npm pack --pack-destination /tmp /tmp/mcctl-failing-native
+    if failure=$(provision --progress "${flags[@]}" --user "$user" /tmp/better-sqlite3-0.0.1.tgz 2>&1); then
+        echo 'The native build failure did not stop provisioning' >&2
+        exit 1
+    fi
+    grep -Fx $'MCCTL_NPM_FAILURE\tmcctl\tnpm-sqlite' <<<"$failure"
+    if grep -Eq 'fixture-native-detail|/usr/local/lib/node_modules|/tmp/mcctl-failing-native' <<<"$failure"; then
+        echo 'The native build failure exposed raw npm output' >&2
+        exit 1
+    fi
+    check "$retry_version" | jq -e '.blockers == [] and .changes == []'
 fi
 if [[ $case_name == existing ]]; then
     # A system-wide Compose plugin may have been installed separately from apt.

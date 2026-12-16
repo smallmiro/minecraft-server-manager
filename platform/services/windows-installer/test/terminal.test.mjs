@@ -5,6 +5,7 @@ import { catalogs, selectLocale } from '../src/messages.mjs';
 import { makePowerShellCall, parseStatus, searchUrl } from '../src/powershell.mjs';
 
 const setupVersion = '3.2.1';
+const restartId = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const installed = {
   installed: true,
   distro: 'mcctl',
@@ -125,7 +126,8 @@ test('existing distribution requires the inspected plan and preserves credential
 
 test('repair preserves configured identities and the pending language', async () => {
   const h = harness({
-    results: { inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } }, install: { code: 3010 } },
+    input: [false],
+    results: { inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } }, install: { code: 3010, restartId } },
   });
   assert.equal(await runCli(['repair'], h.options), 3010);
   assert.deepEqual(h.calls.map(({ command, locale }) => [command, locale]), [['inspect', undefined], ['install', 'ja']]);
@@ -136,11 +138,58 @@ test('repair preserves configured identities and the pending language', async ()
 
 test('an explicit repair locale overrides the saved language', async () => {
   const h = harness({
-    results: { inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } }, install: { code: 3010 } },
+    input: [false],
+    results: { inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } }, install: { code: 3010, restartId } },
   });
   assert.equal(await runCli(['repair', '--locale', 'ko'], h.options), 3010);
   assert.deepEqual(h.calls.map(({ command, locale }) => [command, locale]), [['inspect', 'ko'], ['install', 'ko']]);
   assert.match(h.output.join('\n'), /Windows를 다시 시작/);
+});
+
+test('reboot-required setup offers a restart in the saved language and preserves its exit code', async () => {
+  const h = harness({
+    input: [true],
+    results: {
+      inspect: { code: 0, data: { ...installed, pending: true, locale: 'ja' } },
+      install: { code: 3010, restartId },
+      restart: { code: 1223 },
+    },
+  });
+  assert.equal(await runCli(['repair'], h.options), 3010);
+  assert.deepEqual(h.calls.map(({ command }) => command), ['inspect', 'install', 'restart']);
+  assert.equal(h.calls[2].locale, 'ja');
+  assert.equal(h.calls[2].version, setupVersion);
+  assert.equal(h.calls[2].restartId, restartId);
+  assert.equal(h.calls[2].credentials, undefined);
+});
+
+test('unattended setup restarts only when requested and keeps the reboot-required exit code', async () => {
+  for (const requested of [false, true]) {
+    const h = harness({
+      interactive: false,
+      results: { inspect: { code: 0, data: installed }, install: { code: 3010, restartId } },
+    });
+    assert.equal(await runCli(['repair', ...(requested ? ['--restart'] : [])], h.options), 3010);
+    assert.deepEqual(h.calls.map(({ command }) => command),
+      requested ? ['inspect', 'install', 'restart'] : ['inspect', 'install']);
+  }
+});
+
+test('restart forwards only the package version and locale to the Windows engine', () => {
+  const call = makePowerShellCall('restart', { locale: 'ko', version: setupVersion, restartId }, 'C:/installer');
+  assert.equal(call.interactive, true);
+  assert.deepEqual(call.args.slice(-6), ['-Locale', 'ko', '-RestartPending', restartId, '-McctlSpec', setupVersion]);
+  assert.equal(call.stdin, undefined);
+  assert.deepEqual(parseStatus('MCCTL_RESTART\t' + restartId), { restartId });
+  assert.equal(parseStatus('MCCTL_RESTART\tinvalid'), undefined);
+});
+
+test('a reboot code without a bound checkpoint cannot trigger an automatic restart', async () => {
+  const h = harness({
+    results: { inspect: { code: 0, data: installed }, install: { code: 3010 } },
+  });
+  assert.equal(await runCli(['repair', '--restart'], h.options), 3010);
+  assert.deepEqual(h.calls.map(({ command }) => command), ['inspect', 'install']);
 });
 
 test('retry reviews a changed existing-distro plan before sending its new consent hash', async () => {
@@ -262,6 +311,33 @@ test('Tailscale passes no auth key and uses native terminal input for enrollment
   const status = makePowerShellCall('tailscale', { locale: 'ja', action: 'status' }, 'C:/installer');
   assert.equal(status.interactive, false);
   assert.deepEqual(status.args.slice(-3), ['-Action', 'status', '-Json']);
+});
+
+test('npm registry recovery names the failed package and retries without forwarding registry details', async () => {
+  let attempts = 0;
+  const h = harness({
+    input: ['google', 'retry'],
+    results: {
+      inspect: { code: 0, data: installed },
+      install: ({ onStatus }) => {
+        onStatus({ component: 'mcctl', state: 'active' });
+        if (++attempts === 2) {
+          onStatus({ component: 'mcctl', state: 'verified' });
+          return { code: 0 };
+        }
+        return { code: 1, failure: { component: 'mcctl', code: 'npm-unavailable',
+          message: 'https://alice:private-token@registry.example' } };
+      },
+    },
+  });
+  assert.equal(await runCli(['repair'], h.options), 0);
+  const output = h.output.join('\n');
+  assert.match(output, /mcctl failed \(npm-unavailable\)/);
+  assert.match(output, /package or version is unavailable/i);
+  assert.doesNotMatch(output, /PM2 failed|alice|private-token|registry.example/);
+  assert.match(decodeURIComponent(h.opened[0]), /mcctl\+npm-unavailable/);
+  assert.doesNotMatch(h.opened[0], /alice|private-token|registry.example/);
+  assert.equal(attempts, 2);
 });
 
 test('known diagnostics offer local recovery and retry without passing raw output to Google', async () => {

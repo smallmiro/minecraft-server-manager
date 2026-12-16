@@ -1,4 +1,7 @@
 {
+  "ChooseRestart": "30초 후 Windows를 다시 시작할까요? [y/N]",
+  "RestartCountdown": "{0}초 후 Windows를 다시 시작합니다. 작업을 저장하세요. 취소하려면 Ctrl+C를 누르세요.",
+  "RestartFailed": "다시 시작을 요청할 수 없습니다. 수동으로 다시 시작하기 전에 저장된 설치 상태를 확인하거나 복구하세요.",
   "BootStartupSplitToken": "로그인 전 자동 시작에는 제한된 토큰을 사용할 수 있는 Windows 관리자 계정이 필요합니다. UAC가 켜진 일반 관리자 계정을 사용하세요.",
   "BootStartupEnabled": "Windows 로그인 전 자동 시작을 켰습니다.",
   "BootStartupDisabled": "Windows 로그인 전 자동 시작을 껐습니다.",
@@ -86,6 +89,11 @@
   "RecoveryLogMissing": "아직 설치 로그가 없습니다.",
   "RecoverySelect": "실행할 항목을 선택하세요 [4]",
   "Remediation": {
+    "npm-unavailable": "npm 패키지나 버전을 받을 수 없습니다. 필요한 버전이 게시되었고 접근할 수 있는지 확인한 뒤 다시 시도하세요.",
+    "npm-network": "WSL에서 npm 레지스트리에 연결하지 못했습니다. DNS, 네트워크 연결 및 프록시 구성을 확인한 뒤 다시 시도하세요.",
+    "npm-tls": "npm이 레지스트리 인증서를 확인하지 못했습니다. Windows 시계와 WSL의 신뢰할 수 있는 CA 인증서를 확인한 뒤 다시 시도하세요.",
+    "npm-sqlite": "SQLite 네이티브 의존성을 빌드하지 못했습니다. WSL의 Node.js, build-essential 및 Python을 확인한 뒤 다시 시도하세요.",
+    "npm-install": "npm이 패키지를 설치하지 못했습니다. 로그에 기록된 구성요소와 WSL의 여유 공간을 확인한 뒤 다시 시도하세요.",
     "rootfs-download": "고정된 Ubuntu WSL 이미지를 다운로드할 수 없습니다. Canonical 릴리스 및 보관 사이트에 접속할 수 있는지 확인한 뒤 다시 시도하세요.",
     "rootfs-checksum": "Ubuntu WSL 이미지가 무결성 검증에 실패했습니다. 검증된 설치 프로그램을 다시 받아 시도하세요.",
     "linux-account-conflict": "이미 같은 이름의 Linux 사용자 또는 그룹이 있습니다. 다른 Linux 사용자 이름으로 다시 시도하세요.",

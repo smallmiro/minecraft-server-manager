@@ -297,17 +297,16 @@ managed_sqlite_directory() {
 stamp=/var/lib/mcctl-installer/mcctl-tarball
 mcctl_version=$(global_version mcctl @minecraft-docker/mcctl || true)
 pm2_version=$(global_version pm2 pm2 || true)
-npm_packages=()
 install_mcctl=false
 install_pm2=false
 if [[ -n $tar_digest ]]; then
+    mcctl_target=$spec
     if $need_node || [[ -z $mcctl_version || ! -r $stamp || $(cat "$stamp") != "$tar_digest $mcctl_version" ]]; then
         install_mcctl=true
-        npm_packages+=("$spec")
     fi
-elif $need_node || [[ $mcctl_version != "$spec" || -e $stamp ]]; then
-    install_mcctl=true
-    npm_packages+=("$npm_spec")
+else
+    mcctl_target=$npm_spec
+    if $need_node || [[ $mcctl_version != "$spec" || -e $stamp ]]; then install_mcctl=true; fi
 fi
 if $install_mcctl; then changes+=('Install the requested mcctl package globally.'); fi
 repair_sqlite=false
@@ -317,7 +316,6 @@ if ! $install_mcctl && ! sqlite_ready >/dev/null 2>&1; then
 fi
 if [[ ! $pm2_version =~ ^[0-9]+\. ]] || (( ${pm2_version%%.*} < 6 )); then
     install_pm2=true
-    npm_packages+=(pm2)
     changes+=('Install PM2 globally.')
 fi
 
@@ -338,7 +336,7 @@ fi
 if ((${#blockers[@]})); then printf '%s\n' "${blockers[@]}" >&2; exit 1; fi
 
 # This protocol contains only installer-defined statuses and component names.
-# Apt and npm write ordinary diagnostics on their usual streams.
+# npm diagnostics are reduced to a component name and an approved failure code.
 report_progress() {
     $progress || return 0
     local state=$1 component
@@ -356,6 +354,58 @@ start_progress() {
 finish_progress() {
     report_progress verified "${active_components[@]}"
     active_components=()
+}
+
+run_npm_component() {
+    local diagnostics=$1 component=$2 status code
+    shift 2
+    start_progress "$component"
+    # Read the structured error without showing registry URLs, credentials,
+    # filesystem paths, or package scripts in Windows output and logs.
+    if PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm --json --color=false --logs-max=0 "$@" >"$diagnostics" 2>"$diagnostics.stderr"; then
+        return 0
+    else
+        status=$?
+    fi
+    code=$(head -c 65536 "$diagnostics" | /usr/bin/node -e '
+        const [component, errorFile] = process.argv.slice(1);
+        const fs = require("node:fs");
+        let error = {};
+        try { error = JSON.parse(fs.readFileSync(0, "utf8")).error ?? {}; } catch {}
+        function sqliteBuildFailed() {
+            const fd = fs.openSync(errorFile, "r");
+            try {
+                const bytes = Buffer.alloc(65536);
+                const size = fs.readSync(fd, bytes, 0, bytes.length, null);
+                const diagnostic = bytes.toString("utf8", 0, size);
+                return /^npm (?:error|ERR!) path .*\/node_modules\/better-sqlite3(?:\/|\r?$)/m.test(diagnostic);
+            } finally { fs.closeSync(fd); }
+        }
+        let result = component === "sqlite" ? "npm-sqlite" : "npm-install";
+        switch (error.code) {
+            case "E404": case "ETARGET": case "E401": case "E403":
+                result = "npm-unavailable";
+                break;
+            case "ENOTFOUND": case "EAI_AGAIN": case "EAI_FAIL": case "ECONNREFUSED": case "ECONNRESET":
+            case "ETIMEDOUT": case "ERR_SOCKET_TIMEOUT": case "EHOSTUNREACH": case "ENETUNREACH":
+            case "E502": case "E503": case "E504":
+                result = "npm-network";
+                break;
+            case "CERT_HAS_EXPIRED": case "SELF_SIGNED_CERT_IN_CHAIN": case "DEPTH_ZERO_SELF_SIGNED_CERT":
+            case "UNABLE_TO_GET_ISSUER_CERT_LOCALLY": case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+            case "ERR_TLS_CERT_ALTNAME_INVALID":
+                result = "npm-tls";
+                break;
+            default:
+                if (result === "npm-install" && sqliteBuildFailed()) result = "npm-sqlite";
+        }
+        process.stdout.write(result);
+    ' "$component" "$diagnostics.stderr") || code=npm-install
+    if $progress; then printf 'MCCTL_NPM_FAILURE\t%s\t%s\n' "$component" "$code" >&3; fi
+    report_progress failed "$component"
+    active_components=()
+    printf 'npm could not complete %s (%s).\n' "$component" "$code" >&2
+    return "$status"
 }
 trap 'report_progress failed "${active_components[@]}"' ERR
 
@@ -558,13 +608,8 @@ HOOK
         systemctl enable docker
         active_components=()
     fi
-    if ((${#npm_packages[@]})); then
-        # Use /usr/bin/node for npm and native build scripts, including on hosts with other Node installs.
-        npm_components=()
-        if $install_mcctl; then npm_components+=(mcctl); fi
-        if $install_pm2; then npm_components+=(pm2); fi
-        start_progress "${npm_components[@]}"
-        PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm install -g --prefix /usr/local "${npm_packages[@]}"
+    if $install_mcctl; then
+        run_npm_component "$temp_dir/npm-result.json" mcctl install -g --prefix /usr/local "$mcctl_target"
         if [[ -n $tar_digest ]]; then
             mcctl_version=$(global_version mcctl @minecraft-docker/mcctl)
             install -d /var/lib/mcctl-installer
@@ -572,15 +617,19 @@ HOOK
         elif [[ -e $stamp ]]; then
             rm -f -- "$stamp"
         fi
+        active_components=()
+    fi
+    if $install_pm2; then
+        run_npm_component "$temp_dir/npm-result.json" pm2 install -g --prefix /usr/local pm2
+        active_components=()
     fi
     if $repair_sqlite; then
-        start_progress sqlite
         if ! directory=$(managed_sqlite_directory); then
             report_progress failed sqlite
             echo 'Reinstall the managed mcctl package before repairing its SQLite dependency.' >&2
             return 1
         fi
-        PATH=/usr/bin:/bin:/usr/local/bin /usr/bin/npm --prefix "$directory" run install
+        run_npm_component "$temp_dir/npm-result.json" sqlite --prefix "$directory" run install
         active_components=()
     fi
 }
