@@ -83,12 +83,34 @@ trap {
         Source=[IO.Path]::GetFileName($_.InvocationInfo.ScriptName)
         Line=$_.InvocationInfo.ScriptLineNumber
     }
-    [IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'mcctl-public-npm/admin-failure.json'),
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'ms18-admin-failure.json'),
         ($summary | ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
     break
 }
 '@
 [IO.File]::WriteAllText($admin,$adminSource.Replace($anchor,($anchor + [Environment]::NewLine + $capture)),$utf8)
+
+$entrypoint = Join-Path $installer 'install.ps1'
+$installSource = [IO.File]::ReadAllText($entrypoint)
+$outerAnchor = '    $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message'
+if ([regex]::Matches($installSource,[regex]::Escape($outerAnchor)).Count -ne 1) { throw 'Installer error handling changed.' }
+$captureOuter = @'
+    $provisionError = $_
+    $adminExitCode = $null
+    if ($provisionError.Exception.Message -match '^Windows integration failed \(exit (-?\d+)\)\.') {
+        $adminExitCode = [int]$Matches[1]
+    }
+    $summary = [ordered]@{
+        Component=$failure.Component; Code=$failure.Code; AdminExitCode=$adminExitCode
+        Type=$provisionError.Exception.GetType().Name
+        Source=[IO.Path]::GetFileName($provisionError.InvocationInfo.ScriptName)
+        Line=$provisionError.InvocationInfo.ScriptLineNumber
+    }
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'ms18-installer-failure.json'),
+        ($summary | ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+'@
+[IO.File]::WriteAllText($entrypoint,
+    $installSource.Replace($outerAnchor,($outerAnchor + [Environment]::NewLine + $captureOuter)),$utf8)
 
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
@@ -98,7 +120,8 @@ $report = [ordered]@{
     DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false; CustomLinuxUser=$false
     Ubuntu26Lts=$false; GuestCliVersionMatches=$false; DockerAndComposeAsLinuxUser=$false
     LinuxDpapiCredential=$false; ResumeSecretRemoved=$false; CleanedUp=$false
-    PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false; AdminFailure=$null
+    PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false
+    AdminFailure=$null; InstallerFailure=$null; GuestNatVerifiedAfterFailure=$null
 }
 [IO.File]::WriteAllText($receipt,($report | ConvertTo-Json),$utf8)
 $settings = Join-Path $env:USERPROFILE '.wslconfig'
@@ -143,9 +166,18 @@ try {
                 $_ -cmatch '^(Preflight|WSL|Distribution|Provision|Services|Verify|System)$'
             })
         }
-        $adminFailure = Join-Path $root 'admin-failure.json'
+        $adminFailure = Join-Path $installer 'lib/ms18-admin-failure.json'
         if (Test-Path -LiteralPath $adminFailure -PathType Leaf) {
             $report.AdminFailure = Get-Content -LiteralPath $adminFailure -Raw -Encoding UTF8 | ConvertFrom-Json
+        }
+        $installerFailure = Join-Path $installer 'ms18-installer-failure.json'
+        if (Test-Path -LiteralPath $installerFailure -PathType Leaf) {
+            $report.InstallerFailure = Get-Content -LiteralPath $installerFailure -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($registered -and $ctx -and $registered.Id -ceq $ctx.State.DistroId) {
+                . (Join-Path $installer 'steps/Integration.ps1')
+                try { $report.GuestNatVerifiedAfterFailure = [bool](Get-GuestAddress $ctx) }
+                catch { $report.GuestNatVerifiedAfterFailure = $false }
+            }
         }
         $machine = Get-MachineState
         $report.MachineReadyBeforeCleanup = $machine -and $machine.Ready
