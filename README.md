@@ -1114,7 +1114,7 @@ cat /etc/avahi/hosts
 
 ## Changelog
 
-### [3.3.0]
+### [3.3.1]
 
 **Windows 11 terminal preview.** Use the versioned npm launcher or the Node-free PowerShell ZIP to set up WSL 2, Docker and the Windows dashboard. The preview includes independent LAN controls and optional Tailscale access. [Windows setup guide](docs/getting-started/windows.md)
 

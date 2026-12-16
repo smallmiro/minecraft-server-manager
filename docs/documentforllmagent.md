@@ -1,6 +1,6 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.3.0
+> **Version**: 3.3.1
 > **Last Updated**: 2026-12-14
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
@@ -3215,7 +3215,7 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
-### Version 3.3.0 - Windows terminal preview
+### Version 3.3.1 - Windows terminal preview
 
 - Windows 11 setup uses `@minecraft-docker/mcctl-wsl` or the Node-free PowerShell ZIP. WSL runs the matching mcctl CLI and Docker Compose. The default dedicated distribution is `minecraft-os`.
 - LAN dashboard and Minecraft access can be configured independently. Tailscale is optional. See [Windows setup](getting-started/windows.md).
@@ -3763,4 +3763,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.3.0.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.3.1.*

@@ -91,7 +91,7 @@ mcctl logs myserver
 
 ## Changelog
 
-### v3.3.0 (2026-12-16)
+### v3.3.1 (2026-12-16)
 
 - **Windows 11 terminal preview:** set up `minecraft-os` in WSL 2 with the versioned Windows npm launcher or a Node-free PowerShell ZIP.
 - **Fresh installs:** the package ships the server Compose include template needed by `mcctl init` (#955).
