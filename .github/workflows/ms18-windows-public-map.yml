@@ -1,0 +1,39 @@
+name: Milestone 18 Windows WSL public world-map verification
+on:
+  push:
+    branches: [test/ms18-map-console]
+    paths:
+      - '.github/workflows/ms18-windows-public-map.yml'
+      - '.github/ms18-windows-public-map.ps1'
+      - '.github/ms18-windows-public-map.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-public-map:
+    runs-on: windows-2025
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Verify the published Windows ZIP with a disposable WSL2 guest
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'mcctl-public-release'
+          $null = New-Item -ItemType Directory -Path $root
+          $release = 'https://github.com/smallmiro/minecraft-server-manager/releases/download/v3.3.1'
+          foreach ($file in 'mcctl-wsl-3.3.1.zip','SHA256SUMS') {
+            Invoke-WebRequest -UseBasicParsing -Uri "$release/$file" -OutFile (Join-Path $root $file)
+          }
+          & .github/ms18-windows-public-map.ps1 -Artifacts $root
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-windows-public-world-map
+          path: ${{ runner.temp }}/mcctl-public-world-map.json
+          if-no-files-found: error
