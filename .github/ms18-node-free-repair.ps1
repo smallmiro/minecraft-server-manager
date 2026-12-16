@@ -96,6 +96,8 @@ $proof = [ordered]@{
     CleanedUp=$false
     NpmTarballSha256=$null
     RepairExitCode=$null
+    NpmManualStart=$null
+    ZipManualStart=$null
     Stage='initializing'
 }
 $proofFile = Join-Path $env:RUNNER_TEMP 'mcctl-node-free-repair.json'
@@ -139,6 +141,53 @@ function Install-RepairLauncher {
     return $launcher
 }
 
+function Test-ManualRecovery($Context, [scriptblock]$Start) {
+    $owner = Get-MachineState
+    if (!$owner.Ready -or !$owner.NoAutoStart -or $owner.Tasks.Count -ne 0 -or
+        $owner.Id -cne $Context.State.Integration.Id -or $owner.DistroId -cne $Context.State.DistroId) {
+        throw 'The manual-start fixture is not ready or has automatic startup enabled.'
+    }
+    # Replace only the fixture's two owned mappings with a documentation-only address.
+    $target = '192.0.2.91'
+    $ports = @(5000,25565)
+    Invoke-McctlMachineLock { Set-McctlForward $owner $target -Ports $ports }
+    foreach ($port in $ports) {
+        if ((Get-ForwardTarget $owner.HostIp $port) -cne "$target/$port") {
+            throw 'The fixture did not acquire its stale forwarding destination.'
+        }
+    }
+    Invoke-Wsl @('--terminate',$name) | Out-Null
+    $running = Invoke-Wsl @('--list','--running','--quiet') -AllowFailure
+    $names = $running.Output.Replace([string][char]0,'') -split '\r?\n' |
+        ForEach-Object { $_.Trim([char]0xFEFF).Trim() }
+    if ($running.ExitCode -ne 0 -or $name -in $names) {
+        throw 'Could not verify that the registered fixture guest stopped.'
+    }
+    & $Start | Out-Host
+
+    $after = Get-MachineState
+    $address = Get-GuestAddress $Context
+    $forwarding = $after.Ready -and $after.Id -ceq $owner.Id -and $after.DistroId -ceq $owner.DistroId -and
+        $address -cne $target -and (Test-McctlLanResources $after $address -Ports $ports)
+    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+    do {
+        $open = Get-NetTCPConnection -State Listen -LocalAddress $owner.HostIp -LocalPort $ports -ErrorAction SilentlyContinue
+        $listening = @($open | Select-Object -ExpandProperty LocalPort | Sort-Object -Unique)
+        if (($listening -join ',') -ceq '5000,25565') { break }
+        Start-Sleep -Seconds 1
+    } while ([DateTime]::UtcNow -lt $deadline)
+    $apiPrivate = !(Get-ForwardTarget $owner.HostIp 5001) -and
+        !(Get-NetTCPConnection -State Listen -LocalAddress $owner.HostIp,'0.0.0.0' -LocalPort 5001 -ErrorAction SilentlyContinue)
+    $authenticated = Test-DashboardLogin $email $password
+    if (!$forwarding -or ($listening -join ',') -cne '5000,25565' -or !$apiPrivate -or !$authenticated) {
+        throw 'Manual start did not restore the dashboard and expected Windows forwarding.'
+    }
+    return @{
+        GuestWasStopped=$true; SameWindowsIntegration=$true; AuthenticatedDashboard=$authenticated
+        RecoveredForwarding=$forwarding; WindowsListenPorts=$listening; NoLanApiListener=$apiPrivate
+    }
+}
+
 Set-Stage 'Starting a clean WSL installation'
 
 $windowsAdapter = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.IPv4Address } |
@@ -161,7 +210,7 @@ try {
     [IO.Directory]::CreateDirectory($stateDir) | Out-Null
     $context = New-InstallContext $stateDir $payload @{
         DistroName=$name; LinuxUser='ziprepair'; HostIp=$address; McctlSpec=$version; Locale='ja'
-        AdminEmail=$email; AdminName='ZIP Repair'; NoTelemetry=$true
+        AdminEmail=$email; AdminName='ZIP Repair'; NoTelemetry=$true; NoAutoStart=$true
     }
     $context.Password = $password
     Save-LinuxCredential $context (ConvertTo-SecureString $linuxPassword -AsPlainText -Force)
@@ -215,6 +264,21 @@ try {
         !$proof.RegistrationPreserved -or !$proof.LinuxCredentialPreserved -or
         !$proof.InstalledConfigurationPreserved -or !$proof.NoResumeSecret -or !$proof.RepairDashboardLogin) {
         throw 'The second installer workflow did not preserve the completed installation.'
+    }
+
+    Set-Stage 'Starting the stopped guest with the public Windows npm command'
+    $proof.NpmManualStart = Test-ManualRecovery $repairedContext {
+        & $launcher start --open --locale ja
+        if ($LASTEXITCODE -ne 0) { throw 'The published npm start command failed.' }
+    }
+    Set-Stage 'Starting the stopped guest with the public PowerShell ZIP'
+    $env:PATH = ($system, $env:SystemRoot, (Split-Path $shell -Parent)) -join ';'
+    if (Get-Command -Name node.exe,npm.cmd -ErrorAction SilentlyContinue) {
+        throw 'Windows Node.js or npm is accessible to the ZIP start test.'
+    }
+    $proof.ZipManualStart = Test-ManualRecovery $repairedContext {
+        & $shell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$payload/start.ps1" -Open -Locale ja
+        if ($LASTEXITCODE -ne 0) { throw 'The published PowerShell start command failed.' }
     }
 } catch {
     $proof.FailedStage = $proof.Stage

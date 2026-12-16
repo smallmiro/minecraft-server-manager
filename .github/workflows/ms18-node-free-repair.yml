@@ -1,4 +1,4 @@
-name: Milestone 18 repair a 3.3.2 ZIP installation with 3.3.2 npm
+name: Milestone 18 public 3.3.2 repair and manual startup
 on:
   push:
     branches: [test/ms18-map-console]
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.24.0'
-      - name: Install the public PowerShell ZIP without Windows Node.js and repair it from public npm
+      - name: Verify public repair and manual startup through npm and the PowerShell ZIP
         timeout-minutes: 21
         shell: powershell
         run: |
