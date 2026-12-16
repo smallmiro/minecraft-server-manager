@@ -33,7 +33,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
           cache: 'pnpm'
 
@@ -75,7 +75,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
@@ -285,7 +285,15 @@ jobs:
             exit 0
           fi
           NOTES="$RUNNER_TEMP/release-notes.md"
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          PUBLISHED_TAGS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          PREV_TAG=""
+          while IFS= read -r tag; do
+            if [ -n "$tag" ] && git merge-base --is-ancestor "refs/tags/$tag" HEAD^ 2>/dev/null; then
+              PREV_TAG="$tag"
+              break
+            fi
+          done <<< "$PUBLISHED_TAGS"
           {
             printf "## What's Changed\n\n"
             if [ -z "$PREV_TAG" ]; then
