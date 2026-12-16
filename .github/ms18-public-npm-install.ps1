@@ -58,6 +58,38 @@ foreach ($clause in $clientOnly,$requireUnelevated) {
 $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false)')
 [IO.File]::WriteAllText($backend,$source,$utf8)
 
+# RunAs opens a separate console. Capture only categories from failures in the
+# disposable copy so its errors survive cleanup without retaining user input.
+$admin = Join-Path $installer 'lib/Admin.ps1'
+$adminSource = [IO.File]::ReadAllText($admin)
+$anchor = '$ErrorActionPreference = ''Stop'''
+if ([regex]::Matches($adminSource,[regex]::Escape($anchor)).Count -ne 1) { throw 'Admin error handling changed.' }
+$capture = @'
+trap {
+    $reason = switch -Regex ($_.Exception.Message) {
+        '^Windows LAN integration verification failed\.$' { 'lan-verification'; break }
+        '^Windows integration verification failed\.$' { 'integration-verification'; break }
+        '^Cannot confirm the WSL NAT network\.' { 'nat-unconfirmed'; break }
+        '^The verified WSL NAT address is missing or out of date\.' { 'nat-address-changed'; break }
+        '^The LAN address is no longer assigned to this computer\.' { 'lan-address-changed'; break }
+        'subnet|network profile' { 'network-profile'; break }
+        'Test-LoginJob|ScheduledTask|Task Scheduler' { 'scheduled-task'; break }
+        '^Installer session cancelled' { 'installer-session'; break }
+        'Access is denied|액세스가 거부' { 'access-denied'; break }
+        default { 'other' }
+    }
+    $summary = [ordered]@{
+        Action=$Action; Reason=$reason; Type=$_.Exception.GetType().Name
+        Source=[IO.Path]::GetFileName($_.InvocationInfo.ScriptName)
+        Line=$_.InvocationInfo.ScriptLineNumber
+    }
+    [IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'mcctl-public-npm/admin-failure.json'),
+        ($summary | ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+    break
+}
+'@
+[IO.File]::WriteAllText($admin,$adminSource.Replace($anchor,($anchor + [Environment]::NewLine + $capture)),$utf8)
+
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
@@ -66,7 +98,7 @@ $report = [ordered]@{
     DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false; CustomLinuxUser=$false
     Ubuntu26Lts=$false; GuestCliVersionMatches=$false; DockerAndComposeAsLinuxUser=$false
     LinuxDpapiCredential=$false; ResumeSecretRemoved=$false; CleanedUp=$false
-    PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false
+    PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false; AdminFailure=$null
 }
 [IO.File]::WriteAllText($receipt,($report | ConvertTo-Json),$utf8)
 $settings = Join-Path $env:USERPROFILE '.wslconfig'
@@ -110,6 +142,10 @@ try {
             $report.PersistedSteps = @($ctx.State.Completed | Where-Object {
                 $_ -cmatch '^(Preflight|WSL|Distribution|Provision|Services|Verify|System)$'
             })
+        }
+        $adminFailure = Join-Path $root 'admin-failure.json'
+        if (Test-Path -LiteralPath $adminFailure -PathType Leaf) {
+            $report.AdminFailure = Get-Content -LiteralPath $adminFailure -Raw -Encoding UTF8 | ConvertFrom-Json
         }
         $machine = Get-MachineState
         $report.MachineReadyBeforeCleanup = $machine -and $machine.Ready
