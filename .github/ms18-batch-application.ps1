@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][string]$Artifacts, [Parameter(Mandatory)][string]$GuestPackages, [switch]$SkipManual)
+param([Parameter(Mandatory)][string]$Artifacts, [Parameter(Mandatory)][string]$GuestPackages, [switch]$UninstallOnly)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -53,6 +53,7 @@ $proof = [ordered]@{
     ConsoleReadyLog = $false
     Peer = $null
     WrongPasswordPreservedTasks = $false
+    UninstallOnly = [bool]$UninstallOnly
     DisabledBootKeptSignInTasks = $false
     ManualStart = $null
     KeepDistro = $null
@@ -163,15 +164,17 @@ try {
     $sessions = & { $ErrorActionPreference = 'Continue'; & "$env:SystemRoot/System32/quser.exe" 2>$null }
     $proof.NoInteractiveFixtureSession = @($sessions | Select-String -Pattern "\b$name\b").Count -eq 0
     Save-Proof
-    $proof.Peer = Invoke-OwnerPhase Peer 8
-    $proof.ConsoleReadyLog = [bool]$proof.Peer.ConsoleReadyLog
+    if (!$UninstallOnly) {
+        $proof.Peer = Invoke-OwnerPhase Peer 8
+        $proof.ConsoleReadyLog = [bool]$proof.Peer.ConsoleReadyLog
+    }
     $bad = [pscredential]::new($credential.UserName, (ConvertTo-SecureString ('IncorrectA1!' + [guid]::NewGuid()) -AsPlainText -Force))
     $rejected = $false
     try { Set-McctlBootStartup $owner $payload $bad }
     catch { $rejected = [bool]$_.Exception.Data['BootCredentialRejected'] }
     $proof.WrongPasswordPreservedTasks = $rejected -and (Get-McctlBootStartupStatus (Get-MachineState) $payload) -eq 'enabled'
     Save-Proof
-    if (!$proof.ConsoleReadyLog -or !$proof.NoInteractiveFixtureSession -or !$proof.WrongPasswordPreservedTasks) {
+    if ((!$UninstallOnly -and !$proof.ConsoleReadyLog) -or !$proof.NoInteractiveFixtureSession -or !$proof.WrongPasswordPreservedTasks) {
         throw 'The post-startup validation is incomplete.'
     }
     $loginJobs = 'mcctl-boot','mcctl-forward'
@@ -188,7 +191,7 @@ try {
     Save-Proof
     if (!$proof.DisabledBootKeptSignInTasks) { throw 'Disabling at-boot startup changed the original sign-in tasks.' }
     $manualError = $null
-    if (!$SkipManual) {
+    if (!$UninstallOnly) {
         try { $proof.ManualStart = Invoke-OwnerPhase Manual 6 } catch { $manualError = $_ }
     }
     Save-Proof

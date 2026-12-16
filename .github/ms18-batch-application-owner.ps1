@@ -19,6 +19,7 @@ $server = 'bootfixture'
 $clientRoot = '/opt/mcctl-boot-peer'
 $stateDir = Join-Path $env:LOCALAPPDATA 'mcctl/installer'
 $distroProof = Join-Path $data 'distro-id.txt'
+$worldProof = Join-Path $data 'world-path.txt'
 try {
     foreach ($script in 'lib/Engine.ps1','steps/Windows.ps1','steps/Distro.ps1','steps/Settings.ps1',
         'steps/Guest.ps1','steps/Services.ps1','steps/Network.ps1','steps/Startup.ps1','steps/Power.ps1',
@@ -38,6 +39,21 @@ try {
             Start-Sleep -Seconds 3
         } while ((Get-Date) -lt $until)
         throw 'The Vanilla world did not become healthy.'
+    }
+    function Get-FixtureWorldPath {
+        $containerPath = GuestRoot @('docker','exec',"mc-$server",'find','-L','/data','/worlds',
+            '-type','f','-name','level.dat','-print','-quit')
+        if (!$containerPath) { throw 'The running Minecraft container has no level.dat under its world mounts.' }
+        $resolvedPath = GuestRoot @('docker','exec',"mc-$server",'readlink','-f','--',$containerPath)
+        $container = GuestRoot @('docker','inspect',"mc-$server") | ConvertFrom-Json
+        foreach ($path in @($resolvedPath, $containerPath)) {
+            $mount = $container.Mounts |
+                Where-Object { $path.StartsWith($_.Destination.TrimEnd('/') + '/', [StringComparison]::Ordinal) } |
+                Sort-Object { $_.Destination.Length } -Descending |
+                Select-Object -First 1
+            if ($mount) { return $mount.Source.TrimEnd('/') + $path.Substring($mount.Destination.Length) }
+        }
+        throw 'The live world path could not be tied to a persistent Docker mount.'
     }
 
     if ($Phase -eq 'Prepare') {
@@ -87,6 +103,7 @@ try {
         }
         Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null
         Wait-Game $ctx
+        [IO.File]::WriteAllText($worldProof, (Get-FixtureWorldPath))
         $stage = 'JSON readiness regression'
         Invoke-Linux $ctx @('node','-e','require("node:fs").writeFileSync(require("node:os").homedir()+"/.mcctl-update-check.json",JSON.stringify({lastCheck:Date.now(),latestVersion:"99.0.0"}))') | Out-Null
         $before = Invoke-Linux $ctx @('mcctl','console','service','status','--json') -AllowFailure
@@ -198,27 +215,8 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $stage = 'Packaged uninstall with world preservation'
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
         $running = GuestRoot @('docker','inspect','--format','{{.State.Running}}',"mc-$server")
-        if ($running -cne 'true') { Invoke-Linux $ctx @('mcctl','start',$server) | Out-Null }
-        Wait-Game $ctx
-        $containerPath = GuestRoot @('docker','exec',"mc-$server",'find','-L','/data','/worlds',
-            '-type','f','-name','level.dat','-print','-quit')
-        if (!$containerPath) { throw 'The running Minecraft container has no level.dat under its world mounts.' }
-        $resolvedPath = GuestRoot @('docker','exec',"mc-$server",'readlink','-f','--',$containerPath)
-        $paths = @($resolvedPath, $containerPath)
-        $container = GuestRoot @('docker','inspect',"mc-$server") | ConvertFrom-Json
-        $world = $null
-        foreach ($path in $paths) {
-            $mount = $container.Mounts |
-                Where-Object { $path.StartsWith($_.Destination.TrimEnd('/') + '/', [StringComparison]::Ordinal) } |
-                Sort-Object { $_.Destination.Length } -Descending |
-                Select-Object -First 1
-            if ($mount) {
-                $world = $mount.Source.TrimEnd('/') + $path.Substring($mount.Destination.Length)
-                break
-            }
-        }
-        if (!$world) { throw 'The live world path could not be tied to a persistent Docker mount.' }
-        Invoke-Linux $ctx @('mcctl','stop',$server) | Out-Null
+        if ($running -ceq 'true') { Invoke-Linux $ctx @('mcctl','stop',$server) | Out-Null }
+        $world = [IO.File]::ReadAllText($worldProof)
         $levelBefore = GuestRoot @('sha256sum','--',$world)
         & "$root/uninstall.ps1" -KeepDistro
         $result.RegistrationKept = (Find-Distribution $name).Id -ceq $ctx.State.DistroId

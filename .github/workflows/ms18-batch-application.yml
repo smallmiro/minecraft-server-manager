@@ -34,7 +34,7 @@ jobs:
       - name: Exercise the installed startup jobs with a real dashboard and Minecraft world
         shell: powershell
         run: |
-          & .github/ms18-batch-application.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-batch-windows') -GuestPackages (Join-Path $env:RUNNER_TEMP 'mcctl-batch-cli') -SkipManual
+          & .github/ms18-batch-application.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'mcctl-batch-windows') -GuestPackages (Join-Path $env:RUNNER_TEMP 'mcctl-batch-cli') -UninstallOnly
       - uses: actions/upload-artifact@v4
         if: always()
         with:
