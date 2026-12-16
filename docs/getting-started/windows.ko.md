@@ -111,6 +111,8 @@ npm을 쓴 경우 새 세션에서 같은 `$Version`을 다시 입력하세요. 
 
 Windows 계정 암호를 바꿨다면 활성화 명령을 다시 실행하세요. `status`로 설정을 확인하고 Windows를 재부팅한 뒤 로그인 화면에서 다른 기기로 대시보드와 Minecraft에 접속해 보세요. 호스트가 켜져 있고 절전 상태가 아닐 때 기존 LAN 설정을 사용해 시작합니다.
 
+`startup status`(npm) 또는 `startup.ps1 -Action status`(ZIP)는 마지막 예약 실행의 실패 여부와 결과 확인이 필요한 상태를 표시합니다.
+
 재부팅 후 대시보드나 Minecraft에 접속할 수 없다면 작업 스케줄러에서 `mcctl-boot-at-startup`과 `mcctl-forward-at-startup`의 **마지막 실행 결과**를 확인하세요. `0x0`이면 해당 작업이 정상적으로 끝난 것입니다. **마지막 실행 시간**이 재부팅 후 로그인 전 사이인지 확인하세요. 로그인한 뒤 `%LOCALAPPDATA%\mcctl\installer\boot.log`에서 같은 구간에 남은 `Console ready` 기록을 확인하세요. 예약 작업을 점검하는 동안 위의 수동 시작 명령으로 서비스를 다시 열 수 있습니다.
 
 ## 같은 LAN의 다른 PC에서 접속
