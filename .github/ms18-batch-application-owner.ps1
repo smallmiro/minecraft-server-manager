@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','CancelStartup','Disable','Manual','KeepDistro','Cleanup')][string]$Phase)
+param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','CancelStartup','FailureStatus','Disable','Manual','KeepDistro','Cleanup')][string]$Phase)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -203,6 +203,31 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $result.TasksAndServicesKept = $status.state -ceq 'enabled' -and
             @($names | Where-Object { (Export-ScheduledTask -TaskName $_ -TaskPath '\') -ceq $definitions[$_] }).Count -eq $names.Count -and
             [bool](Test-McctlHealth $ctx -GuestConsole)
+    } elseif ($Phase -eq 'FailureStatus') {
+        $stage = 'Reporting a failed real boot task through both launchers'
+        . "$root/lib/InstallerLanguage.ps1"
+        $node = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'node.txt'))
+        $entry = Join-Path $PSScriptRoot 'npm/node_modules/@minecraft-docker/mcctl-wsl/src/index.mjs'
+        $status = & "$root/startup.ps1" -Action status -Json | ConvertFrom-Json
+        if ($status.state -cne 'runFailed') { throw "The failed task was reported as $($status.state)." }
+        $ctx = New-InstallContext $stateDir $root @{Resume=$true}
+        $version = $ctx.State.McctlSpec
+        $command = 'npx.cmd --yes "@minecraft-docker/mcctl-wsl@' + $version + '" start --open'
+        $result.Locales = @(foreach ($locale in 'en','ko','ja') {
+            $expected = (Get-InstallerMessages $root $locale).BootStartupRunFailed
+            $zipOutput = & "$root/startup.ps1" -Action status -Locale $locale 6>&1 | Out-String
+            $npmOutput = Invoke-Wsl -Executable $node -Arguments @($entry,'startup','status','--locale',$locale)
+            $zipText = $zipOutput.Replace("`r`n","`n").Trim()
+            $npmText = $npmOutput.Output.Replace("`r`n","`n").Trim()
+            if ($zipText -cne $expected -or $npmText -cne $expected.Replace('.\start.ps1 -Open',$command)) {
+                throw "The $locale failure or recovery command did not match the packaged messages."
+            }
+            $locale
+        })
+        $result.GuestHealthy = [bool](Test-McctlHealth $ctx -GuestConsole)
+        $bootLog = Join-Path $stateDir 'boot.log'
+        $result.DeferredByLock = [bool](Select-String -LiteralPath $bootLog -SimpleMatch 'Startup deferred while another mcctl operation was running.' -Quiet)
+        if (!$result.GuestHealthy -or !$result.DeferredByLock) { throw 'The fixture did not observe a safe worker failure.' }
     } elseif ($Phase -eq 'Disable') {
         $stage = 'Disabling boot startup through the packaged command'
         & "$root/startup.ps1" -Action disable | Out-Null

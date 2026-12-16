@@ -8,18 +8,27 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or !$principal.IsInRole([Security.Principal
     throw 'Use a disposable elevated hosted Windows runner.'
 }
 $zip = Join-Path $Artifacts 'mcctl-wsl-3.3.1.zip'
+$launcher = Join-Path $Artifacts 'minecraft-docker-mcctl-wsl-3.3.1.tgz'
 $guest = Join-Path $GuestPackages 'minecraft-docker-mcctl-3.3.1.tgz'
 $zipDigest = 'B1586C3D2125ED57E80E21EC9B1346F28D3A6C5E89F7FE908605EE423E3C73BD'
+$launcherDigest = '8E7BC416B9A039CB55029172BCAB0CA6869B19DDBAEB54F780DD588EB73FF894'
 $guestDigest = '1AB645892B28AB6415EE7C404BB226C888885BB6671F3C3CD2E812FACD03D7A9'
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -cne $zipDigest -or
+    (Get-FileHash -LiteralPath $launcher -Algorithm SHA256).Hash -cne $launcherDigest -or
     (Get-FileHash -LiteralPath $guest -Algorithm SHA256).Hash -cne $guestDigest) {
     throw 'The Windows or guest package differs from the reviewed boot candidate.'
 }
 $lab = Join-Path $env:ProgramData ('mcctl-boot-app-' + [guid]::NewGuid().ToString('N'))
 $payload = Join-Path $lab 'payload'
+$npmRoot = Join-Path $lab 'npm'
 $data = Join-Path $lab 'data'
 Expand-Archive -LiteralPath $zip -DestinationPath $payload
 [IO.Directory]::CreateDirectory($data) | Out-Null
+[IO.Directory]::CreateDirectory($npmRoot) | Out-Null
+& npm.cmd install --prefix $npmRoot --ignore-scripts --no-audit --no-fund $launcher | Out-Null
+if ($LASTEXITCODE) { throw 'Could not install the reviewed Windows launcher.' }
+$node = (Get-Command node.exe -ErrorAction Stop).Source
+[IO.File]::WriteAllText((Join-Path $lab 'node.txt'),$node)
 Copy-Item -LiteralPath $guest -Destination (Join-Path $lab 'candidate-cli.tgz')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-batch-application-owner.ps1') -Destination $lab
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-startup-prompt.ps1') -Destination $lab
@@ -42,6 +51,7 @@ $proof = [ordered]@{
     Windows = (Get-CimInstance Win32_OperatingSystem).Caption
     AppControlEnforced = $deviceGuard.UserModeCodeIntegrityPolicyEnforcementStatus -eq 2
     ZipSha256 = $zipDigest
+    LauncherSha256 = $launcherDigest
     GuestCliSha256 = $guestDigest
     Prepared = $false
     ReadinessRegressionReproduced = $false
@@ -55,6 +65,8 @@ $proof = [ordered]@{
     Peer = $null
     WrongPasswordPreservedTasks = $false
     CancelledPasswordPreservedTasks = $false
+    FailureStatus = $null
+    StartupRecoveredAfterFailure = $false
     UninstallOnly = [bool]$UninstallOnly
     DisabledBootKeptSignInTasks = $false
     ManualStart = $null
@@ -64,6 +76,19 @@ $proof = [ordered]@{
 }
 function Save-Proof {
     [IO.File]::WriteAllText($proofFile, ($proof | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
+}
+
+function Invoke-BootTaskRun([string]$Name) {
+    $before = (Get-ScheduledTaskInfo -TaskName $Name).LastRunTime
+    Start-ScheduledTask -TaskName $Name
+    $deadline = (Get-Date).AddSeconds(90)
+    do {
+        $job = Get-ScheduledTask -TaskName $Name
+        $info = Get-ScheduledTaskInfo -TaskName $Name
+        if ($job.State -eq 'Ready' -and $info.LastRunTime -gt $before) { return $info.LastTaskResult }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+    throw 'The owned boot task did not report a new completed run.'
 }
 
 $created = $null
@@ -183,6 +208,24 @@ try {
     $proof.CancelledPasswordPreservedTasks = [bool]$cancelled.TasksAndServicesKept
     Save-Proof
     if (!$proof.CancelledPasswordPreservedTasks) { throw 'Cancelling the startup password prompt changed the installation.' }
+
+    # An active installer operation prevents only the worker from entering the fixture.
+    $profile = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $identity
+    $directory = Join-Path $profile.LocalPath 'AppData/Local/mcctl/installer'
+    $saved = Get-Content -LiteralPath (Join-Path $directory 'state.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($saved.DistroId -cne $owner.DistroId -or $saved.Integration.Id -cne $owner.Id) {
+        throw 'The Windows lock path does not belong to the disposable installation.'
+    }
+    $lock = [IO.File]::Open((Join-Path $directory 'install.lock'),'Open','ReadWrite','None')
+    try { $failedResult = Invoke-BootTaskRun $names[0] }
+    finally { $lock.Dispose() }
+    if ($failedResult -ne 1) { throw "The blocked boot worker returned $failedResult." }
+    $proof.FailureStatus = Invoke-OwnerPhase FailureStatus 3
+    Save-Proof
+    $proof.StartupRecoveredAfterFailure = (Invoke-BootTaskRun $names[0]) -eq 0 -and
+        (Get-McctlBootStartupStatus (Get-MachineState) $payload) -eq 'enabled'
+    if (!$proof.StartupRecoveredAfterFailure) { throw 'Startup did not recover after the fixture released its lock.' }
+
     $loginJobs = 'mcctl-boot','mcctl-forward'
     $originalTasks = @{}
     foreach ($task in $loginJobs) {
