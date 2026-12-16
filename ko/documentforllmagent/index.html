@@ -18,6 +18,8 @@
         
           <link rel="alternate" href="./" hreflang="ko">
         
+          <link rel="alternate" href="../../ja/documentforllmagent/" hreflang="ja">
+        
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
@@ -167,6 +169,12 @@
           <li class="md-select__item">
             <a href="./" hreflang="ko" class="md-select__link">
               한국어
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../ja/documentforllmagent/" hreflang="ja" class="md-select__link">
+              日本語
             </a>
           </li>
         
@@ -417,6 +425,8 @@
       
         
       
+        
+      
     
     
     
@@ -514,6 +524,34 @@
     
   
     설치
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Windows 설치
   
 
     
@@ -4594,6 +4632,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#version-331---windows-terminal-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Version 3.3.1 - Windows terminal preview
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#version-321-2026-12-09---bug-fixes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5170,8 +5219,8 @@
 
 <h1 id="mcctl---docker-minecraft-server-management-cli">mcctl - Docker Minecraft Server Management CLI<a class="headerlink" href="#mcctl---docker-minecraft-server-management-cli" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p><strong>Version</strong>: 3.2.1
-<strong>Last Updated</strong>: 2026-12-09
+<p><strong>Version</strong>: 3.3.1
+<strong>Last Updated</strong>: 2026-12-14
 <strong>Purpose</strong>: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions</p>
 </blockquote>
 <hr />
@@ -10470,6 +10519,11 @@ A: Yes. It appends new <code>.env</code> variables and keeps existing values (ex
 A: <code>mcctl update</code> updates the CLI and service packages to newer versions. <code>mcctl upgrade</code> updates your platform configuration files (.env, templates) to match the new version's template.</p>
 <hr />
 <h2 id="16-version-history">16. Version History<a class="headerlink" href="#16-version-history" title="Permanent link">&para;</a></h2>
+<h3 id="version-331---windows-terminal-preview">Version 3.3.1 - Windows terminal preview<a class="headerlink" href="#version-331---windows-terminal-preview" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Windows 11 setup uses <code>@minecraft-docker/mcctl-wsl</code> or the Node-free PowerShell ZIP. WSL runs the matching mcctl CLI and Docker Compose. The default dedicated distribution is <code>minecraft-os</code>.</li>
+<li>LAN dashboard and Minecraft access can be configured independently. Tailscale is optional. See <a href="../getting-started/windows/">Windows setup</a>.</li>
+</ul>
 <h3 id="version-321-2026-12-09---bug-fixes">Version 3.2.1 (2026-12-09) - Bug fixes<a class="headerlink" href="#version-321-2026-12-09---bug-fixes" title="Permanent link">&para;</a></h3>
 <p>Upgrade: run <code>mcctl update</code>, then <code>mcctl upgrade</code>. On an install from before the <code>io.mcctl.*</code> labels that uses Tailscale, <code>mcctl upgrade</code> adds the router <code>io.mcctl.role</code> label; then run <code>mcctl tailscale start</code> (PROXY protocol was stuck pending before).</p>
 <p><strong>Fixed:</strong> console calls fail for users with a non-ASCII display name (#915, <code>X-User</code> is now the name if printable ASCII, else the email); <code>mcctl tailscale status</code>, <code>GET /api/router/status</code> and the console show PROXY as on only when it is really active, with a new <code>tailscale.proxyProtocolPending</code> field (#942); <code>mcctl create</code> / <code>delete</code> no longer prompt for sudo without a terminal (#943).</p>
@@ -11012,7 +11066,7 @@ A: <code>mcctl update</code> updates the CLI and service packages to newer versi
 </tbody>
 </table>
 <hr />
-<p><em>This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.2.1, last updated 2026-12-09.</em></p>
+<p><em>This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.3.1.</em></p>
 
 
 
@@ -11085,7 +11139,7 @@ A: <code>mcctl update</code> updates the CLI and service packages to newer versi
     
     
     
-    <a href="https://www.mirolab.dev/mcctl/" target="_blank" rel="noopener" title="Website" class="md-social__link">
+    <a href="https://www.mirolab.dev/mcctl/?utm_source=readthedocs&utm_id=mcctl" target="_blank" rel="noopener" title="Website" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
     </a>
   
