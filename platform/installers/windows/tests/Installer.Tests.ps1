@@ -489,6 +489,34 @@ Describe 'Plain PowerShell localization and recovery' {
         ($japanese.PSObject.Properties.Name | Sort-Object) | Should -Be @($english.PSObject.Properties.Name | Sort-Object)
     }
 
+    It 'resets the console column for each recovery line in <Locale>' -TestCases @(
+        @{ Locale = 'en' }
+        @{ Locale = 'ko' }
+        @{ Locale = 'ja' }
+    ) {
+        param([string]$Locale)
+        $messages = Get-InstallerMessages $installer $Locale
+        $context = @{ Directory=$TestDrive; Messages=$messages }
+        $choices = [Collections.Generic.Queue[string]]::new([string[]]@('2','4'))
+        Mock Read-Host { $choices.Dequeue() }
+        Mock Write-Warning {}
+        Mock Write-Host {}
+
+        Invoke-InstallerRecovery $context @{ Code='internal'; Component='docker-compose' } | Should -BeFalse
+
+        $log = Join-Path $TestDrive 'install.log'
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
+            $NoNewline -and $Object -ceq ("`r{0}: {1}`r`n" -f $messages.RecoveryLogLabel,$log)
+        }
+        Should -Invoke Write-Host -Times 2 -Exactly -ParameterFilter {
+            $NoNewline -and $Object -ceq ("`r1. {0}   2. {1}   3. {2}   4. {3}`r`n" -f
+                $messages.RecoverySearch,$messages.RecoveryLog,$messages.RecoveryRetry,$messages.RecoveryExit)
+        }
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
+            $NoNewline -and $Object -ceq ("`r{0}`r`n" -f $messages.RecoveryLogMissing)
+        }
+    }
+
     It 'builds a Google recovery query from safe classifications without including raw diagnostics' {
         $failure = Get-TerminalInstallFailure @{ FailedComponent='package-index' } 1 'apt source failed for private-user at C:\private'
         $link = Get-InstallerSearchUrl $failure '3.3.0'

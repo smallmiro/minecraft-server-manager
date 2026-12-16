@@ -1114,6 +1114,10 @@ cat /etc/avahi/hosts
 
 ## Changelog
 
+### [3.3.2] - 2026-12-17
+
+Windows setup offers a cancellable restart when enabling WSL requires one. The npm launcher keeps its progress indicator active during the Ubuntu download and reports npm failures with recovery guidance. [Windows setup guide](docs/getting-started/windows.md)
+
 ### [3.3.1]
 
 **Windows 11 terminal preview.** Use the versioned npm launcher or the Node-free PowerShell ZIP to set up WSL 2, Docker and the Windows dashboard. The preview includes independent LAN controls and optional Tailscale access. [Windows setup guide](docs/getting-started/windows.md)

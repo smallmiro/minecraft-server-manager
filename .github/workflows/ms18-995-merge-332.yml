@@ -1,0 +1,9 @@
+name: Milestone 18 startup PR against released develop
+on:
+  push:
+    branches: [test/ms18-995-merge-332]
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/windows-installer.yml
