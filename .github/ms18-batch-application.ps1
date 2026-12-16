@@ -22,6 +22,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath $payload
 [IO.Directory]::CreateDirectory($data) | Out-Null
 Copy-Item -LiteralPath $guest -Destination (Join-Path $lab 'candidate-cli.tgz')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-batch-application-owner.ps1') -Destination $lab
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-startup-prompt.ps1') -Destination $lab
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ms18-idle-client.cjs') -Destination $lab
 . "$payload/lib/Engine.ps1"
 . "$payload/steps/Windows.ps1"
@@ -53,6 +54,7 @@ $proof = [ordered]@{
     ConsoleReadyLog = $false
     Peer = $null
     WrongPasswordPreservedTasks = $false
+    CancelledPasswordPreservedTasks = $false
     UninstallOnly = [bool]$UninstallOnly
     DisabledBootKeptSignInTasks = $false
     ManualStart = $null
@@ -177,6 +179,10 @@ try {
     if ((!$UninstallOnly -and !$proof.ConsoleReadyLog) -or !$proof.NoInteractiveFixtureSession -or !$proof.WrongPasswordPreservedTasks) {
         throw 'The post-startup validation is incomplete.'
     }
+    $cancelled = Invoke-OwnerPhase CancelStartup 3
+    $proof.CancelledPasswordPreservedTasks = [bool]$cancelled.TasksAndServicesKept
+    Save-Proof
+    if (!$proof.CancelledPasswordPreservedTasks) { throw 'Cancelling the startup password prompt changed the installation.' }
     $loginJobs = 'mcctl-boot','mcctl-forward'
     $originalTasks = @{}
     foreach ($task in $loginJobs) {

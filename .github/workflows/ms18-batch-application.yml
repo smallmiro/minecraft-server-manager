@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/ms18-batch-application.ps1'
       - '.github/ms18-batch-application-owner.ps1'
+      - '.github/ms18-startup-prompt.ps1'
       - '.github/workflows/ms18-batch-application.yml'
 
 permissions:

@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','Disable','Manual','KeepDistro','Cleanup')][string]$Phase)
+param([Parameter(Mandatory)][ValidateSet('Prepare','Peer','CancelStartup','Disable','Manual','KeepDistro','Cleanup')][string]$Phase)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -189,6 +189,19 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $result.MinecraftJoin = [bool]$client.spawned
         $result.SeparateAddress = [bool]$client.separateAddress
         $result.InternalApiPrivate = [bool]$client.apiPrivate
+    } elseif ($Phase -eq 'CancelStartup') {
+        $stage = 'Cancelling the packaged Windows password prompt'
+        . "$PSScriptRoot/ms18-startup-prompt.ps1"
+        $names = @(Get-BootTaskNames)
+        $definitions = @{}
+        foreach ($task in $names) { $definitions[$task] = Export-ScheduledTask -TaskName $task -TaskPath '\' }
+        $prompt = (Get-InstallerMessages $root 'en').BootStartupPassword
+        Stop-StartupPasswordPrompt $root $prompt
+        $status = & "$root/startup.ps1" -Action status -Json | ConvertFrom-Json
+        $ctx = New-InstallContext $stateDir $root @{Resume=$true}
+        $result.TasksAndServicesKept = $status.state -ceq 'enabled' -and
+            @($names | Where-Object { (Export-ScheduledTask -TaskName $_ -TaskPath '\') -ceq $definitions[$_] }).Count -eq $names.Count -and
+            [bool](Test-McctlHealth $ctx -GuestConsole)
     } elseif ($Phase -eq 'Disable') {
         $stage = 'Disabling boot startup through the packaged command'
         & "$root/startup.ps1" -Action disable | Out-Null
