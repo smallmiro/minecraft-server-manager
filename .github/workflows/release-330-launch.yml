@@ -1,4 +1,4 @@
-name: Start v3.3.0 release
+name: Start v3.3.1 release
 on:
   push:
     branches: [test/release-330-launch]
@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_COMMIT: '2365d0fc15fd3eb8b1f86b2112f20692abbb8faf'
+      RELEASE_COMMIT: 'ab4273a12895a58254e0a980ad2da056b764789b'
     steps:
       - name: Create the annotated release tag and dispatch the release
         run: |
@@ -27,7 +27,7 @@ jobs:
 
           base = 'https://api.github.com/repos/smallmiro/minecraft-server-manager/'
           target = os.environ['RELEASE_COMMIT']
-          tag = 'v3.3.0'
+          tag = 'v3.3.1'
           headers = {
               'Accept': 'application/vnd.github+json',
               'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
@@ -42,11 +42,15 @@ jobs:
                   raw = response.read()
                   return json.loads(raw) if raw else None
 
-          pr = api('pulls/1009')
+          pr = api('pulls/1010')
           assert pr['merged'] and pr['base']['ref'] == 'develop'
-          assert pr['head']['sha'] == 'a30ed25eee66abbfcaea761c8dcc05e6f6d7c66e'
+          assert pr['head']['sha'] == '4692e3fc20ac62f881eab0cca9de999e2daf6952'
           assert pr['merge_commit_sha'] == target
           assert api('git/ref/heads/develop')['object']['sha'] == target
+          assert api('git/commits/' + target)['tree']['sha'] == 'a8bc205f9d0703140605ff3fc5f03a0ece4c77c8'
+          for run_id in (49780778187, 49780778284):
+              run = api(f'actions/runs/{run_id}')
+              assert run['head_sha'] == pr['head']['sha'] and run['conclusion'] == 'success'
           workflow = api('actions/workflows/release.yml')
           assert workflow['state'] == 'active'
 
