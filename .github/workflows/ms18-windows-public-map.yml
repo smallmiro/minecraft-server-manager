@@ -6,6 +6,7 @@ on:
       - '.github/workflows/ms18-windows-public-map.yml'
       - '.github/ms18-windows-public-map.ps1'
       - '.github/ms18-windows-public-map.cjs'
+      - '.github/ms18-world-map-browser.cjs'
 
 permissions:
   contents: read
@@ -13,7 +14,7 @@ permissions:
 jobs:
   windows-public-map:
     runs-on: windows-2025
-    timeout-minutes: 24
+    timeout-minutes: 29
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,6 +27,14 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'mcctl-public-release'
           $null = New-Item -ItemType Directory -Path $root
+          $browser = Join-Path $root 'browser'
+          $null = New-Item -ItemType Directory -Path $browser
+          & npm.cmd install --prefix $browser --no-audit --no-fund --ignore-scripts playwright@1.65.2
+          if ($LASTEXITCODE) { throw 'Unable to install the pinned browser test runtime.' }
+          $env:MCCTL_TEST_PLAYWRIGHT_MODULE = Join-Path $browser 'node_modules/playwright'
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $browser 'chromium'
+          & node.exe (Join-Path $env:MCCTL_TEST_PLAYWRIGHT_MODULE 'cli.js') install chromium --no-shell
+          if ($LASTEXITCODE) { throw 'Unable to install the matching Chromium browser.' }
           $release = 'https://github.com/smallmiro/minecraft-server-manager/releases/download/v3.3.1'
           foreach ($file in 'mcctl-wsl-3.3.1.zip','SHA256SUMS') {
             Invoke-WebRequest -UseBasicParsing -Uri "$release/$file" -OutFile (Join-Path $root $file)

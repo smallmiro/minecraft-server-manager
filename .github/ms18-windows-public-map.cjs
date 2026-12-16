@@ -38,8 +38,8 @@ async function verifyStream(route, headers, request) {
 }
 
 async function main() {
-  const headers = await login();
   if (process.argv.includes('--login-only')) {
+    await login();
     console.log(JSON.stringify({ Login: true }));
     return;
   }
@@ -50,6 +50,19 @@ async function main() {
     assert.equal(response.status, 401, route + ' should require a session');
     await response.body?.cancel();
   }
+  if (process.env.MCCTL_TEST_PLAYWRIGHT_MODULE) {
+    const { verifyWorldMapBrowser } = require('./ms18-world-map-browser.cjs');
+    const browser = await verifyWorldMapBrowser({
+      origin,
+      world,
+      email: 'map-check@example.test',
+      password: process.env.MCCTL_TEST_MAP_PASSWORD,
+      playwright: process.env.MCCTL_TEST_PLAYWRIGHT_MODULE,
+    });
+    console.log(JSON.stringify({ AnonymousDenied: true, ...browser }));
+    return;
+  }
+  const headers = await login();
   await verifyStream(routes[0], headers, {});
   await verifyStream(routes[1], headers, { dimensions: ['overworld'] });
   const viewer = await fetch(origin + world + routes[2], { headers, signal: AbortSignal.timeout(30000) });
