@@ -57,12 +57,25 @@ foreach ($clause in $clientOnly,$requireUnelevated) {
 $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false)')
 [IO.File]::WriteAllText($backend,$source,$utf8)
 
+# The Clack spinner owns the console during the Windows PowerShell web transfer.
+# Suppress only the native web progress stream for this diagnostic comparison.
+$distroBackend = Join-Path $installer 'steps/Distro.ps1'
+$distroSource = [IO.File]::ReadAllText($distroBackend)
+$importHeader = 'function Import-McctlDistribution($Context) {'
+if ([regex]::Matches($distroSource,[regex]::Escape($importHeader)).Count -ne 1) {
+    throw 'Distribution import entry point changed.'
+}
+$importHeaderWithProgress = $importHeader + [Environment]::NewLine + '    $ProgressPreference = ''SilentlyContinue'''
+[IO.File]::WriteAllText($distroBackend,$distroSource.Replace($importHeader,$importHeaderWithProgress),$utf8)
+
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
     Windows11AndUnelevatedGatesSubstituted=$true
+    NativeRootfsWebProgressSuppressed=$true
     DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false; CustomLinuxUser=$false
     LinuxDpapiCredential=$false; ResumeSecretRemoved=$false; CleanedUp=$false
+    PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false
 }
 $settings = Join-Path $env:USERPROFILE '.wslconfig'
 $previousSettings = if ([IO.File]::Exists($settings)) { ,([IO.File]::ReadAllBytes($settings)) }
@@ -91,8 +104,24 @@ try {
             $ctx = New-InstallContext $stateDir $installer @{ Resume=$true }
         }
         $registered = Find-Distribution 'minecraft-os'
+        if ($ctx) {
+            $report.PersistedSteps = @($ctx.State.Completed | Where-Object {
+                $_ -cmatch '^(Preflight|WSL|Distribution|Provision|Services|Verify|System)$'
+            })
+        }
+        $machine = Get-MachineState
+        $report.MachineReadyBeforeCleanup = $machine -and $machine.Ready
+        $log = Join-Path $stateDir 'install.log'
+        if (Test-Path -LiteralPath $log -PathType Leaf) {
+            $events = Get-Content -LiteralPath $log -Tail 40 | ForEach-Object {
+                if ($_ -cmatch '^[^ ]+ ((?:Running|Installing|Done|Verified|Reused|Stopped|Failed): [a-zA-Z0-9-]{1,40})$') {
+                    $Matches[1]
+                }
+            }
+            $report.LastInstallerEvents = @($events)
+        }
         if ($registered -and $ctx -and $registered.Id -ceq $ctx.State.DistroId) {
-            if (Get-MachineState) {
+            if ($machine) {
                 & (Join-Path $root 'mcctl-wsl.cmd') uninstall --keep-distro --locale ja
                 if ($LASTEXITCODE -ne 0) { throw 'Could not remove disposable Windows integration.' }
             }
