@@ -1,0 +1,39 @@
+name: Milestone 18 public npm interactive install
+on:
+  push:
+    branches: [test/ms18-map-console]
+    paths:
+      - '.github/ms18-public-npm-install.*'
+      - '.github/workflows/ms18-public-npm-install.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  public-npm-install:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the public npm package and exercise Japanese Clack in Windows PowerShell
+        shell: powershell
+        run: |
+          python.exe -m pip install pywinpty==3.0.2
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the test ConPTY driver.' }
+          & .github/ms18-public-npm-install.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-public-npm-install-proof
+          path: |
+            ${{ runner.temp }}/mcctl-public-npm/clack-proof.json
+            ${{ runner.temp }}/mcctl-public-npm/run-proof.json
+          if-no-files-found: error
