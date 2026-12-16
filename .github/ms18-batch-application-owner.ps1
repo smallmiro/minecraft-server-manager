@@ -225,7 +225,16 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
             'ip','netns','exec','mcctl-boot-peer','node',"$clientRoot/client.cjs","$clientRoot/fixture.json")
         if ($Phase -eq 'LanControls') {
             $stage = 'Checking independent LAN switches through real peer connections'
+            # This batch fixture has no interactive logon. Supply the temporary key the
+            # signed-in Windows profile normally provides for the ordinary UAC handoff.
+            $createdVolatileKey = !(Test-Path -LiteralPath 'HKCU:\Volatile Environment')
+            if ($createdVolatileKey) {
+                $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Volatile Environment',
+                    [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [Microsoft.Win32.RegistryOptions]::Volatile)
+                $key.Dispose()
+            }
             $result = Invoke-LanToggleMatrix $clientArgs
+            $result.FixtureVolatileKeyCreated = $createdVolatileKey
         } else {
             # The fixture uses the standard mc-router auto-scale policy. The first login starts a sleeping world.
             $attempt = Invoke-Wsl -Arguments $clientArgs -AllowFailure
