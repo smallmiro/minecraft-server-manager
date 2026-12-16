@@ -157,10 +157,11 @@ try {
         $results = ($names | ForEach-Object { "$_=$((Get-ScheduledTaskInfo -TaskName $_).LastTaskResult)" }) -join ', '
         throw "The production tasks did not complete: $results."
     }
-    $proof.Peer = Invoke-OwnerPhase Peer 5
-    $proof.ConsoleReadyLog = [bool]$proof.Peer.ConsoleReadyLog
     $sessions = & { $ErrorActionPreference = 'Continue'; & "$env:SystemRoot/System32/quser.exe" 2>$null }
     $proof.NoInteractiveFixtureSession = @($sessions | Select-String -Pattern "\b$name\b").Count -eq 0
+    Save-Proof
+    $proof.Peer = Invoke-OwnerPhase Peer 8
+    $proof.ConsoleReadyLog = [bool]$proof.Peer.ConsoleReadyLog
     $bad = [pscredential]::new($credential.UserName, (ConvertTo-SecureString ('IncorrectA1!' + [guid]::NewGuid()) -AsPlainText -Force))
     $rejected = $false
     try { Set-McctlBootStartup $owner $payload $bad }

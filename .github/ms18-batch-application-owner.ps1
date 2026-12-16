@@ -49,6 +49,7 @@ try {
             DistroName=$name; LinuxUser='bootqa'; McctlSpec='3.3.1'; NoAutoStart=$true; NoTelemetry=$true
             AdminEmail='boot-check@example.test'; AdminName='Boot Check'
         }
+        Set-WslSettings $ctx
         if (!(Test-WslFeature $ctx)) { throw 'The hosted runner cannot start WSL2.' }
         $ctx.State | Add-Member NoteProperty LinuxAccountChecked $false
         $password = 'Aa1!' + [guid]::NewGuid().ToString('N')
@@ -69,7 +70,15 @@ try {
         Invoke-InstallStep $ctx 'Provision' { Test-Provisioned $ctx } { Install-Provision $ctx }
         Set-NewDistroPassword $ctx
         Invoke-InstallStep $ctx 'Services' { Test-McctlServices $ctx } { Install-McctlServices $ctx }
-        Wait-McctlHealth $ctx
+        # The owner has no Windows desktop session. Before forwarding is configured,
+        # use the same guest HTTP probe as the production boot task.
+        $deadline = (Get-Date).AddSeconds(65)
+        do {
+            $healthy = Test-McctlHealth $ctx -GuestConsole
+            if ($healthy) { break }
+            Start-Sleep -Seconds 2
+        } while ((Get-Date) -lt $deadline)
+        if (!$healthy) { throw 'The dashboard and router did not become ready inside the guest.' }
         Invoke-Linux $ctx @('mcctl','create',$server,'-t','VANILLA','-v','1.21.8','--no-start') | Out-Null
         foreach ($setting in @(@('MEMORY','2G'),@('ONLINE_MODE','FALSE'),@('VIEW_DISTANCE','4'),@('SIMULATION_DISTANCE','4'))) {
             Invoke-Linux $ctx (@('mcctl','config',$server)+$setting) | Out-Null
@@ -111,7 +120,6 @@ try {
         $ctx = New-InstallContext $stateDir $root @{Resume=$true}
         $result.ConsoleReadyLog = [bool](Select-String -LiteralPath (Join-Path $stateDir 'boot.log') -Pattern ' Console ready$' -Quiet)
         if (!$result.ConsoleReadyLog) { throw 'The production worker did not report console readiness.' }
-        Wait-Game $ctx
         $owner = Get-MachineState
         if ($owner.Sid -cne $identity.User.Value -or $owner.DistroId -ne $ctx.State.DistroId) { throw 'Unexpected peer installation.' }
         $peerAddressPlan = @'
@@ -138,11 +146,22 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
 '@
         $routing = "$server.$($owner.HostIp).nip.io"
         GuestRoot @('node','-',$clientRoot,$owner.HostIp,$peer,$routing) -InputLine $compose | Out-Null
-        $client = GuestRoot @('ip','netns','exec','mcctl-boot-peer','node',"$clientRoot/client.cjs","$clientRoot/fixture.json") | ConvertFrom-Json
+        $initialGame = GuestRoot @('docker','inspect','--format','{{.State.Status}}',"mc-$server")
+        $result.WorldInitiallyStopped = $initialGame -ne 'running'
+        $clientArgs = @('--distribution',$name,'--user','root','--exec','bash','-c','exec "$@" 2>&1','--',
+            'ip','netns','exec','mcctl-boot-peer','node',"$clientRoot/client.cjs","$clientRoot/fixture.json")
+        # The fixture uses the standard mc-router auto-scale policy. The first login starts a sleeping world.
+        $attempt = Invoke-Wsl -Arguments $clientArgs -AllowFailure
+        if ($attempt.ExitCode -ne 0 -and $attempt.Output -match 'Minecraft login did not reach the world|Peer stayed outside the game') {
+            Wait-Game $ctx
+            $attempt = Invoke-Wsl -Arguments $clientArgs -AllowFailure
+        }
+        if ($attempt.ExitCode -ne 0) { throw ('The routed client failed: ' + $attempt.Output) }
+        $client = $attempt.Output | ConvertFrom-Json
         if (!$client.separateAddress -or !$client.dashboardLogin -or !$client.spawned -or !$client.apiPrivate) {
             throw 'The separate network client proof is incomplete.'
         }
-        $logs = GuestRoot @('docker','logs','--tail','80',"mc-$server")
+        $logs = GuestRoot @('bash','-c','exec docker logs --tail 80 "$1" 2>&1','--',"mc-$server")
         if ($logs -notmatch 'MS18ColdBoot joined the game') { throw 'Vanilla did not record the join.' }
         $result.DashboardLogin = [bool]$client.dashboardLogin
         $result.MinecraftJoin = [bool]$client.spawned
