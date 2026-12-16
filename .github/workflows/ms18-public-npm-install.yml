@@ -1,4 +1,4 @@
-name: Milestone 18 public npm interactive install
+name: Milestone 18 reviewed npm interactive install
 on:
   push:
     branches: [test/ms18-map-console]
@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   public-npm-install:
@@ -23,16 +24,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49879440044
+          name: windows-terminal-preview-attempt-1
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mcctl-reviewed-candidate
       - name: Prepare the ConPTY driver
         shell: powershell
         run: |
           python.exe -m pip install pywinpty==3.0.2
           if ($LASTEXITCODE -ne 0) { throw 'Could not install the test ConPTY driver.' }
-      - name: Install the public npm package and exercise Japanese Clack in Windows PowerShell
+      - name: Install the reviewed npm package and exercise Japanese Clack in Windows PowerShell
         shell: powershell
         timeout-minutes: 27
         run: |
-          & .github/ms18-public-npm-install.ps1
+          $package = Join-Path $env:RUNNER_TEMP 'mcctl-reviewed-candidate/minecraft-docker-mcctl-wsl-3.3.1.tgz'
+          & .github/ms18-public-npm-install.ps1 -CandidatePackage $package
       - uses: actions/upload-artifact@v4
         if: always()
         with:

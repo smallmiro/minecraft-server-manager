@@ -156,7 +156,7 @@ try:
         sys.exit(0)
     terminal.answer("consent", "\x1b[D")
     save()
-    print("The public Clack wizard accepted the Japanese setup prompts.", flush=True)
+    print("The packaged Clack wizard accepted the Japanese setup prompts.", flush=True)
     terminal.expect(catalog["done"], 20 * 60, track_progress=True)
     terminal.expect(catalog["localDashboard"], 160)
     terminal.answer("tailscalePrompt")

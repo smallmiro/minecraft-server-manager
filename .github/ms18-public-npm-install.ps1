@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param()
+param([Parameter(Mandatory)][string]$CandidatePackage)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -12,22 +12,20 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or $windows.ProductType -eq 1 -or
 }
 
 $root = Join-Path $env:RUNNER_TEMP 'mcctl-public-npm'
-$archive = Join-Path $env:RUNNER_TEMP 'mcctl-wsl-3.3.1.tgz'
+$archive = $CandidatePackage
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
-$integrity = 'sha512-+gV3uRZcWsc/PdBECYywkt+mNVksvpO4+kVI7F7yJBPtLV0C0TQJH3QL1fn/gAoOquPyQJyPEVuiDlj6kV6nWw=='
-$download = 'https://registry.npmjs.org/@minecraft-docker/mcctl-wsl/-/mcctl-wsl-3.3.1.tgz'
-Invoke-WebRequest -Uri $download -UseBasicParsing -OutFile $archive
+$integrity = 'sha512-vCwVk+0LZb3cK1i3VrTnqhZjh+OdN+Qvs+DU9YMALRXatpC2u3uoQybc6mODPRbwFIAImIxcqRZ8WMx1ZHgxkQ=='
 $bytes = [byte[]]@((Get-FileHash -LiteralPath $archive -Algorithm SHA512).Hash -split '(?<=\G..)(?!$)' |
     ForEach-Object { [Convert]::ToByte($_,16) })
-if (('sha512-' + [Convert]::ToBase64String($bytes)) -cne $integrity) { throw 'Published package digest mismatch.' }
+if (('sha512-' + [Convert]::ToBase64String($bytes)) -cne $integrity) { throw 'Reviewed package digest mismatch.' }
 & npm.cmd install --global --prefix $root --no-audit --no-fund --ignore-scripts $archive
-if ($LASTEXITCODE -ne 0) { throw 'Could not install the public Windows package.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not install the reviewed Windows package.' }
 $package = Join-Path $root 'node_modules/@minecraft-docker/mcctl-wsl'
 $installer = Join-Path $package 'installer'
 $version = & (Join-Path $root 'mcctl-wsl.cmd') --version
-if ($LASTEXITCODE -ne 0 -or $version -cne '3.3.1') { throw 'Unexpected public npm launcher version.' }
-Write-Host 'Pinned public npm package verified and installed.'
+if ($LASTEXITCODE -ne 0 -or $version -cne '3.3.1') { throw 'Unexpected candidate npm launcher version.' }
+Write-Host 'Pinned PR candidate package verified and installed.'
 
 $moduleUrl = ([uri](Join-Path $package 'src/messages.mjs')).AbsoluteUri
 $catalog = & node.exe --input-type=module -e "import { catalogs } from '$moduleUrl'; console.log(JSON.stringify(catalogs.ja))"
@@ -57,22 +55,11 @@ foreach ($clause in $clientOnly,$requireUnelevated) {
 $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false)')
 [IO.File]::WriteAllText($backend,$source,$utf8)
 
-# The Clack spinner owns the console during the Windows PowerShell web transfer.
-# Suppress only the native web progress stream for this diagnostic comparison.
-$distroBackend = Join-Path $installer 'steps/Distro.ps1'
-$distroSource = [IO.File]::ReadAllText($distroBackend)
-$importHeader = 'function Import-McctlDistribution($Context) {'
-if ([regex]::Matches($distroSource,[regex]::Escape($importHeader)).Count -ne 1) {
-    throw 'Distribution import entry point changed.'
-}
-$importHeaderWithProgress = $importHeader + [Environment]::NewLine + '    $ProgressPreference = ''SilentlyContinue'''
-[IO.File]::WriteAllText($distroBackend,$distroSource.Replace($importHeader,$importHeaderWithProgress),$utf8)
-
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
+    ReviewedHead='1963d4c242502d0d56c414d4ecf78078aff7894f'
     Windows11AndUnelevatedGatesSubstituted=$true
-    NativeRootfsWebProgressSuppressed=$true
     DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false; CustomLinuxUser=$false
     LinuxDpapiCredential=$false; ResumeSecretRemoved=$false; CleanedUp=$false
     PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false
@@ -83,9 +70,9 @@ $ctx = $null
 try {
     [IO.File]::WriteAllLines($settings,[string[]]@('[wsl2]','networkingMode=nat'))
     Invoke-Wsl @('--shutdown') | Out-Null
-    Write-Host 'Clean fixture confirmed. Starting the public Clack terminal.'
+    Write-Host 'Clean fixture confirmed. Starting the candidate Clack terminal.'
     & python.exe -X utf8 (Join-Path $PSScriptRoot 'ms18-public-npm-install.py') $root
-    if ($LASTEXITCODE -ne 0) { throw 'The public npm setup failed its interactive check.' }
+    if ($LASTEXITCODE -ne 0) { throw 'The candidate npm setup failed its interactive check.' }
     $ctx = New-InstallContext $stateDir $installer @{ Resume=$true }
     $registered = Find-Distribution 'minecraft-os'
     $machine = Get-MachineState
