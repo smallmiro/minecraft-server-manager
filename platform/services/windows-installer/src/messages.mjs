@@ -1,5 +1,7 @@
 // Technical identifiers stay stable across the PowerShell protocol and these catalogs.
 const messages = {
+  restartPrompt: ['Restart Windows after a 30-second countdown?', '30초 후 Windows를 다시 시작할까요?', '30 秒のカウントダウン後に Windows を再起動しますか？'],
+  restartFailed: ['Windows did not restart. Restart it manually to continue setup.', 'Windows가 다시 시작되지 않았습니다. 설치를 계속하려면 수동으로 다시 시작하세요.', 'Windows は再起動しませんでした。手動で再起動してセットアップを続けてください。'],
   'fix:rootfs-download': ["The pinned Ubuntu WSL image is unavailable. Check access to the Canonical release and archive sites, then retry.","고정된 Ubuntu WSL 이미지를 다운로드할 수 없습니다. Canonical 릴리스 및 보관 사이트에 접속할 수 있는지 확인한 뒤 다시 시도하세요.","固定された Ubuntu WSL イメージをダウンロードできません。Canonical のリリースサイトとアーカイブへの接続を確認してから再試行してください。"],
   'fix:rootfs-checksum': ["The Ubuntu WSL image did not pass verification. Obtain a verified installer and retry.","Ubuntu WSL 이미지가 무결성 검증에 실패했습니다. 검증된 설치 프로그램을 다시 받아 시도하세요.","Ubuntu WSL イメージが整合性検証に失敗しました。検証済みのインストーラーを入手してから再試行してください。"],
   introduction: ['mcctl setup for Windows', 'Windows용 mcctl 설정', 'Windows 用 mcctl セットアップ'],

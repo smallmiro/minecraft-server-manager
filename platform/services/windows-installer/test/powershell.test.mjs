@@ -45,3 +45,28 @@ test('Windows PowerShell 5.1 receives Unicode secrets as one stdin line and repo
   assert.deepEqual(result, { code: 3, failure: { component: 'docker-engine', code: 'apt-dns' } });
   assert.deepEqual(status, [{ component: 'docker-engine', state: 'active' }]);
 });
+
+test('Windows PowerShell passes a reboot checkpoint between separate installer processes', {
+  skip: process.platform !== 'win32',
+}, async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'mcctl restart backend '));
+  t.after(() => rmSync(root, { recursive: true }));
+  const restartId = 'a'.repeat(32);
+  writeFileSync(join(root, 'install.ps1'), '\uFEFF' + [
+    'param([switch]$TerminalInput, [string]$RestartPending, [string]$McctlSpec)',
+    'if ($RestartPending) {',
+    "  if ($TerminalInput -or $McctlSpec -ne '3.3.1' -or $RestartPending -ne '" + restartId + "') { exit 5 }",
+    '  exit 0',
+    '}',
+    'if (!$TerminalInput) { exit 6 }',
+    '$null = [Console]::ReadLine()',
+    '[Console]::WriteLine("MCCTL_RESTART\t' + restartId + '")',
+    'exit 3010',
+  ].join('\r\n'));
+
+  const backend = createBackend({ root });
+  const install = await backend.run('install', { version: '3.3.1' });
+  assert.equal(install.code, 3010);
+  assert.equal(install.restartId, restartId);
+  assert.deepEqual(await backend.run('restart', { version: '3.3.1', restartId: install.restartId }), { code: 0 });
+});

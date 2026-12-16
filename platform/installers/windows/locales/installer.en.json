@@ -1,4 +1,7 @@
 {
+  "ChooseRestart": "Restart Windows after a 30-second countdown? [y/N]",
+  "RestartCountdown": "Windows will restart in {0} seconds. Save your work. Press Ctrl+C to cancel.",
+  "RestartFailed": "Setup could not request a restart. Review or repair the saved installation before restarting manually.",
   "ChooseLanConsole": "Allow dashboard access on private LANs? [y/N]",
   "ChooseLanMinecraft": "Allow Minecraft Java access on private LANs? [y/N]",
   "ChooseAutoStart": "Start mcctl when you sign in to Windows? [y/N]",

@@ -44,6 +44,11 @@ function Read-InstallerStartupChoices($Context, $Options) {
     if (!$Options.ContainsKey('NoAutoStart')) { $state.NoAutoStart = (Read-Host $messages.ChooseAutoStart) -ne 'y' }
 }
 
+function Read-InstallerRestartChoice($Messages) {
+    try { return (Read-Host $Messages.ChooseRestart) -ieq 'y' }
+    catch { return $false }
+}
+
 function Read-InstallerLinuxCredential($Context, [switch]$PromptForNewUsername) {
     if (!(Test-LinuxCredentialRequired $Context)) { return }
     $state = $Context.State
