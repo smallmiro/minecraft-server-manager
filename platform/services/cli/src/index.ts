@@ -453,8 +453,10 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  // Check for updates (with 24-hour cache)
-  await checkForUpdates();
+  // Keep machine-readable stdout free of the update notice.
+  if (flags['json'] !== true) {
+    await checkForUpdates();
+  }
 
   const rootDir = flags['root'] as string | undefined;
   const sudoPassword = flags['sudo-password'] as string | undefined;
