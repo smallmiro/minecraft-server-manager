@@ -215,7 +215,8 @@ fs.writeFileSync(root + '/fixture.json', JSON.stringify({...config, host, peer, 
         $command = 'npx.cmd --yes "@minecraft-docker/mcctl-wsl@' + $version + '" start --open'
         $result.Locales = @(foreach ($locale in 'en','ko','ja') {
             $expected = (Get-InstallerMessages $root $locale).BootStartupRunFailed
-            $zipOutput = & "$root/startup.ps1" -Action status -Locale $locale 6>&1 | Out-String
+            $zipOutput = (& "$root/startup.ps1" -Action status -Locale $locale 6>&1 |
+                ForEach-Object { $_.ToString() }) -join "`n"
             $npmOutput = Invoke-Wsl -Executable $node -Arguments @($entry,'startup','status','--locale',$locale)
             $zipText = $zipOutput.Replace("`r`n","`n").Trim()
             $npmText = $npmOutput.Output.Replace("`r`n","`n").Trim()
