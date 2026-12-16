@@ -83,6 +83,10 @@ function Get-McctlLanPorts($Owner) {
     if (!$Owner.DisableLanMinecraft) { 25565 }
 }
 
+function Test-McctlForwardListener($Owner, $Port) {
+    return [bool](Get-NetTCPConnection -LocalAddress $Owner.HostIp -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
 function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
     $active = @(Get-McctlLanPorts $Owner)
     $disabled = @($Ports | Where-Object { $_ -notin $active })
@@ -102,7 +106,7 @@ function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
         if (!$target -and (Get-NetTCPConnection -LocalAddress $Owner.HostIp,'0.0.0.0' -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
             throw "TCP port $port is already in use."
         }
-        if ($target -eq "$Destination/$port") {
+        if ($target -eq "$Destination/$port" -and (Test-McctlForwardListener $Owner $port)) {
             if ($entry.Pending) {
                 $entry.Destination = $Destination
                 $entry.Pending = $null

@@ -92,6 +92,7 @@ function Invoke-BootSession($Owner, [switch]$AtBoot) {
 }
 
 function Invoke-BootForward($Owner, $Attempts=90, [switch]$AtBoot) {
+    $forwardPending = $false
     for ($i=0; $i -lt $Attempts; $i++) {
         $address = Read-BootAddress $Owner -AtBoot:$AtBoot
         if ($address -and (Test-WslNatPeer $address)) {
@@ -106,12 +107,14 @@ function Invoke-BootForward($Owner, $Attempts=90, [switch]$AtBoot) {
                 $latest = Read-BootAddress $installed -AtBoot:$AtBoot
                 if (!$latest -or !(Test-WslNatPeer $latest)) { return $false }
                 Set-McctlForward $installed $latest
-                return $true
+                return !(Get-McctlLanPorts $installed | Where-Object { !(Test-McctlForwardListener $installed $_) })
             }
             if ($updated) { return }
+            $forwardPending = $true
         }
         Start-Sleep -Seconds 2
     }
+    if ($forwardPending) { throw 'Windows LAN forwarding did not open the configured ports.' }
     throw 'No verified WSL NAT address at logon.'
 }
 

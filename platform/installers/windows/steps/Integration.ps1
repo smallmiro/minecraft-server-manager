@@ -65,11 +65,20 @@ function Test-McctlLanResources($Owner, $Address, [int[]]$Ports = @(5000,25565))
             if ($name -in $Owner.Rules -or $Owner.Ports.Port -contains $port) { return $false }
             continue
         }
-        if ((Get-ForwardTarget $Owner.HostIp $port) -ne "$Address/$port") { return $false }
+        if ((Get-ForwardTarget $Owner.HostIp $port) -ne "$Address/$port" -or
+            !(Test-McctlForwardListener $Owner $port)) { return $false }
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
         if (!(Test-McctlRule $Owner $rule $port)) { return $false }
     }
     return $true
+}
+
+function Wait-McctlLanResources($Owner, $Address, [int[]]$Ports = @(5000,25565)) {
+    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        if (Test-McctlLanResources $Owner $Address -Ports $Ports) { return $true }
+        if ($attempt -lt 9) { Start-Sleep -Milliseconds 250 }
+    }
+    return $false
 }
 
 function Test-SystemResources($Context, $Owner, $Address) {

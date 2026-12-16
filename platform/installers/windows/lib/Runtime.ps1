@@ -63,7 +63,8 @@ function Get-WindowsLanStatus($Context) {
         $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
         $forward = Get-ForwardTarget $owner.HostIp $port
         $configured = $owner.Ready -and $port -in $enabled -and $entry.Destination -and
-            $forward -eq "$($entry.Destination)/$port" -and (Test-McctlRule $owner $rule $port)
+            $forward -eq "$($entry.Destination)/$port" -and (Test-McctlForwardListener $owner $port) -and
+            (Test-McctlRule $owner $rule $port)
         $ownedRule = $name -in $owner.Rules -and $rule -and $rule.Description -eq $owner.Id
         $pending = if ($port -in $enabled) { !$configured } else {
             $ownedRule -or (Test-RecordedTarget $entry $forward)

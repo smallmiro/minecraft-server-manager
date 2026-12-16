@@ -65,7 +65,7 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOn
             Set-McctlForward $owner $destination -Ports $enabled
             Set-McctlFirewall $owner -Ports $enabled
         }
-        if (!(Test-McctlLanResources $owner $destination -Ports $ports)) { throw 'Windows LAN integration verification failed.' }
+        if (!(Wait-McctlLanResources $owner $destination -Ports $ports)) { throw 'Windows LAN integration verification failed.' }
         return
     }
     Assert-McctlLanAddress $Config.HostIp $Config.Destination
@@ -75,6 +75,7 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOn
     Set-McctlStartup $owner
     Set-McctlForward $owner $Config.Destination
     Set-McctlFirewall $owner
+    if (!(Wait-McctlLanResources $owner $Config.Destination)) { throw 'Windows LAN integration verification failed.' }
     Set-McctlPower $owner
     $owner.Ready = $true
     $probe = @{ State=$owner; InstallerRoot=$Root }
