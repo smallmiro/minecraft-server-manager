@@ -98,6 +98,8 @@ function Test-RootfsSourceUnavailable($Exception) {
 }
 
 function Import-McctlDistribution($Context) {
+    # Clack shows the distribution step while PowerShell downloads the image.
+    if ($Context.TerminalInput) { $ProgressPreference = 'SilentlyContinue' }
     $entry = Get-RootfsEntry $Context
     $archive = Join-Path $Context.Directory 'rootfs.download'
     $destination = Join-Path (Split-Path $Context.Directory) 'wsl'

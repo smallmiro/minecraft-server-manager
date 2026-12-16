@@ -27,6 +27,23 @@ Describe 'Official Ubuntu rootfs archive' {
         Test-Path -LiteralPath (Join-Path $directory 'rootfs.download') | Should -BeFalse
     }
 
+    It 'uses <Expected> web progress when TerminalInput is <TerminalInput>' -TestCases @(
+        @{ TerminalInput=$true; Expected='SilentlyContinue' }
+        @{ TerminalInput=$false; Expected='Continue' }
+    ) {
+        param($TerminalInput, $Expected)
+        $ProgressPreference = 'Continue'
+        $ctx.TerminalInput = $TerminalInput
+        $progressReceipt = Join-Path $directory 'progress.txt'
+        Mock Invoke-WebRequest {
+            [IO.File]::WriteAllText($progressReceipt, $ProgressPreference.ToString())
+            [IO.File]::WriteAllBytes($OutFile, $pinned)
+        }
+        Import-McctlDistribution $ctx
+        Get-Content -LiteralPath $progressReceipt -Raw | Should -BeExactly $Expected
+        $ProgressPreference | Should -Be 'Continue'
+    }
+
     It 'uses only the pinned copy from the official archive when the primary source times out' {
         Mock Invoke-WebRequest {
             [IO.File]::WriteAllText($OutFile, 'partial download')
