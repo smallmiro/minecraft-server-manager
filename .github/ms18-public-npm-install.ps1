@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$CandidatePackage)
+param()
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -12,20 +12,23 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or $windows.ProductType -eq 1 -or
 }
 
 $root = Join-Path $env:RUNNER_TEMP 'mcctl-public-npm'
-$archive = $CandidatePackage
+[IO.Directory]::CreateDirectory($root) | Out-Null
+$archive = Join-Path $root 'mcctl-wsl-3.3.2.tgz'
+$artifact = 'https://registry.npmjs.org/@minecraft-docker/mcctl-wsl/-/mcctl-wsl-3.3.2.tgz'
+Invoke-WebRequest -UseBasicParsing -Uri $artifact -OutFile $archive -TimeoutSec 60
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
-$integrity = 'sha512-vCwVk+0LZb3cK1i3VrTnqhZjh+OdN+Qvs+DU9YMALRXatpC2u3uoQybc6mODPRbwFIAImIxcqRZ8WMx1ZHgxkQ=='
+$integrity = 'sha512-sCAPdk9yAuFqT9o+nrIbbW5sxqXlBgkmQfX8oqfdx2oZIww2etlCPap4F9vK7OlbOTDIQO8TzM5u/ojNB40ATg=='
 $bytes = [byte[]]@((Get-FileHash -LiteralPath $archive -Algorithm SHA512).Hash -split '(?<=\G..)(?!$)' |
     ForEach-Object { [Convert]::ToByte($_,16) })
-if (('sha512-' + [Convert]::ToBase64String($bytes)) -cne $integrity) { throw 'Reviewed package digest mismatch.' }
+if (('sha512-' + [Convert]::ToBase64String($bytes)) -cne $integrity) { throw 'Published package digest mismatch.' }
 & npm.cmd install --global --prefix $root --no-audit --no-fund --ignore-scripts $archive
-if ($LASTEXITCODE -ne 0) { throw 'Could not install the reviewed Windows package.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not install the published Windows package.' }
 $package = Join-Path $root 'node_modules/@minecraft-docker/mcctl-wsl'
 $installer = Join-Path $package 'installer'
 $version = & (Join-Path $root 'mcctl-wsl.cmd') --version
-if ($LASTEXITCODE -ne 0 -or $version -cne '3.3.1') { throw 'Unexpected candidate npm launcher version.' }
-Write-Host 'Pinned PR candidate package verified and installed.'
+if ($LASTEXITCODE -ne 0 -or $version -cne '3.3.2') { throw 'Unexpected public npm launcher version.' }
+Write-Host 'Published npm package verified and installed.'
 
 $moduleUrl = ([uri](Join-Path $package 'src/messages.mjs')).AbsoluteUri
 $catalog = & node.exe --input-type=module -e "import { catalogs } from '$moduleUrl'; console.log(JSON.stringify(catalogs.ja))"
@@ -58,21 +61,23 @@ $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
-    ReviewedHead='1963d4c242502d0d56c414d4ecf78078aff7894f'
+    PublicNpmTarball=$artifact
     Windows11AndUnelevatedGatesSubstituted=$true
     DedicatedWsl2=$false; WindowsReady=$false; SavedJapaneseLocale=$false; CustomLinuxUser=$false
+    Ubuntu26Lts=$false; GuestCliVersionMatches=$false; DockerAndComposeAsLinuxUser=$false
     LinuxDpapiCredential=$false; ResumeSecretRemoved=$false; CleanedUp=$false
     PersistedSteps=@(); LastInstallerEvents=@(); MachineReadyBeforeCleanup=$false
 }
+[IO.File]::WriteAllText($receipt,($report | ConvertTo-Json),$utf8)
 $settings = Join-Path $env:USERPROFILE '.wslconfig'
 $previousSettings = if ([IO.File]::Exists($settings)) { ,([IO.File]::ReadAllBytes($settings)) }
 $ctx = $null
 try {
     [IO.File]::WriteAllLines($settings,[string[]]@('[wsl2]','networkingMode=nat'))
     Invoke-Wsl @('--shutdown') | Out-Null
-    Write-Host 'Clean fixture confirmed. Starting the candidate Clack terminal.'
+    Write-Host 'Clean fixture confirmed. Starting the public Clack terminal.'
     & python.exe -X utf8 (Join-Path $PSScriptRoot 'ms18-public-npm-install.py') $root
-    if ($LASTEXITCODE -ne 0) { throw 'The candidate npm setup failed its interactive check.' }
+    if ($LASTEXITCODE -ne 0) { throw 'The public npm setup failed its interactive check.' }
     $ctx = New-InstallContext $stateDir $installer @{ Resume=$true }
     $registered = Find-Distribution 'minecraft-os'
     $machine = Get-MachineState
@@ -80,9 +85,19 @@ try {
     $report.WindowsReady = $machine -and $machine.Ready -and $machine.DistroId -ceq $registered.Id -and $ctx.State.Completed -contains 'System'
     $report.SavedJapaneseLocale = $ctx.State.Locale -ceq 'ja'
     $report.CustomLinuxUser = $ctx.State.LinuxUser -ceq 'clackfixture'
+    $osRelease = Invoke-Linux $ctx @('cat','/etc/os-release')
+    $report.Ubuntu26Lts = $osRelease -match '(?m)^ID=ubuntu\r?$' -and $osRelease -match '(?m)^VERSION_ID="26\.04"\r?$'
+    $guestVersion = Invoke-Linux $ctx @('mcctl','--version')
+    $report.GuestCliVersionMatches = $guestVersion -ceq "mcctl version $version"
+    $groups = (Invoke-Linux $ctx @('id','-nG')) -split '\s+'
+    $docker = Invoke-Linux $ctx @('docker','info','--format','{{.ServerVersion}}') -AllowFailure
+    $compose = Invoke-Linux $ctx @('docker','compose','version') -AllowFailure
+    $report.DockerAndComposeAsLinuxUser = $groups -contains 'docker' -and $docker.ExitCode -eq 0 -and
+        $compose.ExitCode -eq 0 -and $compose.Output -match '^Docker Compose version '
     $report.LinuxDpapiCredential = (Read-LinuxCredential $ctx) -is [pscredential]
     $report.ResumeSecretRemoved = !(Test-Path -LiteralPath (Join-Path $stateDir 'resume.clixml'))
-    foreach ($test in 'DedicatedWsl2','WindowsReady','SavedJapaneseLocale','CustomLinuxUser','LinuxDpapiCredential','ResumeSecretRemoved') {
+    foreach ($test in 'DedicatedWsl2','WindowsReady','SavedJapaneseLocale','CustomLinuxUser','Ubuntu26Lts',
+        'GuestCliVersionMatches','DockerAndComposeAsLinuxUser','LinuxDpapiCredential','ResumeSecretRemoved') {
         if (!$report[$test]) { throw "Failed to verify $test." }
     }
 } finally {

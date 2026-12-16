@@ -8,6 +8,8 @@ from pathlib import Path
 import queue
 import re
 import secrets
+import socket
+import subprocess
 import sys
 import threading
 import time
@@ -28,6 +30,8 @@ messages = {
     "PasswordPromptsMasked": False,
     "Components": [],
     "AuthenticatedDashboard": False,
+    "GuestStoppedBeforeManualStart": False,
+    "AuthenticatedDashboardAfterManualStart": False,
 }
 
 
@@ -130,6 +134,33 @@ def verify_dashboard():
         assert response.status == 200 and response.geturl() == origin + "/dashboard"
 
 
+def verify_manual_start():
+    wsl = Path(os.environ["SystemRoot"]) / "System32/wsl.exe"
+    subprocess.run([str(wsl), "--terminate", "minecraft-os"], check=True, capture_output=True, timeout=45)
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", 5000), timeout=1):
+                pass
+        except OSError:
+            messages["GuestStoppedBeforeManualStart"] = True
+            save()
+            break
+        time.sleep(.5)
+    else:
+        raise AssertionError("The test dashboard remained reachable after terminating minecraft-os.")
+    print("The test guest stopped. Starting it with the published --open command.", flush=True)
+    terminal = Terminal("start --open")
+    try:
+        terminal.expect(catalog["localDashboard"], 160)
+        terminal.finish()
+        verify_dashboard()
+        messages["AuthenticatedDashboardAfterManualStart"] = True
+    finally:
+        terminal.pty.close(force=True)
+        save()
+
+
 save()
 terminal = Terminal("install")
 try:
@@ -175,6 +206,9 @@ try:
     verify_dashboard()
     messages["AuthenticatedDashboard"] = True
     print("The Windows-local dashboard accepted the account created by the wizard.", flush=True)
+    save()
 finally:
     terminal.pty.close(force=True)
     save()
+
+verify_manual_start()
