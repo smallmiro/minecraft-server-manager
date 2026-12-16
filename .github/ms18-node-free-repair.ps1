@@ -114,6 +114,11 @@ function Install-RepairLauncher {
     return $launcher
 }
 
+function Set-GuestUpdateCache($Context, [string]$Latest) {
+    $script = 'require("fs").writeFileSync(require("os").homedir()+"/.mcctl-update-check.json",JSON.stringify({lastCheck:Date.now(),latestVersion:process.argv[1]}))'
+    Invoke-Linux $Context @('node','-e',$script,$Latest) | Out-Null
+}
+
 function Get-StoppedWorldPath($Context, [string]$Server) {
     Invoke-Linux $Context @('mcctl','create',$Server,'-t','VANILLA','-v','1.21.8','--no-start') | Out-Null
     foreach ($setting in @(@('MEMORY','2G'),@('VIEW_DISTANCE','4'),@('SIMULATION_DISTANCE','4'))) {
@@ -165,10 +170,30 @@ $proof = [ordered]@{
 }
 $launcher = $null
 if ($NpmRepair) {
+    $proof.OldGuestUpdateNoticeBreaksStatus = $false
     $proof.PublicNpmRepair = $false
     $proof.GuestVersionUpdated = $false
+    $proof.UpdatedGuestStatusIsPlainJson = $false
     $proof.GeneratedWorldPreserved = $false
     $proof.ManualStartAfterWslStop = $false
+
+    # A stored 3.3.1 deployment would have passed the health probe when it was
+    # the latest release. Capture its current JSON regression before recreating
+    # that original registry state in the disposable installation's cache.
+    $originalWait = ${function:Wait-McctlHealth}
+    function Wait-McctlHealth($Context) {
+        Set-GuestUpdateCache $Context '3.3.2'
+        $report = Invoke-Linux $Context @('mcctl','console','service','status','--json') -AllowFailure
+        $plain = $false
+        try { $null = $report.Output | ConvertFrom-Json -ErrorAction Stop; $plain = $true } catch {}
+        $proof.OldGuestUpdateNoticeBreaksStatus = $report.ExitCode -eq 0 -and
+            !$plain -and $report.Output -match 'Update available: 3\.3\.1'
+        if (!$proof.OldGuestUpdateNoticeBreaksStatus) {
+            throw 'The legacy guest did not reproduce the update notice in JSON status.'
+        }
+        Set-GuestUpdateCache $Context '3.3.1'
+        & $originalWait $Context
+    }
 }
 $proofFile = Join-Path $env:RUNNER_TEMP 'mcctl-node-free-repair.json'
 function Save-Proof {
@@ -222,13 +247,17 @@ try {
         if ($worldHash -cnotmatch '^[a-f0-9]{64}\s') { throw 'Could not hash the generated world.' }
         $stage = 'Repair the ZIP installation using the public Windows npm launcher'
         $launcher = Install-RepairLauncher
+        Set-GuestUpdateCache $context '99.0.0'
         & $launcher repair --locale ja | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'The published npm repair command failed.' }
         $repairState = Get-Content -LiteralPath $statePath -Raw -Encoding UTF8 | ConvertFrom-Json
         $proof.PublicNpmRepair = $repairState.McctlSpec -ceq '3.3.2' -and $repairState.Locale -ceq 'ja'
         $proof.GuestVersionUpdated = (Invoke-Linux $context @('mcctl','--version')) -match '\b3\.3\.2\b'
+        $report = Invoke-Linux $context @('mcctl','console','service','status','--json')
+        $proof.UpdatedGuestStatusIsPlainJson = ($report | ConvertFrom-Json -ErrorAction Stop).healthy -eq $true
         $proof.GeneratedWorldPreserved = (Invoke-Linux $context $worldArg -User root) -ceq $worldHash
-        if (!$proof.PublicNpmRepair -or !$proof.GuestVersionUpdated -or !$proof.GeneratedWorldPreserved) {
+        if (!$proof.PublicNpmRepair -or !$proof.GuestVersionUpdated -or !$proof.UpdatedGuestStatusIsPlainJson -or
+            !$proof.GeneratedWorldPreserved) {
             throw 'The cross-channel repair did not update and preserve the installed instance.'
         }
         $proof.RepairDashboardLogin = Test-DashboardLogin $email $password
