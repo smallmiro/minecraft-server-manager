@@ -106,6 +106,8 @@ function Invoke-BootForward($Owner, $Attempts=90, [switch]$AtBoot) {
                 if (!$registration -or $registration.Id -ne $Owner.DistroId) { throw 'WSL registration changed.' }
                 $latest = Read-BootAddress $installed -AtBoot:$AtBoot
                 if (!$latest -or !(Test-WslNatPeer $latest)) { return $false }
+                if ((Get-McctlLanPorts $installed) -and
+                    !(Get-NetIPAddress -AddressFamily IPv4 -IPAddress $installed.HostIp -ErrorAction SilentlyContinue)) { return $false }
                 Set-McctlForward $installed $latest
                 return !(Get-McctlLanPorts $installed | Where-Object { !(Test-McctlForwardListener $installed $_) })
             }
