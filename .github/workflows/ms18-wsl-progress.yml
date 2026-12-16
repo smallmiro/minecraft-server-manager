@@ -1,0 +1,37 @@
+name: Milestone 18 native console WSL provisioning progress
+
+on:
+  push:
+    branches: [test/ms18-map-console]
+    paths: ['.github/workflows/ms18-wsl-progress.yml', '.github/ms18-wsl-progress.ps1']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-console-progress:
+    runs-on: windows-2025
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Import the verified release guest
+        shell: powershell
+        timeout-minutes: 5
+        run: .github/ms18-wsl-progress.ps1 -Phase Import
+      - name: Measure published Linux provisioning output in a new native console
+        shell: powershell
+        timeout-minutes: 14
+        run: .github/ms18-wsl-progress.ps1 -Phase Capture
+      - name: Remove the disposable guest and restore WSL settings
+        if: always()
+        shell: powershell
+        timeout-minutes: 2
+        run: .github/ms18-wsl-progress.ps1 -Phase Cleanup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-native-wsl-progress
+          path: ${{ runner.temp }}/mcctl-wsl-progress/progress.json
+          if-no-files-found: error
