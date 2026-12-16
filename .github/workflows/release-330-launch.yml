@@ -1,0 +1,27 @@
+name: Verify npm access for release v3.3.0
+on:
+  push:
+    branches: [test/release-330-launch]
+    paths: ['.github/workflows/release-330-launch.yml']
+permissions:
+  contents: read
+jobs:
+  npm-auth:
+    if: github.repository == 'smallmiro/minecraft-server-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Verify that npm accepts the release credential
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo 'The release workflow requires the repository NPM_TOKEN secret.' >&2
+            exit 1
+          fi
+          npm whoami --registry=https://registry.npmjs.org > /dev/null
+          echo 'The npm registry accepted the release credential.'
