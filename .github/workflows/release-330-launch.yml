@@ -1,82 +1,103 @@
-name: Start v3.3.1 release
+name: Record the verified v3.3.1 release
 on:
   push:
     branches: [test/release-330-launch]
     paths: ['.github/workflows/release-330-launch.yml']
 permissions:
+  actions: read
   contents: write
-  actions: write
+  issues: write
 jobs:
-  release:
+  record:
     if: github.repository == 'smallmiro/minecraft-server-manager'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_COMMIT: 'ab4273a12895a58254e0a980ad2da056b764789b'
+      RELEASE_SHA: 'ab4273a12895a58254e0a980ad2da056b764789b'
     steps:
-      - name: Create the annotated release tag and dispatch the release
+      - uses: actions/checkout@v4
+        with:
+          ref: v3.3.1
+          persist-credentials: false
+      - name: Append checked image digests and record the public release in milestone 18
         run: |
           python3 - <<'PY'
-          import datetime
           import json
           import os
-          from urllib.error import HTTPError
-          from urllib.parse import urlencode
-          from urllib.request import Request, urlopen
+          from pathlib import Path
+          import subprocess
+          import urllib.request
 
-          base = 'https://api.github.com/repos/smallmiro/minecraft-server-manager/'
-          target = os.environ['RELEASE_COMMIT']
-          tag = 'v3.3.1'
-          headers = {
-              'Accept': 'application/vnd.github+json',
-              'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
-              'X-GitHub-Api-Version': '2022-11-28',
-              'User-Agent': 'mcctl-release',
-              'Content-Type': 'application/json',
+          def output(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          def github(endpoint):
+              return json.loads(output("gh", "api", endpoint))
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          release_sha = os.environ["RELEASE_SHA"]
+          assert output("git", "rev-parse", "HEAD") == release_sha
+          run_id = "49781948846"
+          run = github(f"repos/{repo}/actions/runs/{run_id}")
+          assert run["head_sha"] == release_sha and run["status"] == "completed"
+          jobs = github(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+          for name in ("Publish to npm", "Verify the published guest CLI for Windows", "Publish the verified Windows terminal release"):
+              assert any(job["name"] == name and job["conclusion"] == "success" for job in jobs), name
+          tag = "v3.3.1"
+          release_api = f"repos/{repo}/releases/tags/{tag}"
+          release = github(release_api)
+          assert release["tag_name"] == tag and not release["draft"]
+          assert {"mcctl-wsl-3.3.1.zip", "SHA256SUMS"} <= {
+              asset["name"] for asset in release["assets"]
           }
-
-          def api(path, body=None):
-              data = json.dumps(body).encode() if body is not None else None
-              with urlopen(Request(base + path, data=data, headers=headers), timeout=20) as response:
-                  raw = response.read()
-                  return json.loads(raw) if raw else None
-
-          pr = api('pulls/1010')
-          assert pr['merged'] and pr['base']['ref'] == 'develop'
-          assert pr['head']['sha'] == '4692e3fc20ac62f881eab0cca9de999e2daf6952'
-          assert pr['merge_commit_sha'] == target
-          assert api('git/ref/heads/develop')['object']['sha'] == target
-          assert api('git/commits/' + target)['tree']['sha'] == 'a8bc205f9d0703140605ff3fc5f03a0ece4c77c8'
-          for run_id in (49780778187, 49780778284):
-              run = api(f'actions/runs/{run_id}')
-              assert run['head_sha'] == pr['head']['sha'] and run['conclusion'] == 'success'
-          workflow = api('actions/workflows/release.yml')
-          assert workflow['state'] == 'active'
-
-          try:
-              ref = api('git/ref/tags/' + tag)
-          except HTTPError as exc:
-              if exc.code != 404:
-                  raise
-              ref = None
-
-          if ref is None:
-              date = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-              obj = api('git/tags', {
-                  'tag': tag, 'message': 'Release ' + tag, 'type': 'commit', 'object': target,
-                  'tagger': {'name': 'github-actions[bot]', 'email': '41898282+github-actions[bot]@users.noreply.github.com', 'date': date},
-              })
-              ref = api('git/refs', {'ref': 'refs/tags/' + tag, 'sha': obj['sha']})
-          assert ref['object']['type'] == 'tag'
-          assert api('git/tags/' + ref['object']['sha'])['object']['sha'] == target
-          print(f'{tag} points to {target}')
-
-          params = urlencode({'head_sha': target})
-          runs = api('actions/workflows/release.yml/runs?' + params)['workflow_runs']
-          if runs:
-              print('Release workflow URL:', runs[0]['html_url'])
-          else:
-              api('actions/workflows/release.yml/dispatches', {'ref': tag})
-              print(f'Dispatched release.yml on {tag}')
+          with urllib.request.urlopen("https://registry.npmjs.org/@minecraft-docker%2Fmcctl-wsl/3.3.1", timeout=15) as reply:
+              npm = json.load(reply)
+          assert npm["version"] == "3.3.1" and npm["os"] == ["win32"]
+          original = release["body"]
+          assert "<!-- mcctl-windows-terminal-release:v3.3.1 -->" in original
+          section = "## Container images checked for 3.3.1"
+          if section not in original:
+              pins = json.loads(Path("image-pins.json").read_text())
+              assert pins["release"] == "3.3.1"
+              for guide in ("windows.md", "windows.ko.md", "windows.ja.md"):
+                  assert Path("docs/getting-started", guide).is_file()
+              root = f"https://github.com/{repo}/blob/{tag}/docs/getting-started"
+              rows = [
+                  "## Windows installation guides",
+                  "",
+                  f"[English]({root}/windows.md) · [한국어]({root}/windows.ko.md) · [日本語]({root}/windows.ja.md)",
+                  "",
+                  section,
+                  "",
+                  f"The registries were checked on {pins['checkedAt']}.",
+                  "",
+                  "| Image | Manifest digest | Published platforms |",
+                  "| --- | --- | --- |",
+              ]
+              for image in pins["images"]:
+                  platforms = ", ".join(image["platforms"])
+                  rows.append(f"| `{image['image']}` | `{image['digest']}` | {platforms} |")
+              path = Path(os.environ["RUNNER_TEMP"]) / "release-notes.md"
+              path.write_text(original.rstrip() + "\n\n" + "\n".join(rows) + "\n")
+              assert github(release_api)["body"] == original, "Release notes changed during verification"
+              output("gh", "release", "edit", tag, "--repo", repo, "--notes-file", str(path))
+              assert section in github(release_api)["body"]
+          milestone_api = f"repos/{repo}/milestones/18"
+          milestone = github(milestone_api)
+          assert milestone["title"] == "Windows Support - WSL2 Installer" and milestone["state"] == "open"
+          description = milestone["description"]
+          marker = "## 3.3.1 공개 배포"
+          if marker not in description:
+              updated = description.rstrip() + "\n\n" + marker + "\n\n"
+              updated += (
+                  "- Windows 전용 npm 런처 `@minecraft-docker/mcctl-wsl@3.3.1`과 같은 버전의 "
+                  "PowerShell ZIP 및 SHA-256을 공개했다. [npm](https://www.npmjs.com/package/@minecraft-docker/mcctl-wsl/v/3.3.1) · "
+                  f"[GitHub 릴리스]({release['html_url']}) · [배포 검증]({run['html_url']})\n"
+                  "- 공개 npm으로 깨끗한 Windows 11 첫 설치와 재부팅을 검증하는 작업 및 "
+                  "로그인 전 자동 시작과 Tailscale 실기 검증은 마일스톤의 완료 기준에서 계속 추적한다.\n"
+              )
+              assert github(milestone_api)["description"] == description, "Milestone changed during verification"
+              output("gh", "api", "--method", "PATCH", milestone_api, "-f", f"description={updated}", "--silent")
+              assert marker in github(milestone_api)["description"]
           PY
