@@ -79,6 +79,7 @@ Describe 'Packaged preview inspection' {
     It 'keeps the terminal-only <RelativePath> out of the NSIS package' -TestCases @(
         @{ RelativePath = 'tailscale.ps1' }
         @{ RelativePath = 'lib\Tailscale.ps1' }
+        @{ RelativePath = 'startup.ps1' }
     ) {
         param($RelativePath)
         Copy-Item -LiteralPath (Join-Path $installer $RelativePath) -Destination (Join-Path $target $RelativePath)

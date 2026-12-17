@@ -40,8 +40,13 @@ function Test-ManagedListener($Context, $Port) {
     return $status.console.status -eq 'online' -and $status.console.url -eq "http://localhost:$Port"
 }
 
-function Test-McctlHealth($Context) {
-    return (Test-ConsoleHttp) -and (Test-Router $Context) -and (Get-ServiceReport $Context).healthy -eq $true
+function Test-McctlHealth($Context, [switch]$GuestConsole) {
+    $console = if ($GuestConsole) {
+        # The interactive Windows localhost relay may not be present at the sign-in screen.
+        (Invoke-Linux $Context @('curl','--fail','--silent','--output','/dev/null','--max-time','5',
+            'http://127.0.0.1:5000/') -AllowFailure).ExitCode -eq 0
+    } else { Test-ConsoleHttp }
+    return $console -and (Test-Router $Context) -and (Get-ServiceReport $Context).healthy -eq $true
 }
 
 function Test-Pm2StartupEnabled($Context) {

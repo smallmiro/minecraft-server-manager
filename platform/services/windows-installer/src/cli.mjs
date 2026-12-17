@@ -2,7 +2,8 @@ import { isIPv4 } from 'node:net';
 import { selectLocale, translator } from './messages.mjs';
 import { safeFailure, searchUrl } from './powershell.mjs';
 
-const commands = new Set(['install', 'start', 'network', 'repair', 'uninstall', 'tailscale']);
+const commands = new Set(['install', 'start', 'network', 'repair', 'uninstall', 'startup', 'tailscale']);
+const startupActions = new Set(['status', 'enable', 'disable']);
 const tailscaleActions = new Set(['setup', 'status', 'start', 'stop']);
 const booleans = { '--help': 'help', '-h': 'help', '--version': 'version', '-v': 'version',
   '--open': 'open', '--keep-distro': 'keepDistro', '--restart': 'restart' };
@@ -28,6 +29,8 @@ function parseArguments(argv) {
       options.command = token;
     } else if (options.command === 'tailscale' && !options.tailscaleAction && tailscaleActions.has(token)) {
       options.tailscaleAction = token;
+    } else if (options.command === 'startup' && !options.startupAction && startupActions.has(token)) {
+      options.startupAction = token;
     } else {
       options.invalid = true;
     }
@@ -47,6 +50,7 @@ function printHelp(write, t) {
     ['install [--restart]', 'helpInstall'], ['start [--open]', 'helpStart'],
     ['network [--lan-console on|off] [--lan-minecraft on|off]', 'helpNetwork'],
     ['repair [--restart]', 'helpRepair'], ['uninstall [--keep-distro]', 'helpUninstall'],
+    ['startup [status|enable|disable]', 'helpStartup'],
     ['tailscale [status|setup|start|stop]', 'helpTailscale'],
     ['--locale en|ko|ja', 'helpLocale'], ['--help | --version', 'helpFlags'],
   ]) write('  ' + label + '\n    ' + t(key));
@@ -211,6 +215,33 @@ async function start(context, open) {
   const network = await withRecovery(() => runBackend('network', context), context);
   if (network.code === 0) printNetwork(network.data, context);
   return network.code;
+}
+
+async function startup(context, action = 'status') {
+  const { io, t, interactive, version } = context;
+  if (action === 'enable' && !interactive) {
+    io.write(t('bootStartupConsole'));
+    return 1;
+  }
+  const result = await runBackend('startup', context, { action });
+  if (result.code !== 0) {
+    io.write(t(result.code === 1223 ? 'cancelled' : 'bootStartupFailed'));
+    return result.code;
+  }
+  const state = action === 'status' ? result.data?.state : action === 'enable' ? 'enabled' : 'disabled';
+  const labels = {
+    enabled: 'bootStartupEnabled',
+    disabled: 'bootStartupDisabled',
+    needsRepair: 'bootStartupNeedsRepair',
+    runFailed: 'bootStartupRunFailed',
+    runUnverified: 'bootStartupRunUnverified',
+  };
+  if (!Object.hasOwn(labels, state)) {
+    io.write(t('bootStartupFailed'));
+    return 1;
+  }
+  io.write(t(labels[state], { version }));
+  return 0;
 }
 
 async function network(context, args) {
@@ -417,6 +448,8 @@ export async function runCli(argv, dependencies) {
         return await install(context, args);
       case 'start':
         return await start(context, args.open);
+      case 'startup':
+        return await startup(context, args.startupAction);
       case 'network':
         return await network(context, args);
       case 'tailscale':

@@ -136,7 +136,7 @@ function Register-InstallResume($Context) {
             $parent = Join-Path $Context.Directory 'r'
             $payload = Join-Path $parent ([guid]::NewGuid().ToString('N').Substring(0,12))
             [IO.Directory]::CreateDirectory($payload) | Out-Null
-            foreach ($item in 'install.ps1','uninstall.ps1','mcctl-boot.ps1','lib','steps','wsl','inspect.ps1','start.ps1','network.ps1','tailscale.ps1','locales','version.txt') {
+            foreach ($item in 'install.ps1','uninstall.ps1','mcctl-boot.ps1','lib','steps','wsl','inspect.ps1','start.ps1','network.ps1','startup.ps1','tailscale.ps1','locales','version.txt') {
                 $source = Join-Path $Context.InstallerRoot $item
                 if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $payload -Recurse }
             }

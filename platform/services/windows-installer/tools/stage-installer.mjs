@@ -14,6 +14,7 @@ export const installerFiles = [
   'inspect.ps1',
   'start.ps1',
   'network.ps1',
+  'startup.ps1',
   'tailscale.ps1',
   'uninstall.ps1',
   'mcctl-boot.ps1',

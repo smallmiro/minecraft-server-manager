@@ -415,6 +415,42 @@ test('the dashboard link is shown only when LAN configuration is active', async 
   assert.doesNotMatch(h.output.join('\n'), /192\.168/);
 });
 
+test('startup controls use the same Windows installation and a local masked password prompt', async () => {
+  const h = harness({ results: { startup: ({ action }) => ({
+    code: 0, data: action === 'status' ? { state: 'enabled' } : undefined,
+  }) } });
+  assert.equal(await runCli(['startup'], h.options), 0);
+  assert.equal(h.calls[0].action, 'status');
+  assert.match(h.output.join('\n'), /before Windows sign-in is enabled/i);
+  assert.equal(await runCli(['startup', 'enable'], h.options), 0);
+  assert.equal(h.calls[1].action, 'enable');
+  assert.equal(await runCli(['startup', 'disable'], h.options), 0);
+  assert.equal(h.calls[2].action, 'disable');
+  const enabled = makePowerShellCall('startup', { action: 'enable' }, 'C:/installer');
+  assert.equal(enabled.interactive, true);
+  assert.equal(enabled.stdin, undefined);
+  assert.deepEqual(enabled.args.slice(-2), ['-Action', 'enable']);
+  assert.match(enabled.args.join(' '), /startup\.ps1/);
+  const status = makePowerShellCall('startup', { action: 'status' }, 'C:/installer');
+  assert.equal(status.interactive, false);
+  assert(status.args.includes('-Json'));
+});
+
+test('startup status explains a failed scheduled run and manual recovery in each locale', async () => {
+  for (const [locale, failure] of [['en', /last.*failed/i], ['ko', /실행.*실패/], ['ja', /前回.*失敗/]]) {
+    const h = harness({ results: { startup: { code: 0, data: { state: 'runFailed' } } } });
+    assert.equal(await runCli(['startup', 'status', '--locale', locale], h.options), 0);
+    assert.match(h.output.join('\n'), failure);
+    assert.match(h.output.join('\n'), /\nnpx\.cmd --yes "@minecraft-docker\/mcctl-wsl@3\.2\.1" start --open$/);
+  }
+});
+
+test('startup status can report that the last run has not been verified', async () => {
+  const h = harness({ results: { startup: { code: 0, data: { state: 'runUnverified' } } } });
+  assert.equal(await runCli(['startup', 'status'], h.options), 0);
+  assert.match(h.output.join('\n'), /no completed.*result/i);
+});
+
 test('PowerShell receives one UTF-8 JSON line and no credentials in argv', () => {
   const payload = {
     LinuxPassword: 'Linux\u30D1\u30B9-1', Password: 'Dashboard-password-2',

@@ -143,6 +143,7 @@ Describe 'Private LAN and forwarding ownership' {
         )
         Mock Get-ForwardTarget { "172.27.102.69/$Port" } -ParameterFilter { $Address -eq '192.168.10.15' }
         Mock Get-NetFirewallRule { [pscustomobject]@{ Description='owned-installation' } } -ParameterFilter { $Name -eq 'mcctl-router' }
+        Mock Get-NetTCPConnection { [pscustomobject]@{ LocalPort=5000 } } -ParameterFilter { $LocalPort -eq 5000 }
         Set-McctlFirewall $owner
         Set-McctlForward $owner '172.27.102.69'
         Should -Invoke Remove-NetFirewallRule -Times 1 -Exactly -ParameterFilter { $Name -eq 'mcctl-router' }
@@ -170,10 +171,53 @@ Describe 'Private LAN and forwarding ownership' {
         { Set-McctlForward $owner '172.27.102.69' } | Should -Throw '*25565*'
         Should -Invoke Invoke-PortProxy -Times 0
     }
+    It 'recreates a saved LAN mapping only when the owned listener is missing' {
+        $owner.Ports = @(
+            [pscustomobject]@{ Port=5000; Destination='172.27.102.69' },
+            [pscustomobject]@{ Port=25565; Destination='172.27.102.69' }
+        )
+        Mock Get-ForwardTarget { "172.27.102.69/$Port" } -ParameterFilter { $Address -eq '192.168.10.15' }
+        Mock Get-NetTCPConnection { [pscustomobject]@{ LocalPort=25565 } } -ParameterFilter { $LocalPort -eq 25565 }
+        Set-McctlForward $owner '172.27.102.69'
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'delete' -and $Port -eq 5000 }
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'add' -and $Port -eq 5000 -and $Destination -eq '172.27.102.69' }
+        Should -Invoke Invoke-PortProxy -Times 0 -ParameterFilter { $Operation -eq 'set' }
+        Should -Invoke Invoke-PortProxy -Times 0 -ParameterFilter { $Port -eq 25565 }
+    }
+    It 'restores the previous recorded mapping if recreating its listener fails' {
+        $owner.Ports = @([pscustomobject]@{ Port=5000; Destination='172.27.102.69' })
+        $script:forwardTarget = '172.27.102.69/5000'
+        Mock Get-ForwardTarget { $script:forwardTarget } -ParameterFilter { $Address -eq '192.168.10.15' }
+        Mock Invoke-PortProxy {
+            if ($Operation -eq 'delete') { $script:forwardTarget = $null; return }
+            if ($Destination -eq '172.27.102.70') { throw 'Cannot create the new binding.' }
+            $script:forwardTarget = "$Destination/$Port"
+        }
+        { Set-McctlForward $owner '172.27.102.70' -Ports @(5000) } | Should -Throw '*new binding*'
+        $script:forwardTarget | Should -BeExactly '172.27.102.69/5000'
+        $owner.Ports[0].Destination | Should -BeExactly '172.27.102.69'
+        Should -Invoke Invoke-PortProxy -Times 1 -Exactly -ParameterFilter { $Operation -eq 'add' -and $Destination -eq '172.27.102.69' }
+    }
+    It 'keeps an interrupted owned destination verifiable if the next refresh rolls back' {
+        $owner.Ports = @([pscustomobject]@{ Port=5000; Destination='172.27.102.69'; Pending='172.27.102.70' })
+        $script:forwardTarget = '172.27.102.70/5000'
+        Mock Get-ForwardTarget { $script:forwardTarget } -ParameterFilter { $Address -eq '192.168.10.15' }
+        Mock Invoke-PortProxy {
+            if ($Operation -eq 'delete') { $script:forwardTarget = $null; return }
+            if ($Destination -eq '172.27.102.71') { throw 'Cannot create the next binding.' }
+            $script:forwardTarget = "$Destination/$Port"
+        }
+        { Set-McctlForward $owner '172.27.102.71' -Ports @(5000) } | Should -Throw '*next binding*'
+        $script:forwardTarget | Should -BeExactly '172.27.102.70/5000'
+        $owner.Ports[0].Destination | Should -BeExactly '172.27.102.70'
+        $owner.Ports[0].Pending | Should -BeExactly '172.27.102.71'
+        Test-RecordedTarget $owner.Ports[0] $script:forwardTarget | Should -BeTrue
+    }
     It 'uses the LAN address, refreshes changed targets and never touches a replacement on removal' {
         Set-McctlForward $owner '172.27.102.69'
         Should -Invoke Invoke-PortProxy -Times 2 -Exactly -ParameterFilter { $Operation -eq 'add' -and $Address -eq '192.168.10.15' -and $Port -in 5000,25565 }
         Mock Get-ForwardTarget { "172.27.102.69/$Port" } -ParameterFilter { $Address -ne '0.0.0.0' }
+        Mock Get-NetTCPConnection { [pscustomobject]@{ LocalPort=$LocalPort } }
         Set-McctlForward $owner '172.27.102.69'
         Should -Invoke Invoke-PortProxy -Times 2 -Exactly
         Set-McctlForward $owner '172.27.102.70'
@@ -272,7 +316,7 @@ Describe 'Logon orchestration' {
         . "$installer/mcctl-boot.ps1"
     }
     BeforeEach {
-        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Distro='mcctl'; DistroId='{test}' }
+        $owner = [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Distro='mcctl'; DistroId='{test}'; HostIp='192.168.10.15' }
         Mock Find-Distribution { [pscustomobject]@{ Id='{test}' } }
         Mock Invoke-Wsl { [pscustomobject]@{ Output='1.0.0.0 via 172.27.96.1 dev eth0 src 172.27.102.69 uid 1001' } }
         Mock Publish-BootAddress {}
@@ -280,8 +324,10 @@ Describe 'Logon orchestration' {
         Mock Read-BootAddress { '172.27.102.69' }
         Mock Test-WslNatPeer { $true }
         Mock Set-McctlForward {}
+        Mock Get-NetIPAddress { [pscustomobject]@{ IPAddress=$IPAddress } }
+        Mock Get-NetTCPConnection { [pscustomobject]@{ LocalPort=$LocalPort } }
         Mock Get-MachineState { $owner }
-        Mock Invoke-McctlMachineLock { & $Operation }
+        Mock Invoke-McctlMachineLock { & $LockedAction }
         Mock Start-Sleep {}
         Mock Write-BootTailscaleStatus {}
     }
@@ -328,7 +374,7 @@ Describe 'Logon orchestration' {
     It 'refreshes forwarding with settings reloaded inside the machine lock' {
         $owner | Add-Member NoteProperty DisableLanMinecraft $false
         Mock Get-MachineState {
-            [pscustomobject]@{ Id=$owner.Id; DistroId=$owner.DistroId; DisableLanMinecraft=$true }
+            [pscustomobject]@{ Id=$owner.Id; DistroId=$owner.DistroId; HostIp=$owner.HostIp; DisableLanMinecraft=$true }
         }
         Invoke-BootForward $owner
         Should -Invoke Invoke-McctlMachineLock -Times 1 -Exactly
@@ -336,7 +382,7 @@ Describe 'Logon orchestration' {
     }
     It 'does not apply an older guest address after receiving a new signal while waiting' {
         $script:insideMachineLock = $false
-        Mock Invoke-McctlMachineLock { $script:insideMachineLock = $true; & $Operation }
+        Mock Invoke-McctlMachineLock { $script:insideMachineLock = $true; & $LockedAction }
         Mock Read-BootAddress { if ($script:insideMachineLock) { '172.27.102.70' } else { '172.27.102.69' } }
         Invoke-BootForward $owner
         Should -Invoke Set-McctlForward -Times 1 -Exactly -ParameterFilter { $Destination -eq '172.27.102.70' }
@@ -346,6 +392,27 @@ Describe 'Logon orchestration' {
         Invoke-BootForward $owner
         Should -Invoke Set-McctlForward -ParameterFilter { $Destination -eq '172.27.102.69' } -Times 1
         Should -Invoke Invoke-Wsl -Times 0
+    }
+    It 'waits for the LAN listener before completing the elevated boot task' {
+        $owner | Add-Member NoteProperty DisableLanMinecraft $true
+        $script:attempts = 0
+        Mock Set-McctlForward { $script:attempts++ }
+        Mock Get-NetTCPConnection {
+            if ($script:attempts -ge 2) { [pscustomobject]@{ LocalPort=5000 } }
+        }
+        Invoke-BootForward $owner -Attempts 2
+        Should -Invoke Set-McctlForward -Times 2 -Exactly
+        Should -Invoke Start-Sleep -Times 1 -Exactly
+        Should -Invoke Invoke-Wsl -Times 0
+    }
+    It 'does not bind forwarding until the configured LAN address is assigned' {
+        $script:lanAddressChecks = 0
+        Mock Get-NetIPAddress {
+            if (++$script:lanAddressChecks -ge 2) { [pscustomobject]@{ IPAddress=$IPAddress } }
+        } -ParameterFilter { $IPAddress -eq '192.168.10.15' }
+        Invoke-BootForward $owner -Attempts 2
+        Should -Invoke Set-McctlForward -Times 1 -Exactly
+        Should -Invoke Start-Sleep -Times 1 -Exactly
     }
     It 'refuses to forward an unverified target' {
         Mock Test-WslNatPeer { $false }
@@ -450,6 +517,14 @@ Describe 'Installation and repair' {
         Mock Invoke-SystemBatch { 0 }
         Mock Set-WslSettings {}
         Mock Test-SystemResources { $true }
+    }
+    It 'allows the LAN listener time to bind after changing Windows forwarding' {
+        $script:lanChecks = 0
+        Mock Test-McctlLanResources { (++$script:lanChecks -eq 2) }
+        Mock Start-Sleep {}
+        Wait-McctlLanResources @{} '172.27.102.69' -Ports @(5000) | Should -BeTrue
+        Should -Invoke Test-McctlLanResources -Times 2 -Exactly -ParameterFilter { $Ports -eq 5000 }
+        Should -Invoke Start-Sleep -Times 1 -Exactly
     }
     It 'keeps a repair token after a failed batch and never checkpoints success' {
         Mock Invoke-SystemBatch { 1 }

@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -27,7 +28,7 @@ class TerminalReleaseTest(unittest.TestCase):
         self.source = self.folder / "installer"
         self.payload = dict.fromkeys([
             "install.ps1", "inspect.ps1", "start.ps1", "network.ps1", "uninstall.ps1",
-            "tailscale.ps1", "lib/Tailscale.ps1", "mcctl-boot.ps1", "mcctl-LICENSE.txt",
+            "startup.ps1", "tailscale.ps1", "lib/Tailscale.ps1", "mcctl-boot.ps1", "mcctl-LICENSE.txt",
             "lib/Engine.ps1", "wsl/rootfs.json",
             "locales/installer.en.json", "locales/installer.ko.json", "locales/installer.ja.json",
         ], b"fixture\n")
@@ -96,12 +97,22 @@ class TerminalReleaseTest(unittest.TestCase):
                     build(self.folder, self.version, self.source)
                 self.payload[name] = data
 
+    def test_startup_script_is_a_required_terminal_runtime_asset(self):
+        for name in ("startup.ps1", "mcctl-boot.ps1"):
+            with self.subTest(name=name):
+                data = self.payload.pop(name, b"fixture\n")
+                self.pack()
+                with self.assertRaisesRegex(ValueError, "Missing or empty runtime assets: " + re.escape(name)):
+                    build(self.folder, self.version, self.source)
+                self.payload[name] = data
+
     def test_missing_changed_extra_metadata_and_unsafe_files_are_rejected(self):
         cases = [
             {"package/installer/../private.txt": b"outside"},
             {"package/private.env": b"unexpected"},
             {"package/installer/wsl/provision.sh": b"#!/bin/bash\r\n"},
             {"package/installer/release.exe": b"GUI"},
+            {"package/installer/lib/Unexpected.cs": b"unexpected source"},
             {"package/installer/install.ps1": b"changed after staging"},
         ]
         for extra in cases:

@@ -1,13 +1,13 @@
 # The elevated batch keeps the authoritative ownership journal in HKLM.
 # The user state file is never a source of elevated command paths or port numbers.
-function Invoke-McctlMachineLock([scriptblock]$Operation) {
+function Invoke-McctlMachineLock([scriptblock]$LockedAction) {
     $mutex = [Threading.Mutex]::new($false, 'Global\mcctl-windows-integration')
     $held = $false
     try {
         try { $held = $mutex.WaitOne([TimeSpan]::FromSeconds(30)) }
         catch [Threading.AbandonedMutexException] { $held = $true }
         if (!$held) { throw 'Another mcctl Windows integration operation is running.' }
-        & $Operation
+        & $LockedAction
     } finally {
         if ($held) { $mutex.ReleaseMutex() }
         $mutex.Dispose()
@@ -68,7 +68,7 @@ function Get-ForwardTarget($Address, $Port) {
 function Invoke-PortProxy($Operation, $Address, $Port, $Destination) {
     $options = @('interface','portproxy',$Operation,'v4tov4',"listenaddress=$Address","listenport=$Port")
     if ($Operation -ne 'delete') { $options += @("connectaddress=$Destination","connectport=$Port") }
-    & "$env:SystemRoot\System32\netsh.exe" @options | Out-Null
+    & ([IO.Path]::Combine([Environment]::SystemDirectory, 'netsh.exe')) @options | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Port forwarding failed for TCP $Port." }
 }
 
@@ -81,6 +81,26 @@ function Test-RecordedTarget($Entry, $Target) {
 function Get-McctlLanPorts($Owner) {
     if (!$Owner.DisableLanConsole) { 5000 }
     if (!$Owner.DisableLanMinecraft) { 25565 }
+}
+
+function Test-McctlForwardListener($Owner, $Port) {
+    return [bool](Get-NetTCPConnection -LocalAddress $Owner.HostIp -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
+function Reset-McctlForwardBinding($Address, $Port, $Destination, $Previous) {
+    if ((Get-ForwardTarget $Address $Port) -ne "$Previous/$Port") {
+        throw "The recorded forwarding entry for TCP $Port changed."
+    }
+    Invoke-PortProxy delete $Address $Port
+    try { Invoke-PortProxy add $Address $Port $Destination }
+    catch {
+        $failure = $_
+        if (!(Get-ForwardTarget $Address $Port)) {
+            try { Invoke-PortProxy add $Address $Port $Previous }
+            catch { Write-Warning "Could not restore the previous forwarding entry for TCP $Port." }
+        }
+        throw $failure
+    }
 }
 
 function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
@@ -102,7 +122,8 @@ function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
         if (!$target -and (Get-NetTCPConnection -LocalAddress $Owner.HostIp,'0.0.0.0' -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
             throw "TCP port $port is already in use."
         }
-        if ($target -eq "$Destination/$port") {
+        $listening = $target -and (Test-McctlForwardListener $Owner $port)
+        if ($target -eq "$Destination/$port" -and $listening) {
             if ($entry.Pending) {
                 $entry.Destination = $Destination
                 $entry.Pending = $null
@@ -110,8 +131,8 @@ function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
             }
             continue
         }
-        $operation = if ($target) { 'set' } else { 'add' }
-        $pending += @{ Operation=$operation; Port=$port; Address=$Owner.HostIp; Destination=$Destination }
+        $operation = if ($target) { if ($listening) { 'set' } else { 'rebind' } } else { 'add' }
+        $pending += @{ Operation=$operation; Port=$port; Previous=($target -split '/',2)[0] }
     }
     foreach ($change in $pending) {
         $entry = $Owner.Ports | Where-Object Port -eq $change.Port
@@ -119,9 +140,14 @@ function Set-McctlForward($Owner, $Destination, [int[]]$Ports = @(5000,25565)) {
             $entry = [pscustomobject]@{ Port=$change.Port; Destination=$null }
             $Owner.Ports += $entry
         }
+        if ($change.Previous) { $entry.Destination = $change.Previous }
         $entry | Add-Member NoteProperty Pending $Destination -Force
         Save-MachineState $Owner
-        Invoke-PortProxy @change
+        if ($change.Operation -eq 'rebind') {
+            Reset-McctlForwardBinding $Owner.HostIp $change.Port $Destination $change.Previous
+        } else {
+            Invoke-PortProxy $change.Operation $Owner.HostIp $change.Port $Destination
+        }
         $entry.Destination = $Destination
         $entry.Pending = $null
         Save-MachineState $Owner
