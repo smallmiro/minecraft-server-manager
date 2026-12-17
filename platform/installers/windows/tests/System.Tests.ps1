@@ -6,6 +6,64 @@ BeforeAll {
     . "$installer/steps/Settings.ps1"
 }
 
+Describe 'Legacy console status during repair' {
+    BeforeEach {
+        $ctx = @{State=@{ DistroId='{installed}'; LinuxUser='alex' }}
+        $json = '{"healthy":true,"console":{"status":"online","url":"http://localhost:5000"}}'
+        # The 3.3.1 CLI prints a yellow box unless NO_COLOR is set.
+        $lines = @(
+            [regex]::Unescape('\u250c' + ('\u2500' * 41) + '\u2510')
+            [regex]::Unescape('\u2502                                         \u2502')
+            [regex]::Unescape('\u2502  Update available: 3.3.1 \u2192 3.4.0        \u2502')
+            [regex]::Unescape('\u2502  Run: npm i -g @minecraft-docker/mcctl  \u2502')
+            [regex]::Unescape('\u2502                                         \u2502')
+            [regex]::Unescape('\u2514' + ('\u2500' * 41) + '\u2518')
+        )
+        $response = [pscustomobject]@{ExitCode=0; Output=$json}
+        Mock Invoke-Linux { $response }
+    }
+
+    It 'accepts clean JSON and both forms of the exact old CLI notice' {
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        $response.Output = ($lines -join "`n") + "`n`n$json"
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        $colored = $lines | ForEach-Object { "$([char]27)[33m$_$([char]27)[0m" }
+        $response.Output = "`r`n" + ($colored -join "`r`n") + "`r`n`r`n$json"
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+    }
+
+    It 'allows repair of a stopped API when the same guest still owns the online console' {
+        $response.ExitCode = 1
+        $response.Output = $json.Replace('true','false')
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        (Get-ServiceReport $ctx).healthy | Should -BeFalse
+    }
+
+    It 'does not combine ownership claims from multiple services or coerce malformed values' {
+        foreach ($bad in @(
+            '{"healthy":true,"console":[{"status":"online","url":"http://localhost:5002"},{"status":"offline","url":"http://localhost:5000"}]}'
+            $json.Replace('"online"','["online"]')
+            $json.Replace('true','"true"')
+            $json.Replace('"http://localhost:5000"','["http://localhost:5000"]')
+        )) {
+            $response.Output = $bad
+            Test-ManagedListener $ctx 5000 | Should -BeFalse
+        }
+    }
+
+    It 'rejects extra output, wrong targets and malformed or failed reports' {
+        $notice = ($lines -join "`n") + "`n`n"
+        foreach ($bad in @("warning`n$json", "$notice$json extra", "$notice{", "[$json]",
+                           ($notice.Replace('mcctl','other') + $json), $json.Replace('5000','5002'))) {
+            $response.Output = $bad
+            Test-ManagedListener $ctx 5000 | Should -BeFalse
+        }
+        $response.Output = $json
+        $response.ExitCode = 1
+        Test-ManagedListener $ctx 5000 | Should -BeFalse
+    }
+}
+
 Describe 'WSL settings' {
     BeforeEach {
         $dir = Join-Path $TestDrive ([guid]::NewGuid())
