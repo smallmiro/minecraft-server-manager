@@ -313,6 +313,24 @@ test('Tailscale passes no auth key and uses native terminal input for enrollment
   assert.deepEqual(status.args.slice(-3), ['-Action', 'status', '-Json']);
 });
 
+test('elevated failures retain only a known phase and a signed process exit code', async () => {
+  const line = 'MCCTL_FAILURE system elevated firewall 87';
+  const failure = parseStatus(line);
+  assert.deepEqual(failure, { component: 'system', code: 'elevated', phase: 'firewall', nativeExit: 87 });
+  for (const bad of [line + ' private', line.replace('firewall', 'secret'), line.replace('87', '2147483648')]) {
+    assert.equal(parseStatus(bad), undefined);
+  }
+  for (const locale of ['en', 'ko', 'ja']) {
+    const h = harness({ input: ['exit'], results: {
+      inspect: { code: 0, data: installed },
+      install: { code: 1, failure: { ...failure, message: 'private' } },
+    } });
+    assert.equal(await runCli(['repair', '--locale', locale], h.options), 1);
+    assert.match(h.output.join(' '), /firewall.*87/);
+    assert.doesNotMatch(h.output.join(' '), /private/);
+  }
+});
+
 test('npm registry recovery names the failed package and retries without forwarding registry details', async () => {
   let attempts = 0;
   const h = harness({

@@ -36,6 +36,18 @@ if ($Action -ne 'Features') {
         exit 0
     }
 }
+$phaseView = $null
+if ($Action -in 'Prepare','Install') {
+    . "$PSScriptRoot/Batch.ps1"
+    if ($Channel -notmatch '^Local\\mcctl-[a-f0-9-]{36}$' -or
+        $Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) {
+        throw 'Invalid installer session.'
+    }
+    # This dedicated process exits after the batch and owns both handles.
+    $phaseMap = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($Channel)
+    $phaseView = $phaseMap.CreateViewAccessor()
+    Set-AdminPhase $phaseView 'wsl-feature'
+}
 $feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
 if ($feature.State -eq 'EnablePending') { exit 3010 }
 $wsl = Get-Command "$env:SystemRoot/System32/wsl.exe"
@@ -55,15 +67,22 @@ function Invoke-WslFeatureCommand([string[]]$Arguments, [switch]$Quiet) {
 }
 
 if ($feature.State -ne 'Enabled' -or (Invoke-WslFeatureCommand @('--version') -Quiet) -ne 0) {
+    if ($phaseView) { Set-AdminPhase $phaseView 'wsl-install' }
     $code = Invoke-WslFeatureCommand @('--install','--no-distribution')
     if ($code -notin 0,3010) { exit $code }
     if ($feature.State -ne 'Enabled' -or $code -eq 3010) { exit 3010 }
 }
+if ($phaseView) { Set-AdminPhase $phaseView 'wsl-update' }
 $code = Invoke-WslFeatureCommand @('--update')
 if ($code -ne 0) { exit $code }
 if ($Action -eq 'Prepare') {
-    . "$PSScriptRoot/Batch.ps1"
+    Set-AdminPhase $phaseView 'handoff'
     Wait-BatchRequest $Channel $config
 }
-if ($Action -in 'Install','Prepare') { Invoke-McctlMachineLock { Invoke-MachineSetup $config $root } }
+if ($phaseView) {
+    Set-AdminPhase $phaseView 'integration'
+    Invoke-McctlMachineLock {
+        Invoke-MachineSetup $config $root -OnPhase { param($Phase) Set-AdminPhase $phaseView $Phase }
+    }
+}
 exit 0

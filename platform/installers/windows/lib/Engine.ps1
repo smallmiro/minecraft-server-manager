@@ -146,6 +146,10 @@ function Write-StepProgress($Context, $Message, [switch]$GuestProgress) {
 
 function Get-TerminalInstallFailure($Context, [int]$ExitCode, [string]$Detail) {
     $component = if ($Context -and $Context.FailedComponent) { $Context.FailedComponent } else { 'setup' }
+    if ($Context.Batch -and $ExitCode -notin 0,3010,1223) {
+        $adminFailure = Get-AdminFailure $Context.Batch
+        if ($adminFailure) { return $adminFailure }
+    }
     $code = if ($ExitCode -eq 3010) { 'reboot-required' }
     elseif ($ExitCode -eq 1223) { 'uac-cancelled' }
     elseif ($Detail -match 'saved installer version') { 'setup-version' }

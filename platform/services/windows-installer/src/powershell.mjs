@@ -25,7 +25,18 @@ const scripts = {
   tailscale: 'tailscale.ps1',
 };
 
+const adminPhases = new Set(['admin-start', 'wsl-feature', 'wsl-install', 'wsl-update', 'handoff',
+  'integration', 'lan-address', 'startup', 'forwarding', 'firewall', 'lan-check', 'power', 'verification']);
+
 export function safeFailure(failure, lastComponent) {
+  if (failure?.code === 'elevated') {
+    const { component, phase, nativeExit } = failure;
+    if (component === 'system' && adminPhases.has(phase) && Number.isInteger(nativeExit)
+      && nativeExit >= -2147483648 && nativeExit <= 2147483647 && nativeExit !== 0) {
+      return { component, code: 'elevated', phase, nativeExit };
+    }
+    return { component: 'system', code: 'internal' };
+  }
   return {
     component: components.has(failure?.component) ? failure.component
       : components.has(lastComponent) ? lastComponent : 'installer',
@@ -43,7 +54,13 @@ export function searchUrl(failure, version) {
 }
 
 export function parseStatus(line) {
-  const [marker, component, value, extra] = line.trim().split(/\s+/);
+  const fields = line.trim().split(/\s+/);
+  const [marker, component, value, extra] = fields;
+  if (marker === 'MCCTL_FAILURE' && value === 'elevated') {
+    if (fields.length !== 5 || !/^-?\d{1,10}$/.test(fields[4])) return undefined;
+    const failure = safeFailure({ component, code: value, phase: extra, nativeExit: Number(fields[4]) });
+    return failure.code === 'elevated' ? failure : undefined;
+  }
   if (marker === 'MCCTL_RESTART' && /^[a-f0-9]{32}$/.test(component ?? '') && value === undefined) return { restartId: component };
   if (extra === undefined && components.has(component)) {
     if (marker === 'MCCTL_STATUS' && states.has(value)) return { component, state: value };

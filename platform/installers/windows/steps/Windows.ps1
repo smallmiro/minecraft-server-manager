@@ -90,6 +90,7 @@ function Invoke-WslAdminBatch($Context) {
     while ($Context.Batch.View.ReadByte(0) -eq 0) {
         if ($process.HasExited) {
             if ($process.ExitCode -eq 0) { throw 'The WSL batch exited before setup completed.' }
+            $Context.Batch.NativeExit = $process.ExitCode
             return $process.ExitCode
         }
         Start-Sleep -Milliseconds 250

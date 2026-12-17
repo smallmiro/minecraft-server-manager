@@ -94,6 +94,7 @@ function Get-InstallerSearchUrl($Failure, [string]$Version) {
 function Invoke-InstallerRecovery($Context, $Failure) {
     $messages = $Context.Messages
     $suggestion = $messages.Remediation.($Failure.Code)
+    if ($Failure.Code -eq 'elevated') { $suggestion = $suggestion -f $Failure.Phase, $Failure.NativeExit }
     if (!$suggestion) { $suggestion = $messages.Remediation.internal }
     $log = Join-Path $Context.Directory 'install.log'
     $component = $messages.Components.($Failure.Component)
