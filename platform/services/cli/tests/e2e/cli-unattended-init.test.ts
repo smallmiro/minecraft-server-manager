@@ -32,6 +32,24 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('unattended platform init', () => {
+  it('accepts a Playit key over stdin without echoing it', () => {
+    const secret = 'test-key-892';
+    const result = run([...init, '--host-ip', '10.0.0.1', '--playit-key-stdin'], secret + '\r\nignored\n');
+    expect(result.status, result.output).toBe(0);
+    expect(result.output).not.toContain(secret);
+    expect(readFileSync(join(root, '.env'), 'utf8')).toMatch(/^PLAYIT_SECRET_KEY=test-key-892$/m);
+  });
+
+  it.each([['--no-playit'], ['--playit-key', 'unused'], []])(
+    'rejects missing or conflicting Playit stdin input with %s',
+    (...extra) => {
+      const result = run([...init, '--host-ip', '10.0.0.1', '--playit-key-stdin', ...extra], extra.length ? 'sentinel\n' : '');
+      expect(result.status).toBe(1);
+      expect(result.output).not.toContain('sentinel');
+      expect(existsSync(join(root, 'docker-compose.yml'))).toBe(false);
+    }
+  );
+
   it.each(['192.168.0.10', '192.168.0.10,100.64.0.5'])('writes host addresses %s and opts out of analytics', (addresses) => {
     const result = run([...init, '--host-ip', addresses, '--no-playit', '--no-telemetry']);
     expect(result.status, result.output).toBe(0);
@@ -43,6 +61,29 @@ describe('unattended platform init', () => {
     expect(config?.telemetry).toBe(false);
     expect(isTelemetryEnabled(config, {})).toBe(false);
   });
+
+  it.runIf(process.platform === 'linux' && !!process.getuid?.() && !!process.getgid?.())(
+    'passes the platform owner to new servers and leaves configured IDs alone on re-init (#956)',
+    () => {
+      const args = [...init, '--host-ip', '192.168.0.10', '--no-playit'];
+      const first = run(args);
+      expect(first.status, first.output).toBe(0);
+      const envPath = join(root, '.env');
+      const env = readFileSync(envPath, 'utf8');
+      const bash = spawnSync('bash', ['-ec', 'source "$1"', 'bash', envPath], { encoding: 'utf8' });
+      expect(bash.status, bash.stderr).toBe(0);
+      expect(env).not.toMatch(/^(UID|GID)=/m);
+      const serverEnvPath = join(root, 'servers/global.env');
+      const serverEnv = readFileSync(serverEnvPath, 'utf8');
+      expect(serverEnv.split(/\r?\n/)).toEqual(expect.arrayContaining([
+        `UID=${process.getuid!()}`, `GID=${process.getgid!()}`,
+      ]));
+      const customized = serverEnv.replace(/^UID=.*/m, 'UID=2345').replace(/^GID=.*/m, 'GID=3456');
+      writeFileSync(serverEnvPath, customized);
+      expect(run(args).status).toBe(0);
+      expect(readFileSync(serverEnvPath, 'utf8')).toBe(customized);
+    },
+  );
 
   it.each([
     [['--host-ip', '10.0.0.1,256.0.0.1', '--no-playit'], '--host-ip'],

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -26,6 +27,15 @@ function fixture(mutate) {
 const edit = (file, fn) => (src) => writeFileSync(join(src, file), fn(readFileSync(join(src, file), 'utf8')));
 
 test('the real tree passes', () => assert.deepEqual(checkTemplates(realSrc, realRoot), []));
+test('the CLI package ships the server include template but not the runtime include list (#955)', () => {
+  const [pkg] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+    cwd: resolve(realSrc, '..'),
+    encoding: 'utf8',
+  }));
+  const paths = new Set(pkg.files.map(file => file.path));
+  assert.ok(paths.has('templates/servers/compose.template.yml'));
+  assert.ok(!paths.has('templates/servers/compose.yml'));
+});
 test('pristine copy passes', () => assert.deepEqual(fixture(), []));
 
 test('router without the PROXY protocol env entries is rejected (#900)', () => {

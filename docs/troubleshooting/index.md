@@ -2,6 +2,19 @@
 
 This guide covers common issues and their solutions when using mcctl and the Minecraft Docker Server platform.
 
+## Windows {#windows}
+
+Start with [Windows terminal installer recovery](../getting-started/windows.md#recovery) for reboot, dependency, port and tailnet failures.
+
+For a sign-in startup failure, open `%LOCALAPPDATA%\mcctl\installer\boot.log` and try the guide's manual start. To check the console or a Minecraft server inside WSL, run the commands below with your saved distro and server names.
+
+```powershell
+wsl.exe -d minecraft-os -- mcctl console service status
+wsl.exe -d minecraft-os -- mcctl logs survival -n 100
+```
+
+Remove private information before sharing log excerpts. Keep installer credentials and world backups private.
+
 ## Quick Diagnostics
 
 Before diving into specific issues, run these commands to gather information:

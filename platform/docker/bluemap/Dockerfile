@@ -18,7 +18,7 @@
 # host user so generated files stay owned by the caller:
 #   docker run --rm --user "$(id -u):$(id -g)" mcctl-bluemap:<ver> -c /work/config -r -g
 # =============================================================================
-FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 
 # Pinned BlueMap CLI release. Bump both values together; verify the checksum
 # against the GitHub release asset before changing.

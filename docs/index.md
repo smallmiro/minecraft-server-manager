@@ -34,7 +34,6 @@
 
 On Windows 11, follow the [WSL 2 setup and usage guide](getting-started/windows.md) to install mcctl, open the dashboard, and connect to your first Minecraft world.
 
-
 ```bash
 # Install CLI globally
 npm install -g @minecraft-docker/mcctl

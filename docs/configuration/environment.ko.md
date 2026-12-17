@@ -120,7 +120,9 @@ mcctl-api는 시작할 때 `.env`에서 이 키들을 읽습니다. 변경은 `m
 `.env`의 모든 키는 템플릿 포함 여부가 아니라 실제로 해당 키를 읽는 코드에 따라 정확히 하나의 상태로 분류됩니다. 콘솔 **Settings** 페이지(관리자 전용)에도 동일한 분류가 표시됩니다. [플랫폼 설정](../console/web-console.md#플랫폼-설정-관리자)을 참고하세요.
 
 !!! info "서버 컨테이너에 전달되는 `.env` 키"
-    서버는 `env_file: [../global.env, config.env]`를 로드합니다. `servers/global.env`에는 키 **이름**만 있으며(`TZ`, `EXTRA_ARGS`, `RCON_PASSWORD`, `RCON_PORT`), Docker Compose가 값을 `.env`에서 채웁니다. `BACKUP_GITHUB_TOKEN`, `PLAYIT_SECRET_KEY` 같은 시크릿을 포함한 나머지 키는 컨테이너에 들어가지 않습니다. 다른 키를 모든 서버에 전달하려면 `servers/global.env`에 이름을 추가하세요. 서버의 `config.env`는 해당 서버에 한해 플랫폼 값을 덮어씁니다. `.env`의 모든 키는 여전히 시작 시 `mcctl-api` 환경에 로드됩니다.
+    서버는 `env_file: [../global.env, config.env]`를 로드합니다. Docker Compose는 `servers/global.env`에 이름만 적힌 네 키(`TZ`, `EXTRA_ARGS`, `RCON_PASSWORD`, `RCON_PORT`)의 값을 `.env`에서 가져옵니다. `BACKUP_GITHUB_TOKEN`, `PLAYIT_SECRET_KEY` 같은 시크릿을 포함한 나머지 키는 컨테이너에 들어가지 않습니다. 다른 키를 모든 서버에 전달하려면 `servers/global.env`에 이름을 추가하세요. `.env`의 모든 키는 시작 시 `mcctl-api` 환경에 로드됩니다.
+
+    WSL을 포함한 Linux에서 새로 초기화할 때 실행 계정의 `UID`와 `GID`가 모두 0이 아니면 `mcctl init`이 두 숫자를 `servers/global.env`에 직접 기록합니다. 이 설정으로 서버가 공유 월드 디렉터리에 파일을 쓸 수 있습니다. 기존 설치는 설정을 유지합니다. 서버의 `config.env`는 해당 서버에 한해 기본값을 덮어씁니다.
 
 !!! warning "이전 버전에서 업그레이드하는 경우"
     이 변경 전에 만든 서버는 `.env` 전체(`- ../../.env`)를 로드합니다. `mcctl upgrade`가 `servers/global.env`를 만들고 기존 서버가 이를 쓰도록 바꿉니다. 컨테이너는 다시 만들 때까지 이전 환경을 유지하므로, 이후 서버마다 `mcctl stop <name> && mcctl start <name>`을 실행하세요. 위 네 개 외에 `.env`로 전달되던 키에 의존했다면 `servers/global.env`에 이름을 추가해야 합니다.
@@ -306,8 +308,8 @@ mcctl stop myserver && mcctl start myserver
 
 | 변수 | 설명 | 기본값 | mcctl 명령어 |
 |------|------|--------|--------------|
-| `UID` | 파일 권한용 사용자 ID | `1000` | 수동 |
-| `GID` | 파일 권한용 그룹 ID | `1000` | 수동 |
+| `UID` | 파일 권한용 사용자 ID | 초기화 시 지정한 Linux 사용자 ID, 미지정 시 `1000` | 서버별 변경 가능 |
+| `GID` | 파일 권한용 그룹 ID | 초기화 시 지정한 Linux 그룹 ID, 미지정 시 `1000` | 서버별 변경 가능 |
 | `SKIP_CHOWN_DATA` | 소유권 변경 건너뛰기 | `false` | 수동 |
 | `TZ` | 컨테이너 타임존 | `.env`에서 (`servers/global.env`) | 수동 |
 | `ENABLE_RCON` | RCON 활성화 | `true` | 자동 |

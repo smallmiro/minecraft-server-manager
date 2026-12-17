@@ -71,6 +71,23 @@ describe('mcctl console user/api options', () => {
     expect(status.exitCode).toBe(0);
     expect(parseJsonOutput(status.stdout)).toEqual(expect.objectContaining({ accessMode: 'open' }));
   });
+
+  it('keeps status stdout parseable as JSON when an update is available', async () => {
+    writeFileSync(join(root, '.mcctl-update-check.json'), JSON.stringify({
+      lastCheck: Date.now(),
+      latestVersion: '99.0.0',
+    }));
+    const env = { MCCTL_ROOT: root, HOME: root, USERPROFILE: root };
+    const command = ['console', 'api', 'status'];
+
+    const human = await runCliWithTimeout(command, 10000, { env });
+    expect(human.exitCode).toBe(0);
+    expect(human.stdout).toContain('Update available:');
+
+    const machine = await runCliWithTimeout([...command, '--json'], 10000, { env });
+    expect(machine.exitCode).toBe(0);
+    expect(JSON.parse(machine.stdout)).toEqual(expect.objectContaining({ accessMode: expect.any(String) }));
+  });
 });
 
 // #650: enable registers `pm2 startup` (through sudo) and saves the process list.

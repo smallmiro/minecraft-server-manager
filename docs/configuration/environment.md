@@ -120,7 +120,9 @@ mcctl-api reads these keys from `.env` at startup; apply a change with `mcctl co
 Every key in `.env` has exactly one status, decided by which code actually reads it, not by whether a template contains it. The Console **Settings** page (admin only) shows the same classification. See [Platform Settings](../console/web-console.md#platform-settings-admin).
 
 !!! info "Which `.env` keys reach server containers"
-    Servers load `env_file: [../global.env, config.env]`. `servers/global.env` lists only key **names** (`TZ`, `EXTRA_ARGS`, `RCON_PASSWORD`, `RCON_PORT`); Docker Compose fills them from `.env`. Every other key, including secrets such as `BACKUP_GITHUB_TOKEN` and `PLAYIT_SECRET_KEY`, stays out of the containers. To pass another key to all servers, add its name to `servers/global.env`. A server's `config.env` overrides the platform value for that server only. All `.env` keys are still loaded into the `mcctl-api` environment at startup.
+    Servers load `env_file: [../global.env, config.env]`. Docker Compose fills the four bare keys in `servers/global.env` (`TZ`, `EXTRA_ARGS`, `RCON_PASSWORD`, `RCON_PORT`) from `.env`. Other platform keys, including `BACKUP_GITHUB_TOKEN` and `PLAYIT_SECRET_KEY`, stay out of the containers. To pass another key to all servers, add its name to `servers/global.env`. All `.env` keys are loaded into the `mcctl-api` environment at startup.
+
+    On a fresh Linux installation, including WSL, `mcctl init` writes the invoking user's numeric `UID` and `GID` directly to `servers/global.env` when both are nonzero. This lets servers write to the shared worlds directory. Existing installations keep their settings. A server's `config.env` overrides the defaults for that server only.
 
 !!! warning "Upgrading from an earlier version"
     Servers created before this change load the whole `.env` (`- ../../.env`). `mcctl upgrade` creates `servers/global.env` and repoints existing servers to it. Containers keep their old environment until recreated, so run `mcctl stop <name> && mcctl start <name>` for each server afterwards. Keys you relied on being passed through `.env` (other than the four above) must be added to `servers/global.env`.
@@ -306,8 +308,8 @@ mcctl stop myserver && mcctl start myserver
 
 | Variable | Description | Default | mcctl Command |
 |----------|-------------|---------|---------------|
-| `UID` | User ID for file permissions | `1000` | Manual |
-| `GID` | Group ID for file permissions | `1000` | Manual |
+| `UID` | User ID for file permissions | Linux user ID when set by init, otherwise `1000` | Override per server |
+| `GID` | Group ID for file permissions | Linux group ID when set by init, otherwise `1000` | Override per server |
 | `SKIP_CHOWN_DATA` | Skip ownership change | `false` | Manual |
 | `TZ` | Container timezone | From `.env` (`servers/global.env`) | Manual |
 | `ENABLE_RCON` | Enable RCON | `true` | Auto |

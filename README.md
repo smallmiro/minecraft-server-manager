@@ -7,12 +7,14 @@
 [![License](https://img.shields.io/github/license/smallmiro/minecraft-server-manager)](https://github.com/smallmiro/minecraft-server-manager/blob/main/LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/smallmiro)
 
-> **Official Website:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/)  
+> **Official Website:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/?utm_source=github&utm_medium=readme&utm_id=mcctl)  
 > **Documentation:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/)
 
 Docker-based Minecraft server manager with automatic idle shutdown and web console.
 
 A multi-server Minecraft management system using `itzg/minecraft-server` with `itzg/mc-router` for automatic scaling and hostname-based routing.
+
+[Windows 11 terminal preview](#windows-11-preview) · [Windows 설치 가이드](docs/getting-started/windows.ko.md) · [Windows セットアップ](docs/getting-started/windows.ja.md) · [Install on Linux or macOS](#linux-and-macos)
 
 ## System Requirements
 
@@ -22,7 +24,7 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 | **Docker Engine** | >= 24.0.0 | Latest | Container runtime |
 | **Docker Compose** | >= 2.20.0 | Latest | `include` feature required |
 | **PM2** | >= 6.0.0 | Latest | Install globally (`npm install -g pm2`) before `mcctl console init`; runs the Console services |
-| **OS** | Linux, macOS | Ubuntu 22.04+ | Windows via WSL2 |
+| **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [Windows setup via WSL 2 (preview)](docs/getting-started/windows.md) |
 
 ## Features
 
@@ -57,6 +59,30 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 - **External Access (playit.gg)**: Allow external players to join without port forwarding via playit.gg tunneling
 
 ## Quick Start
+
+### Windows 11 preview
+
+Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a member of the local Administrators group and open Windows PowerShell 5.1 normally. The terminal installer prepares WSL 2, Docker Engine, Docker Compose, Node.js and PM2 and opens the local dashboard when setup is ready.
+
+Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
+
+```powershell
+$Version = '3.4.0'
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
+```
+
+After setup, sign in at [http://localhost:5000](http://localhost:5000) with the dashboard account you created. For a dedicated host, enable startup before Windows sign-in from the Windows account that installed mcctl. Approve the administrator prompt and enter that Windows account password in the masked prompt.
+
+```powershell
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup status
+```
+
+Use `start --open` in place of `startup status` to start manually and open the dashboard. Enable dashboard and Minecraft access separately for other PCs on a trusted LAN. If Windows Node.js is unavailable, use the same release's PowerShell ZIP and verify it against `SHA256SUMS`.
+
+Read the full guide for server creation, LAN and Tailscale access, reboot recovery, and uninstalling while keeping worlds. [English](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) · [한국어](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/windows/) · [日本語](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/windows/)
+
+### Linux and macOS
 
 ```bash
 # Install globally
@@ -332,6 +358,7 @@ See [CLI Commands Reference](docs/cli/commands.md) for complete documentation.
 | Document | Description |
 |----------|-------------|
 | [Installation](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/installation/) | Install mcctl and prerequisites |
+| Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md) | Install with WSL 2, connect over LAN and recover from setup failures |
 | [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/) | Create your first server |
 | [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/cli/commands/) | Complete command reference |
 
@@ -1101,6 +1128,20 @@ cat /etc/avahi/hosts
 
 ## Changelog
 
+### [3.4.0] - 2026-12-17
+
+Windows 11 can start the managed Minecraft WSL environment and configured LAN services before sign-in. [Windows setup guide](docs/getting-started/windows.md)
+
+### [3.3.2] - 2026-12-17
+
+Windows setup offers a cancellable restart when enabling WSL requires one. The npm launcher keeps its progress indicator active during the Ubuntu download and reports npm failures with recovery guidance. [Windows setup guide](docs/getting-started/windows.md)
+
+### [3.3.1]
+
+**Windows 11 terminal preview.** Use the versioned npm launcher or the Node-free PowerShell ZIP to set up WSL 2, Docker and the Windows dashboard. The preview includes independent LAN controls and optional Tailscale access. [Windows setup guide](docs/getting-started/windows.md)
+
+**Fixed:** the CLI package ships the server Compose include template required for a fresh install (#955).
+
 ### [3.2.1] - 2026-12-09
 
 **Upgrade:** run `mcctl update`, then `mcctl upgrade`. On an install from before the `io.mcctl.*` labels that uses Tailscale, `mcctl upgrade` adds the router label; then run `mcctl tailscale start`.
@@ -1242,6 +1283,9 @@ See [CHANGELOG.md](CHANGELOG.md) for full version history.
 ---
 
 ## Links
+
+- [Code signing policy](CODE_SIGNING_POLICY.md)
+- [Privacy policy](https://mcctl.mirolab.dev/privacy.html)
 
 - **Documentation**: https://minecraft-server-manager.readthedocs.io/
 - **GitHub**: https://github.com/smallmiro/minecraft-server-manager

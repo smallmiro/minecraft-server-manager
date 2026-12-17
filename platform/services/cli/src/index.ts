@@ -142,6 +142,7 @@ ${colors.cyan('Commands:')}
   ${colors.bold('init')} [options]              Initialize platform (~/minecraft-servers)
     --reconfigure             Reconfigure existing platform
     --playit-key <key>        Enable playit.gg with SECRET_KEY
+    --playit-key-stdin        Read the playit.gg key from one line of stdin
     --no-playit               Explicitly disable playit.gg
     --tailscale-key <key>     Set up the Tailscale sidecar with this auth key
     --no-tailscale            Skip the Tailscale step
@@ -452,8 +453,10 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  // Check for updates (with 24-hour cache)
-  await checkForUpdates();
+  // Keep machine-readable stdout free of the update notice.
+  if (flags['json'] !== true) {
+    await checkForUpdates();
+  }
 
   const rootDir = flags['root'] as string | undefined;
   const sudoPassword = flags['sudo-password'] as string | undefined;
@@ -478,6 +481,7 @@ async function main(): Promise<void> {
           hostIp: stringFlag('host-ip', flags['host-ip']),
           noTelemetry: flags['no-telemetry'] === true,
           playitKey: stringFlag('playit-key', flags['playit-key']),
+          playitKeyStdin: flags['playit-key-stdin'] === true,
           noPlayit: flags['no-playit'] === true,
           tailscaleKey: stringFlag('tailscale-key', flags['tailscale-key']),
           noTailscale: flags['no-tailscale'] === true,

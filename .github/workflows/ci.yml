@@ -31,6 +31,9 @@ jobs:
       # e2e needs live api/console; it runs in e2e.yml
       - run: pnpm -r --filter '!e2e' test
       - run: pnpm --filter e2e test:unit
+      - name: Test Windows installer guest ownership with the locked PM2
+        working-directory: platform/services/cli
+        run: pnpm exec pwsh -NoProfile -File ../../installers/windows/tests/GuestPm2.ps1
       # the cli tarball ships docker/bluemap/Dockerfile and no scripts/ (#648, #736)
       - run: pnpm --filter @minecraft-docker/mcctl run --if-present verify:package
 
@@ -49,14 +52,46 @@ jobs:
         if: matrix.scenario == 'blockers'
         working-directory: platform/installers/windows/wsl
         run: |
+          fetch_checksums() {
+            local base=${1%/*}
+            curl -fsSL --retry 3 "$base/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS" &&
+            curl -fsSL --retry 3 "$base/SHA256SUMS.gpg" -o "$RUNNER_TEMP/SHA256SUMS.gpg"
+          }
+          verify_signature() {
+            gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg \
+              "$RUNNER_TEMP/SHA256SUMS.gpg" "$RUNNER_TEMP/SHA256SUMS"
+          }
+          manifest_digest() {
+            awk -v file="*${1##*/}" '$2 == file { print $1 }' "$RUNNER_TEMP/SHA256SUMS"
+          }
+          verify_pin() {
+            local url=$1 archive=$2 digest=$3 actual
+            if fetch_checksums "$url"; then
+              verify_signature || return 1
+              actual=$(manifest_digest "$url")
+              if [[ -n "$actual" ]]; then
+                [[ "$actual" == "$digest" ]]
+                return
+              fi
+            fi
+            fetch_checksums "$archive" || return 1
+            verify_signature || return 1
+            [[ "$(manifest_digest "$archive")" == "$digest" ]]
+          }
           for arch in amd64 arm64; do
             url=$(jq -er --arg arch "$arch" '.architectures[$arch].url' rootfs.json)
+            archive=$(jq -er --arg arch "$arch" '.architectures[$arch].archiveUrl' rootfs.json)
             digest=$(jq -er --arg arch "$arch" '.architectures[$arch].sha256' rootfs.json)
-            curl -fsSL --retry 3 "${url%/*}/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
-            curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.gpg" -o "$RUNNER_TEMP/SHA256SUMS.gpg"
-            gpgv --keyring /usr/share/keyrings/ubuntu-cloudimage-keyring.gpg \
-              "$RUNNER_TEMP/SHA256SUMS.gpg" "$RUNNER_TEMP/SHA256SUMS"
-            grep -Fx "$digest  ${url##*/}" "$RUNNER_TEMP/SHA256SUMS"
+            verify_pin "$url" "$archive" "$digest"
+          done
+
+          # A previous point release demonstrates the archival layout for both architectures.
+          for pin in \
+            'amd64:5d1eea52103166f1c460dc012ed325c6eb31d2ce16ef6a00ffdfda8e99e12f43' \
+            'arm64:75e6660229fabb38a6fdc1c94eec7d834a565fa58a64b7534e540da5319b2576'; do
+            file="ubuntu-24.04.2-wsl-${pin%:*}.wsl"
+            verify_pin "https://releases.ubuntu.com/24.04/$file" \
+              "https://old-releases.ubuntu.com/releases/24.04.2/$file" "${pin#*:}"
           done
 
   compose:

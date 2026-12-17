@@ -91,6 +91,23 @@ mcctl logs myserver
 
 ## Changelog
 
+### v3.4.0 (2026-12-17)
+
+- Windows setup supports optional startup of the managed WSL environment and configured LAN services before sign-in (#994).
+- Windows startup reports failed or unverified scheduled runs and offers manual recovery (#999).
+
+### v3.3.2 (2026-12-17)
+
+- Windows setup offers a cancellable restart when WSL needs one and resumes at the next sign-in (#1001).
+- The npm installer keeps its Clack indicator responsive while downloading Ubuntu. Windows setup also improves npm failure messages and aligns standalone recovery output (#892, #1002, #1003).
+- Commands that emit JSON omit upgrade notices from the machine-readable output (#994).
+
+### v3.3.1 (2026-12-16)
+
+- **Windows 11 terminal preview:** set up `minecraft-os` in WSL 2 with the versioned Windows npm launcher or a Node-free PowerShell ZIP.
+- **Fresh installs:** the package ships the server Compose include template needed by `mcctl init` (#955).
+- **World tools:** the web console supports rendering and analysis with the loopback API configured by Windows setup (#1007).
+
 ### v3.2.1 (2026-12-09)
 - **fix(console)**: console calls no longer fail for users with a non-ASCII display name (#915)
 - **fix(upgrade)**: `mcctl upgrade` adds the router `io.mcctl.role` label so Tailscale PROXY no longer stays pending; then run `mcctl tailscale start` (#941)

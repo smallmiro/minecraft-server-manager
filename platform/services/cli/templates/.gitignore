@@ -9,6 +9,7 @@
 servers/*
 !servers/_template/
 !servers/global.env
+!servers/compose.template.yml
 
 # Server include list (maintained by mcctl create)
 servers/compose.yml

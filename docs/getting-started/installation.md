@@ -1,8 +1,6 @@
 # Installation Guide
 
-This guide walks you through installing mcctl and setting up the required dependencies.
-
-On Windows 11, follow the [WSL 2 setup and usage guide](windows.md). The terminal installer sets up the guest dependencies and opens the dashboard.
+This guide walks you through installing mcctl and setting up the required dependencies. On Windows 11, use the [WSL 2 terminal preview](windows.md), which installs the guest dependencies during setup.
 
 ## System Requirements
 
@@ -11,7 +9,7 @@ On Windows 11, follow the [WSL 2 setup and usage guide](windows.md). The termina
 | **Node.js** | >= 18.0.0 | 20 LTS | Required for mcctl CLI |
 | **Docker Engine** | >= 24.0.0 | Latest | Container runtime |
 | **Docker Compose** | >= 2.20.0 | Latest | `include` feature required |
-| **OS** | Linux, macOS | Ubuntu 22.04+ | Windows via WSL2 |
+| **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [Windows setup via WSL 2 (preview)](windows.md) |
 | **git** | >= 2.31 | Latest | Only for GitHub world backups |
 | **PM2** | >= 6.0.0 | Latest | Only for the web console: `mcctl console init` needs `pm2` on `PATH` (`npm install -g pm2`) |
 

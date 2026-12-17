@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-17
+
+### Added
+
+- **Windows startup before sign-in** (#994). Use the npm launcher or Node-free PowerShell command to enable, check, or disable automatic startup of the managed Minecraft WSL environment and configured LAN services.
+
+### Fixed
+
+- Windows startup reports a failed or unverified scheduled run and offers manual recovery. An owned LAN forwarding entry is reapplied if its listener is missing (#994, #999).
+
+## [3.3.2] - 2026-12-17
+
+### Added
+
+- Windows setup offers an optional, cancellable restart after enabling WSL when a restart is required. The saved installation resumes when the same Windows user signs in again (#1001).
+
+### Fixed
+
+- The npm installer keeps the localized Clack indicator active while downloading Ubuntu and suppresses the redundant Windows PowerShell progress stream (#892).
+- Windows setup identifies npm registry, network, TLS, installation and SQLite failures with sanitized recovery guidance (#1002).
+- The standalone PowerShell installer's recovery messages start on their own lines (#1003).
+- Commands that emit JSON keep upgrade notices out of their machine-readable output (#994).
+
+## [3.3.1] - 2026-12-16
+
+### Added
+
+- **Windows 11 terminal preview** (#890, #891, #892, #893, #894, #976, #977). Install from the versioned `@minecraft-docker/mcctl-wsl` npm launcher or the Node-free PowerShell ZIP. Setup provisions the dedicated Ubuntu 26.04.1 WSL 2 distro as `minecraft-os`, checks Docker Engine and Compose as the selected Linux account, and resumes after a required restart. The launcher supports English, Korean and Japanese, separate dashboard and Minecraft LAN controls, and optional Tailscale enrollment.
+
+### Fixed
+
+- **Release build and publication** (#893). Both jobs use the same Node.js major version as CI so the CLI can compile against tar 8.
+- **Fresh installs ship their server Compose include template** (#955). `mcctl init` can generate `servers/compose.yml` so the router starts with a fresh workspace.
+- **Windows first install and recovery** (#979, #987, #990, #991, #992, #1000). Setup verifies that WSL 2 can start, falls back to Canonical's official archive for the pinned Ubuntu image, preserves the chosen language on resume, and reports APT failures with guidance.
+- **Windows installer output** (#1005, #1008). PowerShell displays progress on aligned lines and decodes elevated WSL output as UTF-8.
+- **World tools with the internal API** (#1007). Signed-in console users can render and analyze worlds through the loopback API without configuring a separate API key.
+- **WSL Docker network recovery and Tailscale enrollment** (#996, #998). The Windows guide covers overlapping Docker subnets, and setup allows one masked retry after a rejected Tailscale key.
+
 ## [3.2.1] - 2026-12-09
 
 > **Upgrade notes.**

@@ -2,6 +2,19 @@
 
 mcctl과 Minecraft Docker Server 플랫폼 사용 시 발생하는 일반적인 문제와 해결 방법을 다룹니다.
 
+## Windows {#windows}
+
+재부팅, 필수 프로그램, 포트, tailnet 문제는 [Windows 터미널 설치 실패 복구](../getting-started/windows.md#recovery)를 먼저 확인하세요.
+
+로그인 시 시작에 실패하면 `%LOCALAPPDATA%\mcctl\installer\boot.log`를 열고 가이드의 수동 시작 절차를 시도하세요. WSL의 콘솔이나 Minecraft 서버를 확인하려면 아래 명령의 배포판과 서버 이름을 실제 값으로 바꿔 실행하세요.
+
+```powershell
+wsl.exe -d minecraft-os -- mcctl console service status
+wsl.exe -d minecraft-os -- mcctl logs survival -n 100
+```
+
+로그 일부를 공유할 때 개인정보를 지우세요. 설치 자격 증명과 월드 백업은 안전하게 보관하세요.
+
 ## 빠른 진단
 
 특정 문제를 살펴보기 전에 다음 명령어로 정보를 수집하세요:

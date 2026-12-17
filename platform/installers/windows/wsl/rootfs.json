@@ -1,13 +1,15 @@
 {
-  "ubuntuVersion": "24.04",
+  "ubuntuVersion": "26.04.1",
   "architectures": {
     "amd64": {
-      "url": "https://cloud-images.ubuntu.com/wsl/releases/24.04/20240423/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz",
-      "sha256": "2a790896740b14d637dbdc583cce1ba081ac53b9e9cdb46dc09a2f73abbd9934"
+      "url": "https://releases.ubuntu.com/26.04/ubuntu-26.04.1-wsl-amd64.wsl",
+      "archiveUrl": "https://old-releases.ubuntu.com/releases/26.04.1/ubuntu-26.04.1-wsl-amd64.wsl",
+      "sha256": "48d56724b5c8e60f24893e83e73bbb58c60b3ca22fba3da977075420acd54104"
     },
     "arm64": {
-      "url": "https://cloud-images.ubuntu.com/wsl/releases/24.04/20240423/ubuntu-noble-wsl-arm64-24.04lts.rootfs.tar.gz",
-      "sha256": "e113b8c49af3ab49b992b8e29550fc921e689f211abc338176f8243786173a32"
+      "url": "https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04.1-wsl-arm64.wsl",
+      "archiveUrl": "https://old-releases.ubuntu.com/releases/26.04.1/ubuntu-26.04.1-wsl-arm64.wsl",
+      "sha256": "c7d893d7ccb291009e6096c5a946937337b6fd4c426f11b6541f6cd2bf894f7d"
     }
   }
 }

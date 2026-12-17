@@ -1,8 +1,6 @@
 # 설치 가이드
 
-이 가이드는 mcctl 설치 및 필수 의존성 설정 과정을 안내합니다.
-
-Windows 11에서는 [WSL 2 설치 및 사용 가이드](windows.md)를 따라 설치하세요. 설치 프로그램이 WSL 안에 필수 패키지를 설치하고 대시보드를 엽니다.
+이 가이드는 mcctl 설치 및 필수 의존성 설정 과정을 안내합니다. Windows 11에서는 필요한 프로그램을 WSL 2에 설치하는 [터미널 설치 미리 보기](windows.md)를 사용하세요.
 
 ## 시스템 요구사항
 
@@ -11,7 +9,7 @@ Windows 11에서는 [WSL 2 설치 및 사용 가이드](windows.md)를 따라 �
 | **Node.js** | >= 18.0.0 | 20 LTS | mcctl CLI에 필요 |
 | **Docker Engine** | >= 24.0.0 | 최신 | 컨테이너 런타임 |
 | **Docker Compose** | >= 2.20.0 | 최신 | `include` 기능 필요 |
-| **OS** | Linux, macOS | Ubuntu 22.04+ | Windows는 WSL2 사용 |
+| **OS** | Linux, macOS, Windows 11 22H2 이상 | Ubuntu 22.04+ | [WSL 2를 통한 Windows 설치(미리 보기)](windows.md) |
 | **git** | >= 2.31 | 최신 | GitHub 월드 백업에만 필요 |
 | **PM2** | >= 6.0.0 | 최신 | 웹 콘솔에만 필요: `mcctl console init`은 `PATH`에 `pm2`가 있어야 함 (`npm install -g pm2`) |
 

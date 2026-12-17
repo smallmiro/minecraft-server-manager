@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createGzip } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
-import * as tar from 'tar';
+import { readArchiveIndex, tar } from '../infrastructure/server-archive.js';
 
 export interface ServerBackupOptions {
   root?: string;
@@ -123,29 +123,12 @@ async function listBackups(
     let fileCount = 0;
 
     try {
-      const entries: string[] = [];
-      await tar.list({
-        file: filePath,
-        onentry: (entry) => {
-          entries.push(entry.path);
-          if (entry.path === 'manifest.json') {
-            const chunks: Buffer[] = [];
-            entry.on('data', (chunk: Buffer) => chunks.push(chunk));
-            entry.on('end', () => {
-              try {
-                const manifest = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
-                description = manifest.description || '';
-                fileCount = manifest.files?.length || 0;
-              } catch {
-                // Ignore parse errors
-              }
-            });
-          }
-        }
-      });
-
-      if (fileCount === 0) {
-        fileCount = entries.filter(e => e !== 'manifest.json').length;
+      const index = await readArchiveIndex(filePath);
+      fileCount = index.fileCount;
+      if (index.manifest) {
+        const manifest: BackupManifest = JSON.parse(index.manifest);
+        description = manifest.description || '';
+        fileCount = manifest.files?.length || fileCount;
       }
     } catch {
       // If we can't read the tar, just use file stats

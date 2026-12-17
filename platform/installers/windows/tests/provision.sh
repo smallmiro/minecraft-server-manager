@@ -3,12 +3,14 @@
 set -euo pipefail
 case_name=${1:?Expected new, existing, blockers or migration}
 installer=$(cd "$(dirname "$0")/.." && pwd)
-container=$(docker run -d ubuntu:24.04 sleep infinity)
+image=ubuntu:24.04
+if [[ $case_name == new ]]; then image=ubuntu:26.04; fi
+container=$(docker run -d "$image" sleep infinity)
 trap 'docker rm -f "$container" >/dev/null' EXIT
 docker cp "$installer/wsl" "$container:/test"
 run() { docker exec "$container" "$@"; }
 case "$case_name" in
-    new) user=mcctl; flags=(--new-distro) ;;
+    new) user=builder; flags=(--new-distro) ;;
     existing|blockers|migration) user=alex; flags=() ;;
     *) exit 2 ;;
 esac
@@ -101,7 +103,26 @@ else
     check | jq -e '.existingInstall == false and .blockers == [] and (.changes | length > 0)'
     [[ $before == "$(snapshot)" ]]
 fi
-apply
+if [[ $case_name == new ]]; then
+    provision --check --new-distro --user daemon "$version" | jq -e '.blockers | any(test("system account"))'
+    run bash -c 'printf "%s\n" "APT::Update::Pre-Invoke { \"false\"; };" >/etc/apt/apt.conf.d/99-mcctl-test'
+    if failure=$(provision --progress "${flags[@]}" --user "$user" "$version" 2>&1); then
+        echo 'Package index failure was ignored' >&2
+        exit 1
+    fi
+    grep -Fx $'MCCTL_PROVISION\tfailed\tpackage-index' <<<"$failure"
+    run rm /etc/apt/apt.conf.d/99-mcctl-test
+
+    if ! progress=$(provision --progress "${flags[@]}" --user "$user" "$version"); then
+        printf '%s\n' "$progress" >&2
+        exit 1
+    fi
+    for item in docker-engine docker-cli containerd docker-buildx docker-compose nodejs npm pm2 mcctl sqlite; do
+        grep -Fx "$(printf 'MCCTL_PROVISION\tverified\t%s' "$item")" <<<"$progress"
+    done
+else
+    apply
+fi
 run bash -c '[[ $(/usr/bin/node -v) == v22.* ]] && dpkg --compare-versions "$(docker compose version --short | sed s/^v//)" ge 2.20.0'
 run test -x /sbin/init
 run test -x /usr/bin/systemctl
@@ -117,7 +138,14 @@ if [[ $case_name == existing ]]; then
 fi
 before=$(snapshot)
 check | jq -e '.blockers == [] and .changes == []'
-apply
+if [[ $case_name == new ]]; then
+    progress=$(provision --progress --verify-only "${flags[@]}" --user "$user" "$version")
+    grep -Fx $'MCCTL_PROVISION\treused\tdocker-engine' <<<"$progress"
+    grep -Fx $'MCCTL_PROVISION\treused\tmcctl' <<<"$progress"
+    grep -Fx $'MCCTL_PROVISION\treused\tsqlite' <<<"$progress"
+else
+    apply
+fi
 [[ $before == "$(snapshot)" ]]
 if [[ $case_name == new ]]; then
     run bash -c "cd /tmp && npm pack '@minecraft-docker/mcctl@$version' --silent"
@@ -131,6 +159,73 @@ if [[ $case_name == new ]]; then
     check | jq -e '.changes | any(test("mcctl package"))'
     apply
     check | jq -e '.changes == []'
+
+    native=$(run find /usr/local/lib/node_modules/@minecraft-docker/mcctl -name better_sqlite3.node -print -quit)
+    run mv "$native" "$native.broken"
+    run bash -c '
+        other=/usr/local/lib/node_modules/other-cli
+        mkdir -p "$other/node_modules/better-sqlite3"
+        echo "{\"name\":\"other-cli\",\"version\":\"1.0.0\",\"dependencies\":{\"better-sqlite3\":\"1.0.0\"}}" >"$other/package.json"
+        echo "{\"name\":\"better-sqlite3\",\"version\":\"1.0.0\",\"scripts\":{\"install\":\"touch /tmp/other-cli-rebuilt\"}}" >"$other/node_modules/better-sqlite3/package.json"
+    '
+    check | jq -e '.changes | any(test("Repair the native SQLite dependency"))'
+    provision --progress "${flags[@]}" --user "$user" "$version" |
+        grep -Fx $'MCCTL_PROVISION\tverified\tsqlite'
+    run test -f "$native"
+    run test ! -e /tmp/other-cli-rebuilt
+    check | jq -e '.changes == []'
+
+    # Use a loopback-only disposable registry to reproduce a missing package
+    # without relying on npm propagation or passing real registry credentials.
+    docker exec -i "$container" sh -c 'cat >/tmp/mcctl-registry-fixture.cjs' <<'JS'
+const { createServer } = require('node:http');
+const { writeFileSync } = require('node:fs');
+const server = createServer((_req, res) => {
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'fixture-private-token at https://registry.invalid/private' }));
+});
+server.listen(0, '127.0.0.1', () => writeFileSync('/tmp/mcctl-registry-fixture-port', String(server.address().port)));
+JS
+    docker exec -d "$container" /usr/bin/node /tmp/mcctl-registry-fixture.cjs
+    for _ in {1..20}; do
+        if run test -s /tmp/mcctl-registry-fixture-port; then break; fi
+        sleep 0.25
+    done
+    port=$(run cat /tmp/mcctl-registry-fixture-port)
+    retry_version=3.2.1
+    run /usr/bin/npm uninstall -g --prefix /usr/local pm2
+    check "$retry_version" | jq -e '.changes | any(contains("Install PM2 globally"))'
+    if failure=$(run env "npm_config_registry=http://127.0.0.1:$port" npm_config_fetch_retries=0 \
+        bash /test/provision.sh --progress "${flags[@]}" --user "$user" "$retry_version" 2>&1); then
+        echo 'The unavailable npm package did not stop provisioning' >&2
+        exit 1
+    fi
+    grep -Fx $'MCCTL_NPM_FAILURE\tmcctl\tnpm-unavailable' <<<"$failure"
+    grep -Fx $'MCCTL_PROVISION\tfailed\tmcctl' <<<"$failure"
+    if grep -Eq 'fixture-private-token|registry\.invalid|^MCCTL_PROVISION[[:space:]]+((installing|failed|verified)[[:space:]]+pm2|verified[[:space:]]+mcctl)$' <<<"$failure"; then
+        echo 'The failure exposed private registry details or reported an incorrect component state' >&2
+        exit 1
+    fi
+    progress=$(provision --progress "${flags[@]}" --user "$user" "$retry_version")
+    grep -Fx $'MCCTL_PROVISION\tverified\tmcctl' <<<"$progress"
+    grep -Fx $'MCCTL_PROVISION\tverified\tpm2' <<<"$progress"
+    check "$retry_version" | jq -e '.blockers == [] and .changes == []'
+
+    run mkdir -p /tmp/mcctl-failing-native
+    docker exec -i "$container" sh -c 'cat >/tmp/mcctl-failing-native/package.json' <<'JSON'
+{"name":"better-sqlite3","version":"0.0.1","scripts":{"install":"echo fixture-native-detail >&2; exit 1"}}
+JSON
+    run /usr/bin/npm pack --pack-destination /tmp /tmp/mcctl-failing-native
+    if failure=$(provision --progress "${flags[@]}" --user "$user" /tmp/better-sqlite3-0.0.1.tgz 2>&1); then
+        echo 'The native build failure did not stop provisioning' >&2
+        exit 1
+    fi
+    grep -Fx $'MCCTL_NPM_FAILURE\tmcctl\tnpm-sqlite' <<<"$failure"
+    if grep -Eq 'fixture-native-detail|/usr/local/lib/node_modules|/tmp/mcctl-failing-native' <<<"$failure"; then
+        echo 'The native build failure exposed raw npm output' >&2
+        exit 1
+    fi
+    check "$retry_version" | jq -e '.blockers == [] and .changes == []'
 fi
 if [[ $case_name == existing ]]; then
     # A system-wide Compose plugin may have been installed separately from apt.

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import { apiUserHeader } from '@/lib/api-user-header';
+import { getApiProxyAuth } from '@/lib/api-proxy-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,22 +29,22 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
   const { name, path = [] } = await params;
   const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
-  const apiKey = process.env.MCCTL_API_KEY || '';
-  if (!apiKey) {
+  const rel = path.map(encodeURIComponent).join('/');
+  const targetUrl = `${apiUrl}/api/worlds/${encodeURIComponent(name)}/map/web/${rel}`;
+  const auth = getApiProxyAuth(targetUrl);
+  if (!auth) {
     return NextResponse.json(
       { error: 'InternalServerError', message: 'API key not configured' },
       { status: 500 }
     );
   }
 
-  const rel = path.map(encodeURIComponent).join('/');
-  const targetUrl = `${apiUrl}/api/worlds/${encodeURIComponent(name)}/map/web/${rel}`;
-
   let upstream: Response;
   try {
     upstream = await fetch(targetUrl, {
+      redirect: auth.redirect,
       headers: {
-        'X-API-Key': apiKey,
+        ...auth.headers,
         'X-User': apiUserHeader(session.user),
         'X-Role': session.user.role || 'user',
       },

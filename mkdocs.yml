@@ -89,7 +89,6 @@ plugins:
             Agent Collaboration: 에이전트 협업
             RCON Protocol: RCON 프로토콜
             Architecture Decisions: 아키텍처 결정
-
         - locale: ja
           name: 日本語
           build: true
@@ -184,6 +183,9 @@ extra:
     - name: 한국어
       link: /ko/
       lang: ko
+    - name: 日本語
+      link: /ja/
+      lang: ja
   social:
     - icon: material/robot-outline
       link: https://notebooklm.google.com/notebook/e91b656e-0d95-45b4-a961-fb1610b13962
