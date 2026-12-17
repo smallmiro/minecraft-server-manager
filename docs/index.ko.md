@@ -32,6 +32,8 @@
 
 ## 빠른 시작
 
+Windows 11에서는 [WSL 2 설치 및 사용 가이드](getting-started/windows.md)에서 mcctl 설치, 대시보드 접속, 첫 Minecraft 월드 입장 방법을 확인하세요.
+
 ```bash
 # CLI 전역 설치
 npm install -g @minecraft-docker/mcctl
