@@ -684,6 +684,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="再起動後に開始する">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#windows-サインイン前の自動起動" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows サインイン前の自動起動
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2590,6 +2607,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="再起動後に開始する">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#windows-サインイン前の自動起動" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows サインイン前の自動起動
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2738,19 +2772,40 @@
 </div>
 </div>
 </div>
-<h2 id="同じ-lan-の別の-pc-から接続する">同じ LAN の別の PC から接続する<a class="headerlink" href="#同じ-lan-の別の-pc-から接続する" title="Permanent link">&para;</a></h2>
-<p>Windows からダッシュボード用の TCP <strong>5000</strong> と Minecraft Java 用の TCP <strong>25565</strong> を個別に管理できます。信頼できる <strong>プライベート</strong> ネットワークプロファイルを使います。パブリックプロファイルでのアクセスはインストーラーで明示的に指定します。Windows のポート転送は LAN アクセスを有効にしたサービスにだけ設定されます。内部 API の TCP <strong>5001</strong> はループバックにバインドします。既存のディストリビューションを再利用した場合は、API のバインド先と、このポートに対する既存の Windows 転送規則を確認します。</p>
+<h3 id="windows-サインイン前の自動起動">Windows サインイン前の自動起動<a class="headerlink" href="#windows-サインイン前の自動起動" title="Permanent link">&para;</a></h3>
+<p>専用ホストでは、セットアップ後にサインイン前の自動起動を有効にできます。mcctl をインストールした Windows アカウントでコマンドを実行します。管理者の承認を与え、マスク付きのプロンプトに Windows アカウントのパスワードを入力してください。資格情報はタスク スケジューラが保存します。Windows Hello の PIN ではなくアカウントのパスワードを使用します。</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">npm</label><label for="__tabbed_2_2">PowerShell ZIP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">network</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">network</span> <span class="p">-</span><span class="n">-lan-console</span> <span class="n">on</span> <span class="p">-</span><span class="n">-lan-minecraft</span> <span class="n">on</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">startup</span> <span class="n">enable</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">startup</span> <span class="n">status</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">startup</span> <span class="n">disable</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">startup</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">enable</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">startup</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">status</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">startup</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">disable</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Windows アカウントのパスワードを変更した場合は、有効化のコマンドをもう一度実行してください。<code>status</code> で設定を確認したら Windows を再起動し、サインイン前に別の端末からダッシュボードと Minecraft に接続してください。ホストがスリープしていない状態で、既存の LAN 設定を使用して起動します。</p>
+<p><code>startup status</code>（npm）または <code>startup.ps1 -Action status</code>（ZIP）で、前回の実行が失敗したか、結果の確認が必要かを確認できます。</p>
+<p>再起動後にダッシュボードや Minecraft に接続できない場合は、タスク スケジューラで <code>mcctl-boot-at-startup</code> と <code>mcctl-forward-at-startup</code> の<strong>前回の実行結果</strong>を確認してください。<code>0x0</code> はタスクが正常に完了したことを示します。<strong>前回の実行時刻</strong>が再起動からサインインまでの間にあることを確認してください。サインイン後は、<code>%LOCALAPPDATA%\mcctl\installer\boot.log</code> でその時間帯の <code>Console ready</code> を確認してください。タスクを調べている間は、上記の手動起動コマンドでサービスを使用できます。</p>
+<h2 id="同じ-lan-の別の-pc-から接続する">同じ LAN の別の PC から接続する<a class="headerlink" href="#同じ-lan-の別の-pc-から接続する" title="Permanent link">&para;</a></h2>
+<p>Windows からダッシュボード用の TCP <strong>5000</strong> と Minecraft Java 用の TCP <strong>25565</strong> を個別に管理できます。信頼できる <strong>プライベート</strong> ネットワークプロファイルを使います。パブリックプロファイルでのアクセスはインストーラーで明示的に指定します。Windows のポート転送は LAN アクセスを有効にしたサービスにだけ設定されます。内部 API の TCP <strong>5001</strong> はループバックにバインドします。既存のディストリビューションを再利用した場合は、API のバインド先と、このポートに対する既存の Windows 転送規則を確認します。</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">npm</label><label for="__tabbed_3_2">PowerShell ZIP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">network</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">network</span> <span class="p">-</span><span class="n">-lan-console</span> <span class="n">on</span> <span class="p">-</span><span class="n">-lan-minecraft</span> <span class="n">on</span>
 </code></pre></div>
 <p>1 つ目のコマンドで状態を表示し、対話形式で変更できます。LAN 接続が有効で準備ができたサービスでは、選択された Windows の LAN IP アドレスを含む接続先が表示されます。2 つ目で両方のサービスを有効にします。設定を維持するサービスのオプションは省略し、無効にするには <code>off</code> を使います。</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">network</span><span class="p">.</span><span class="n">ps1</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">network</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-LanConsole</span> <span class="n">Enabled</span> <span class="n">-LanMinecraft</span> <span class="n">Enabled</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">network</span><span class="p">.</span><span class="n">ps1</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">network</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-LanConsole</span> <span class="n">Enabled</span> <span class="n">-LanMinecraft</span> <span class="n">Enabled</span>
 </code></pre></div>
 <p>1 つ目のコマンドで状態と選択された Windows の LAN IPv4 アドレスを表示し、2 つ目で両方のサービスを有効にします。片方だけ変更するには対応するオプションのみを指定し、無効にするには <code>Disabled</code> を使います。</p>
 </div>
@@ -2764,16 +2819,16 @@
 <h2 id="tailscale-でリモート接続する任意">Tailscale でリモート接続する（任意）<a class="headerlink" href="#tailscale-でリモート接続する任意" title="Permanent link">&para;</a></h2>
 <p>ローカルのダッシュボードが使えるようになってから、Tailscale を有効にできます。mcctl のサイドカーは WSL 内で動作し、Windows の追加インバウンド規則やルーターでのインターネットへの転送は不要です。Tailscale 管理コンソールで <strong>MagicDNS</strong> と <strong>HTTPS Certificates</strong> を有効にし、タグ付きの使い捨て認証キーを作成します。tailnet のポリシーで、接続を許可するユーザーや端末に対して、サイドカーのタグの TCP <strong>443</strong>（ダッシュボード）と <strong>25565</strong>（Minecraft）へのアクセスを許可します。 <a href="https://tailscale.com/docs/features/access-control/grants/grants-explained">Tailscale のアクセス許可</a></p>
 <p>インストールした Windows アカウントで、使用したインストール方法に対応するコマンドを実行します。認証キーは入力内容が表示されないゲストのプロンプトで入力します。</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">npm</label><label for="__tabbed_3_2">PowerShell ZIP</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">npm</label><label for="__tabbed_4_2">PowerShell ZIP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">tailscale</span> <span class="n">setup</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">tailscale</span> <span class="n">status</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">tailscale</span> <span class="n">setup</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">tailscale</span> <span class="n">status</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">tailscale</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">setup</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">tailscale</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">status</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">tailscale</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">setup</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">tailscale</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Action</span> <span class="n">status</span>
 </code></pre></div>
 </div>
 </div>
@@ -2816,30 +2871,30 @@
 </tbody>
 </table>
 <p>既存のインストールを修復するには、同じリリースと Windows アカウントを使います。保存済みのディストリビューションと完了済みの段階を既存のアカウントやデータで再確認します。</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">npm</label><label for="__tabbed_4_2">PowerShell ZIP</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">npm</label><label for="__tabbed_5_2">PowerShell ZIP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">repair</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">repair</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span>
 </code></pre></div>
 </div>
 </div>
 </div>
 <h3 id="docker-内の-minecraft-ダウンロードがタイムアウトする場合">Docker 内の Minecraft ダウンロードがタイムアウトする場合<a class="headerlink" href="#docker-内の-minecraft-ダウンロードがタイムアウトする場合" title="Permanent link">&para;</a></h3>
 <p>WSL から Mojang に接続できるのに、Minecraft コンテナで Vanilla のダウンロードがタイムアウトする場合は、同じ IPv4 サブネットを使う Docker ブリッジがないか確認します。インストールした WSL ディストリビューションで、次の読み取り専用コマンドを実行してください。<code>root</code> に影響を受けた mcctl のデータディレクトリを、<code>network</code> にその <code>.env</code> の <code>MINECRAFT_NETWORK</code> を指定します。最後の確認は同じプロジェクトのルーターアドレスが取得できた場合に実行されます。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nv">root</span><span class="o">=</span><span class="si">${</span><span class="nv">MCCTL_ROOT</span><span class="k">:-</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/minecraft-servers"</span><span class="si">}</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nv">network</span><span class="o">=</span>minecraft-net
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nv">compose</span><span class="o">=(</span>docker<span class="w"> </span>compose<span class="w"> </span>--project-directory<span class="w"> </span><span class="s2">"</span><span class="nv">$root</span><span class="s2">"</span><span class="w"> </span>--env-file<span class="w"> </span><span class="s2">"</span><span class="nv">$root</span><span class="s2">/.env"</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$root</span><span class="s2">/docker-compose.yml"</span><span class="o">)</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>docker<span class="w"> </span>network<span class="w"> </span>inspect<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Id}} {{json .IPAM.Config}} {{json .Options}}'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$network</span><span class="s2">"</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>ip<span class="w"> </span>-4<span class="w"> </span>route<span class="w"> </span>show<span class="w"> </span>scope<span class="w"> </span>link
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">if</span><span class="w"> </span><span class="nv">router_id</span><span class="o">=</span><span class="k">$(</span><span class="s2">"</span><span class="si">${</span><span class="nv">compose</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>ps<span class="w"> </span>-q<span class="w"> </span>router<span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$router_id</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="nv">router_ip</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>inspect<span class="w"> </span>--format<span class="w"> </span><span class="s2">"{{with index .NetworkSettings.Networks \"</span><span class="nv">$network</span><span class="s2">\"}}{{.IPAddress}}{{end}}"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$router_id</span><span class="s2">"</span><span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$router_ip</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">    </span>ip<span class="w"> </span>-4<span class="w"> </span>route<span class="w"> </span>get<span class="w"> </span><span class="s2">"</span><span class="nv">$router_ip</span><span class="s2">"</span>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="k">fi</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nv">root</span><span class="o">=</span><span class="si">${</span><span class="nv">MCCTL_ROOT</span><span class="k">:-</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/minecraft-servers"</span><span class="si">}</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nv">network</span><span class="o">=</span>minecraft-net
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nv">compose</span><span class="o">=(</span>docker<span class="w"> </span>compose<span class="w"> </span>--project-directory<span class="w"> </span><span class="s2">"</span><span class="nv">$root</span><span class="s2">"</span><span class="w"> </span>--env-file<span class="w"> </span><span class="s2">"</span><span class="nv">$root</span><span class="s2">/.env"</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$root</span><span class="s2">/docker-compose.yml"</span><span class="o">)</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>docker<span class="w"> </span>network<span class="w"> </span>inspect<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Id}} {{json .IPAM.Config}} {{json .Options}}'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$network</span><span class="s2">"</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>ip<span class="w"> </span>-4<span class="w"> </span>route<span class="w"> </span>show<span class="w"> </span>scope<span class="w"> </span>link
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="k">if</span><span class="w"> </span><span class="nv">router_id</span><span class="o">=</span><span class="k">$(</span><span class="s2">"</span><span class="si">${</span><span class="nv">compose</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>ps<span class="w"> </span>-q<span class="w"> </span>router<span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$router_id</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">    </span><span class="nv">router_ip</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>inspect<span class="w"> </span>--format<span class="w"> </span><span class="s2">"{{with index .NetworkSettings.Networks \"</span><span class="nv">$network</span><span class="s2">\"}}{{.IPAddress}}{{end}}"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$router_id</span><span class="s2">"</span><span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">    </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$router_ip</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="w">    </span>ip<span class="w"> </span>-4<span class="w"> </span>route<span class="w"> </span>get<span class="w"> </span><span class="s2">"</span><span class="nv">$router_ip</span><span class="s2">"</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="k">fi</span>
 </code></pre></div>
 <p>ネットワークの IPv4 サブネットと直結ルートを比較します。同じサブネットが 2 つのブリッジにあれば競合しています。カスタムのブリッジ名は出力の <code>com.docker.network.bridge.name</code> に表示されます。ユーザー定義ブリッジに Docker が自動で付ける名前は通常 <code>br-</code> にネットワーク ID の先頭 12 文字を続けたものです。ルーターへの経路が競合するインターフェイスを選ぶ場合は、サブネットを変更します。 <a href="https://docs.docker.com/engine/network/drivers/bridge/#options">Docker ブリッジのオプション</a></p>
 <ol>
@@ -2849,14 +2904,14 @@
 </ol>
 <h2 id="ワールドを残してアンインストールする">ワールドを残してアンインストールする<a class="headerlink" href="#ワールドを残してアンインストールする" title="Permanent link">&para;</a></h2>
 <p>先にワールドをバックアップします。以下のコマンドを使うと、ディストリビューションとワールドを保持します。専用ディストリビューションのバックアップと削除の確認を表示するには、<code>--keep-distro</code> または <code>-KeepDistro</code> を省略します。ディストリビューションと内部のすべてのファイルを削除するには、表示されたバックアップを選ぶか、<a href="https://learn.microsoft.com/ja-jp/windows/wsl/basic-commands#export-a-distribution">WSL でディストリビューションをエクスポート</a>します。バックアップを確認してから、正確なディストリビューション名を入力して削除を承認します。既存のディストリビューションを再利用した場合は、登録、無関係なパッケージや PM2 サービスが保持されます。WSL は有効なままです。</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">npm</label><label for="__tabbed_5_2">PowerShell ZIP</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">npm</label><label for="__tabbed_6_2">PowerShell ZIP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">uninstall</span> <span class="p">-</span><span class="n">-keep-distro</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">npx</span><span class="p">.</span><span class="n">cmd</span> <span class="p">-</span><span class="n">-yes</span> <span class="s2">"@minecraft-docker/mcctl-wsl@$Version"</span> <span class="n">uninstall</span> <span class="p">-</span><span class="n">-keep-distro</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">uninstall</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-KeepDistro</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">uninstall</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-KeepDistro</span>
 </code></pre></div>
 </div>
 </div>
