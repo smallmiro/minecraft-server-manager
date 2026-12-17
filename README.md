@@ -80,7 +80,7 @@ npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup status
 
 Use `start --open` in place of `startup status` to start manually and open the dashboard. Enable dashboard and Minecraft access separately for other PCs on a trusted LAN. If Windows Node.js is unavailable, use the same release's PowerShell ZIP and verify it against `SHA256SUMS`.
 
-Read the full guide for server creation, LAN and Tailscale access, reboot recovery, and uninstalling while keeping worlds. [English](https://minecraft-server-manager.readthedocs.io/en/stable/getting-started/windows/) · [한국어](https://minecraft-server-manager.readthedocs.io/en/stable/ko/getting-started/windows/) · [日本語](https://minecraft-server-manager.readthedocs.io/en/stable/ja/getting-started/windows/)
+Read the full guide for server creation, LAN and Tailscale access, reboot recovery, and uninstalling while keeping worlds. [English](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) · [한국어](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/windows/) · [日本語](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/windows/)
 
 ### Linux and macOS
 
