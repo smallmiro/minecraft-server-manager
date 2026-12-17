@@ -1,4 +1,4 @@
-name: Milestone 18 3.4.1 candidate npm interactive install and manual start
+name: Milestone 18 3.4.1 published npm interactive install and manual start
 on:
   push:
     branches: [test/ms18-341-receipts]

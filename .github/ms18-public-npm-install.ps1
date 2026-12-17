@@ -13,12 +13,9 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or $windows.ProductType -eq 1 -or
 
 $root = Join-Path $env:RUNNER_TEMP 'mcctl-public-npm'
 [IO.Directory]::CreateDirectory($root) | Out-Null
-    $archive = Join-Path $root 'minecraft-docker-mcctl-wsl-3.4.0.tgz'
-    Push-Location (Join-Path $env:GITHUB_WORKSPACE 'platform/services/windows-installer')
-    try {
-        & npm.cmd pack --pack-destination $root --silent | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'Candidate pack failed.' }
-    } finally { Pop-Location }
+$archive = Join-Path $root 'minecraft-docker-mcctl-wsl-3.4.1.tgz'
+& npm.cmd pack '@minecraft-docker/mcctl-wsl@3.4.1' --registry=https://registry.npmjs.org --pack-destination $root --silent | Out-Null
+if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $archive).Hash -cne 'C5304B12C4EB0198F4C920C5C7CEBC191810A9CCE2732EB57B31A7A8CA716524') { throw 'Bad public installation package.' }
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
 $integrity=(Get-FileHash $archive).Hash
@@ -28,8 +25,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not install the published Windows packag
 $package = Join-Path $root 'node_modules/@minecraft-docker/mcctl-wsl'
 $installer = Join-Path $package 'installer'
 $version = & (Join-Path $root 'mcctl-wsl.cmd') --version
-if ($LASTEXITCODE -ne 0 -or $version -cne '3.4.0') { throw 'Unexpected candidate npm launcher version.' }
-Write-Host 'Candidate npm package verified and installed.'
+if ($LASTEXITCODE -ne 0 -or $version -cne '3.4.1') { throw 'Unexpected published npm launcher version.' }
+Write-Host 'Published npm package verified and installed.'
 
 $moduleUrl = ([uri](Join-Path $package 'src/messages.mjs')).AbsoluteUri
 $catalog = & node.exe --input-type=module -e "import { catalogs } from '$moduleUrl'; console.log(JSON.stringify(catalogs.ja))"
@@ -58,28 +55,6 @@ foreach ($clause in $clientOnly,$requireUnelevated) {
 }
 $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false)')
 [IO.File]::WriteAllText($backend,$source,$utf8)
-
-$entrypoint = Join-Path $installer 'install.ps1'
-$installSource = [IO.File]::ReadAllText($entrypoint)
-$outerAnchor = '    $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message'
-if ([regex]::Matches($installSource,[regex]::Escape($outerAnchor)).Count -ne 1) { throw 'Installer error handling changed.' }
-$captureOuter = @'
-    $provisionError = $_
-    $adminExitCode = $null
-    if ($provisionError.Exception.Message -match '^Windows integration failed \(exit (-?\d+)\)\.') {
-        $adminExitCode = [int]$Matches[1]
-    }
-    $summary = [ordered]@{
-        Component=$failure.Component; Code=$failure.Code; Phase=$failure.Phase; NativeExit=$failure.NativeExit; AdminExitCode=$adminExitCode
-        Type=$provisionError.Exception.GetType().Name
-        Source=[IO.Path]::GetFileName($provisionError.InvocationInfo.ScriptName)
-        Line=$provisionError.InvocationInfo.ScriptLineNumber
-    }
-    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'ms18-installer-failure.json'),
-        ($summary | ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
-'@
-[IO.File]::WriteAllText($entrypoint,
-    $installSource.Replace($outerAnchor,($outerAnchor + [Environment]::NewLine + $captureOuter)),$utf8)
 
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
