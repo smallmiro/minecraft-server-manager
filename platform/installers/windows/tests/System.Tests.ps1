@@ -32,6 +32,25 @@ Describe 'Legacy console status during repair' {
         Test-ManagedListener $ctx 5000 | Should -BeTrue
     }
 
+    It 'allows repair of a stopped API when the same guest still owns the online console' {
+        $response.ExitCode = 1
+        $response.Output = $json.Replace('true','false')
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        (Get-ServiceReport $ctx).healthy | Should -BeFalse
+    }
+
+    It 'does not combine ownership claims from multiple services or coerce malformed values' {
+        foreach ($bad in @(
+            '{"healthy":true,"console":[{"status":"online","url":"http://localhost:5002"},{"status":"offline","url":"http://localhost:5000"}]}'
+            $json.Replace('"online"','["online"]')
+            $json.Replace('true','"true"')
+            $json.Replace('"http://localhost:5000"','["http://localhost:5000"]')
+        )) {
+            $response.Output = $bad
+            Test-ManagedListener $ctx 5000 | Should -BeFalse
+        }
+    }
+
     It 'rejects extra output, wrong targets and malformed or failed reports' {
         $notice = ($lines -join "`n") + "`n`n"
         foreach ($bad in @("warning`n$json", "$notice$json extra", "$notice{", "[$json]",

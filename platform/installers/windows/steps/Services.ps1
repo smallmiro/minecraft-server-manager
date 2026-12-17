@@ -20,7 +20,7 @@ function Test-ConsoleHttp {
 
 function Get-ServiceReport($Context) {
     $result = Invoke-Linux $Context @('mcctl','console','service','status','--json') -AllowFailure
-    if ($result.ExitCode -ne 0) { return $null }
+    if ($result.ExitCode -notin 0,1 -or !$result.Output) { return $null }
     $json = $result.Output.Trim()
     if (!$json.StartsWith('{')) {
         # Only the legacy update-checker box may precede a service report.
@@ -37,7 +37,13 @@ function Get-ServiceReport($Context) {
         $json = $rows[7].TrimStart()
         if (!$json.StartsWith('{')) { return $null }
     }
-    try { return $json | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+    try { $report = $json | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+    # Status returns 1 for an unhealthy API even when its console owns port 5000.
+    # Reject collection-valued fields before PowerShell can compare them elementwise.
+    if ($report.healthy -isnot [bool] -or ($result.ExitCode -eq 1 -and $report.healthy) -or
+        $report.console -isnot [pscustomobject] -or $report.console.status -isnot [string] -or
+        $report.console.url -isnot [string]) { return $null }
+    return $report
 }
 
 function Test-Router($Context) {
