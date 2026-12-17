@@ -2,24 +2,24 @@
 
 CLI tool for managing Docker Minecraft servers with mc-router.
 
-## What's new in 3.4.0
+## What's new in 3.4.1
 
-**Windows 11 servers can start before sign-in.** On a dedicated host, enable automatic startup to bring the WSL 2 server and its configured LAN services back after a reboot. The status command reports failed scheduled tasks and shows how to start manually.
+**Windows 11 setup and repair.** If an administrator step fails, the installer now shows the step and exit code in English, Korean or Japanese. Repair also recognizes an existing dashboard when an older CLI prints an update notice.
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.0" install
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" install
 ```
 
-After setup, these optional commands enable startup before sign-in and check its status. Use `startup disable` to turn it off.
+On a dedicated host, these optional commands start the WSL 2 server and its configured LAN services before Windows sign-in and check the scheduled tasks. Use `startup disable` to turn it off.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.0" startup enable
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.0" startup status
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" startup status
 ```
 
-See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.4.0)
+See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.4.1)
 
 ## Features
 
@@ -98,6 +98,12 @@ mcctl logs myserver
 - Linux or macOS
 
 ## Changelog
+
+### v3.4.1 (2026-12-17)
+
+- Windows repair recognizes the existing console when an older CLI prints an update notice (#1019).
+- Windows setup identifies failed administrator steps and shows the process exit code without exposing private output (#1020).
+- Release verification waits for newly published npm packages and checks the Windows launcher download (#1018).
 
 ### v3.4.0 (2026-12-17)
 

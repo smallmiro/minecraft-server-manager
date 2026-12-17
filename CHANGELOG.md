@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-17
+
+### Fixed
+
+- Windows repair now recognizes the console when an older CLI prints its update notice before the service report. Unexpected output and unrelated listeners still block repair (#1019).
+- When elevated Windows setup fails, the installer reports the failed phase and process exit code in English, Korean and Japanese without forwarding private output (#1020).
+- Windows publication now waits for npm metadata and tarballs to become available and verifies the downloaded launcher before announcing a release (#1018).
+- The npm README highlights the current release, and the release guide documents how to update the default Read the Docs site (#1030, #1024).
+
 ## [3.4.0] - 2026-12-17
 
 ### Added
