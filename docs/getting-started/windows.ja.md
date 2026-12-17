@@ -71,6 +71,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -UseExisti
 
 インストーラーは機密情報を含まない設定と進行状況を `%LOCALAPPDATA%\mcctl\installer\state.json` に保存します。新しい Linux パスワードは別の `credentials.clixml` に保存され、インストールした Windows ユーザーの DPAPI で保護されます。一時的なダッシュボードの認証情報は再起動からの再開に備えて保護され、ダッシュボードの初期化後に消去されます。アンインストールすると、インストーラーが保持していた認証情報も削除されます。
 
+## 最初のサーバーを作成して接続する
+
+ダッシュボードの **Servers** から Minecraft Java サーバーを作成するか、Windows PowerShell で次のコマンドを実行します。既存の WSL ディストリビューションを再利用した場合は、`minecraft-os` をその名前に置き換えます。
+
+```powershell
+wsl.exe --distribution minecraft-os --exec mcctl create
+wsl.exe --distribution minecraft-os --exec mcctl status
+```
+
+設定画面で `survival` などの名前を入力し、サーバーの種類と Minecraft のバージョンを選びます。作成時に自動で起動しなかった場合は、ダッシュボードから起動します。クライアントでも同じ Minecraft Java バージョンを使い、下記の LAN からの接続手順に沿ってワールドに参加します。
+
 ## 再起動後に開始する
 
 Windows サインイン時の起動を選択した場合は、インストールしたアカウントでサインインするとサービスがバックグラウンドで起動します。起動時に WSL、Docker、Minecraft ルーター、ダッシュボードの動作を確認し、WSL のアドレスが変わったら LAN のポート転送を更新します。同じアカウントから以下のコマンドで手動起動すると、ダッシュボードの準備ができてからブラウザーが開きます。接続が必要な間は Windows ホストをスリープさせないでください。

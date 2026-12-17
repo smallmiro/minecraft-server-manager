@@ -71,6 +71,17 @@ For a release that offers automatic restart, confirm the prompt to start a 30-se
 
 Setup stores non-secret choices and progress in `%LOCALAPPDATA%\mcctl\installer\state.json`. It saves the new Linux password separately in `credentials.clixml`, protected by Windows DPAPI for the installing Windows user. Temporary dashboard credentials are protected during reboot resume and cleared after dashboard initialization. Uninstall removes the saved installer credentials.
 
+## Create and connect to your first server
+
+Open the dashboard and choose **Servers** to create a Minecraft Java server, or run the commands below from Windows PowerShell. If you reused another WSL distribution, substitute its name for `minecraft-os`.
+
+```powershell
+wsl.exe --distribution minecraft-os --exec mcctl create
+wsl.exe --distribution minecraft-os --exec mcctl status
+```
+
+Enter a name such as `survival` and choose the server type and Minecraft version in the setup prompts. Start the server from the dashboard if it was created without starting. Use the same Minecraft Java version on your client, then follow the LAN connection steps below to join the world.
+
 ## Start after a restart
 
 The optional Windows sign-in task starts services in the background when the installing Windows user signs in. Startup checks WSL, Docker, the Minecraft router and the dashboard, and refreshes enabled LAN forwarding if WSL's address changed. To start manually and open the dashboard when it is ready, run the command below from the same Windows account. Keep the Windows host awake while people need access.

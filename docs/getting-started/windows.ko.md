@@ -71,6 +71,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -UseExisti
 
 비밀 정보가 아닌 설치 설정과 진행 상태는 `%LOCALAPPDATA%\mcctl\installer\state.json`에 저장됩니다. 새 Linux 비밀번호는 별도의 `credentials.clixml`에 저장되며 설치한 Windows 계정의 DPAPI로 보호됩니다. 임시 대시보드 자격 증명은 재부팅 후 설치를 이어가는 동안 보호되며, 대시보드 초기화 후 삭제됩니다. Windows 연동을 제거하면 설치기에 보관된 자격 증명도 삭제됩니다.
 
+## 첫 서버 만들고 접속하기
+
+대시보드의 **서버** 메뉴에서 Minecraft Java 서버를 만들거나, Windows PowerShell에서 아래 명령을 실행하세요. 기존 WSL 배포판을 선택했다면 `minecraft-os`를 실제 배포판 이름으로 바꾸세요.
+
+```powershell
+wsl.exe --distribution minecraft-os --exec mcctl create
+wsl.exe --distribution minecraft-os --exec mcctl status
+```
+
+설정 화면에서 `survival` 같은 서버 이름과 서버 유형, Minecraft 버전을 선택하세요. 서버를 생성할 때 시작을 건너뛰었다면 대시보드에서 시작하세요. 같은 버전의 Minecraft Java 클라이언트로 아래의 LAN 접속 절차를 따라 월드에 입장하세요.
+
 ## 재부팅 후 시작
 
 Windows 로그인 시 시작을 선택했다면 설치한 계정으로 로그인할 때 서비스가 백그라운드에서 시작됩니다. 시작할 때 WSL, Docker, Minecraft 라우터와 대시보드를 확인하고 WSL 주소가 바뀌면 켜 둔 LAN 포트 전달을 갱신합니다. 같은 계정에서 아래 명령을 실행하면 수동으로 시작하며 대시보드가 준비되면 브라우저가 열립니다. 접속이 필요한 동안 Windows 호스트가 절전 상태로 전환되지 않도록 하세요.

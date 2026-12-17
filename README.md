@@ -64,9 +64,23 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 
 Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a member of the local Administrators group and open Windows PowerShell 5.1 normally. The terminal installer prepares WSL 2, Docker Engine, Docker Compose, Node.js and PM2 and opens the local dashboard when setup is ready.
 
-Choose a numbered release that announces the **Windows terminal preview**. With Windows Node.js and npm, use the version-pinned `@minecraft-docker/mcctl-wsl` package. You can also use the versioned PowerShell ZIP and verify its `SHA256SUMS` without Windows Node.js. Check the release notes for availability and the preview's signing status. [GitHub Releases](https://github.com/smallmiro/minecraft-server-manager/releases)
+Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
-The guides cover installation, reboot recovery, LAN and Tailscale access, and how to uninstall while keeping your worlds. [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md)
+```powershell
+$Version = '3.4.0'
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
+```
+
+After setup, sign in at [http://localhost:5000](http://localhost:5000) with the dashboard account you created. For a dedicated host, enable startup before Windows sign-in from the Windows account that installed mcctl. Approve the administrator prompt and enter that Windows account password in the masked prompt.
+
+```powershell
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" startup status
+```
+
+Use `start --open` in place of `startup status` to start manually and open the dashboard. Enable dashboard and Minecraft access separately for other PCs on a trusted LAN. If Windows Node.js is unavailable, use the same release's PowerShell ZIP and verify it against `SHA256SUMS`.
+
+Read the full guide for server creation, LAN and Tailscale access, reboot recovery, and uninstalling while keeping worlds. [English](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) · [한국어](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/windows/) · [日本語](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/windows/)
 
 ### Linux and macOS
 
