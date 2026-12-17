@@ -59,38 +59,6 @@ foreach ($clause in $clientOnly,$requireUnelevated) {
 $source = $source.Replace($clientOnly,'').Replace($requireUnelevated,'if ($false)')
 [IO.File]::WriteAllText($backend,$source,$utf8)
 
-# RunAs opens a separate console. Capture only categories from failures in the
-# disposable copy so its errors survive cleanup without retaining user input.
-$admin = Join-Path $installer 'lib/Admin.ps1'
-$adminSource = [IO.File]::ReadAllText($admin)
-$anchor = '$ErrorActionPreference = ''Stop'''
-if ([regex]::Matches($adminSource,[regex]::Escape($anchor)).Count -ne 1) { throw 'Admin error handling changed.' }
-$capture = @'
-trap {
-    $reason = switch -Regex ($_.Exception.Message) {
-        '^Windows LAN integration verification failed\.$' { 'lan-verification'; break }
-        '^Windows integration verification failed\.$' { 'integration-verification'; break }
-        '^Cannot confirm the WSL NAT network\.' { 'nat-unconfirmed'; break }
-        '^The verified WSL NAT address is missing or out of date\.' { 'nat-address-changed'; break }
-        '^The LAN address is no longer assigned to this computer\.' { 'lan-address-changed'; break }
-        'subnet|network profile' { 'network-profile'; break }
-        'Test-LoginJob|ScheduledTask|Task Scheduler' { 'scheduled-task'; break }
-        '^Installer session cancelled' { 'installer-session'; break }
-        'Access is denied|액세스가 거부' { 'access-denied'; break }
-        default { 'other' }
-    }
-    $summary = [ordered]@{
-        Action=$Action; Reason=$reason; Type=$_.Exception.GetType().Name
-        Source=[IO.Path]::GetFileName($_.InvocationInfo.ScriptName)
-        Line=$_.InvocationInfo.ScriptLineNumber
-    }
-    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'ms18-admin-failure.json'),
-        ($summary | ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
-    break
-}
-'@
-[IO.File]::WriteAllText($admin,$adminSource.Replace($anchor,($anchor + [Environment]::NewLine + $capture)),$utf8)
-
 $entrypoint = Join-Path $installer 'install.ps1'
 $installSource = [IO.File]::ReadAllText($entrypoint)
 $outerAnchor = '    $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message'
@@ -113,12 +81,6 @@ $captureOuter = @'
 [IO.File]::WriteAllText($entrypoint,
     $installSource.Replace($outerAnchor,($outerAnchor + [Environment]::NewLine + $captureOuter)),$utf8)
 
-# Compare the already elevated runner's child without an additional RunAs
-# shell transition. Never retain stderr or publish command argument values.
-$integration = Join-Path $installer 'steps/Integration.ps1'
-$code = [IO.File]::ReadAllText($integration)
-$code = $code.Replace('-Verb RunAs -PassThru', '-WindowStyle Hidden -RedirectStandardError (Join-Path $env:RUNNER_TEMP "ms18-admin-test-stderr.txt") -PassThru')
-[IO.File]::WriteAllText($integration,$code,$utf8)
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
@@ -188,21 +150,6 @@ try {
         }
         $machine = Get-MachineState
         $report.MachineReadyBeforeCleanup = $machine -and $machine.Ready
-        $stderrFile=Join-Path $env:RUNNER_TEMP "ms18-admin-test-stderr.txt"
-        if (Test-Path $stderrFile) {
-            $raw=[IO.File]::ReadAllText($stderrFile)
-            $report.ChildError = switch -Regex ($raw) {
-                'ParameterBinding|parameter.*cannot|ParameterArgument' {'binding'}
-                'ParserError|Unexpected token' {'parse'}
-                'FileNotFound|cannot find|does not exist' {'missing'}
-                'access.*denied' {'permissions'}
-                'UnauthorizedAccess|PSSecurity' {'policy'}
-                '^$' {'none'}
-                default {'other'}
-            }
-            [IO.File]::Delete($stderrFile)
-        }
-        $report.HostComparison='already elevated server process, direct child launch'
         $log = Join-Path $stateDir 'install.log'
         if (Test-Path -LiteralPath $log -PathType Leaf) {
             $events = Get-Content -LiteralPath $log -Tail 40 | ForEach-Object {
