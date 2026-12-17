@@ -39,10 +39,7 @@ function Get-ServiceReport($Context) {
     }
     try { $report = $json | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
     # Status returns 1 for an unhealthy API even when its console owns port 5000.
-    # Reject collection-valued fields before PowerShell can compare them elementwise.
-    if ($report.healthy -isnot [bool] -or ($result.ExitCode -eq 1 -and $report.healthy) -or
-        $report.console -isnot [pscustomobject] -or $report.console.status -isnot [string] -or
-        $report.console.url -isnot [string]) { return $null }
+    if ($report.healthy -isnot [bool] -or ($result.ExitCode -eq 1 -and $report.healthy)) { return $null }
     return $report
 }
 
@@ -60,7 +57,11 @@ function Test-ManagedListener($Context, $Port) {
         $Context.State.LinuxRoot = Get-LinuxDataRoot $Context
     }
     $status = Get-ServiceReport $Context
-    return $status.console.status -eq 'online' -and $status.console.url -eq "http://localhost:$Port"
+    # A health-only report cannot establish ownership. Reject collection-valued
+    # fields before PowerShell can compare them elementwise.
+    return $status.console -is [pscustomobject] -and $status.console.status -is [string] -and
+        $status.console.url -is [string] -and $status.console.status -eq 'online' -and
+        $status.console.url -eq "http://localhost:$Port"
 }
 
 function Test-McctlHealth($Context, [switch]$GuestConsole) {
