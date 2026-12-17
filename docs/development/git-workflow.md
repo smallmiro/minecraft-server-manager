@@ -5,9 +5,9 @@ This project follows the Git-Flow branching strategy with Semantic Versioning. E
 ## Branches
 
 ```text
-main      ← released state, updated from develop by maintainers
+main      ← released source, promoted by reviewed PR from the release tag
   │
-develop   ← integration branch; every PR targets develop
+develop   ← integration branch for changes before release
   │
   ├── feature/<issue>-<description>   new features, improvements, refactoring
   ├── bugfix/<issue>-<description>    non-urgent bug fixes
@@ -118,7 +118,7 @@ Incrementing MAJOR resets MINOR and PATCH to 0; incrementing MINOR resets PATCH 
 Releases are run by maintainers, usually through the `release-manager` agent.
 
 1. **Branch**: create `release/<version>` from `develop`.
-2. **Prepare**: in one `chore(release): bump version to v<version>` commit, bump the version in the root and all five package `package.json` files, add the version to `CHANGELOG.md`, copy it to `platform/services/cli/CHANGELOG.md`, update the Changelog section of `platform/services/cli/README.md` (shown on the npm page), and update `README.md` and `docs/documentforllmagent.md` as needed.
+2. **Prepare**: in one `chore(release): bump version to v<version>` commit, bump the version in the root and all six package `package.json` files, add the version to `CHANGELOG.md`, copy it to `platform/services/cli/CHANGELOG.md`, update the Changelog section of `platform/services/cli/README.md` (shown on the npm page), and update `README.md` and `docs/documentforllmagent.md` as needed.
 
     Before the bump commit, merge any open Dependabot docker PRs, then run `node scripts/pin-images.mjs <version>`. It reads the registry only, updates the digest and platforms of every image in `image-pins.json`, and prints a table for the release notes. It exits with code 1 when an image has no `linux/arm64` or `linux/amd64`, or when the `platform/docker/bluemap/Dockerfile` `FROM` line has no digest or a digest behind the registry; hold the release then. Include the updated `image-pins.json` in the bump commit and paste the table into the release notes.
 3. **Merge and tag**: merge the release branch into `develop`, then create and push an annotated tag.
@@ -128,8 +128,44 @@ Releases are run by maintainers, usually through the `release-manager` agent.
     git push origin v2.30.0
     ```
 
-4. **CI**: the `v*` tag triggers `.github/workflows/release.yml`, which builds the workspace, publishes the five packages to npm, creates the GitHub Release, and deploys the MkDocs site to GitHub Pages.
-5. **Verify**: check that `npm view <package> version` returns the new version for all five packages. CI generates the release notes from the commit list, so apply curated notes only after CI finishes (`gh release edit v<version> --notes-file ...`).
+4. **CI**: the `v*` tag triggers `.github/workflows/release.yml`, which builds the workspace, publishes the five guest packages and the Windows launcher to npm, creates the GitHub Release, and deploys the MkDocs site to GitHub Pages.
+5. **Verify**: check that `npm view <package> version` returns the new version for all six packages. CI generates the release notes from the commit list, so apply curated notes only after CI finishes (`gh release edit v<version> --notes-file ...`).
+
+### Promote the release to Read the Docs
+
+The [default documentation site](https://minecraft-server-manager.readthedocs.io/) opens
+`latest`, built from `main`. The `stable` build follows release tags. The GitHub
+Pages job updates `gh-pages` independently.
+
+1. After a numeric release is public, verify the tag commit against the successful
+   release run. Start the promotion from that commit even if `develop` has advanced.
+   For example, for v3.4.0 run the following commands from a clean checkout.
+
+    ```bash
+    git fetch origin main --tags
+    git rev-parse 'v3.4.0^{commit}'
+    git switch -c release/3.4.0-main v3.4.0
+    git merge --no-ff --no-commit origin/main
+    git diff --cached HEAD
+    ```
+
+2. Review differences from the tag. Preserve approved documentation corrections
+   already on `main`. Resolve duplicate navigation entries and translations.
+   Stop if application code would differ from the tag. Run `mkdocs build --strict`
+   and check all three Windows guides. Commit the reviewed merge if one is pending.
+3. Push the promotion branch and open a PR targeting `main`. Require CI,
+   including CLI JSON tests. Use a merge commit to retain the release history.
+   Bring main-only guide fixes back to `develop` by reviewed PR.
+4. Check the [Read the Docs builds](https://app.readthedocs.org/projects/minecraft-server-manager/builds/).
+   Match the successful `latest` build to the resulting `main` commit and
+   `stable` to the release commit. Follow the default site link in a fresh
+   browser. For both versions check `getting-started/windows/`,
+   `ko/getting-started/windows/` and `ja/getting-started/windows/` under
+   `/en/<version>/`. Confirm the npm command, ZIP checksum instructions and
+   startup commands. Record both build links and commit IDs in the release PR.
+5. For a stale build, check the version mapping and webhook, then rebuild the
+   expected commit. Correct content through a reviewed PR and repeat the checks.
+   Keep the released tag and published npm packages unchanged.
 
 ### Dependency Updates
 
