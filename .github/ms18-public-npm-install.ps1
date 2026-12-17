@@ -192,12 +192,12 @@ try {
         if (Test-Path $stderrFile) {
             $raw=[IO.File]::ReadAllText($stderrFile)
             $report.ChildError = switch -Regex ($raw) {
-                'ParameterBinding|parameter.*cannot|ParameterArgument' {'binding';break}
-                'ParserError|Unexpected token' {'parse';break}
-                'FileNotFound|cannot find|does not exist' {'missing';break}
-                'access.*denied' {'permissions';break}
-                'UnauthorizedAccess|PSSecurity' {'policy';break}
-                '^$' {'none';break}
+                'ParameterBinding|parameter.*cannot|ParameterArgument' {'binding'}
+                'ParserError|Unexpected token' {'parse'}
+                'FileNotFound|cannot find|does not exist' {'missing'}
+                'access.*denied' {'permissions'}
+                'UnauthorizedAccess|PSSecurity' {'policy'}
+                '^$' {'none'}
                 default {'other'}
             }
             [IO.File]::Delete($stderrFile)
