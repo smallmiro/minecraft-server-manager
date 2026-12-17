@@ -246,6 +246,88 @@ class TerminalReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "guest CLI tarball integrity"):
             smoke_guest(self.version, "sha512-conflicting", run=run, docker="docker")
 
+    def test_registry_lag_has_a_limit_and_never_retries_an_untrusted_guest(self):
+        from terminal_release import matching_guest
+        delays = []
+        guest = {"version": self.version, "gitHead": "abc"}
+        records = iter([None, None, guest])
+        self.assertEqual(matching_guest(self.version, lambda *_: next(records), "abc", wait=delays.append), guest)
+        self.assertEqual(len(delays), 2)
+        with self.assertRaisesRegex(ValueError, "different commit"):
+            matching_guest(self.version, lambda *_: guest, "wrong", wait=delays.append)
+        self.assertEqual(len(delays), 2)
+        with self.assertRaisesRegex(ValueError, "@minecraft-docker/mcctl@3.2.1"):
+            matching_guest(self.version, lambda *_: None, "abc", wait=delays.append)
+        self.assertLessEqual(sum(delays), 300)
+
+    def test_only_registry_misses_for_this_release_are_retried(self):
+        from terminal_release import run_guest_npm
+        delays = []
+        failures = [
+            "npm error code E404\nnpm error 404 GET https://registry.npmjs.org/@minecraft-docker/mcctl/-/mcctl-3.2.1.tgz",
+            "npm error code ETARGET\nnpm error notarget No matching version found for @minecraft-docker/mod-source-modrinth@^3.2.1.",
+        ]
+
+        def run():
+            if failures:
+                raise subprocess.CalledProcessError(1, ["npm"], stderr=failures.pop(0))
+            return "installed"
+
+        self.assertEqual(run_guest_npm(self.version, run, delays.append), "installed")
+        self.assertEqual(len(delays), 2)
+        for error in ("EACCES", "E404 missing other", "ETARGET @minecraft-docker/shared@3.2.10",
+                      "ETARGET unrelated@3.2.1", "EINTEGRITY @minecraft-docker/mcctl@3.2.1"):
+            failures.append("npm error code " + error)
+            with self.assertRaises(subprocess.CalledProcessError):
+                run_guest_npm(self.version, run, delays.append)
+        self.assertEqual(len(delays), 2)
+
+    def test_launcher_checks_metadata_and_download_after_a_single_publish(self):
+        build(self.folder, self.version, self.source)
+        uploads, delays = [], []
+        from terminal_release import npm_integrity
+        tarball = self.folder / self.npm_name
+        record = {"dist": {"integrity": npm_integrity(tarball), "attestations": {"provenance": True}}}
+        records = iter([None, None, record, record])
+        data = iter([None, tarball.read_bytes(), b"changed"])
+
+        def download(package, version):
+            return next(records) if package == PACKAGE else {"version": version, "gitHead": "abc"}
+
+        def publish():
+            publish_npm(self.folder, self.version, download, uploads.append, source_commit="abc",
+                        wait=delays.append, fetch_tarball=lambda version: next(data))
+
+        publish()
+        self.assertEqual(len(delays), 2)
+        with self.assertRaisesRegex(ValueError, "integrity"):
+            publish()
+        self.assertEqual(uploads, [tarball])
+        self.assertEqual(len(delays), 2)
+
+    def test_stale_metadata_after_publication_reconciles_only_a_duplicate_error(self):
+        from terminal_release import npm_integrity
+        build(self.folder, self.version, self.source)
+        tarball = self.folder / self.npm_name
+        record = {"dist": {"integrity": npm_integrity(tarball), "attestations": {"provenance": True}}}
+        records = iter([None, None, record, None])
+        errors = iter(["npm error 403 You cannot publish over the previously published versions: 3.2.1.",
+                       "npm error 403 Forbidden - not authorized"])
+
+        def download(package, version):
+            return next(records) if package == PACKAGE else {"version": version, "gitHead": "abc"}
+
+        def upload(path):
+            raise subprocess.CalledProcessError(1, ["npm", "publish"], stderr=next(errors))
+
+        def retry():
+            publish_npm(self.folder, self.version, download, upload, source_commit="abc",
+                        wait=lambda _: None, fetch_tarball=lambda _: tarball.read_bytes())
+
+        retry()
+        with self.assertRaises(subprocess.CalledProcessError):
+            retry()
+
     def test_npm_requires_guest_and_matching_published_integrity_and_provenance(self):
         build(self.folder, self.version, self.source)
         guest = "@minecraft-docker/mcctl"
@@ -269,25 +351,31 @@ class TerminalReleaseTest(unittest.TestCase):
             }
 
         with self.assertRaisesRegex(ValueError, "guest CLI"):
-            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit)
+            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit,
+                        fetch_tarball=lambda _: (self.folder / self.npm_name).read_bytes())
         self.assertEqual(published, [])
         registry[guest] = {"version": self.version, "gitHead": "b" * 40}
         with self.assertRaisesRegex(ValueError, "different commit"):
-            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit)
+            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit,
+                        fetch_tarball=lambda _: (self.folder / self.npm_name).read_bytes())
         self.assertEqual(published, [])
         registry[guest]["gitHead"] = source_commit
-        publish_npm(self.folder, self.version, download, upload, source_commit=source_commit)
-        publish_npm(self.folder, self.version, download, upload, source_commit=source_commit)
+        publish_npm(self.folder, self.version, download, upload, source_commit=source_commit,
+                        fetch_tarball=lambda _: (self.folder / self.npm_name).read_bytes())
+        publish_npm(self.folder, self.version, download, upload, source_commit=source_commit,
+                        fetch_tarball=lambda _: (self.folder / self.npm_name).read_bytes())
         self.assertEqual(published, [self.npm_name])
         self.assertTrue(all(version == self.version for _, version in reads))
 
         prior = registry[PACKAGE]["dist"].pop("attestations")
         with self.assertRaisesRegex(ValueError, "provenance"):
-            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit)
+            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit,
+                        fetch_tarball=lambda _: (self.folder / self.npm_name).read_bytes())
         registry[PACKAGE]["dist"]["attestations"] = prior
         registry[PACKAGE]["dist"]["integrity"] = "sha512-conflicting"
         with self.assertRaisesRegex(ValueError, "integrity"):
-            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit)
+            publish_npm(self.folder, self.version, download, upload, source_commit=source_commit,
+                        fetch_tarball=lambda _: (self.folder / self.npm_name).read_bytes())
         self.assertEqual(published, [self.npm_name])
 
 
