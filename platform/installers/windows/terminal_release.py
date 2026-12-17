@@ -304,7 +304,15 @@ def publish_npm(folder, version, download, upload, *, source_commit, wait=None, 
     integrity = npm_integrity(tarball)
     record = download(PACKAGE, version)
     if record is None:
-        upload(tarball)
+        try:
+            upload(tarball)
+        except subprocess.CalledProcessError as error:
+            # The write endpoint may already know this immutable version even
+            # when the read endpoint still returns 404 on a job rerun.
+            if not re.search(r"cannot publish over (?:the )?previously published versions?\b|\bEPUBLISHCONFLICT\b",
+                             error.stderr or "", re.IGNORECASE):
+                raise
+            print(f"Checking previously published {PACKAGE}@{version}", flush=True)
     check_launcher(version, integrity, download, fetch_tarball, wait, record)
 
 
@@ -323,7 +331,7 @@ def npm_upload(tarball):
     if not os.environ.get("NODE_AUTH_TOKEN"):
         raise ValueError("The release workflow needs an npm token authorized to publish the Windows package")
     subprocess.run(["npm", "publish", str(tarball.resolve()), "--access", "public",
-                    "--provenance", "--ignore-scripts"], check=True)
+                    "--provenance", "--ignore-scripts"], check=True, stderr=subprocess.PIPE, text=True)
 
 
 def github_assets(folder, version, *, announce=False):

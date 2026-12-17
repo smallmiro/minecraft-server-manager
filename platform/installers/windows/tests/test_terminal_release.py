@@ -305,6 +305,29 @@ class TerminalReleaseTest(unittest.TestCase):
         self.assertEqual(uploads, [tarball])
         self.assertEqual(len(delays), 2)
 
+    def test_stale_metadata_after_publication_reconciles_only_a_duplicate_error(self):
+        from terminal_release import npm_integrity
+        build(self.folder, self.version, self.source)
+        tarball = self.folder / self.npm_name
+        record = {"dist": {"integrity": npm_integrity(tarball), "attestations": {"provenance": True}}}
+        records = iter([None, None, record, None])
+        errors = iter(["npm error 403 You cannot publish over the previously published versions: 3.2.1.",
+                       "npm error 403 Forbidden - not authorized"])
+
+        def download(package, version):
+            return next(records) if package == PACKAGE else {"version": version, "gitHead": "abc"}
+
+        def upload(path):
+            raise subprocess.CalledProcessError(1, ["npm", "publish"], stderr=next(errors))
+
+        def retry():
+            publish_npm(self.folder, self.version, download, upload, source_commit="abc",
+                        wait=lambda _: None, fetch_tarball=lambda _: tarball.read_bytes())
+
+        retry()
+        with self.assertRaises(subprocess.CalledProcessError):
+            retry()
+
     def test_npm_requires_guest_and_matching_published_integrity_and_provenance(self):
         build(self.folder, self.version, self.source)
         guest = "@minecraft-docker/mcctl"
