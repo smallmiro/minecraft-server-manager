@@ -869,6 +869,38 @@ Describe 'Single elevation batch' {
             $view.ReadByte(0) | Should -Be 3
         } finally { $view.Dispose(); $reader.Dispose() }
     }
+    It 'reports a failed privileged phase without forwarding exception details' {
+        Mock Start-SystemBatch {
+            $writer = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($ctx.Batch.Name)
+            $view = $writer.CreateViewAccessor()
+            try { Set-AdminPhase $view 'firewall' }
+            finally { $view.Dispose(); $writer.Dispose() }
+            $fake = [pscustomobject]@{ ExitCode=87 }
+            $fake | Add-Member ScriptMethod WaitForExit {}
+            return $fake
+        }
+        Invoke-SystemBatch $ctx Install '172.27.102.69' | Should -Be 87
+        $failure = Get-TerminalInstallFailure $ctx 1 'private username and secret'
+        $failure.Code | Should -Be 'elevated'
+        $failure.Phase | Should -Be 'firewall'
+        $failure.NativeExit | Should -Be 87
+        ($failure | ConvertTo-Json) | Should -Not -Match 'private|secret'
+        Close-AdminBatch $ctx
+        (Get-TerminalInstallFailure $ctx 1 'retry').Code | Should -Be 'internal'
+    }
+
+    It 'distinguishes native WSL exits, early exits and reboot requests' {
+        Mock Start-SystemBatch { [pscustomobject]@{ ExitCode=55; HasExited=$true } }
+        Invoke-WslAdminBatch $ctx | Should -Be 55
+        (Get-TerminalInstallFailure $ctx 1 '').Phase | Should -Be 'admin-start'
+        Set-AdminPhase $ctx.Batch.View 'wsl-update'
+        $failure = Get-TerminalInstallFailure $ctx 1 ''
+        $failure.Phase | Should -Be 'wsl-update'
+        $failure.NativeExit | Should -Be 55
+        (Get-TerminalInstallFailure $ctx 3010 '').Code | Should -Be 'reboot-required'
+        (Get-TerminalInstallFailure $ctx 1223 '').Code | Should -Be 'uac-cancelled'
+    }
+
     It 'requests reboot resume when the final batch returns 3010' {
         Mock Register-InstallResume {}
         Mock Invoke-SystemBatch { 3010 }

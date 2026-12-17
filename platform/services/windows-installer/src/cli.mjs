@@ -154,7 +154,7 @@ async function recovery(result, { io, backend, interactive, version, t }) {
   const failure = safeFailure(result.failure, result.lastComponent);
   io.write(t('failure', { component: t('component:' + failure.component), code: failure.code }));
   if (result.stage && result.stage !== failure.component) io.write(t('failureStage', { stage: t('component:' + result.stage) }));
-  io.write(t('fix:' + failure.code));
+  io.write(t('fix:' + failure.code, failure));
   if (backend.logPath) io.write(t('logPath', { path: backend.logPath }));
   if (!interactive) return false;
   while (true) {

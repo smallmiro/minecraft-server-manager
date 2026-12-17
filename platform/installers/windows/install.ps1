@@ -170,7 +170,11 @@ try {
     }
     $failure = Get-TerminalInstallFailure $context $code $_.Exception.Message
     if ($TerminalInput) {
-        [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $failure.Component, $failure.Code)
+        if ($failure.Code -eq 'elevated') {
+            [Console]::WriteLine("MCCTL_FAILURE`tsystem`televated`t{0}`t{1}", $failure.Phase, $failure.NativeExit)
+        } else {
+            [Console]::WriteLine("MCCTL_FAILURE`t{0}`t{1}", $failure.Component, $failure.Code)
+        }
         if ($restartId) { [Console]::WriteLine("MCCTL_RESTART`t{0}", $restartId) }
     } elseif ($interactive) {
         $messages = Get-InstallerOperationMessages $PSScriptRoot (Join-Path $directory 'state.json') $Locale
