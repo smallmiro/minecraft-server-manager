@@ -173,8 +173,25 @@ def release_assets(folder, version, release, download, *, upload=None, announce=
         announce()
 
 
-def matching_guest(version, download, source_commit):
-    guest = download(GUEST_PACKAGE, version)
+# npm metadata, dependency indexes and tarballs propagate independently.
+REGISTRY_DELAYS = (5, 10, 15, 30, 30, 30, 30, 30)
+
+
+def visible(read, description, wait):
+    result = read()
+    for seconds in REGISTRY_DELAYS if wait else ():
+        if result is not None:
+            break
+        print(f"Waiting {seconds}s for {description}", flush=True)
+        wait(seconds)
+        result = read()
+    if result is None:
+        raise ValueError(f"{description} is not visible yet. Retry the release job.")
+    return result
+
+
+def matching_guest(version, download, source_commit, *, wait=None):
+    guest = visible(lambda: download(GUEST_PACKAGE, version), f"guest CLI {GUEST_PACKAGE}@{version}", wait)
     if not guest or guest.get("version") != version:
         raise ValueError(f"Publish the matching guest CLI {GUEST_PACKAGE}@{version} first")
     if guest.get("gitHead") != source_commit:
@@ -187,7 +204,26 @@ def npm_integrity(tarball):
     return "sha512-" + base64.b64encode(hashlib.sha512(tarball.read_bytes()).digest()).decode("ascii")
 
 
-def smoke_guest(version, integrity, *, run=subprocess.run, docker=None):
+def run_guest_npm(version, execute, wait):
+    # Only retry the just-published workspace packages for this exact release.
+    package = r"@minecraft-docker/(mcctl|shared|mod-source-modrinth)"
+    target = rf"{package}(?:@[\^~]?|/-/\1-){re.escape(version)}(?:\.tgz)?(?=[\s'\x60]|\.?(?:\r?\n|$))"
+    for attempt in range(len(REGISTRY_DELAYS) + 1):
+        try:
+            return execute()
+        except subprocess.CalledProcessError as error:
+            detail = error.stderr or ""
+            match = re.search(target, detail)
+            if not match or not re.search(r"(?m)^npm (?:ERR!|error) code (?:ETARGET|E404)\s", detail):
+                raise
+            name = f"@minecraft-docker/{match[1]}@{version}"
+            if not wait or attempt == len(REGISTRY_DELAYS):
+                raise ValueError(f"npm cannot resolve {name}. Retry the release job.") from error
+            print(f"Waiting for npm to resolve {name}", flush=True)
+            wait(REGISTRY_DELAYS[attempt])
+
+
+def smoke_guest(version, integrity, *, run=subprocess.run, docker=None, wait=None):
     numeric_version(version)
     with tempfile.TemporaryDirectory(prefix="mcctl-guest-release-") as scratch:
         directory = Path(scratch)
@@ -200,7 +236,11 @@ def smoke_guest(version, integrity, *, run=subprocess.run, docker=None):
         registry = "--registry=https://registry.npmjs.org"
 
         def execute(args, *, cwd=directory, check=True):
-            return run(args, cwd=cwd, check=check, env=env, stdin=subprocess.DEVNULL, timeout=300)
+            options = dict(cwd=cwd, check=check, env=env, stdin=subprocess.DEVNULL, timeout=300)
+            if args[0] == "npm":
+                return run_guest_npm(version, lambda: run(
+                    [*args, "--prefer-online", "--fetch-retries=0"], **options, stderr=subprocess.PIPE, text=True), wait)
+            return run(args, **options)
 
         execute(["npm", "pack", f"{GUEST_PACKAGE}@{version}", registry, "--ignore-scripts", "--loglevel=warn",
                  "--pack-destination", str(directory)])
@@ -236,21 +276,36 @@ def verify_published_npm(version, record, integrity):
     print(f"Verified npm integrity and provenance for {PACKAGE}@{version}")
 
 
-def publish_npm(folder, version, download, upload, *, source_commit, wait=None):
+def npm_tarball(version):
+    url = f"https://registry.npmjs.org/{PACKAGE}/-/mcctl-wsl-{numeric_version(version)}.tgz"
+    try:
+        with urlopen(url, timeout=30) as response:
+            return response.read()
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        return None
+
+
+def check_launcher(version, integrity, download, fetch_tarball, wait, record=None):
+    label = f"{PACKAGE}@{version}"
+    if record is None:
+        record = visible(lambda: download(PACKAGE, version), label, wait)
+    verify_published_npm(version, record, integrity)
+    data = visible(lambda: fetch_tarball(version), f"{label} tarball", wait)
+    if "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode("ascii") != integrity:
+        raise ValueError(f"Downloaded tarball integrity mismatch for {label}")
+
+
+def publish_npm(folder, version, download, upload, *, source_commit, wait=None, fetch_tarball=npm_tarball):
     verify(folder, version)
-    matching_guest(version, download, source_commit)
+    matching_guest(version, download, source_commit, wait=wait)
     tarball = folder / filenames(version)[0]
     integrity = npm_integrity(tarball)
     record = download(PACKAGE, version)
     if record is None:
         upload(tarball)
-        record = download(PACKAGE, version)
-        for _ in range(6 if wait else 0):
-            if record is not None:
-                break
-            wait(5)
-            record = download(PACKAGE, version)
-    verify_published_npm(version, record, integrity)
+    check_launcher(version, integrity, download, fetch_tarball, wait, record)
 
 
 def npm_fetch(package, version):
@@ -294,7 +349,7 @@ def github_assets(folder, version, *, announce=False):
 
     release = json.loads(gh("view", "--json", "isDraft,body"))
     if announce:
-        verify_published_npm(version, npm_fetch(PACKAGE, version), npm_integrity(folder / filenames(version)[0]))
+        check_launcher(version, npm_integrity(folder / filenames(version)[0]), npm_fetch, npm_tarball, time.sleep)
         release_assets(folder, version, release, download, announce=lambda: gh("edit", "--draft=false"))
     else:
         release_assets(folder, version, release, download, upload=upload)
@@ -321,8 +376,8 @@ def main():
             if args.action in ("verify-guest", "publish-npm"):
                 commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
                 if args.action == "verify-guest":
-                    guest = matching_guest(version, npm_fetch, commit)
-                    smoke_guest(version, guest.get("dist", {}).get("integrity"))
+                    guest = matching_guest(version, npm_fetch, commit, wait=time.sleep)
+                    smoke_guest(version, guest.get("dist", {}).get("integrity"), wait=time.sleep)
                 else:
                     publish_npm(args.directory, version, npm_fetch, npm_upload, source_commit=commit, wait=time.sleep)
             else:
