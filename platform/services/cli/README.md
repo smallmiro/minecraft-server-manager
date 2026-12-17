@@ -91,6 +91,11 @@ mcctl logs myserver
 
 ## Changelog
 
+### v3.4.0 (2026-12-17)
+
+- Windows setup supports optional startup of the managed WSL environment and configured LAN services before sign-in (#994).
+- Windows startup reports failed or unverified scheduled runs and offers manual recovery (#999).
+
 ### v3.3.2 (2026-12-17)
 
 - Windows setup offers a cancellable restart when WSL needs one and resumes at the next sign-in (#1001).

@@ -1114,6 +1114,10 @@ cat /etc/avahi/hosts
 
 ## Changelog
 
+### [3.4.0] - 2026-12-17
+
+Windows 11 can start the managed Minecraft WSL environment and configured LAN services before sign-in. [Windows setup guide](docs/getting-started/windows.md)
+
 ### [3.3.2] - 2026-12-17
 
 Windows setup offers a cancellable restart when enabling WSL requires one. The npm launcher keeps its progress indicator active during the Ubuntu download and reports npm failures with recovery guidance. [Windows setup guide](docs/getting-started/windows.md)

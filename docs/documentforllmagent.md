@@ -1,6 +1,6 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.3.2
+> **Version**: 3.4.0
 > **Last Updated**: 2026-12-17
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
@@ -3215,6 +3215,11 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.4.0 (2026-12-17)
+
+- Windows startup can start the managed WSL environment and configured LAN services before sign-in. Use the installer startup command to enable, check or disable the option (#994).
+- Windows startup distinguishes failed and unverified scheduled runs and provides a manual recovery command (#999).
+
 ### Version 3.3.2 (2026-12-17)
 
 - Windows setup offers an optional restart with a cancellable countdown when required and resumes at the next sign-in (#1001).
@@ -3769,4 +3774,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.3.2.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.4.0.*

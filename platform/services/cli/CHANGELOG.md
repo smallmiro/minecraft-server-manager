@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-17
+
+### Added
+
+- **Windows startup before sign-in** (#994). Use the npm launcher or Node-free PowerShell command to enable, check, or disable automatic startup of the managed Minecraft WSL environment and configured LAN services.
+
+### Fixed
+
+- Windows startup reports a failed or unverified scheduled run and offers manual recovery. An owned LAN forwarding entry is reapplied if its listener is missing (#994, #999).
+
 ## [3.3.2] - 2026-12-17
 
 ### Added
