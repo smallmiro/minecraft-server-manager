@@ -110,6 +110,74 @@ function Install-RepairLauncher {
     return $launcher
 }
 
+function Get-StoppedWorldPath($Context, [string]$Server) {
+    Invoke-Linux $Context @('mcctl','create',$Server,'-t','VANILLA','-v','1.21.8','--no-start') | Out-Null
+    foreach ($setting in @(@('MEMORY','2G'),@('VIEW_DISTANCE','4'),@('SIMULATION_DISTANCE','4'))) {
+        Invoke-Linux $Context (@('mcctl','config',$Server)+$setting) | Out-Null
+    }
+    Invoke-Linux $Context @('mcctl','start',$Server) | Out-Null
+    $container = "mc-$Server"
+    $deadline = [datetime]::UtcNow.AddMinutes(5)
+    do {
+        $health = Invoke-Linux $Context @('docker','inspect','--format','{{.State.Status}}/{{.State.Health.Status}}',$container) -AllowFailure
+        if ($health.Output -ceq 'running/healthy') { break }
+        Start-Sleep -Seconds 3
+    } while ([datetime]::UtcNow -lt $deadline)
+    if ($health.Output -cne 'running/healthy') { throw 'The fixture Minecraft world did not become healthy.' }
+    $level = Invoke-Linux $Context @('docker','exec',$container,'find','-L','/data','/worlds','-type','f','-name','level.dat','-print','-quit') -User root
+    if (!$level) { throw 'The running Minecraft container did not create level.dat.' }
+    $resolved = Invoke-Linux $Context @('docker','exec',$container,'readlink','-f','--',$level) -User root
+    $inspect = Invoke-Linux $Context @('docker','inspect',$container) -User root | ConvertFrom-Json
+    $world = $null
+    foreach ($path in $resolved,$level) {
+        $mount = $inspect.Mounts | Where-Object {
+            $path.StartsWith($_.Destination.TrimEnd('/') + '/', [StringComparison]::Ordinal)
+        } | Sort-Object { $_.Destination.Length } -Descending | Select-Object -First 1
+        if ($mount) {
+            $world = $mount.Source.TrimEnd('/') + $path.Substring($mount.Destination.Length)
+            break
+        }
+    }
+    if (!$world) { throw 'The world was not backed by a persistent mount.' }
+    Invoke-Linux $Context @('mcctl','stop',$Server) | Out-Null
+    $stopped = Invoke-Linux $Context @('docker','inspect','--format','{{.State.Running}}',$container) -AllowFailure
+    if ($stopped.ExitCode -eq 0 -and $stopped.Output -ceq 'true') { throw 'Stop the test world before comparing its checksum.' }
+    return $world
+}
+
+$proof = [ordered]@{
+    Windows=$windows.Caption
+    ZipSha256=$sha
+    WindowsNodeOutsidePath=$true
+    Windows11PreflightSubstituted=$true
+    InitialDashboardLogin=$false
+    RepairDashboardLogin=$false
+    AllStepsReused=$false
+    RegistrationPreserved=$false
+    LinuxCredentialPreserved=$false
+    InstalledConfigurationPreserved=$false
+    NoResumeSecret=$false
+    CleanedUp=$false
+}
+$launcher = $null
+if ($NpmRepair) {
+    $proof.InitialZipVersion = '3.4.0'
+    $proof.DirectNpmRepairExitCode = $null
+    $proof.DirectNpmRepairFailure = $null
+    $proof.PublicTargetVersion = '3.4.1'
+    $proof.CandidateNpmRepair = $false
+    $proof.GuestVersionUpdated = $false
+    $proof.UpdatedGuestStatusIsPlainJson = $false
+    $proof.GeneratedWorldPreserved = $false
+    $proof.ManualStartAfterWslStop = $false
+
+}
+$proofFile = Join-Path $env:RUNNER_TEMP 'mcctl-node-free-repair.json'
+function Save-Proof {
+    [IO.File]::WriteAllText($proofFile,($proof | ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
+}
+Save-Proof
+
 $windowsAdapter = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.IPv4Address } |
     Sort-Object { $_.NetIPv4Interface.InterfaceMetric } | Select-Object -First 1
 $address = $windowsAdapter.IPv4Address.IPAddress | Select-Object -First 1
