@@ -2,6 +2,8 @@
 
 This guide walks you through installing mcctl and setting up the required dependencies.
 
+On Windows 11, follow the [WSL 2 setup and usage guide](windows.md). The terminal installer sets up the guest dependencies and opens the dashboard.
+
 ## System Requirements
 
 | Component | Minimum Version | Recommended | Notes |
