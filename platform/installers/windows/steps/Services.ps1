@@ -20,7 +20,30 @@ function Test-ConsoleHttp {
 
 function Get-ServiceReport($Context) {
     $result = Invoke-Linux $Context @('mcctl','console','service','status','--json') -AllowFailure
-    try { return $result.Output | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+    if ($result.ExitCode -notin 0,1 -or !$result.Output) { return $null }
+    $json = $result.Output.Trim()
+    if (!$json.StartsWith('{')) {
+        # Only the legacy update-checker box may precede a service report.
+        # Windows PowerShell 5.1 reads BOM-less scripts as the local code page.
+        $rows = $json -split '\r?\n', 8
+        if ($rows.Count -ne 8 -or $rows[6] -ne '') { return $null }
+        $box = $rows[0..5] -replace '^\x1b\[33m(.*)\x1b\[0m$', '$1'
+        if ($box[0] -cnotmatch '^\u250c\u2500{41}\u2510$' -or
+            $box[1] -cnotmatch '^\u2502 {41}\u2502$' -or
+            $box[2].Length -ne 43 -or
+            $box[2] -cnotmatch '^\u2502  Update available: [0-9]+\.[0-9]+\.[0-9]+ \u2192 [0-9]+\.[0-9]+\.[0-9]+ {2,}\u2502$' -or
+            $box[3] -cnotmatch '^\u2502  Run: npm i -g @minecraft-docker/mcctl  \u2502$' -or
+            $box[4] -cne $box[1] -or $box[5] -cnotmatch '^\u2514\u2500{41}\u2518$') { return $null }
+        $json = $rows[7].TrimStart()
+        if (!$json.StartsWith('{')) { return $null }
+    }
+    try { $report = $json | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+    # Status returns 1 for an unhealthy API even when its console owns port 5000.
+    # Reject collection-valued fields before PowerShell can compare them elementwise.
+    if ($report.healthy -isnot [bool] -or ($result.ExitCode -eq 1 -and $report.healthy) -or
+        $report.console -isnot [pscustomobject] -or $report.console.status -isnot [string] -or
+        $report.console.url -isnot [string]) { return $null }
+    return $report
 }
 
 function Test-Router($Context) {

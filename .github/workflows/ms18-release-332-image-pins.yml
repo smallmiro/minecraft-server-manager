@@ -1,0 +1,28 @@
+name: Release 3.4.1 image manifest verification
+on:
+  push:
+    branches: [test/ms18-341-receipts]
+    paths: ['.github/workflows/ms18-release-341-image-pins.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  image-pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Verify the release image digests and platform coverage
+        run: node scripts/pin-images.mjs 3.4.1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-341-image-pins
+          path: image-pins.json
+          if-no-files-found: error

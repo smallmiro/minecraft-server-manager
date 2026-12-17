@@ -1,0 +1,38 @@
+name: Milestone 18 repair a public ZIP installation with npm
+on:
+  push:
+    branches: [test/ms18-341-receipts]
+    paths:
+      - '.github/workflows/ms18-node-free-repair.yml'
+      - '.github/ms18-node-free-repair.ps1'
+
+permissions:
+  contents: read
+
+jobs:
+  public-zip-to-npm-repair:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Install the public PowerShell ZIP without Windows Node.js and repair it from public npm
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'mcctl-public-repair'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $release = 'https://github.com/smallmiro/minecraft-server-manager/releases/download/v3.3.1'
+          foreach ($file in 'mcctl-wsl-3.3.1.zip','SHA256SUMS') {
+            Invoke-WebRequest -UseBasicParsing -Uri "$release/$file" -OutFile (Join-Path $root $file)
+          }
+          & .github/ms18-node-free-repair.ps1 -Artifacts $root -NpmRepair
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ms18-zip-to-npm-repair
+          path: ${{ runner.temp }}/mcctl-node-free-repair.json
+          if-no-files-found: error
