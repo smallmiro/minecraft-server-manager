@@ -2,18 +2,24 @@
 
 CLI tool for managing Docker Minecraft servers with mc-router.
 
-## What's new in 3.2.0
+## What's new in 3.4.1
 
-**Tailscale remote access (preview).** Run an optional Tailscale sidecar next to mc-router. Devices in your tailnet can open the web console over HTTPS and join your Minecraft servers, and nothing is exposed to the internet. Paper, Purpur and Folia servers can see each player's real IP address.
+**Windows 11 setup and repair.** If an administrator step fails, the installer now shows the step and exit code in English, Korean or Japanese. Repair also recognizes an existing dashboard when an older CLI prints an update notice.
 
-```bash
-npm install -g @minecraft-docker/mcctl@latest
-mcctl tailscale setup --auth-key tskey-auth-xxxxx
+For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
+
+```powershell
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" install
 ```
 
-Tailscale is opt-in: nothing changes until you run `mcctl tailscale setup`. It is a preview: end-to-end testing on a real tailnet is still in progress, so please report problems in [GitHub Discussions](https://github.com/smallmiro/minecraft-server-manager/discussions). Read the [Tailscale guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended) first.
+On a dedicated host, these optional commands start the WSL 2 server and its configured LAN services before Windows sign-in and check the scheduled tasks. Use `startup disable` to turn it off.
 
-When you update, run `mcctl update`, then `mcctl upgrade`: the template mc-router image moves to 1.57.2. Update to 3.2.0 for the console security hardening, especially before exposing the console on a tailnet.
+```powershell
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" startup status
+```
+
+See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.4.1)
 
 ## Features
 
@@ -22,9 +28,11 @@ When you update, run `mcctl update`, then `mcctl upgrade`: the template mc-route
 - **Interactive mode**: Guided prompts for all operations
 - **World management**: Assign and release worlds between servers
 - **Backup system**: GitHub-based world backup and restore
-- **Tailscale remote access (preview)**: Open the console over HTTPS and connect players from your tailnet (`mcctl tailscale`)
+- [Tailscale remote access (preview)](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended) lets devices on your tailnet open the HTTPS dashboard and join your servers. Run `mcctl tailscale setup` to opt in.
 
 ## Installation
+
+For Linux and macOS, install the CLI directly. On Windows, use the WSL launcher above.
 
 ```bash
 npm install -g @minecraft-docker/mcctl
@@ -90,6 +98,12 @@ mcctl logs myserver
 - Linux or macOS
 
 ## Changelog
+
+### v3.4.1 (2026-12-17)
+
+- Windows repair recognizes the existing console when an older CLI prints an update notice (#1019).
+- Windows setup identifies failed administrator steps and shows the process exit code without exposing private output (#1020).
+- Release verification waits for newly published npm packages and checks the Windows launcher download (#1018).
 
 ### v3.4.0 (2026-12-17)
 

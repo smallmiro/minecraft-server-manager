@@ -103,7 +103,7 @@ Planning happens on GitHub: issue bodies hold the requirements and acceptance cr
 
 ## Semantic Versioning
 
-The project follows [Semantic Versioning 2.0.0](https://semver.org/). All five npm packages (`@minecraft-docker/shared`, `mod-source-modrinth`, `mcctl`, `mcctl-api`, `mcctl-console`) and the root `package.json` share one version.
+The project follows [Semantic Versioning 2.0.0](https://semver.org/). All six npm packages (`@minecraft-docker/shared`, `mod-source-modrinth`, `mcctl`, `mcctl-api`, `mcctl-console`, `mcctl-wsl`) and the root `package.json` share one version.
 
 | Part | Increment when | Example |
 |------|----------------|---------|
@@ -119,6 +119,8 @@ Releases are run by maintainers, usually through the `release-manager` agent.
 
 1. **Branch**: create `release/<version>` from `develop`.
 2. **Prepare**: in one `chore(release): bump version to v<version>` commit, bump the version in the root and all six package `package.json` files, add the version to `CHANGELOG.md`, copy it to `platform/services/cli/CHANGELOG.md`, update the Changelog section of `platform/services/cli/README.md` (shown on the npm page), and update `README.md` and `docs/documentforllmagent.md` as needed.
+
+    Update the opening “What's new” section in `platform/services/cli/README.md` as well as its changelog. Match the heading, Windows launcher examples and release link to the new package version. From `platform/services/cli`, run `npm pack --ignore-scripts` and inspect `package/README.md` in the tarball before tagging. After publication, verify the version and first heading on the [public npm page](https://www.npmjs.com/package/@minecraft-docker/mcctl).
 
     Before the bump commit, merge any open Dependabot docker PRs, then run `node scripts/pin-images.mjs <version>`. It reads the registry only, updates the digest and platforms of every image in `image-pins.json`, and prints a table for the release notes. It exits with code 1 when an image has no `linux/arm64` or `linux/amd64`, or when the `platform/docker/bluemap/Dockerfile` `FROM` line has no digest or a digest behind the registry; hold the release then. Include the updated `image-pins.json` in the bump commit and paste the table into the release notes.
 3. **Merge and tag**: merge the release branch into `develop`, then create and push an annotated tag.

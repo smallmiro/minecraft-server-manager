@@ -6,6 +6,64 @@ BeforeAll {
     . "$installer/steps/Settings.ps1"
 }
 
+Describe 'Legacy console status during repair' {
+    BeforeEach {
+        $ctx = @{State=@{ DistroId='{installed}'; LinuxUser='alex' }}
+        $json = '{"healthy":true,"console":{"status":"online","url":"http://localhost:5000"}}'
+        # The 3.3.1 CLI prints a yellow box unless NO_COLOR is set.
+        $lines = @(
+            [regex]::Unescape('\u250c' + ('\u2500' * 41) + '\u2510')
+            [regex]::Unescape('\u2502                                         \u2502')
+            [regex]::Unescape('\u2502  Update available: 3.3.1 \u2192 3.4.0        \u2502')
+            [regex]::Unescape('\u2502  Run: npm i -g @minecraft-docker/mcctl  \u2502')
+            [regex]::Unescape('\u2502                                         \u2502')
+            [regex]::Unescape('\u2514' + ('\u2500' * 41) + '\u2518')
+        )
+        $response = [pscustomobject]@{ExitCode=0; Output=$json}
+        Mock Invoke-Linux { $response }
+    }
+
+    It 'accepts clean JSON and both forms of the exact old CLI notice' {
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        $response.Output = ($lines -join "`n") + "`n`n$json"
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        $colored = $lines | ForEach-Object { "$([char]27)[33m$_$([char]27)[0m" }
+        $response.Output = "`r`n" + ($colored -join "`r`n") + "`r`n`r`n$json"
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+    }
+
+    It 'allows repair of a stopped API when the same guest still owns the online console' {
+        $response.ExitCode = 1
+        $response.Output = $json.Replace('true','false')
+        Test-ManagedListener $ctx 5000 | Should -BeTrue
+        (Get-ServiceReport $ctx).healthy | Should -BeFalse
+    }
+
+    It 'does not combine ownership claims from multiple services or coerce malformed values' {
+        foreach ($bad in @(
+            '{"healthy":true,"console":[{"status":"online","url":"http://localhost:5002"},{"status":"offline","url":"http://localhost:5000"}]}'
+            $json.Replace('"online"','["online"]')
+            $json.Replace('true','"true"')
+            $json.Replace('"http://localhost:5000"','["http://localhost:5000"]')
+        )) {
+            $response.Output = $bad
+            Test-ManagedListener $ctx 5000 | Should -BeFalse
+        }
+    }
+
+    It 'rejects extra output, wrong targets and malformed or failed reports' {
+        $notice = ($lines -join "`n") + "`n`n"
+        foreach ($bad in @("warning`n$json", "$notice$json extra", "$notice{", "[$json]",
+                           ($notice.Replace('mcctl','other') + $json), $json.Replace('5000','5002'))) {
+            $response.Output = $bad
+            Test-ManagedListener $ctx 5000 | Should -BeFalse
+        }
+        $response.Output = $json
+        $response.ExitCode = 1
+        Test-ManagedListener $ctx 5000 | Should -BeFalse
+    }
+}
+
 Describe 'WSL settings' {
     BeforeEach {
         $dir = Join-Path $TestDrive ([guid]::NewGuid())
@@ -869,6 +927,38 @@ Describe 'Single elevation batch' {
             $view.ReadByte(0) | Should -Be 3
         } finally { $view.Dispose(); $reader.Dispose() }
     }
+    It 'reports a failed privileged phase without forwarding exception details' {
+        Mock Start-SystemBatch {
+            $writer = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($ctx.Batch.Name)
+            $view = $writer.CreateViewAccessor()
+            try { Set-AdminPhase $view 'firewall' }
+            finally { $view.Dispose(); $writer.Dispose() }
+            $fake = [pscustomobject]@{ ExitCode=87 }
+            $fake | Add-Member ScriptMethod WaitForExit {}
+            return $fake
+        }
+        Invoke-SystemBatch $ctx Install '172.27.102.69' | Should -Be 87
+        $failure = Get-TerminalInstallFailure $ctx 1 'private username and secret'
+        $failure.Code | Should -Be 'elevated'
+        $failure.Phase | Should -Be 'firewall'
+        $failure.NativeExit | Should -Be 87
+        ($failure | ConvertTo-Json) | Should -Not -Match 'private|secret'
+        Close-AdminBatch $ctx
+        (Get-TerminalInstallFailure $ctx 1 'retry').Code | Should -Be 'internal'
+    }
+
+    It 'distinguishes native WSL exits, early exits and reboot requests' {
+        Mock Start-SystemBatch { [pscustomobject]@{ ExitCode=55; HasExited=$true } }
+        Invoke-WslAdminBatch $ctx | Should -Be 55
+        (Get-TerminalInstallFailure $ctx 1 '').Phase | Should -Be 'admin-start'
+        Set-AdminPhase $ctx.Batch.View 'wsl-update'
+        $failure = Get-TerminalInstallFailure $ctx 1 ''
+        $failure.Phase | Should -Be 'wsl-update'
+        $failure.NativeExit | Should -Be 55
+        (Get-TerminalInstallFailure $ctx 3010 '').Code | Should -Be 'reboot-required'
+        (Get-TerminalInstallFailure $ctx 1223 '').Code | Should -Be 'uac-cancelled'
+    }
+
     It 'requests reboot resume when the final batch returns 3010' {
         Mock Register-InstallResume {}
         Mock Invoke-SystemBatch { 3010 }

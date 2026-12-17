@@ -29,8 +29,8 @@ function Start-SystemBatch($Context, [ValidateSet('Prepare','Install','Network',
         '-Id',$state.Integration.Id,'-Sid',[Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
     if ($Action -ne 'Remove') {
         $options += @('-Distro',$state.Distro,'-Mode',$state.Mode,'-HostIp',$state.HostIp)
-        if ($Action -eq 'Prepare') { $options += @('-Channel',$Context.Batch.Name) }
-        else {
+        if ($Action -in 'Prepare','Install') { $options += @('-Channel',$Context.Batch.Name) }
+        if ($Action -ne 'Prepare') {
             $options += @('-DistroId',$state.DistroId)
             if ($Address) { $options += @('-Destination',$Address) }
         }
@@ -51,9 +51,11 @@ function Invoke-SystemBatch($Context, [ValidateSet('Install','Network','Remove')
         $process = $Context.Batch.Process
         Send-BatchRequest $Context $Address
     } else {
+        if ($Action -eq 'Install') { $Context.Batch = New-AdminBatch }
         $process = Start-SystemBatch $Context $Action $Address -Ports $Ports
     }
     $process.WaitForExit()
+    if ($Action -eq 'Install') { $Context.Batch.NativeExit = $process.ExitCode }
     return $process.ExitCode
 }
 

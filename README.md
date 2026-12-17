@@ -67,7 +67,7 @@ Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a 
 Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
 ```powershell
-$Version = '3.4.0'
+$Version = '3.4.1'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1127,6 +1127,10 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.4.1] - 2026-12-17
+
+Windows setup reports which administrator step failed and its exit code. Repair recognizes older CLI update notices. [Windows setup guide](docs/getting-started/windows.md)
 
 ### [3.4.0] - 2026-12-17
 

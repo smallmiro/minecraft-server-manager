@@ -105,6 +105,7 @@
     "plan-changed": "Review the current WSL distribution changes and confirm the updated plan.",
     "port-in-use": "Identify the program using the selected Windows port and release that port before retrying.",
     "not-found": "Extract the verified installer again or run the matching version of setup.",
+    "elevated": "Administrator step {0} failed (exit {1}). Check Windows Update for WSL errors or the LAN and task settings for integration errors, then retry.",
     "internal": "Read the installation log and retry the failed step."
   }
 }

@@ -104,6 +104,7 @@ const messages = {
   'fix:uac-cancelled': ['Approve the Windows administrator prompt when you retry.', '다시 시도할 때 Windows 관리자 권한 요청을 승인하세요.', '再試行時に Windows の管理者権限の確認を承認してください。'],
   'fix:launch': ['Open Windows PowerShell 5.1 and verify that the installer files are available.', 'Windows PowerShell 5.1을 열고 설치 파일을 사용할 수 있는지 확인하세요.', 'Windows PowerShell 5.1 を開き、インストーラーファイルが利用できることを確認してください。'],
   'fix:lifecycle': ['Check that the distribution opens with wsl and run mcctl-wsl repair if needed.', 'wsl로 배포판을 실행할 수 있는지 확인하고 필요한 경우 mcctl-wsl repair를 실행하세요.', 'wsl でディストリビューションを起動できることを確認し、必要に応じて mcctl-wsl repair を実行してください。'],
+  'fix:elevated': ['Administrator step {phase} failed (exit {nativeExit}). Check Windows Update for WSL errors or the LAN and task settings for integration errors, then retry.', '관리자 작업 {phase} 실패 (종료 코드 {nativeExit}). WSL 오류는 Windows 업데이트를, 연동 오류는 LAN 및 작업 스케줄러 설정을 확인한 뒤 다시 시도하세요.', '管理者の処理 {phase} が失敗しました（終了コード {nativeExit}）。WSL エラーは Windows Update、連携エラーは LAN とタスク設定を確認して再試行してください。'],
   'fix:internal': ['Open the installation log to check the last completed step, then retry.', '설치 로그를 열어 마지막으로 완료된 단계를 확인한 뒤 다시 시도하세요.', 'インストールログを開いて最後に完了した手順を確認し、再試行してください。'],
   'component:installer': ['Windows installer', 'Windows 설치 프로그램', 'Windows インストーラー'],
   'component:preflight': ['Windows prerequisites', 'Windows 필수 조건', 'Windows の前提条件'],

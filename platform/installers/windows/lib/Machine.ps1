@@ -10,7 +10,7 @@ function Remove-BootFiles($Owner) {
     if (!(Get-ChildItem -LiteralPath $folder -Force)) { [IO.Directory]::Delete($folder) }
 }
 
-function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOnly) {
+function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOnly, [scriptblock]$OnPhase = {}) {
     $owner = Get-MachineState
     if ($Config.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -or
         ($owner -and ($owner.Id -ne $Config.Id -or $owner.Sid -ne $Config.Sid))) {
@@ -68,15 +68,22 @@ function Invoke-MachineSetup($Config, $Root, [switch]$Remove, [switch]$NetworkOn
         if (!(Wait-McctlLanResources $owner $destination -Ports $ports)) { throw 'Windows LAN integration verification failed.' }
         return
     }
+    & $OnPhase 'lan-address'
     Assert-McctlLanAddress $Config.HostIp $Config.Destination
+    & $OnPhase 'startup'
     $owner.Ready = $false
     Save-MachineState $owner
     if (!$owner.NoAutoStart -or 'mcctl-boot-at-startup' -in $owner.Tasks) { Install-BootFiles $owner $Root }
     Set-McctlStartup $owner
+    & $OnPhase 'forwarding'
     Set-McctlForward $owner $Config.Destination
+    & $OnPhase 'firewall'
     Set-McctlFirewall $owner
+    & $OnPhase 'lan-check'
     if (!(Wait-McctlLanResources $owner $Config.Destination)) { throw 'Windows LAN integration verification failed.' }
+    & $OnPhase 'power'
     Set-McctlPower $owner
+    & $OnPhase 'verification'
     $owner.Ready = $true
     $probe = @{ State=$owner; InstallerRoot=$Root }
     if (!(Test-SystemResources $probe $owner $Config.Destination)) { throw 'Windows integration verification failed.' }
