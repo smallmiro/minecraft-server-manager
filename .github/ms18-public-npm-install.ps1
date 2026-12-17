@@ -113,6 +113,12 @@ $captureOuter = @'
 [IO.File]::WriteAllText($entrypoint,
     $installSource.Replace($outerAnchor,($outerAnchor + [Environment]::NewLine + $captureOuter)),$utf8)
 
+# Compare the already elevated runner's child without an additional RunAs
+# shell transition. Never retain stderr or publish command argument values.
+$integration = Join-Path $installer 'steps/Integration.ps1'
+$code = [IO.File]::ReadAllText($integration)
+$code = $code.Replace('-Verb RunAs -PassThru', '-WindowStyle Hidden -RedirectStandardError (Join-Path $env:RUNNER_TEMP "ms18-admin-test-stderr.txt") -PassThru')
+[IO.File]::WriteAllText($integration,$code,$utf8)
 $receipt = Join-Path $root 'run-proof.json'
 $report = [ordered]@{
     Platform=$windows.Caption; NpmVersion=$version; NpmIntegrity=$integrity
@@ -182,6 +188,21 @@ try {
         }
         $machine = Get-MachineState
         $report.MachineReadyBeforeCleanup = $machine -and $machine.Ready
+        $stderrFile=Join-Path $env:RUNNER_TEMP "ms18-admin-test-stderr.txt"
+        if (Test-Path $stderrFile) {
+            $raw=[IO.File]::ReadAllText($stderrFile)
+            $report.ChildError = switch -Regex ($raw) {
+                'ParameterBinding|parameter.*cannot|ParameterArgument' {'binding';break}
+                'ParserError|Unexpected token' {'parse';break}
+                'FileNotFound|cannot find|does not exist' {'missing';break}
+                'access.*denied' {'permissions';break}
+                'UnauthorizedAccess|PSSecurity' {'policy';break}
+                '^$' {'none';break}
+                default {'other'}
+            }
+            [IO.File]::Delete($stderrFile)
+        }
+        $report.HostComparison='already elevated server process, direct child launch'
         $log = Join-Path $stateDir 'install.log'
         if (Test-Path -LiteralPath $log -PathType Leaf) {
             $events = Get-Content -LiteralPath $log -Tail 40 | ForEach-Object {
