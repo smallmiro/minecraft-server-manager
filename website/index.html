@@ -13,7 +13,7 @@
   gtag('config', 'G-PXHEVYJHJR');
 </script>
 <title>mcctl — Minecraft Server Manager: Run Many Java Servers on One Port</title>
-<meta name="description" content="mcctl is an open-source Minecraft server manager that runs every Java server you host in Docker behind one port. Servers start when a player connects and stop when idle. CLI and web console.">
+<meta name="description" content="mcctl is an open-source Minecraft server manager that runs every Java server you host in Docker behind one port. Servers start when a player connects and stop when idle. Manage it on Linux, macOS or Windows 11 (WSL 2 preview).">
 <link rel="canonical" href="https://mcctl.mirolab.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mcctl.mirolab.dev/">
@@ -48,10 +48,10 @@
       "alternateName": "mcctl",
       "url": "https://mcctl.mirolab.dev/",
       "image": "https://mcctl.mirolab.dev/assets/og-image-v2.jpg",
-      "description": "Minecraft Server Manager (mcctl) is a free, open-source CLI and web console for running Minecraft Java Edition servers in Docker. All servers share one port (25565) through itzg/mc-router hostname routing. A server starts when the first player connects and stops after 10 idle minutes, so an empty host runs only the router, using about 40 MB of RAM.",
+      "description": "Minecraft Server Manager (mcctl) is a free, open-source CLI and web console for running Minecraft Java Edition servers in Docker. All servers share one port (25565) through itzg/mc-router hostname routing. A server starts when the first player connects and stops after 10 idle minutes when auto-scaling is enabled. The router itself uses about 40 MB of RAM when all servers are stopped.",
       "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Linux, macOS",
-      "softwareRequirements": "Node.js 18+, Docker Engine 24+, Docker Compose 2.20+",
+      "operatingSystem": "Linux, macOS, Windows 11 22H2+ (WSL 2 preview)",
+      "softwareRequirements": "Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The optional console requires PM2 6+. The Windows installer provisions these in WSL 2.",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "isAccessibleForFree": true,
       "offers": {
@@ -112,7 +112,7 @@
           "name": "Do idle servers keep using RAM?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. A server starts when the first player connects and stops after 10 minutes with no players (change it with AUTO_SCALE_DOWN_AFTER). When every server is stopped, only the router runs, using about 40 MB of RAM."
+            "text": "No. A server starts when the first player connects and stops after 10 minutes with no players (change it with AUTO_SCALE_DOWN_AFTER). With all servers stopped, mc-router uses about 40 MB of RAM. Docker, WSL 2 and optional services use additional memory."
           }
         },
         {
@@ -144,7 +144,7 @@
           "name": "Is there a web interface?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. mcctl console init sets up the Management Console: a web UI on port 5000 and a REST API on port 5001. From a browser you can manage servers, worlds, players, and server files."
+            "text": "Yes. On Linux and macOS, install PM2 6+ with npm install -g pm2 before running mcctl console init. The Windows installer sets up the dashboard for you. The web console uses port 5000 and the REST API uses port 5001."
           }
         },
         {
@@ -152,7 +152,23 @@
           "name": "What do I need to run it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Linux or macOS (Windows through WSL2) with Node.js 18+, Docker Engine 24+, and Docker Compose 2.20+. Install it with npm install -g @minecraft-docker/mcctl. Players only need their usual Minecraft Java client."
+            "text": "Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The Windows 11 22H2+ preview requires hardware virtualization and an administrator account. Players need Minecraft Java Edition."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need Docker Desktop on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The Windows 11 preview sets up Docker Engine inside WSL 2. Use Windows PowerShell 5.1 with the versioned npm launcher (Node.js 18+) or verify the PowerShell ZIP against SHA256SUMS to install without Windows Node.js."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can mcctl start before I sign in to Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. With the same Windows launcher version, use startup enable to start the managed WSL environment and configured LAN services before sign-in. Check the result with startup status."
           }
         },
         {
@@ -314,7 +330,11 @@
   .lead { margin: 22px 0 0; max-width: 620px; font-size: 18px; color: var(--muted); }
   .lead b { color: var(--text-2); font-weight: 600; }
 
-  .install { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .install { margin-top: 28px; max-width: 680px; }
+  .install .tabs, .install .cmd { width: fit-content; max-width: 100%; }
+  .install .cmd code { white-space: normal; overflow-wrap: anywhere; }
+  .install .meta { color: var(--muted); }
+  @media (max-width: 420px) { .install .tab { font-size: 13px; padding-inline: 8px; } }
   .cmd {
     display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%;
     padding: 6px 6px 6px 16px; border-radius: 6px;
@@ -553,6 +573,8 @@
     content: ""; position: absolute; right: -120px; top: -120px; width: 420px; height: 420px; pointer-events: none;
     background: radial-gradient(closest-side, rgba(27, 217, 106, .14), transparent);
   }
+  .cta h3 { margin: 32px 0 0; padding-top: 28px; border-top: 1px solid var(--line); }
+  .cta code { overflow-wrap: anywhere; }
   .cta pre {
     margin: 0; padding: 18px 20px; border-radius: 8px; overflow-x: auto;
     background: var(--term); border: 1px solid var(--line);
@@ -690,30 +712,56 @@
     <div class="wrap">
       <span class="eyebrow"><i class="led"></i><span class="en">Docker Minecraft server manager</span><span class="ko">Docker 마인크래프트 서버 매니저</span><span class="ja">Docker マインクラフトサーバーマネージャー</span></span>
       <h1>
-        <span class="en">Run them in Docker. <em>Wake them</em> when players connect.</span>
-        <span class="ko">Docker로 띄우고, 플레이어가 오면 <em>깨웁니다.</em></span><span class="ja">Docker で動かし、プレイヤーが来たら<em>起こす。</em></span>
+        <span class="en">Host Minecraft <em>at home.</em></span>
+        <span class="ko">우리 집 PC에서 여는<br><em>마인크래프트 서버</em></span>
+        <span class="ja">自宅の PC で<br><em>Minecraft サーバー</em>を開こう。</span>
       </h1>
       <p class="lead">
-        <span class="en">mcctl puts every Minecraft Java server you host behind <b>a single port</b>. A server starts when the first player connects and stops after it goes idle, so an empty host runs only the router — <b>about 40&nbsp;MB of RAM</b>. Manage it all from the CLI or the web console.</span>
-        <span class="ko">mcctl은 직접 운영하는 마인크래프트 자바 서버를 <b>포트 하나</b> 뒤에 모읍니다. 첫 플레이어가 접속하면 서버가 켜지고, 아무도 없으면 다시 꺼집니다. 그래서 빈 호스트에는 라우터만 남습니다(<b>RAM 약 40MB</b>). 관리는 CLI나 웹 콘솔에서 합니다.</span><span class="ja">mcctl は、あなたが運用するすべての Minecraft Java サーバーを<b>ひとつのポート</b>の後ろにまとめます。最初のプレイヤーが接続するとサーバーが起動し、誰もいなくなれば停止します。空いているホストで動くのはルーターだけ — <b>RAM 約 40MB</b> です。管理は CLI でも Web コンソールでも行えます。</span>
+        <span class="en">Run multiple Java Edition servers on <b>one port</b>. Each server starts when a friend joins and stops when it’s empty for 10 minutes. Manage them all from your browser or the CLI.</span>
+        <span class="ko">자바 에디션 서버 여러 개를 <b>포트 하나로</b> 운영할 수 있습니다. 친구가 접속하면 서버가 켜지고, 마지막 플레이어가 나간 뒤 10분이 지나면 꺼집니다. 웹 브라우저나 CLI에서 모든 서버를 관리하세요.</span>
+        <span class="ja">複数の Java 版サーバーを<b>ひとつのポート</b>で運用できます。友だちが接続するとそのサーバーが起動し、誰もいない状態が 10 分続くと停止します。ブラウザーや CLI から管理できます。</span>
       </p>
 
-      <div class="install" id="install">
-        <div class="cmd">
-          <span class="ps">$</span>
-          <code>npm install -g @minecraft-docker/mcctl</code>
-          <button class="btn" type="button" data-copy="npm install -g @minecraft-docker/mcctl" aria-label="Copy install command">
-            <svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg>
-            <svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg>
-            <span class="en">Copy</span><span class="ko">복사</span><span class="ja">コピー</span>
-          </button>
+      <div class="install" id="install" data-tabs>
+        <div class="tabs" role="tablist" aria-label="OS">
+          <button class="tab" type="button" id="os-native" role="tab" aria-selected="true" aria-controls="install-native">Linux / macOS</button>
+          <button class="tab" type="button" id="os-windows" role="tab" aria-selected="false" aria-controls="install-windows">Windows 11 · <span class="en">Preview</span><span class="ko">프리뷰</span><span class="ja">プレビュー</span></button>
         </div>
-      </div>
-      <div class="meta">
-        <span>Linux · macOS · Windows (WSL2)</span>
-        <span>Node.js ≥ 18 · Docker ≥ 24</span>
-        <a class="en ja" href="https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/"><span class="en">Full install guide →</span><span class="ja">インストールガイド →</span></a>
-        <a class="ko" href="https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/quickstart/">설치 가이드 →</a>
+        <div role="tabpanel" id="install-native" aria-labelledby="os-native">
+          <div class="cmd">
+            <span class="ps">$</span>
+            <code>npm install -g @minecraft-docker/mcctl</code>
+            <button class="btn" type="button" data-copy="npm install -g @minecraft-docker/mcctl">
+              <svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+              <svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg>
+              <span class="en">Copy</span><span class="ko">복사</span><span class="ja">コピー</span>
+            </button>
+          </div>
+          <div class="meta">
+            <span>Node.js 18+ · Docker Engine 24+ · Compose 2.20+</span>
+            <a class="en ja" href="https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/installation/"><span class="en">Install guide →</span><span class="ja">インストールガイド →</span></a>
+            <a class="ko" href="https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/installation/">설치 가이드 →</a>
+            <a href="#start"><span class="en">First server ↓</span><span class="ko">첫 서버 만들기 ↓</span><span class="ja">初めてのサーバー ↓</span></a>
+          </div>
+        </div>
+        <div role="tabpanel" id="install-windows" aria-labelledby="os-windows" hidden>
+          <div class="cmd">
+            <span class="ps">PS&gt;</span>
+            <code>npx.cmd --yes &quot;@minecraft-docker/mcctl-wsl@3.4.1&quot; install</code>
+            <button class="btn" type="button" data-copy="npx.cmd --yes &quot;@minecraft-docker/mcctl-wsl@3.4.1&quot; install">
+              <svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+              <svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg>
+              <span class="en">Copy</span><span class="ko">복사</span><span class="ja">コピー</span>
+            </button>
+          </div>
+          <div class="meta">
+            <span>Windows 11 22H2+ · Windows PowerShell 5.1 · Node.js 18+</span>
+            <a class="en" href="https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/">Windows guide →</a>
+            <a class="ko" href="https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/windows/">Windows 설치 가이드 →</a>
+            <a class="ja" href="https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/windows/">Windows ガイド →</a>
+            <a href="https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.4.1"><span class="en">No Node.js? PowerShell ZIP &amp; SHA256SUMS</span><span class="ko">Node.js 없이 설치하기 · PowerShell ZIP 및 SHA256SUMS</span><span class="ja">Node.js なしで導入 · PowerShell ZIP と SHA256SUMS</span></a>
+          </div>
+        </div>
       </div>
       <div class="badges">
         <a href="https://www.npmjs.com/package/@minecraft-docker/mcctl"><img src="https://img.shields.io/npm/v/@minecraft-docker/mcctl?style=flat-square&amp;labelColor=1a1d22&amp;color=1bd96a" height="20" alt="npm version"></a>
@@ -725,7 +773,7 @@
 
       <div class="stats">
         <div class="stat"><b>1</b><span class="en">port for every server (:25565)</span><span class="ko">모든 서버를 포트 하나로 (:25565)</span><span class="ja">すべてのサーバーをひとつのポートで (:25565)</span></div>
-        <div class="stat"><b>~40<small>MB</small></b><span class="en">RAM while every server sleeps</span><span class="ko">모든 서버가 쉴 때 RAM</span><span class="ja">全サーバー休止中の RAM</span></div>
+        <div class="stat"><b>~40<small>MB</small></b><span class="en">mc-router RAM with servers stopped</span><span class="ko">서버 정지 시 라우터 RAM</span><span class="ja">全サーバー停止時のルーターの RAM</span></div>
         <div class="stat"><b>12</b><span class="en">server types, plus modpacks</span><span class="ko">서버 타입 + 모드팩</span><span class="ja">サーバータイプ + モッドパック</span></div>
         <div class="stat"><b>3</b><span class="en">mod sources: Modrinth, CurseForge, Spiget</span><span class="ko">모드 소스: Modrinth, CurseForge, Spiget</span><span class="ja">Mod ソース: Modrinth、CurseForge、Spiget</span></div>
       </div>
@@ -1211,7 +1259,7 @@ modded               <span class="g">running</span>      healthy    modded.local
         <button class="card cmdcard" type="button" data-copy="mcctl console init">
           <span class="top-line"><span class="num">CONSOLE</span><svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg></span>
           <code>mcctl console init</code>
-          <p><span class="en">Set up the web console and REST API.</span><span class="ko">웹 콘솔과 REST API를 설정합니다.</span><span class="ja">Web コンソールと REST API をセットアップします。</span></p>
+          <p><span class="en">Set up the web console and REST API with PM2 6+.</span><span class="ko">PM2 6 이상에서 웹 콘솔과 REST API를 설정합니다.</span><span class="ja">PM2 6 以上で Web コンソールと REST API を設定します。</span></p>
         </button>
       </div>
     </div>
@@ -1221,16 +1269,16 @@ modded               <span class="g">running</span>      healthy    modded.local
   <section id="start">
     <div class="wrap">
       <div class="cta">
-        <span class="eyebrow"><span class="en">Get started</span><span class="ko">시작하기</span><span class="ja">はじめる</span></span>
+        <span class="eyebrow">Linux / macOS</span>
         <h2><span class="en">Your first server in four commands.</span><span class="ko">명령 네 줄이면 첫 서버가 뜹니다.</span><span class="ja">コマンド 4 行で最初のサーバーを。</span></h2>
-        <p class="sub"><span class="en">Needs Node.js 18+ and Docker Engine 24+ on Linux or macOS. Your existing Minecraft client is all players need.</span><span class="ko">Linux 또는 macOS에 Node.js 18+, Docker Engine 24+가 필요합니다. 플레이어는 평소 쓰던 마인크래프트 클라이언트만 있으면 됩니다.</span><span class="ja">Linux または macOS に Node.js 18 以上と Docker Engine 24 以上が必要です。プレイヤーは、いつもの Minecraft クライアントがあれば十分です。</span></p>
+        <p class="sub"><span class="en">Install Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. Run each command in order and answer the setup prompts.</span><span class="ko">Node.js 18 이상, Docker Engine 24 이상, Docker Compose 2.20 이상을 준비하세요. 한 줄씩 실행하고 초기 설정 질문에 답하세요.</span><span class="ja">Node.js 18 以上、Docker Engine 24 以上、Docker Compose 2.20 以上を用意します。コマンドを 1 行ずつ実行し、設定の質問に答えてください。</span></p>
         <div class="cta-row">
 <pre><span class="ps1">$</span> npm install -g @minecraft-docker/mcctl
 <span class="ps1">$</span> mcctl init
-<span class="ps1">$</span> mcctl create myserver -t PAPER -v 1.21.1
-<span class="ps1">$</span> mcctl console init   <span class="d"># optional: web console</span></pre>
+<span class="ps1">$</span> mcctl router start
+<span class="ps1">$</span> mcctl create myserver -t PAPER -v 1.21.1</pre>
           <div class="links" style="margin-top:0">
-            <button class="btn" type="button" data-copy="npm install -g @minecraft-docker/mcctl&#10;mcctl init&#10;mcctl create myserver -t PAPER -v 1.21.1&#10;mcctl console init">
+            <button class="btn" type="button" data-copy="npm install -g @minecraft-docker/mcctl&#10;mcctl init&#10;mcctl router start&#10;mcctl create myserver -t PAPER -v 1.21.1">
               <svg class="i i-copy" aria-hidden="true"><use href="#i-copy"/></svg>
               <svg class="i i-check" aria-hidden="true"><use href="#i-check"/></svg>
               <span class="en">Copy all</span><span class="ko">모두 복사</span><span class="ja">すべてコピー</span>
@@ -1241,9 +1289,16 @@ modded               <span class="g">running</span>      healthy    modded.local
           </div>
         </div>
         <p class="meta" style="margin-top:20px">
-          <span class="en">Then connect to <code>myserver.&lt;HOST_IP&gt;.nip.io:25565</code></span>
-          <span class="ko">그다음 <code>myserver.&lt;HOST_IP&gt;.nip.io:25565</code>로 접속하세요</span><span class="ja">その後 <code>myserver.&lt;HOST_IP&gt;.nip.io:25565</code> に接続してください</span>
+          <span class="en">Run <code>mcctl status</code> and join using the address under HOSTNAME.</span><span class="ko"><code>mcctl status</code>를 실행하고 HOSTNAME에 표시된 주소로 접속하세요.</span><span class="ja"><code>mcctl status</code> を実行し、HOSTNAME に表示されたアドレスで接続します。</span>
+          <span class="en">For the optional web console, install PM2 6+ with <code>npm install -g pm2</code>, then run <code>mcctl console init</code>.</span><span class="ko">웹 콘솔을 함께 쓰려면 <code>npm install -g pm2</code>로 PM2 6 이상을 설치하고 <code>mcctl console init</code>을 실행하세요.</span><span class="ja">Web コンソールも使う場合は <code>npm install -g pm2</code> で PM2 6 以上を導入し、<code>mcctl console init</code> を実行します。</span>
         </p>
+        <h3>Windows 11 · <span class="en">Preview</span><span class="ko">프리뷰</span><span class="ja">プレビュー</span></h3>
+        <p class="sub"><span class="en">Enable hardware virtualization and sign in with an administrator account. The installer sets up WSL 2 and Docker, then opens the dashboard at <code>http://localhost:5000</code>. Create your first server there. You can enable LAN access separately for Minecraft and the dashboard.</span><span class="ko">하드웨어 가상화를 켜고 관리자 계정으로 로그인하세요. 설치기가 WSL 2와 Docker를 설정한 뒤 <code>http://localhost:5000</code>을 엽니다. 대시보드에서 첫 서버를 만드세요. 같은 네트워크에서 마인크래프트와 대시보드에 접근할 권한을 각각 설정할 수 있습니다.</span><span class="ja">ハードウェア仮想化を有効にし、管理者アカウントでサインインします。インストーラーが WSL 2 と Docker を設定し、<code>http://localhost:5000</code> を開きます。ダッシュボードで最初のサーバーを作成しましょう。Minecraft とダッシュボードの LAN アクセスは個別に設定できます。</span></p>
+        <div class="links">
+          <a class="btn en" href="https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/">Windows setup →</a>
+          <a class="btn ko" href="https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/windows/">Windows 설치하기 →</a>
+          <a class="btn ja" href="https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/windows/">Windows での導入 →</a>
+        </div>
       </div>
     </div>
   </section>
@@ -1268,7 +1323,7 @@ modded               <span class="g">running</span>      healthy    modded.local
         </details>
         <details>
           <summary><span class="en">Do idle servers keep using RAM?</span><span class="ko">아무도 없는 서버도 RAM을 계속 쓰나요?</span><span class="ja">誰もいないサーバーも RAM を使い続けますか?</span></summary>
-          <p><span class="en">No. A server starts when the first player connects and stops after 10 minutes with no players (change it with <code>AUTO_SCALE_DOWN_AFTER</code>). When every server is stopped, only the router runs, using about 40 MB of RAM.</span><span class="ko">아닙니다. 첫 플레이어가 접속하면 서버가 켜지고, 플레이어가 없는 상태로 10분이 지나면 꺼집니다(<code>AUTO_SCALE_DOWN_AFTER</code>로 변경 가능). 모든 서버가 꺼져 있으면 라우터만 남고, RAM은 약 40MB를 씁니다.</span><span class="ja">いいえ。最初のプレイヤーが接続するとサーバーが起動し、プレイヤーがいない状態が 10 分続くと停止します (<code>AUTO_SCALE_DOWN_AFTER</code> で変更可能)。すべてのサーバーが停止していれば動くのはルーターだけで、RAM は約 40MB です。</span></p>
+          <p><span class="en">No. A server starts when the first player connects and stops after 10 minutes with no players (change it with <code>AUTO_SCALE_DOWN_AFTER</code>). With all servers stopped, mc-router uses about 40 MB of RAM. Docker, WSL 2 and optional services use additional memory.</span><span class="ko">첫 플레이어가 접속하면 서버가 켜지고, 마지막 플레이어가 나간 뒤 10분이 지나면 꺼집니다. 대기 시간은 <code>AUTO_SCALE_DOWN_AFTER</code>로 바꿀 수 있습니다. 모든 서버가 꺼졌을 때 약 40MB는 라우터의 메모리 사용량입니다. Docker와 WSL 2, 웹 콘솔 등은 별도로 메모리를 사용합니다.</span><span class="ja">最初のプレイヤーが接続すると起動し、誰もいない状態が 10 分続くと停止します。待ち時間は <code>AUTO_SCALE_DOWN_AFTER</code> で変更できます。全サーバー停止時の約 40 MB はルーターの使用量です。Docker、WSL 2、Web コンソールなどのメモリは別途必要です。</span></p>
         </details>
         <details>
           <summary><span class="en">Which server types and mods are supported?</span><span class="ko">어떤 서버 종류와 모드를 지원하나요?</span><span class="ja">どのサーバーの種類と Mod に対応していますか?</span></summary>
@@ -1284,11 +1339,19 @@ modded               <span class="g">running</span>      healthy    modded.local
         </details>
         <details>
           <summary><span class="en">Is there a web interface?</span><span class="ko">웹 화면도 있나요?</span><span class="ja">Web 画面はありますか?</span></summary>
-          <p><span class="en">Yes. <code>mcctl console init</code> sets up the Management Console: a web UI on port 5000 and a REST API on port 5001. From a browser you can manage servers, worlds, players, and server files.</span><span class="ko">네. <code>mcctl console init</code>으로 관리 콘솔을 설치하면 웹 UI(포트 5000)와 REST API(포트 5001)가 생깁니다. 브라우저에서 서버, 월드, 플레이어, 서버 파일을 관리할 수 있습니다.</span><span class="ja">はい。<code>mcctl console init</code> で管理コンソールをセットアップすると、Web UI (ポート 5000) と REST API (ポート 5001) が使えます。ブラウザからサーバー、ワールド、プレイヤー、サーバーファイルを管理できます。</span></p>
+          <p><span class="en">Yes. On Linux and macOS, install PM2 6+ with <code>npm install -g pm2</code> before running <code>mcctl console init</code>. The Windows installer sets up the dashboard for you. The web console uses port 5000 and the REST API uses port 5001.</span><span class="ko">네. Linux와 macOS에서는 <code>npm install -g pm2</code>로 PM2 6 이상을 설치한 뒤 <code>mcctl console init</code>을 실행하세요. Windows 설치기는 대시보드까지 설정합니다. 웹 콘솔은 5000번, REST API는 5001번 포트를 사용합니다.</span><span class="ja">はい。Linux と macOS では <code>npm install -g pm2</code> で PM2 6 以上を導入し、<code>mcctl console init</code> を実行します。Windows ではインストーラーがダッシュボードも設定します。Web コンソールはポート 5000、REST API は 5001 を使います。</span></p>
         </details>
         <details>
           <summary><span class="en">What do I need to run it?</span><span class="ko">실행하려면 무엇이 필요한가요?</span><span class="ja">動かすには何が必要ですか?</span></summary>
-          <p><span class="en">Linux or macOS (Windows through WSL2) with Node.js 18+, Docker Engine 24+, and Docker Compose 2.20+. Install it with <code>npm install -g @minecraft-docker/mcctl</code>. Players only need their usual Minecraft Java client.</span><span class="ko">Linux 또는 macOS(Windows는 WSL2)에 Node.js 18+, Docker Engine 24+, Docker Compose 2.20+가 필요합니다. 설치는 <code>npm install -g @minecraft-docker/mcctl</code> 한 줄입니다. 플레이어는 평소 쓰던 마인크래프트 자바 클라이언트만 있으면 됩니다.</span><span class="ja">Linux または macOS (Windows は WSL2) に Node.js 18 以上、Docker Engine 24 以上、Docker Compose 2.20 以上が必要です。インストールは <code>npm install -g @minecraft-docker/mcctl</code> の 1 行です。プレイヤーは、いつもの Minecraft Java クライアントがあれば十分です。</span></p>
+          <p><span class="en">Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The Windows 11 22H2+ preview requires hardware virtualization and an administrator account. Players need Minecraft Java Edition.</span><span class="ko">Linux와 macOS에서는 Node.js 18 이상, Docker Engine 24 이상, Docker Compose 2.20 이상이 필요합니다. Windows 11 프리뷰는 22H2 이상에서 하드웨어 가상화를 켜고 관리자 계정으로 설치하세요. 플레이어는 마인크래프트 자바 에디션이 필요합니다.</span><span class="ja">Linux と macOS では Node.js 18 以上、Docker Engine 24 以上、Docker Compose 2.20 以上が必要です。Windows 11 プレビューでは 22H2 以降でハードウェア仮想化を有効にし、管理者アカウントで導入してください。プレイヤーには Minecraft Java 版が必要です。</span></p>
+        </details>
+        <details>
+          <summary><span class="en">Do I need Docker Desktop on Windows?</span><span class="ko">Windows에서 Docker Desktop이 필요한가요?</span><span class="ja">Windows で Docker Desktop は必要ですか?</span></summary>
+          <p><span class="en">No. The Windows 11 preview sets up Docker Engine inside WSL 2. Use Windows PowerShell 5.1 with the versioned npm launcher (Node.js 18+) or verify the PowerShell ZIP against SHA256SUMS to install without Windows Node.js.</span><span class="ko">필요 없습니다. Windows 11 프리뷰 설치기가 WSL 2 안에 Docker Engine을 구성합니다. Windows PowerShell 5.1에서 버전이 지정된 npm 런처(Node.js 18 이상)를 실행하세요. Windows에 Node.js가 없다면 PowerShell ZIP 파일의 해시를 SHA256SUMS와 대조한 후 설치하세요.</span><span class="ja">不要です。Windows 11 プレビューでは WSL 2 内に Docker Engine を設定します。Windows PowerShell 5.1 でバージョン指定の npm ランチャー（Node.js 18 以上）を実行します。Windows に Node.js がない場合は PowerShell ZIP のハッシュを SHA256SUMS と照合してから導入してください。</span></p>
+        </details>
+        <details>
+          <summary><span class="en">Can mcctl start before I sign in to Windows?</span><span class="ko">Windows 로그인 전에 자동으로 시작할 수 있나요?</span><span class="ja">Windows へのサインイン前に自動起動できますか?</span></summary>
+          <p><span class="en">Yes. With the same Windows launcher version, use <code>startup enable</code> to start the managed WSL environment and configured LAN services before sign-in. Check the result with <code>startup status</code>.</span><span class="ko">네. 설치할 때 사용한 버전의 Windows 런처에서 <code>startup enable</code>을 실행하면 로그인 전에 WSL 환경과 설정한 LAN 서비스가 시작됩니다. <code>startup status</code>로 결과를 확인하세요.</span><span class="ja">はい。導入時と同じバージョンの Windows ランチャーで <code>startup enable</code> を実行すると、サインイン前に WSL 環境と設定済みの LAN サービスが起動します。<code>startup status</code> で結果を確認できます。</span></p>
         </details>
         <details>
           <summary><span class="en">How are worlds backed up?</span><span class="ko">월드 백업은 어떻게 하나요?</span><span class="ja">ワールドのバックアップはどうしますか?</span></summary>
@@ -1472,14 +1535,27 @@ modded               <span class="g">running</span>      healthy    modded.local
     a.addEventListener('click', function () { track('select_language', {}); });
   });
 
-  // Tabs (terminal mock-up and screenshot gallery)
+  // OS selection, terminal mock-up and screenshot gallery
   document.querySelectorAll('[data-tabs]').forEach(function (group) {
     var tabs = group.querySelectorAll('[role="tab"]');
-    tabs.forEach(function (tab) {
+    tabs.forEach(function (tab, index) {
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      tab.addEventListener('keydown', function (e) {
+        var next;
+        if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        else return;
+        e.preventDefault();
+        tabs[next].focus();
+        tabs[next].click();
+      });
       tab.addEventListener('click', function () {
         track('select_tab', { tab: tab.id });
         tabs.forEach(function (t) {
           var on = t === tab;
+          t.tabIndex = on ? 0 : -1;
           t.setAttribute('aria-selected', String(on));
           document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
         });
@@ -1509,7 +1585,7 @@ modded               <span class="g">running</span>      healthy    modded.local
     }
   });
 
-  // Version badge comes from npm only; it stays hidden if the registry is unreachable
+  // Refresh the build-time version when the npm registry is reachable.
   fetch('https://registry.npmjs.org/@minecraft-docker/mcctl/latest')
     .then(function (r) { return r.json(); })
     .then(function (d) { document.querySelectorAll('[data-version]').forEach(function (el) { el.textContent = 'v' + d.version; el.hidden = false; }); })
