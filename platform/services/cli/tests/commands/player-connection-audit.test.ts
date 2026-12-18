@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { FakeContainerRuntime } from '@minecraft-docker/shared/testing';
 import { auditCommand } from '../../src/commands/audit.js';
 import { Container, resetContainer } from '../../src/infrastructure/di/container.js';
@@ -31,9 +32,10 @@ describe('mcctl audit player connection sync', () => {
     }]);
     vi.spyOn(Container.prototype, 'containerRuntime', 'get').mockReturnValue(runtime);
     const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const readOutput = () => stripVTControlCharacters(output.mock.calls.flat().join('\n'));
 
     expect(await auditCommand({ root, subcommand: 'list', action: 'player.join', actor: 'player:Steve' })).toBe(0);
-    expect(output.mock.calls.flat().join('\n')).toMatch(/player\.join\s+player:Steve\s+server:survival/);
+    expect(readOutput()).toMatch(/player\.join\s+player:Steve\s+server:survival/);
 
     output.mockClear();
     await runtime.stop('mc-survival');
@@ -41,11 +43,11 @@ describe('mcctl audit player connection sync', () => {
       '2026-12-18T08:10:00.000Z [08:10:00] [Server thread/INFO]: Steve left the game'
     );
     expect(await auditCommand({ root, subcommand: 'stats' })).toBe(0);
-    expect(output.mock.calls.flat().join('\n')).toMatch(/player\.leave\s+1/);
+    expect(readOutput()).toMatch(/player\.leave\s+1/);
 
     output.mockClear();
     runtime.failure = 'unavailable';
     expect(await auditCommand({ root, subcommand: 'list', action: 'player.leave' })).toBe(0);
-    expect(output.mock.calls.flat().join('\n')).toMatch(/player\.leave\s+player:Steve\s+server:survival/);
+    expect(readOutput()).toMatch(/player\.leave\s+player:Steve\s+server:survival/);
   });
 });
