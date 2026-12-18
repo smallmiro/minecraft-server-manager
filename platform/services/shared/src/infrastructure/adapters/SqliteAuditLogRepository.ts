@@ -46,7 +46,14 @@ export class SqliteAuditLogRepository implements IAuditLogPort {
     this.sqlite = new LazySqlite(dbPath, (db) => {
       this.migrate(db);
       if (this.autoCleanupEnabled) {
-        db.prepare('DELETE FROM audit_logs WHERE timestamp < ?').run(this.retentionCutoff(Date.now()).toISOString());
+        try {
+          db.prepare('DELETE FROM audit_logs WHERE timestamp < ?').run(this.retentionCutoff(Date.now()).toISOString());
+        } catch (error) {
+          // Retention needs a write lock, but audit readers can still use WAL.
+          // Retry maintenance on the next successful audit write.
+          this.lastCleanupTime = 0;
+          console.warn('Audit log cleanup deferred:', error);
+        }
       }
     });
   }
