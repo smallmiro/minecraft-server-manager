@@ -1,5 +1,5 @@
 """Tests for build.py. Run: python3 -m unittest website/test_build.py"""
-import json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
+import html, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build
 
@@ -92,6 +92,40 @@ class RealSite(unittest.TestCase):
     def read(self, rel):
         with open(os.path.join(self.out, rel), encoding="utf-8") as f:
             return f.read()
+
+    def test_first_server_clipboard_starts_router_without_console(self):
+        for directory in build.PATHS.values():
+            page = self.read(directory + "index.html")
+            section = page.split('<section id="start">')[1].split('</section>')[0]
+            command = html.unescape(re.search(r'data-copy="([^"]+)"', section)[1])
+            self.assertEqual(command.splitlines(), [
+                "npm install -g @minecraft-docker/mcctl",
+                "mcctl init",
+                "mcctl router start",
+                "mcctl create myserver -t PAPER -v 1.21.1",
+            ])
+            displayed = re.search(r'<pre>(.*?)</pre>', section, re.S)[1]
+            self.assertEqual(re.sub(r'<span[^>]*>\$</span> ', '', displayed), command)
+
+    def test_install_paths_and_windows_release(self):
+        for lang, directory in build.PATHS.items():
+            page = self.read(directory + "index.html")
+            docs = "https://minecraft-server-manager.readthedocs.io/en/latest/"
+            links = re.findall(r'href="([^"]+)"', page)
+            self.assertIn(docs + directory + "getting-started/windows/", links)
+            native = "ko/" if lang == "ko" else ""
+            self.assertIn(docs + native + "getting-started/installation/", links)
+            commands = [html.unescape(c) for c in re.findall(r'data-copy="([^"]+)"', page)]
+            windows = [cmd for cmd in commands if "mcctl-wsl@" in cmd]
+            self.assertEqual(len(windows), 1)
+            match = re.fullmatch(r'npx\.cmd --yes "@minecraft-docker/mcctl-wsl@(\d+\.\d+\.\d+)" install', windows[0])
+            self.assertIsNotNone(match)
+            self.assertIn("https://github.com/smallmiro/minecraft-server-manager/releases/tag/v" + match[1], links)
+            displayed = re.findall(r"<code>([^<>]+)</code>", page)
+            self.assertIn(windows[0], [html.unescape(c) for c in displayed])
+            graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[1])["@graph"]
+            app = next(node for node in graph if node["@type"] == "SoftwareApplication")
+            self.assertIn("Windows 11", app["operatingSystem"])
 
     def test_pages(self):
         for lang, rel in (("en", "index.html"), ("ko", "ko/index.html"), ("ja", "ja/index.html")):

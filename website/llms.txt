@@ -1,13 +1,13 @@
 # Minecraft Server Manager (mcctl)
 
-> mcctl puts every Minecraft Java Edition server you host behind a single port (25565). A server starts when the first player connects and stops after it goes idle, so an empty host runs only the router (about 40 MB of RAM). Servers run in Docker using itzg/minecraft-server, with itzg/mc-router for hostname routing. Manage everything from the CLI or a web console. Open source, Apache-2.0.
+> mcctl puts every Minecraft Java Edition server you host behind a single port (25565). A server starts when the first player connects and stops after it goes idle, leaving mc-router running (about 40 MB of RAM for the router alone). Servers run in Docker using itzg/minecraft-server, with itzg/mc-router for hostname routing. Manage everything from the CLI or a web console. Open source, Apache-2.0.
 
-- Install: `npm install -g @minecraft-docker/mcctl`, then `mcctl init`, `mcctl create`, `mcctl status`
-- Requirements: Node.js 18+, Docker Engine 24+, Docker Compose 2.20+; Linux or macOS (Windows via WSL2)
+- Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. Run `npm install -g @minecraft-docker/mcctl`, `mcctl init`, `mcctl router start`, `mcctl create`, then `mcctl status` for the connection address.
+- Windows 11 22H2+ (WSL 2 preview) uses the versioned `@minecraft-docker/mcctl-wsl` launcher or the verified PowerShell ZIP from the same release. Setup provisions Docker inside WSL 2 and opens the dashboard. Minecraft and dashboard LAN access are separate options.
 - Connect by hostname: nip.io (`<server>.<host-ip>.nip.io:25565`), mDNS (`<server>.local`), or playit.gg for external access without port forwarding
 - Tailscale remote access (preview, v3.2.0): `mcctl tailscale setup` runs a Tailscale sidecar; invited friends join `<server>.<tailnet-ip>.nip.io:25565` and open the console at `https://<name>.<tailnet>.ts.net`, with nothing exposed to the internet
 - Server types: Paper, Vanilla, Forge, NeoForge, Fabric; mods and modpacks from Modrinth, CurseForge, Spiget
-- Management Console: web UI (port 5000) and REST API (port 5001), set up with `mcctl console init`
+- Management Console: web UI (port 5000) and REST API (port 5001). On Linux and macOS install PM2 6+ before `mcctl console init`
 - Backups: world backup to private GitHub repositories, cron-based scheduling
 
 ## Website
@@ -28,7 +28,7 @@ mc-router listens on port 25565 and sends each player to a server based on the h
 
 ### Do idle servers keep using RAM?
 
-No. A server starts when the first player connects and stops after 10 minutes with no players (change it with `AUTO_SCALE_DOWN_AFTER`). When every server is stopped, only the router runs, using about 40 MB of RAM.
+No. A server starts when the first player connects and stops after 10 minutes with no players (change it with `AUTO_SCALE_DOWN_AFTER`). With all servers stopped, mc-router uses about 40 MB of RAM. Docker, WSL 2 and optional services use additional memory.
 
 ### Which server types and mods are supported?
 
@@ -44,11 +44,19 @@ Yes. playit.gg tunneling gives your servers a public address without opening por
 
 ### Is there a web interface?
 
-Yes. `mcctl console init` sets up the Management Console: a web UI on port 5000 and a REST API on port 5001. From a browser you can manage servers, worlds, players, and server files.
+Yes. On Linux and macOS, install PM2 6+ with `npm install -g pm2` before running `mcctl console init`. The Windows installer sets up the dashboard for you. The web console uses port 5000 and the REST API uses port 5001.
 
 ### What do I need to run it?
 
-Linux or macOS (Windows through WSL2) with Node.js 18+, Docker Engine 24+, and Docker Compose 2.20+. Install it with `npm install -g @minecraft-docker/mcctl`. Players only need their usual Minecraft Java client.
+Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The Windows 11 22H2+ preview requires hardware virtualization and an administrator account. Players need Minecraft Java Edition.
+
+### Do I need Docker Desktop on Windows?
+
+No. The Windows 11 preview sets up Docker Engine inside WSL 2. Use Windows PowerShell 5.1 with the versioned npm launcher (Node.js 18+) or verify the PowerShell ZIP against SHA256SUMS to install without Windows Node.js.
+
+### Can mcctl start before I sign in to Windows?
+
+Yes. With the same Windows launcher version, use `startup enable` to start the managed WSL environment and configured LAN services before sign-in. Check the result with `startup status`.
 
 ### How are worlds backed up?
 
@@ -57,6 +65,7 @@ mcctl can push worlds to a private GitHub repository, and backups can run on a c
 ## Docs
 
 - [Installation](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/installation/): install mcctl and prerequisites
+- [Windows 11 setup](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/): WSL 2 preview, LAN access, startup before sign-in and repair
 - [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/): create your first server
 - [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/cli/commands/): complete command reference
 - [Server Types](https://minecraft-server-manager.readthedocs.io/en/latest/configuration/server-types/): Paper, Forge, Fabric, NeoForge
