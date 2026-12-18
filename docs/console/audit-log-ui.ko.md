@@ -35,15 +35,15 @@ Admin 역할이든 User 역할이든 로그인한 모든 사용자가 감사 로
 | 필터 | 설명 |
 |------|------|
 | **From** / **To** | 하루 단위 날짜 범위 (UTC) |
-| **Action** | 액션 하나: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start, Tailscale Stop. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다 |
+| **Action** | 액션 하나: Create, Delete, Start, Stop, Restart, Player Join, Player Leave, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start, Tailscale Stop. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다 |
 | **Target type** | **All**, **Server**, **Player** |
 | **Status** | **All**, **Success**, **Failure** |
 | **Target Name** | 서버, 월드, 플레이어 등 대상의 정확한 이름 |
-| **Actor** | 기록된 그대로의 수행자, 예: `api:console`, `cli:local` |
+| **Actor** | 기록된 그대로의 수행자, `player:Steve`, `api:console`, `cli:local` 등 |
 
 그 밖에 기록되는 액션(월드, 백업과 백업 스케줄, 설정 스냅샷, 모드, 파일)은 **Action** 목록에 없습니다. **Target Name**이나 **Actor**로 찾거나 [`mcctl audit list --action <action>`](../cli/audit-log.md#mcctl-audit-list)을 사용하세요.
 
-웹 콘솔에서 한 플레이어 작업은 서버를 대상으로, 플레이어 이름을 세부 정보로 기록합니다. CLI는 플레이어를 대상으로 기록합니다. 따라서 **Player** 대상 유형에는 CLI에서 한 플레이어 작업만 표시됩니다.
+웹 콘솔에서 한 플레이어 작업은 서버를 대상으로, 플레이어 이름을 세부 정보로 기록합니다. CLI는 플레이어를 대상으로 기록합니다. 접속 기록을 보려면 대상 유형에서 **Server**를 선택하고 액션에서 **Player Join** 또는 **Player Leave**를 선택합니다. 대상은 서버이며 수행자는 `player:<username>`으로 저장됩니다.
 
 ## 로그 테이블
 
@@ -51,7 +51,7 @@ Admin 역할이든 User 역할이든 로그인한 모든 사용자가 감사 로
 |------|------|
 | **Timestamp** | "21m ago" 같은 상대 시간. 마우스를 올리면 정확한 시각이 표시됩니다 |
 | **Action** | 색상 칩으로 표시되는 액션 레이블 ([액션 색상](#액션-색상) 참조) |
-| **Actor** | 웹 콘솔에서 한 작업은 `console`(`api:console`로 기록), Platform Settings 변경과 파일 작업은 사용자 이름(`api:<user>`로 기록), CLI 명령어는 `local` 칩(`cli:local`로 기록) |
+| **Actor** | 웹 콘솔에서 한 작업은 `console`(`api:console`로 기록), Platform Settings 변경과 파일 작업은 사용자 이름(`api:<user>`로 기록), CLI 명령어는 `local` 칩(`cli:local`로 기록). 접속 기록의 플레이어 이름 칩은 **Players** 페이지로 연결됩니다 |
 | **Target** | 서버, 월드, 플레이어 등 대상의 이름. 서버는 상세 페이지로, 플레이어는 Players 페이지로 연결됩니다 |
 | **Status** | **OK**(녹색) 또는 **Error**(빨간색) |
 
@@ -60,6 +60,8 @@ Admin 역할이든 User 역할이든 로그인한 모든 사용자가 감사 로
 - 페이지당 25, 50(기본값), 100행 중에서 고를 수 있습니다.
 
 서버의 **Activity** 탭은 한 서버에 대해 같은 테이블을 Target 컬럼 없이 보여주며, **Action** 필터, 상태 토글, 이 페이지로 이동하는 **View Full History** 링크가 있습니다 ([웹 콘솔 가이드](web-console.md#activity-탭) 참조).
+
+대시보드의 **Recent Activity**에는 접속 액션과 서버 이름이 표시되고, 아래 줄에 플레이어 이름이 표시됩니다. CSV와 JSON에는 저장된 수행자, 액션, 세부 정보가 포함됩니다.
 
 ## 로그 상세
 
@@ -91,11 +93,11 @@ JSON 파일에는 `exportedAt`, `filters`, `total`, `logs` 배열이 들어 있�
 
 | 색상 | 액션 |
 |------|------|
-| 녹색 | Create, Whitelist Add, Unban, Tailscale Setup |
+| 녹색 | Player Join, Create, Whitelist Add, Unban, Tailscale Setup |
 | 빨간색 | Delete, Ban, Kick |
 | 파란색 | Start, Op, Playit Start, Tailscale Start |
 | 황색 | Stop, Whitelist Remove, Deop, Platform Settings, Playit Stop, Tailscale Stop |
-| 보라색 | Restart, Router Restart |
+| 보라색 | Player Leave, Restart, Router Restart |
 | 회색 | Purge, 그리고 전용 레이블이 없는 모든 액션 (`world.create`처럼 이름으로 표시) |
 
 ## 오래된 로그 삭제

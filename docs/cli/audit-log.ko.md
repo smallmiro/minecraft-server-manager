@@ -7,11 +7,24 @@
 CLI와 mcctl-api(웹 콘솔도 제공)가 감사 로그를 기록합니다. 예를 들어 다음 작업이 기록됩니다:
 
 - **서버**: 생성, 삭제, 시작, 중지, 재시작, 설정 및 호스트명 변경
-- **플레이어**: 화이트리스트, 차단/차단 해제, OP 부여/제거와 OP 레벨, 강제 퇴장
+- **플레이어**: 접속, 퇴장, 화이트리스트, 차단/차단 해제, OP 부여/제거와 OP 레벨, 강제 퇴장
 - **월드, 모드 등**: 월드 변경과 지도 렌더링, 모드, playit.gg, Tailscale 사이드카 변경, 라우터 재시작, 플랫폼 설정, 파일 브라우저 작업, 백업 및 설정 스냅샷 일정
 - **감사 유지보수**: 로그 삭제 작업
 
 로그는 SQLite 데이터베이스 `<root>/data/audit.db`(기본값 `~/minecraft-servers/data/audit.db`)에 저장됩니다. 오래된 항목은 `mcctl audit purge`를 실행하거나 [자동 정리](#설정)를 켰을 때만 삭제됩니다.
+
+### 플레이어 접속 기록
+
+`player.join`과 `player.leave`는 Minecraft 서버 접속과 퇴장을 기록합니다. 서버 이름이나 `player:Steve`처럼 저장된 수행자로 필터링할 수 있습니다.
+
+```bash
+mcctl audit list --action player.join --target survival
+mcctl audit list --action player.leave --actor player:Steve
+```
+
+`mcctl audit list`와 `mcctl audit stats`는 감사 데이터베이스를 조회하기 전에 최근 컨테이너 로그를 읽습니다. CLI만 설치한 환경에서도 동작합니다. Docker나 세션 데이터베이스를 사용할 수 없어도 감사 데이터베이스에 접근할 수 있으면 기존 기록을 조회합니다.
+
+정상 퇴장은 컨테이너 로그 시각과 `cause: "disconnect"`를 기록합니다. 마지막 로그를 읽은 뒤에도 열린 세션이 남아 있으면 서버 중지 감지 시각과 `cause: "server_stop"`을 기록합니다. 일치하는 세션이 있으면 퇴장 기록에 `joinedAt`과 `durationSeconds`도 포함됩니다.
 
 ## 명령어
 
@@ -43,7 +56,7 @@ mcctl audit list [옵션]
 | 접두사 | 액션 |
 |--------|------|
 | `server.` | `create`, `delete`, `start`, `stop`, `restart`, `config`, `hostname` |
-| `player.` | `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
+| `player.` | `join`, `leave`, `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
 | `world.` | `create`, `delete`, `assign`, `release`, `map.render` |
 | `mod.` | `add`, `remove` |
 | `playit.` | `start`, `stop` |

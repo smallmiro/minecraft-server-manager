@@ -35,15 +35,15 @@ The **Filters** panel can be collapsed, shows how many filters are active, and h
 | Filter | Description |
 |--------|-------------|
 | **From** / **To** | Date range in whole days (UTC) |
-| **Action** | One action: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start or Tailscale Stop. Choosing a target type narrows the list to server or player actions |
+| **Action** | One action: Create, Delete, Start, Stop, Restart, Player Join, Player Leave, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start or Tailscale Stop. Choosing a target type narrows the list to server or player actions |
 | **Target type** | **All**, **Server** or **Player** |
 | **Status** | **All**, **Success** or **Failure** |
 | **Target Name** | Exact name of the target, such as a server, world or player |
-| **Actor** | Exact actor as recorded, for example `api:console` or `cli:local` |
+| **Actor** | Exact actor as recorded, for example `player:Steve`, `api:console` or `cli:local` |
 
 Other recorded actions (worlds, backups and their schedules, config snapshots, mods, files) are not in the **Action** list. Find them with **Target Name** or **Actor**, or with [`mcctl audit list --action <action>`](../cli/audit-log.md#mcctl-audit-list).
 
-Player actions done in the web console are recorded with the server as the target and the player name in the details; the CLI records the player as the target. The **Player** target type therefore shows only player actions from the CLI.
+Player actions done in the web console are recorded with the server as the target and the player name in the details; the CLI records the player as the target. For connection history, select **Server** as the target type and **Player Join** or **Player Leave** as the action. The target is the server and the actor is stored as `player:<username>`.
 
 ## Log Table
 
@@ -51,7 +51,7 @@ Player actions done in the web console are recorded with the server as the targe
 |--------|-------------|
 | **Timestamp** | Relative time such as "21m ago"; hover for the exact time |
 | **Action** | Action label in a colored chip (see [Action Colors](#action-colors)) |
-| **Actor** | `console` for actions from the web console (recorded as `api:console`), the user name for Platform Settings changes and file operations (recorded as `api:<user>`), and a `local` chip for CLI commands (recorded as `cli:local`) |
+| **Actor** | `console` for actions from the web console (recorded as `api:console`), the user name for Platform Settings changes and file operations (recorded as `api:<user>`), and a `local` chip for CLI commands (recorded as `cli:local`). A connection entry shows the player name in a chip linked to **Players** |
 | **Target** | Name of the target, such as a server, world or player. A server links to its detail page, a player to the Players page |
 | **Status** | **OK** (green) or **Error** (red) |
 
@@ -60,6 +60,8 @@ Player actions done in the web console are recorded with the server as the targe
 - Choose 25, 50 (default) or 100 rows per page.
 
 The server **Activity** tab shows the same table for one server, without the Target column, with an **Action** filter, a status toggle and a **View Full History** link to this page (see the [Web Console Guide](web-console.md#activity-tab)).
+
+The dashboard **Recent Activity** feed shows the server name alongside the connection action and the player name on the line below. CSV and JSON exports preserve the recorded actor, action and details.
 
 ## Log Details
 
@@ -91,11 +93,11 @@ The JSON file contains `exportedAt`, `filters`, `total` and the `logs` array.
 
 | Color | Actions |
 |-------|---------|
-| Green | Create, Whitelist Add, Unban, Tailscale Setup |
+| Green | Player Join, Create, Whitelist Add, Unban, Tailscale Setup |
 | Red | Delete, Ban, Kick |
 | Blue | Start, Op, Playit Start, Tailscale Start |
 | Amber | Stop, Whitelist Remove, Deop, Platform Settings, Playit Stop, Tailscale Stop |
-| Purple | Restart, Router Restart |
+| Purple | Player Leave, Restart, Router Restart |
 | Gray | Purge, and every action without its own label (shown by its name, such as `world.create`) |
 
 ## Purging Old Logs
