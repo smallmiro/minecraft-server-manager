@@ -98,8 +98,8 @@ describe('TailscaleSection', () => {
 
   describe('running', () => {
     it('shows the status rows, console URL and PROXY state', () => {
-      mockStatus(configured());
-      render(<TailscaleSection isAdmin proxyProtocol />);
+      mockStatus({ ...configured(), proxyProtocol: true });
+      render(<TailscaleSection isAdmin />);
       expect(screen.getByText('https://mcctl.tail1234.ts.net')).toBeInTheDocument();
       expect(screen.getByText('100.100.1.2')).toBeInTheDocument();
       expect(screen.getByText('mcctl.tail1234.ts.net')).toBeInTheDocument();
@@ -108,16 +108,16 @@ describe('TailscaleSection', () => {
     });
 
     it('shows Waiting for mc-router while PROXY is pending', () => {
-      mockStatus(configured());
-      render(<TailscaleSection isAdmin proxyProtocol={false} proxyProtocolPending />);
+      mockStatus({ ...configured(), proxyProtocol: false, proxyProtocolPending: true });
+      render(<TailscaleSection isAdmin />);
       expect(screen.getByText('Waiting for mc-router')).toBeInTheDocument();
       expect(screen.queryByText('On')).not.toBeInTheDocument();
       expect(screen.getByText('mcctl tailscale start')).toBeInTheDocument();
     });
 
     it('shows Off when PROXY is neither on nor pending', () => {
-      mockStatus(configured());
-      render(<TailscaleSection isAdmin proxyProtocol={false} />);
+      mockStatus({ ...configured(), proxyProtocol: false, proxyProtocolPending: false });
+      render(<TailscaleSection isAdmin />);
       expect(screen.getByText('Off')).toBeInTheDocument();
       expect(screen.queryByText('Waiting for mc-router')).not.toBeInTheDocument();
     });

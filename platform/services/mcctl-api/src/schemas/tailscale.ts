@@ -25,6 +25,12 @@ export const TailscaleStatusResponseSchema = Type.Object({
   /** .env TAILSCALE_CONSOLE_URL */
   consoleUrl: Nullable(Type.String()),
   agent: TailscaleAgentStatusSchema,
+  proxyProtocol: Type.Boolean(),
+  proxyProtocolPending: Type.Boolean(),
+  routing: Type.Optional(Type.Object({
+    dockerIPv4: Nullable(Type.String()),
+    trustedProxies: Nullable(Type.String()),
+  })),
 });
 
 export const TailscaleSetupRequestSchema = Type.Object({

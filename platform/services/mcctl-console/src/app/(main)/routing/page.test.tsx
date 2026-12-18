@@ -123,8 +123,7 @@ describe('RoutingPage', () => {
     } as any);
     renderComponent();
     expect(screen.getByLabelText('Tailscale summary')).toHaveTextContent('100.100.1.2');
-    expect(screen.getByText('PROXY Protocol')).toBeInTheDocument();
-    expect(screen.getByText('On')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Tailscale remote access' })).not.toBeInTheDocument();
   });
 
   it('renders one hero and matched loading panels', () => {
@@ -278,10 +277,10 @@ describe('RoutingPage', () => {
     expect(screen.getByRole('region', { name: 'Playit tunnel' })).toBeInTheDocument();
   });
 
-  it('orders the access cards Gateway, Tailscale, then resolver over playit (#924)', () => {
+  it('orders the access cards Gateway, resolver, and playit', () => {
     mockLoaded();
     renderComponent();
-    const names = ['mc-router Gateway', 'Tailscale remote access', 'Hostname resolver', 'Playit tunnel'];
+    const names = ['mc-router Gateway', 'Hostname resolver', 'Playit tunnel'];
     const all = screen.getAllByRole('region');
     const indexes = names.map((name) => all.indexOf(screen.getByRole('region', { name })));
     expect(indexes).toEqual([...indexes].sort((a, b) => a - b));

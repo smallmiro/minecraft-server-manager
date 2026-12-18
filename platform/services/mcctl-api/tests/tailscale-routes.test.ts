@@ -51,9 +51,11 @@ describe('Tailscale routes (#902)', () => {
   const start = vi.fn();
   const stop = vi.fn();
   const status = vi.fn();
+  const routerEnv = vi.fn();
   const files = {
     readEnv: vi.fn(),
     loadConfig: vi.fn(),
+    routerHasProxyEnv: () => true,
   };
 
   beforeEach(async () => {
@@ -62,6 +64,7 @@ describe('Tailscale routes (#902)', () => {
     start.mockReset().mockResolvedValue(sync);
     stop.mockReset().mockResolvedValue(undefined);
     status.mockReset().mockResolvedValue(agentStatus);
+    routerEnv.mockReset().mockResolvedValue(null);
     files.readEnv.mockReset().mockReturnValue(
       new Map([
         ['TAILSCALE_AUTH_KEY', SENTINEL],
@@ -73,7 +76,7 @@ describe('Tailscale routes (#902)', () => {
     app = await buildApp({
       logger: true,
       container: {
-        tailscaleAgent: () => ({ status }) as never,
+        tailscaleAgent: () => ({ status, routerEnv }) as never,
         tailscaleFiles: () => files as never,
         setupTailscaleUseCase: () => ({ execute: setup }),
         startTailscaleUseCase: () => ({ execute: start }),
@@ -99,6 +102,8 @@ describe('Tailscale routes (#902)', () => {
         hostname: 'mcctl',
         consoleUrl: 'https://mcctl.tail1.ts.net',
         agent: agentStatus,
+        proxyProtocol: false,
+        proxyProtocolPending: false,
       });
       expect(res.body).not.toContain(SENTINEL);
     });
@@ -131,6 +136,19 @@ describe('Tailscale routes (#902)', () => {
       files.readEnv.mockReturnValue(new Map());
       const res = await app.inject({ method: 'GET', url: '/api/tailscale/status' });
       expect(res.json()).toMatchObject({ configured: false, hostname: null, consoleUrl: null });
+    });
+
+    it('reports PROXY as pending when the router is stopped', async () => {
+      files.readEnv.mockReturnValue(new Map([
+        ['ROUTER_RECEIVE_PROXY_PROTOCOL', 'true'],
+        ['TAILSCALE_IPV4', '172.28.255.254'],
+      ]));
+      status.mockResolvedValue({ ...agentStatus, serveProxyProtocol: true });
+      routerEnv.mockResolvedValue({ running: false, receive: true, trusted: ['172.28.255.254/32'] });
+
+      const res = await app.inject({ method: 'GET', url: '/api/tailscale/status' });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ proxyProtocol: false, proxyProtocolPending: true });
     });
 
     it('503 when the runtime cannot be asked', async () => {

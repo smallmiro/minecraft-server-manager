@@ -887,7 +887,7 @@ A sticky bar with **Discard** and **Save Changes** appears when any field is cha
 | Servers | **Stop, then start** each server (Servers page, or `mcctl stop <name> && mcctl start <name>`). **Restart does not reload `.env`.** mc-router auto-scale wakes an existing container with its old environment, so a recreate through start is required |
 | Router | `mcctl router start` (not `restart`) |
 | playit | Stop, then start the playit agent on the Routing page, or `mcctl playit stop && mcctl playit start` |
-| Tailscale | Stop, then start the sidecar on the Routing page (**Remote Access (Tailscale)**), or `mcctl tailscale stop && mcctl tailscale start`, so the container is recreated |
+| Tailscale | Stop, then start the sidecar in Settings (**Remote Access (Tailscale)**), or `mcctl tailscale stop && mcctl tailscale start`, so the container is recreated |
 | API | `mcctl console service restart --api`. Settings backed by mcctl-api show a "restart pending" chip until it restarts |
 | Console | `mcctl console service restart --console` (this also restarts mcctl-api). Nobody is signed out unless the session secret changed |
 | Next create | Applies to servers created after this change. Existing server hostnames are unchanged |

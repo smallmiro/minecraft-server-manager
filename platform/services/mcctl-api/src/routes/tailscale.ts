@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import { AuditActionEnum, RuntimeUnavailableError, TailscaleError, type TailscaleErrorCode } from '@minecraft-docker/shared';
+import { AuditActionEnum, RuntimeUnavailableError, TailscaleError, tailscaleProxyState, type TailscaleErrorCode } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { sendRuntimeUnavailable } from '../lib/runtime-unavailable.js';
 import {
@@ -117,12 +117,26 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
   }, async (request, reply) => {
     try {
       const files = fastify.container.tailscaleFiles();
-      const { authUrl, ...rest } = await fastify.container.tailscaleAgent().status();
+      const sidecar = fastify.container.tailscaleAgent();
+      const status = await sidecar.status();
+      const { authUrl, ...rest } = status;
       // The login URL lets whoever holds it register the node: admins only
-      const agent = request.headers['x-role'] === 'admin' && authUrl ? { ...rest, authUrl } : rest;
+      const isAdmin = request.headers['x-role'] === 'admin';
+      const agent = isAdmin && authUrl ? { ...rest, authUrl } : rest;
       const env = files.readEnv();
+      const configured = files.loadConfig()?.tailscaleEnabled === true;
+      const proxy = configured
+        ? await tailscaleProxyState({ agent: sidecar, files }, status)
+        : { proxyProtocol: false, proxyProtocolPending: false };
       return reply.send({
-        configured: files.loadConfig()?.tailscaleEnabled === true,
+        configured,
+        ...proxy,
+        ...(isAdmin ? {
+          routing: {
+            dockerIPv4: env.get('TAILSCALE_IPV4') || null,
+            trustedProxies: env.get('ROUTER_TRUSTED_PROXIES') || null,
+          },
+        } : {}),
         hostname: env.get('TAILSCALE_HOSTNAME') || null,
         consoleUrl: env.get('TAILSCALE_CONSOLE_URL') || null,
         agent,

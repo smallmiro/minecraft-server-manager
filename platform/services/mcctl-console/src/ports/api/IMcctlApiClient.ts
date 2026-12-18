@@ -607,6 +607,9 @@ export interface TailscaleStatus {
   hostname: string | null;
   consoleUrl: string | null;
   agent: TailscaleAgentInfo;
+  proxyProtocol?: boolean;
+  proxyProtocolPending?: boolean;
+  routing?: { dockerIPv4: string | null; trustedProxies: string | null };
 }
 
 export interface TailscaleSetupRequest {

@@ -91,23 +91,27 @@ function SetupDialog({
   onClose,
   onDone,
   currentHostname,
+  defaultProxyProtocol = true,
 }: {
   open: boolean;
   onClose: () => void;
   onDone: (r: TailscaleSetupResult) => void;
   currentHostname?: string | null;
+  defaultProxyProtocol?: boolean;
 }) {
   const setup = useSetupTailscale();
   const [authKey, setAuthKey] = useState('');
   // null = untouched: shown as the current hostname (else mcctl) and left out of the request
   const [editedHostname, setHostname] = useState<string | null>(null);
   const hostname = editedHostname ?? (currentHostname || 'mcctl');
-  const [proxyProtocol, setProxyProtocol] = useState(true);
+  const [proxyOverride, setProxyProtocol] = useState<boolean>();
+  const proxyProtocol = proxyOverride ?? defaultProxyProtocol;
   const [recreateRouter, setRecreateRouter] = useState(true);
 
   const close = () => {
     setAuthKey('');
     setHostname(null);
+    setProxyProtocol(undefined);
     setup.reset();
     onClose();
   };
@@ -119,6 +123,7 @@ function SetupDialog({
         onSuccess: (result) => {
           setAuthKey('');
           setHostname(null);
+          setProxyProtocol(undefined);
           onDone(result);
           onClose();
         },
@@ -249,17 +254,7 @@ function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onD
   );
 }
 
-export function TailscaleSection({
-  isAdmin = false,
-  proxyProtocol,
-  proxyProtocolPending,
-}: {
-  isAdmin?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocol` (effective: serve sends it and the router accepts the sidecar) */
-  proxyProtocol?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocolPending` (wanted, not active yet) */
-  proxyProtocolPending?: boolean;
-}) {
+export function TailscaleSection({ isAdmin = false }: { isAdmin?: boolean }) {
   const { data, isLoading, error } = useTailscaleStatus();
   const start = useStartTailscale();
   const stop = useStopTailscale();
@@ -323,7 +318,7 @@ export function TailscaleSection({
     );
   }
 
-  const agent = data.agent;
+  const { agent, proxyProtocol, proxyProtocolPending } = data;
   const isRunning = agent?.containerStatus === 'running';
   const needsLogin = agent?.backendState === 'NeedsLogin';
   const pending = start.isPending || stop.isPending;
@@ -389,11 +384,9 @@ export function TailscaleSection({
                 {start.isPending ? 'Starting...' : 'Start'}
               </Button>
             )}
-            {needsLogin && (
-              <Button variant="outlined" size="small" onClick={() => setSetupOpen(true)} sx={{ fontSize: 12 }}>
-                Set up again
-              </Button>
-            )}
+            <Button variant="outlined" size="small" onClick={() => setSetupOpen(true)} disabled={pending}>
+              {needsLogin ? 'Set up again' : 'Edit Tailscale settings'}
+            </Button>
             <Button
               component="a"
               href="https://login.tailscale.com/admin/machines"
@@ -444,13 +437,32 @@ export function TailscaleSection({
             </TableBody>
           </Table>
         </Box>
+        {isAdmin && data.routing && (
+          <Box component="details" sx={{ mt: 1 }}>
+            <Box component="summary">Network details</Box>
+            <Table size="small">
+              <TableBody>
+                <Row label="Docker address"><Mono value={data.routing.dockerIPv4} /></Row>
+                <Row label="Trusted proxies"><Mono value={data.routing.trustedProxies} /></Row>
+              </TableBody>
+            </Table>
+          </Box>
+        )}
         {isAdmin && !proxyProtocol && proxyProtocolPending && (
           <Alert severity="info" sx={{ mt: 2 }}>
             PROXY protocol is not active yet. Run <code>mcctl tailscale start</code>: it turns it on or says what mc-router needs.
           </Alert>
         )}
       </CardContent>
-      {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />}
+      {isAdmin && (
+        <SetupDialog
+          open={setupOpen}
+          onClose={() => setSetupOpen(false)}
+          onDone={setResult}
+          currentHostname={data.hostname}
+          defaultProxyProtocol={proxyProtocol === undefined ? true : proxyProtocol || proxyProtocolPending}
+        />
+      )}
       <Dialog open={stopOpen} onClose={stop.isPending ? undefined : () => setStopOpen(false)} aria-labelledby="ts-stop-title">
         <DialogTitle id="ts-stop-title">Stop Tailscale?</DialogTitle>
         <DialogContent>

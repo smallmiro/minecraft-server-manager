@@ -887,7 +887,7 @@ playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩�
 | Servers | 각 서버를 **stop 후 start** (Servers 페이지 또는 `mcctl stop <name> && mcctl start <name>`). **Restart는 `.env`를 다시 읽지 않습니다.** mc-router auto-scale은 기존 컨테이너를 이전 환경 그대로 깨우므로, start를 통한 재생성이 필요합니다 |
 | Router | `mcctl router start` (`restart`가 아님) |
 | playit | Routing 페이지에서 playit 에이전트를 stop 후 start하거나 `mcctl playit stop && mcctl playit start` |
-| Tailscale | Routing 페이지(**Remote Access (Tailscale)**)에서 사이드카를 stop 후 start하거나 `mcctl tailscale stop && mcctl tailscale start`로 컨테이너를 재생성 |
+| Tailscale | Settings의 **Remote Access (Tailscale)** 카드에서 사이드카를 stop 후 start하거나 `mcctl tailscale stop && mcctl tailscale start`로 컨테이너를 재생성 |
 | API | `mcctl console service restart --api`. mcctl-api가 사용하는 설정은 재시작 전까지 "restart pending" 칩이 표시됩니다 |
 | Console | `mcctl console service restart --console` (mcctl-api도 함께 재시작됩니다). 세션 시크릿을 바꾸지 않았다면 아무도 로그아웃되지 않습니다 |
 | Next create | 이 변경 이후 생성하는 서버에 적용됩니다. 기존 서버의 호스트명은 바뀌지 않습니다 |

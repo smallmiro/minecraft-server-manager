@@ -3,6 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SettingsPage from './page';
 import { useSession } from '@/lib/auth-client';
 
+vi.mock('@/hooks/useTailscale', () => ({
+  useTailscaleStatus: () => ({
+    isLoading: false,
+    data: { configured: false, hostname: null, consoleUrl: null },
+  }),
+  useSetupTailscale: () => ({ reset: vi.fn(), isPending: false }),
+  useStartTailscale: () => ({ isPending: false }),
+  useStopTailscale: () => ({ isPending: false }),
+}));
+
 vi.mock('@/lib/auth-client', () => ({ useSession: vi.fn() }));
 
 vi.mock('@/components/settings', () => ({
@@ -64,6 +74,22 @@ describe('SettingsPage', () => {
     const platform = screen.getByTestId('platform-section');
     const profile = screen.getByRole('region', { name: 'Profile settings' });
     expect(platform.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('lets administrators open Tailscale setup from the settings link target', () => {
+    asRole('admin');
+    render(<SettingsPage />);
+
+    expect(document.getElementById('tailscale')).toContainElement(
+      screen.getByRole('button', { name: 'Set up Tailscale' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('keeps Tailscale setup out of regular user settings', () => {
+    render(<SettingsPage />);
+    expect(screen.queryByRole('button', { name: 'Set up Tailscale' })).not.toBeInTheDocument();
   });
 
   it('preserves success feedback from settings sections', () => {

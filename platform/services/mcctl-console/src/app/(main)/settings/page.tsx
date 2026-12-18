@@ -12,6 +12,7 @@ import {
   AccountInfoSection,
   PlatformSettingsSection,
 } from '@/components/settings';
+import { TailscaleSection } from '@/components/settings/TailscaleSection';
 import { useSession } from '@/lib/auth-client';
 
 const embeddedCardSx = {
@@ -60,7 +61,14 @@ export default function SettingsPage() {
         icon={<SettingsIcon />}
       />
 
-      {isAdmin && <PlatformSettingsSection onSuccess={handleSuccess} onError={handleError} />}
+      {isAdmin && (
+        <>
+          <section id="tailscale" aria-label="Tailscale settings">
+            <TailscaleSection isAdmin />
+          </section>
+          <PlatformSettingsSection onSuccess={handleSuccess} onError={handleError} />
+        </>
+      )}
 
       <BentoGrid aria-label="Account settings">
         <BentoPanel
