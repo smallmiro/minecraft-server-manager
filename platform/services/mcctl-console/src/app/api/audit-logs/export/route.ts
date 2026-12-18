@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { apiUserHeader } from '@/lib/api-user-header';
+import type { AuditLogEntry, AuditLogListResponse } from '@/types/audit-log';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
  * Maximum number of rows to export
  */
 const MAX_EXPORT_ROWS = 5000;
+const API_PAGE_SIZE = 200;
 
 /**
  * GET /api/audit-logs/export
@@ -36,42 +38,47 @@ export async function GET(request: NextRequest) {
         apiParams.set(key, value);
       }
     });
-    apiParams.set('limit', String(MAX_EXPORT_ROWS));
-    apiParams.delete('offset');
+    apiParams.set('limit', String(API_PAGE_SIZE));
 
     const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
     const apiKey = process.env.MCCTL_API_KEY || '';
 
-    const response = await fetch(
-      `${apiUrl}/api/audit-logs?${apiParams.toString()}`,
-      {
-        headers: {
-          'X-API-Key': apiKey,
-          'X-User': apiUserHeader(session.user),
-          'X-Role': session.user.role || 'user',
-        },
+    const requestHeaders = {
+      'X-API-Key': apiKey,
+      'X-User': apiUserHeader(session.user),
+      'X-Role': session.user.role || 'user',
+    };
+    const logs: AuditLogEntry[] = [];
+    let filters: AuditLogListResponse['filters'] | undefined;
+
+    for (let offset = 0; offset < MAX_EXPORT_ROWS; offset += API_PAGE_SIZE) {
+      apiParams.set('offset', String(offset));
+      const response = await fetch(`${apiUrl}/api/audit-logs?${apiParams}`, {
+        headers: requestHeaders,
+        signal: request.signal,
+      });
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({
+          error: 'UnknownError',
+          message: response.statusText,
+        }));
+        return NextResponse.json(errorBody, { status: response.status });
       }
-    );
 
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => ({
-        error: 'UnknownError',
-        message: response.statusText,
-      }));
-      return NextResponse.json(errorBody, { status: response.status });
+      const page: AuditLogListResponse = await response.json();
+      filters ??= page.filters;
+      logs.push(...page.logs);
+      if (page.logs.length < API_PAGE_SIZE || logs.length >= page.total) break;
     }
-
-    const data = await response.json();
-    const logs = data.logs || [];
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 
     if (format === 'csv') {
       // Generate CSV
       const csvHeader = 'ID,Timestamp,Action,Actor,Target Type,Target Name,Status,Error Message,Details';
-      const csvRows = logs.map((log: Record<string, unknown>) => {
+      const csvRows = logs.map((log) => {
         const details = log.details ? JSON.stringify(log.details).replace(/"/g, '""') : '';
-        const errorMessage = (log.errorMessage as string || '').replace(/"/g, '""');
+        const errorMessage = (log.errorMessage ?? '').replace(/"/g, '""');
         return [
           log.id,
           log.timestamp,
@@ -98,7 +105,7 @@ export async function GET(request: NextRequest) {
     // JSON format
     const jsonExport = {
       exportedAt: new Date().toISOString(),
-      filters: data.filters,
+      filters,
       total: logs.length,
       logs,
     };
