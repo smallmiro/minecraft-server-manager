@@ -41,7 +41,7 @@ describe('mcctl audit player connection sync', () => {
       '2026-12-18T08:10:00.000Z [08:10:00] [Server thread/INFO]: Steve left the game'
     );
     expect(await auditCommand({ root, subcommand: 'stats' })).toBe(0);
-    expect(output.mock.calls.flat().join('\n')).toMatch(/player\.leave:\s+1/);
+    expect(output.mock.calls.flat().join('\n')).toMatch(/player\.leave\s+1/);
 
     output.mockClear();
     runtime.failure = 'unavailable';
