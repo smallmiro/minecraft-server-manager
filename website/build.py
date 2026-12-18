@@ -28,12 +28,12 @@ META = {
     "en": {},
     "ko": {
         "title": "mcctl — Minecraft Server Manager: 포트 하나로 여러 자바 서버 운영",
-        "description": "mcctl은 직접 호스팅하는 모든 마인크래프트 자바 서버를 Docker로 띄워 포트 하나로 운영하는 오픈소스 서버 관리 도구입니다. 플레이어가 접속하면 서버가 켜지고, 아무도 없으면 꺼집니다. CLI와 웹 콘솔을 제공합니다.",
+        "description": "mcctl은 직접 호스팅하는 모든 마인크래프트 자바 서버를 Docker로 띄워 포트 하나로 운영하는 오픈소스 서버 관리 도구입니다. 플레이어가 접속하면 서버가 켜지고, 아무도 없으면 꺼집니다. Linux, macOS, Windows 11(WSL 2 프리뷰)에서 CLI와 웹 콘솔로 관리하세요.",
         "og_description": "Docker로 띄우고, 플레이어가 오면 깨웁니다.",
     },
     "ja": {
         "title": "mcctl — Minecraft Server Manager: ひとつのポートで複数の Java サーバーを運用",
-        "description": "mcctl は、ホストしているすべての Minecraft Java サーバーを Docker で動かし、ひとつのポートで運用するオープンソースのサーバー管理ツールです。プレイヤーが接続するとサーバーが起動し、誰もいなくなると停止します。CLI と Web コンソール付き。",
+        "description": "mcctl は、ホストしているすべての Minecraft Java サーバーを Docker で動かし、ひとつのポートで運用するオープンソースのサーバー管理ツールです。プレイヤーが接続するとサーバーが起動し、誰もいなくなると停止します。Linux、macOS、Windows 11（WSL 2 プレビュー）に対応。",
         "og_description": "Docker で動かし、プレイヤーが来たら起こす。",
     },
 }
