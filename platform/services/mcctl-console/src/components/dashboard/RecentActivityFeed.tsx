@@ -14,6 +14,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Link from 'next/link';
 import { AuditLogActionChip } from '@/components/audit-logs/AuditLogActionChip';
 import { AuditLogStatusChip } from '@/components/audit-logs/AuditLogStatusChip';
+import { formatAuditActor } from '@/types/audit-log';
 import { useRecentActivity } from '@/hooks/useAuditLogs';
 import { BentoPanel, BentoPanelHeader } from '@/components/bento';
 import { getActivityDotColor } from './activityDot';
@@ -151,7 +152,7 @@ export function RecentActivityFeed({ maxItems = 5 }: RecentActivityFeedProps) {
                   secondary={
                     <Tooltip title={formatAbsoluteTime(log.timestamp)} arrow>
                       <Typography variant="caption" component="span" color="text.disabled" noWrap sx={{ display: 'block' }}>
-                        {log.actor.replace('api:', '').replace('cli:', '')} · {formatRelativeTime(log.timestamp)}
+                        {formatAuditActor(log.actor)} · {formatRelativeTime(log.timestamp)}
                       </Typography>
                     </Tooltip>
                   }

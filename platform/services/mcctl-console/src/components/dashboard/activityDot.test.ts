@@ -25,6 +25,11 @@ describe('getActivityDotColor', () => {
     expect(getActivityDotColor(action)).toBe('secondary.main');
   });
 
+  it('distinguishes joins from leaves', () => {
+    expect(getActivityDotColor('player.join')).toBe('info.main');
+    expect(getActivityDotColor('player.leave')).toBe('text.disabled');
+  });
+
   it('maps failed entries to error regardless of the action', () => {
     expect(getActivityDotColor('server.start', 'failure')).toBe('error.main');
     expect(getActivityDotColor('backup.push', 'failure')).toBe('error.main');

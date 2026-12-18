@@ -1,4 +1,5 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vitest';
+import Database from 'better-sqlite3';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -101,6 +102,25 @@ describe('SqliteAuditLogRepository retention default (#673)', () => {
   test('deletes entries older than 90 days on open with no settings', async () => {
     expect(await idsAfterOpen()).toEqual(['new']);
   });
+
+  test('keeps audit history readable while another connection locks retention writes', async () => {
+    const writer = new Database(dbPath);
+    const repo = new SqliteAuditLogRepository(dbPath);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      writer.exec('BEGIN IMMEDIATE');
+      expect((await repo.findAll()).map((log) => log.id)).toContain('new');
+      writer.exec('ROLLBACK');
+
+      // A later successful write retries the cleanup deferred during open.
+      await repo.log(entry({ id: 'after-lock' }));
+      expect(await repo.findById('old')).toBeNull();
+    } finally {
+      warn.mockRestore();
+      repo.close();
+      writer.close();
+    }
+  }, 15_000);
 
   test('an invalid AUDIT_RETENTION_DAYS falls back to 90', async () => {
     process.env.AUDIT_RETENTION_DAYS = 'abc';

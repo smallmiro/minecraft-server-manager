@@ -3,7 +3,7 @@ import fp from 'fastify-plugin';
 import { join } from 'node:path';
 import {
   containerExistsAsync,
-  getAllServersAsync,
+  getConfiguredServers,
   getContainerStatusAsync,
   serverExistsAsync,
   OpLevel,
@@ -54,7 +54,7 @@ import { config } from '../config/index.js';
 import { PlayerFileService } from '../services/PlayerFileService.js';
 import { OpsJsonService } from '../services/OpsJsonService.js';
 import { writeAuditLog } from '../services/audit-log-service.js';
-import { PlayerSessionCollectorService, runtimeLogFetcher } from '../services/player-session-collector.js';
+import { PlayerSessionCollectorService } from '../services/player-session-collector.js';
 import { AuditActionEnum } from '@minecraft-docker/shared';
 
 // Route interfaces
@@ -149,11 +149,10 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // Background collector: every 30s, ingest each defined server's log lines
   // into session history (#528, Phase 4). Skipped in tests to avoid spawning
   // `docker` calls / a lingering interval outside app.close().
-  const sessionCollector = new PlayerSessionCollectorService(
+  const sessionCollector = PlayerSessionCollectorService.forRuntime(
     playerSessionUseCase,
-    () => getAllServersAsync(join(config.mcctlRoot, 'servers')),
-    getContainerStatusAsync,
-    runtimeLogFetcher(fastify.container.containerRuntime()),
+    fastify.container.containerRuntime(),
+    () => getConfiguredServers(join(config.mcctlRoot, 'servers')),
     fastify.log
   );
   if (config.nodeEnv !== 'test') {

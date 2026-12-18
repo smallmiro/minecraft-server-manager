@@ -21,6 +21,7 @@ function createMockSessions() {
   return {
     ingestLogLines: vi.fn().mockResolvedValue(undefined),
     markServerStopped: vi.fn().mockResolvedValue(undefined),
+    hasOpenSessions: vi.fn().mockResolvedValue(false),
     getSessionHistory: vi.fn(),
     getCursor: vi.fn().mockResolvedValue(null),
   } satisfies IPlayerSessionUseCase;
@@ -95,6 +96,71 @@ describe('PlayerSessionCollectorService', () => {
     expect(fetchLogs).not.toHaveBeenCalled();
     expect(sessions.markServerStopped).toHaveBeenCalledWith('alpha', expect.any(Date));
     expect(sessions.ingestLogLines).not.toHaveBeenCalled();
+  });
+
+  it('drains the final log batch before closing sessions, once after running', async () => {
+    const service = createService();
+    await service.tick();
+    getStatus.mockResolvedValue('exited');
+    fetchLogs.mockResolvedValue(['final leave']);
+
+    await service.tick();
+    await service.tick();
+
+    expect(fetchLogs).toHaveBeenCalledTimes(2);
+    expect(sessions.ingestLogLines).toHaveBeenLastCalledWith('alpha', ['final leave']);
+    expect(sessions.ingestLogLines.mock.invocationCallOrder[1]).toBeLessThan(
+      sessions.markServerStopped.mock.invocationCallOrder[0]!
+    );
+  });
+
+  it('drains an already exited container with open sessions after restart', async () => {
+    getStatus.mockResolvedValue('exited');
+    sessions.hasOpenSessions.mockResolvedValueOnce(true);
+
+    await createService().tick();
+
+    expect(fetchLogs).toHaveBeenCalledOnce();
+    expect(sessions.ingestLogLines).toHaveBeenCalledOnce();
+    expect(sessions.markServerStopped).toHaveBeenCalledOnce();
+  });
+
+  it('closes sessions for a removed container without attempting to read its logs', async () => {
+    getStatus.mockResolvedValue('not_found');
+    sessions.hasOpenSessions.mockResolvedValue(true);
+
+    await createService().tick();
+
+    expect(fetchLogs).not.toHaveBeenCalled();
+    expect(sessions.markServerStopped).toHaveBeenCalledWith('alpha', expect.any(Date));
+  });
+
+  it('closes sessions when a previously running server disappears from discovery', async () => {
+    const service = createService();
+    await service.tick();
+    listServers.mockResolvedValue([]);
+    getStatus.mockResolvedValue('not_found');
+
+    await service.tick();
+    await service.tick();
+
+    expect(fetchLogs).toHaveBeenCalledOnce();
+    expect(sessions.markServerStopped).toHaveBeenCalledOnce();
+    expect(sessions.markServerStopped).toHaveBeenCalledWith('alpha', expect.any(Date));
+  });
+
+  it('retries a failed final log read before closing sessions', async () => {
+    getStatus.mockResolvedValue('exited');
+    sessions.hasOpenSessions.mockResolvedValue(true);
+    fetchLogs.mockRejectedValueOnce(new Error('read failed'));
+    const service = createService();
+
+    await service.tick();
+    expect(sessions.markServerStopped).not.toHaveBeenCalled();
+
+    await service.tick();
+    expect(sessions.ingestLogLines).toHaveBeenCalledOnce();
+    expect(sessions.markServerStopped).toHaveBeenCalledOnce();
   });
 
   it('continues collecting other servers when one server errors', async () => {

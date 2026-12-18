@@ -1,4 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { SqlitePlayerSessionRepository } from '../src/infrastructure/adapters/SqlitePlayerSessionRepository.js';
+import { SqliteAuditLogRepository } from '../src/infrastructure/adapters/SqliteAuditLogRepository.js';
+import type { AuditLogData } from '../src/domain/entities/AuditLog.js';
 import { PlayerSessionUseCase } from '../src/application/use-cases/PlayerSessionUseCase.js';
 import { PlayerSession } from '../src/domain/entities/PlayerSession.js';
 import type {
@@ -8,9 +14,11 @@ import type {
 
 function makeRepo(overrides: Partial<IPlayerSessionRepository> = {}): IPlayerSessionRepository {
   return {
+    applyLogBatch: vi.fn().mockResolvedValue([]),
+    hasOpenSessions: vi.fn().mockResolvedValue(false),
     recordJoin: vi.fn().mockResolvedValue(undefined),
-    recordLeave: vi.fn().mockResolvedValue(undefined),
-    closeOpenSessions: vi.fn().mockResolvedValue(undefined),
+    recordLeave: vi.fn().mockResolvedValue(null),
+    closeOpenSessions: vi.fn().mockResolvedValue([]),
     listSessions: vi.fn().mockResolvedValue([]),
     getSummary: vi
       .fn()
@@ -28,100 +36,144 @@ const LEAVE_LINE =
 
 describe('PlayerSessionUseCase', () => {
   describe('ingestLogLines', () => {
-    it('applies join/leave events in order and advances the cursor to the latest', async () => {
-      const repo = makeRepo();
-      const useCase = new PlayerSessionUseCase(repo);
+    let root: string;
+    let sessions: SqlitePlayerSessionRepository;
+    let audit: SqliteAuditLogRepository;
 
-      await useCase.ingestLogLines('myserver', [JOIN_LINE, LEAVE_LINE]);
-
-      expect(repo.recordJoin).toHaveBeenCalledWith(
-        'myserver',
-        'Steve',
-        new Date('2026-09-27T08:00:00.000Z')
-      );
-      expect(repo.recordLeave).toHaveBeenCalledWith(
-        'myserver',
-        'Steve',
-        new Date('2026-09-27T08:10:00.000Z')
-      );
-      expect(repo.setCursor).toHaveBeenCalledWith(
-        'myserver',
-        new Date('2026-09-27T08:10:00.000Z')
-      );
+    beforeEach(async () => {
+      vi.stubEnv('AUDIT_AUTO_CLEANUP', 'false');
+      root = await mkdtemp(join(tmpdir(), 'session-audit-'));
+      sessions = new SqlitePlayerSessionRepository(join(root, 'players.db'));
+      audit = new SqliteAuditLogRepository(join(root, 'audit.db'));
     });
 
-    it('ignores non-matching lines', async () => {
-      const repo = makeRepo();
-      const useCase = new PlayerSessionUseCase(repo);
-
-      await useCase.ingestLogLines('myserver', ['not a log line', JOIN_LINE]);
-
-      expect(repo.recordJoin).toHaveBeenCalledTimes(1);
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      sessions.close();
+      audit.close();
+      await rm(root, { recursive: true, force: true });
     });
 
-    it('skips events at or before the persisted cursor (dedupe on re-read)', async () => {
-      const repo = makeRepo({
-        getCursor: vi.fn().mockResolvedValue(new Date('2026-09-27T08:00:00.000Z')),
-      });
-      const useCase = new PlayerSessionUseCase(repo);
+    it('stores audit actions with log timestamps, player actor and matched session duration', async () => {
+      const useCase = new PlayerSessionUseCase(sessions, audit);
+      await useCase.ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE]);
 
-      await useCase.ingestLogLines('myserver', [JOIN_LINE, LEAVE_LINE]);
-
-      // JOIN_LINE's timestamp equals the cursor exactly -> skipped.
-      expect(repo.recordJoin).not.toHaveBeenCalled();
-      expect(repo.recordLeave).toHaveBeenCalledTimes(1);
-      expect(repo.setCursor).toHaveBeenCalledWith(
-        'myserver',
-        new Date('2026-09-27T08:10:00.000Z')
-      );
+      const entries = (await audit.findAll()).map((log) => log.toJSON());
+      expect(entries).toMatchObject([
+        {
+          action: 'player.leave', actor: 'player:Steve', targetType: 'server', targetName: 'survival',
+          details: { player: 'Steve', cause: 'disconnect', joinedAt: '2026-09-27T08:00:00.000Z', durationSeconds: 600 },
+          timestamp: '2026-09-27T08:10:00.000Z', status: 'success', errorMessage: null,
+        },
+        {
+          action: 'player.join', actor: 'player:Steve', targetType: 'server', targetName: 'survival',
+          details: { player: 'Steve' }, timestamp: '2026-09-27T08:00:00.000Z',
+          status: 'success', errorMessage: null,
+        },
+      ]);
+      expect(entries[0]?.id).toMatch(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+      expect(await useCase.getCursor('survival')).toEqual(new Date('2026-09-27T08:10:00Z'));
     });
 
-    it('does not move the cursor when every line is skipped/unmatched', async () => {
-      const repo = makeRepo({
-        getCursor: vi.fn().mockResolvedValue(new Date('2026-09-27T09:00:00.000Z')),
-      });
-      const useCase = new PlayerSessionUseCase(repo);
+    it('records an unmatched leave without inventing session metadata', async () => {
+      const useCase = new PlayerSessionUseCase(sessions, audit);
+      await useCase.ingestLogLines('survival', [LEAVE_LINE]);
 
-      await useCase.ingestLogLines('myserver', [JOIN_LINE, LEAVE_LINE, 'garbage']);
-
-      expect(repo.setCursor).not.toHaveBeenCalled();
+      expect((await audit.findAll()).map((entry) => entry.details)).toEqual([
+        { player: 'Steve', cause: 'disconnect' },
+      ]);
     });
 
-    it('does nothing on an empty batch', async () => {
-      const repo = makeRepo();
-      const useCase = new PlayerSessionUseCase(repo);
+    it('emits a synthetic leave once per open session with stop time and duration', async () => {
+      const useCase = new PlayerSessionUseCase(sessions, audit);
+      await useCase.ingestLogLines('survival', [JOIN_LINE]);
+      await useCase.markServerStopped('survival', new Date('2026-09-27T08:15:00Z'));
+      await useCase.markServerStopped('survival', new Date('2026-09-27T08:20:00Z'));
 
-      await useCase.ingestLogLines('myserver', []);
-
-      expect(repo.recordJoin).not.toHaveBeenCalled();
-      expect(repo.setCursor).not.toHaveBeenCalled();
+      expect((await audit.findAll()).map((entry) => entry.toJSON())).toMatchObject([
+        {
+          action: 'player.leave', actor: 'player:Steve', timestamp: '2026-09-27T08:15:00.000Z',
+          details: { player: 'Steve', cause: 'server_stop', joinedAt: '2026-09-27T08:00:00.000Z', durationSeconds: 900 },
+        },
+        { action: 'player.join' },
+      ]);
     });
 
-    it('advances the cursor to the latest line timestamp even when no events match (idle server)', async () => {
-      const repo = makeRepo();
-      const useCase = new PlayerSessionUseCase(repo);
-      const idleLine =
-        '2026-09-27T08:30:00.000000000Z [08:30:00] [Server thread/INFO]: Done (12.3s)!';
-
-      await useCase.ingestLogLines('myserver', [idleLine]);
-
-      expect(repo.recordJoin).not.toHaveBeenCalled();
-      expect(repo.recordLeave).not.toHaveBeenCalled();
-      expect(repo.setCursor).toHaveBeenCalledWith(
-        'myserver',
-        new Date('2026-09-27T08:30:00.000Z')
-      );
+    it('does not duplicate overlapping batches from separate connections or after restart', async () => {
+      const otherSessions = new SqlitePlayerSessionRepository(join(root, 'players.db'));
+      const otherAudit = new SqliteAuditLogRepository(join(root, 'audit.db'));
+      try {
+        const cli = new PlayerSessionUseCase(sessions, audit);
+        const api = new PlayerSessionUseCase(otherSessions, otherAudit);
+        await Promise.all([
+          cli.ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE]),
+          api.ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE]),
+        ]);
+        await new PlayerSessionUseCase(otherSessions, otherAudit).ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE]);
+        expect(await audit.count()).toBe(2);
+        expect(await sessions.listSessions('survival', 'Steve')).toHaveLength(1);
+      } finally {
+        otherSessions.close();
+        otherAudit.close();
+      }
     });
 
-    it('does not move the cursor backwards when the batch has no timestamped lines past it', async () => {
-      const repo = makeRepo({
-        getCursor: vi.fn().mockResolvedValue(new Date('2026-09-27T09:00:00.000Z')),
-      });
-      const useCase = new PlayerSessionUseCase(repo);
+    it('generates the same event IDs when replayed with a different player-name case', async () => {
+      const entries: AuditLogData[] = [];
+      const sink = { log: async (entry: AuditLogData) => { entries.push(entry); } };
+      const freshSessions = new SqlitePlayerSessionRepository(join(root, 'fresh-players.db'));
+      try {
+        await new PlayerSessionUseCase(sessions, sink).ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE]);
+        await new PlayerSessionUseCase(freshSessions, sink).ingestLogLines('survival', [
+          JOIN_LINE.replace('Steve', 'STEVE'), LEAVE_LINE.replace('Steve', 'STEVE'),
+        ]);
+        expect(entries).toHaveLength(4);
+        expect(entries[0]?.id).toBe(entries[2]?.id);
+        expect(entries[1]?.id).toBe(entries[3]?.id);
+        expect(entries[0]?.id).not.toBe(entries[1]?.id);
+      } finally {
+        freshSessions.close();
+      }
+    });
 
-      await useCase.ingestLogLines('myserver', ['garbage']);
+    it('keeps sessions and advances the cursor when audit.db cannot be opened', async () => {
+      const unavailable = new SqliteAuditLogRepository(root);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const useCase = new PlayerSessionUseCase(sessions, unavailable);
+        await expect(useCase.ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE])).resolves.toBeUndefined();
+        expect(await useCase.getCursor('survival')).toEqual(new Date('2026-09-27T08:10:00Z'));
+        expect((await sessions.listSessions('survival', 'Steve'))[0]?.leftAt).toEqual(new Date('2026-09-27T08:10:00Z'));
+      } finally {
+        warn.mockRestore();
+        unavailable.close();
+      }
+    });
 
-      expect(repo.setCursor).not.toHaveBeenCalled();
+    it('stops retrying a locked audit store for the current batch and keeps its session changes', async () => {
+      const log = vi.fn().mockRejectedValue(Object.assign(new Error('database is locked'), { code: 'SQLITE_BUSY' }));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const useCase = new PlayerSessionUseCase(sessions, { log });
+        await useCase.ingestLogLines('survival', [JOIN_LINE, LEAVE_LINE]);
+        expect(log).toHaveBeenCalledOnce();
+        expect(await useCase.getCursor('survival')).toEqual(new Date('2026-09-27T08:10:00Z'));
+        expect((await sessions.listSessions('survival', 'Steve'))[0]?.leftAt).toEqual(new Date('2026-09-27T08:10:00Z'));
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('advances through unrelated lines without skipping later lines in the same millisecond', async () => {
+      const useCase = new PlayerSessionUseCase(sessions, audit);
+      const idle = '2026-09-27T08:00:00.000000001Z [08:00:00] [Server thread/INFO]: Done';
+      const later = JOIN_LINE.replace('.000000000Z', '.000000002Z');
+      await useCase.ingestLogLines('survival', [idle]);
+      expect(await useCase.getCursor('survival')).toEqual(new Date('2026-09-27T08:00:00Z'));
+      await useCase.ingestLogLines('survival', [later]);
+      await useCase.ingestLogLines('survival', [idle, later]);
+      expect(await audit.count()).toBe(1);
+      expect(await sessions.listSessions('survival', 'Steve')).toHaveLength(1);
     });
   });
 

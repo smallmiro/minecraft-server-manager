@@ -2492,6 +2492,8 @@ auth key는 절대 반환하지 않습니다. **오류:** `500`, `503`.
 
 감사 로그는 `MCCTL_ROOT` 아래 `data/audit.db`에 저장됩니다. CLI와 mcctl-api가 같은 데이터베이스에 기록합니다.
 
+플레이어 접속 기록의 액션은 `player.join`과 `player.leave`입니다. `actor: "player:<username>"`, `targetType: "server"`, 서버 이름을 담은 `targetName`으로 필터링할 수 있습니다. 접속 시 `details.player`를 기록하고, 퇴장 시 `details.cause`(`disconnect` 또는 `server_stop`)를 추가합니다. 일치하는 세션이 있으면 `joinedAt`과 `durationSeconds`도 포함합니다. 접속과 정상 퇴장 시각은 컨테이너 로그에서 가져오며, `server_stop`에는 중지를 감지한 시각을 씁니다.
+
 ### GET /api/audit-logs
 
 항목을 최신순으로 나열합니다.
@@ -2702,7 +2704,7 @@ curl -X DELETE "http://localhost:5001/api/audit-logs" \
 | 영역 | 액션 |
 |------|------|
 | 서버 | `server.create`, `server.delete`, `server.start`, `server.stop`, `server.restart`, `server.config`, `server.hostname` |
-| 플레이어 | `player.whitelist.add`, `player.whitelist.remove`, `player.whitelist.toggle`, `player.ban`, `player.unban`, `player.op`, `player.op.level`, `player.deop`, `player.kick` |
+| 플레이어 | `player.join`, `player.leave`, `player.whitelist.add`, `player.whitelist.remove`, `player.whitelist.toggle`, `player.ban`, `player.unban`, `player.op`, `player.op.level`, `player.deop`, `player.kick` |
 | 월드 | `world.create`, `world.delete`, `world.assign`, `world.release`, `world.map.render` |
 | 파일 | `file.read`, `file.write`, `file.delete`, `file.mkdir`, `file.rename`, `file.upload`, `file.download` |
 | 모드 | `mod.add`, `mod.remove` |

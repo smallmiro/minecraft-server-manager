@@ -15,6 +15,10 @@ import {
   serverProxyProtocolDeps,
   DocsAdapter,
   SqliteAuditLogRepository,
+  SqlitePlayerSessionRepository,
+  PlayerSessionUseCase,
+  PlayerSessionCollectorService,
+  getConfiguredServers,
   SqliteBackupScheduleRepository,
   ConfigSnapshotDatabase,
   SqliteConfigSnapshotRepository,
@@ -78,6 +82,7 @@ export class Container {
   private _containerRuntime?: IContainerRuntimePort;
   private _serverConsole?: IServerConsolePort;
   private _docProvider?: IDocProvider;
+  private _auditLogRepository?: SqliteAuditLogRepository;
   private _auditLogPort?: IAuditLogPort;
   private _modSourcePort?: IModSourcePort;
   private _backupScheduleRepo?: IBackupScheduleRepository;
@@ -172,16 +177,28 @@ export class Container {
     return this._docProvider;
   }
 
+  private get auditLogRepository(): SqliteAuditLogRepository {
+    return (this._auditLogRepository ??= new SqliteAuditLogRepository(join(this.paths.root, 'data', 'audit.db')));
+  }
+
   get auditLogPort(): IAuditLogPort {
-    if (!this._auditLogPort) {
-      const dbPath = join(this.paths.root, 'data', 'audit.db');
-      // Audit logging is auxiliary: never let a repository failure (e.g. better-sqlite3
-      // ABI mismatch) turn a successful command into an error.
-      this._auditLogPort = new BestEffortAuditLogAdapter(
-        () => new SqliteAuditLogRepository(dbPath)
+    // Command audit writes must not fail the action when the database cannot be opened.
+    return (this._auditLogPort ??= new BestEffortAuditLogAdapter(() => this.auditLogRepository));
+  }
+
+  async syncPlayerSessions(): Promise<void> {
+    const sessionRepository = new SqlitePlayerSessionRepository(join(this.paths.root, 'data', 'players.db'));
+    try {
+      const sessions = new PlayerSessionUseCase(sessionRepository, this.auditLogRepository);
+      const collector = PlayerSessionCollectorService.forRuntime(
+        sessions,
+        this.containerRuntime,
+        () => getConfiguredServers(this.paths.servers)
       );
+      await collector.tick();
+    } finally {
+      sessionRepository.close();
     }
-    return this._auditLogPort;
   }
 
   get modSourcePort(): IModSourcePort {

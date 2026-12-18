@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
@@ -26,6 +26,7 @@ export interface ServerActivityTabProps {
  * matching the main Audit Logs page UI
  */
 export function ServerActivityTab({ serverName }: ServerActivityTabProps) {
+  const actionLabelId = useId();
   const [filters, setFilters] = useState<AuditLogQueryParams>({
     limit: 25,
     offset: 0,
@@ -76,8 +77,9 @@ export function ServerActivityTab({ serverName }: ServerActivityTabProps) {
       >
         {/* Action filter */}
         <FormControl size="small" sx={{ minWidth: 140 }}>
-          <InputLabel>Action</InputLabel>
+          <InputLabel id={actionLabelId}>Action</InputLabel>
           <Select
+            labelId={actionLabelId}
             value={filters.action || ''}
             label="Action"
             onChange={(e) => handleActionChange(e.target.value || undefined)}

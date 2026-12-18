@@ -14,6 +14,10 @@ export enum AuditActionEnum {
   SERVER_CONFIG_UPDATE = 'server.config',
   SERVER_HOSTNAME_UPDATE = 'server.hostname',
 
+  // Player connections
+  PLAYER_JOIN = 'player.join',
+  PLAYER_LEAVE = 'player.leave',
+
   // Player management
   PLAYER_WHITELIST_ADD = 'player.whitelist.add',
   PLAYER_WHITELIST_REMOVE = 'player.whitelist.remove',

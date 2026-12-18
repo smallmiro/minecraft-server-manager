@@ -33,6 +33,14 @@ export async function auditCommand(options: AuditCommandOptions): Promise<number
   const container = getContainer({ rootDir: options.root, sudoPassword: options.sudoPassword });
   const auditLogPort = container.auditLogPort;
 
+  if (options.subcommand === 'list' || options.subcommand === 'stats') {
+    try {
+      await container.syncPlayerSessions();
+    } catch {
+      // Existing audit history stays readable when session collection is unavailable.
+    }
+  }
+
   // Route to subcommand
   switch (options.subcommand) {
     case 'list':

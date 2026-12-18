@@ -9,13 +9,10 @@ export interface PlayerSessionEvent {
 // e.g. `2026-09-27T08:13:49.123456789Z <original stdout line>`.
 const DOCKER_TIMESTAMP_LINE = /^(\S+)\s+(.*)$/;
 
-// Vanilla/Paper/Spigot all log the same "Server thread/INFO" message text for
-// join/leave. Anchoring the whole message (not just a substring) and
-// restricting the name to the Minecraft username charset rejects chat lines
-// like `<Steve> Alex joined the game` (they start with `<`, which the
-// username charset excludes).
+// Logger tags before the colon cover Forge/NeoForge. A strict player name
+// immediately after the colon prevents chat contents from being treated as events.
 const JOIN_LEAVE_MESSAGE =
-  /^\[[^\]]*\]\s+\[Server thread\/INFO\]:\s+([A-Za-z0-9_]{1,16}) (joined|left) the game$/;
+  /^\[[^\]]*\]\s+\[(?:Server thread|Region Scheduler Thread #\d+)\/INFO\](?:\s+\[[^\]]*\])*:\s+([A-Za-z0-9_]{1,16}) (joined|left) the game$/;
 
 /**
  * Parse the RFC3339Nano timestamp `docker logs --timestamps` prefixes onto
@@ -23,14 +20,21 @@ const JOIN_LEAVE_MESSAGE =
  * timestamp prefix. Pure — no I/O.
  */
 export function parseDockerLogTimestamp(line: string): Date | null {
-  const trimmed = line.trim();
-  if (!trimmed) return null;
+  const timestamp = parseDockerLogCursor(line);
+  return timestamp ? new Date(timestamp) : null;
+}
 
-  const lineMatch = DOCKER_TIMESTAMP_LINE.exec(trimmed);
+/** Canonical UTC timestamp with the full Docker log precision for cursor comparisons. */
+export function parseDockerLogCursor(line: string): string | null {
+  const lineMatch = DOCKER_TIMESTAMP_LINE.exec(line.trim());
   if (!lineMatch) return null;
 
-  const at = new Date(lineMatch[1]!);
-  return Number.isNaN(at.getTime()) ? null : at;
+  const timestamp = lineMatch[1]!;
+  const at = new Date(timestamp);
+  if (Number.isNaN(at.getTime())) return null;
+
+  const fraction = /\.(\d+)(?:Z|[+-]\d{2}:\d{2})$/.exec(timestamp)?.[1] ?? '';
+  return at.toISOString().slice(0, 20) + fraction.padEnd(9, '0').slice(0, 9) + 'Z';
 }
 
 /**
