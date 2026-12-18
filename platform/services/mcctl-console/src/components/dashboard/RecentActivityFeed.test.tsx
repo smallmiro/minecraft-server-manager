@@ -61,6 +61,15 @@ describe('RecentActivityFeed', () => {
     expect(within(row).getByText('admin · 5m ago')).toBeInTheDocument();
   });
 
+  it('identifies the player and server for a connection event', () => {
+    renderFeed([entry({ action: 'player.join', actor: 'player:Steve' })]);
+
+    expect(screen.getByText('Player Join')).toBeInTheDocument();
+    expect(screen.getByText('survival')).toBeInTheDocument();
+    expect(screen.getByText(/^Steve · /)).toBeInTheDocument();
+    expect(screen.getByTestId('activity-dot')).toHaveAttribute('data-color', 'info.main');
+  });
+
   it('still shows the failure chip for failed entries', () => {
     renderFeed([entry({ id: '1', status: 'failure' })]);
 

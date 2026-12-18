@@ -24,7 +24,11 @@ describe('SqlitePlayerSessionRepository', () => {
 
   test('recordJoin then recordLeave produces one closed session', async () => {
     await repo.recordJoin('myserver', 'Steve', new Date('2026-01-01T00:00:00.000Z'));
-    await repo.recordLeave('myserver', 'Steve', new Date('2026-01-01T00:10:00.000Z'));
+    expect(await repo.hasOpenSessions('myserver')).toBe(true);
+    const closed = await repo.recordLeave('myserver', 'Steve', new Date('2026-01-01T00:10:00.000Z'));
+    expect(closed?.joinedAt.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(closed?.leftAt?.toISOString()).toBe('2026-01-01T00:10:00.000Z');
+    expect(await repo.hasOpenSessions('myserver')).toBe(false);
 
     const sessions = await repo.listSessions('myserver', 'Steve');
     expect(sessions).toHaveLength(1);
@@ -35,7 +39,7 @@ describe('SqlitePlayerSessionRepository', () => {
   test('recordLeave with no open session is a no-op', async () => {
     await expect(
       repo.recordLeave('myserver', 'NoOneHome', new Date('2026-01-01T00:00:00.000Z'))
-    ).resolves.toBeUndefined();
+    ).resolves.toBeNull();
 
     const sessions = await repo.listSessions('myserver', 'NoOneHome');
     expect(sessions).toHaveLength(0);
@@ -59,7 +63,10 @@ describe('SqlitePlayerSessionRepository', () => {
     await repo.recordJoin('otherserver', 'A', new Date('2026-01-03T00:00:00.000Z'));
     await repo.recordJoin('otherserver', 'B', new Date('2026-01-03T00:00:00.000Z'));
 
-    await repo.closeOpenSessions('otherserver', new Date('2026-01-03T01:00:00.000Z'));
+    const stopTime = new Date('2026-01-03T01:00:00.000Z');
+    const closed = await repo.closeOpenSessions('otherserver', stopTime);
+    expect(closed.map((session) => session.playerName).sort()).toEqual(['A', 'B']);
+    expect(await repo.closeOpenSessions('otherserver', stopTime)).toEqual([]);
 
     const a = await repo.listSessions('otherserver', 'A');
     const b = await repo.listSessions('otherserver', 'B');

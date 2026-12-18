@@ -84,6 +84,7 @@ import {
 } from '@minecraft-docker/shared';
 import { config, childProcessEnv } from '../config/index.js';
 import { resolveBlueMapDockerDir } from '../lib/docker-dir.js';
+import { persistAuditLog } from '../services/audit-log-service.js';
 import { serverSpecRepositories } from '../lib/server-spec.js';
 
 /** Request-specific values for the world use case's prompt adapter. */
@@ -206,7 +207,9 @@ export function createApiContainer(): ApiContainer & { close(): void } {
   const playerSessionRepository = once(
     () => new SqlitePlayerSessionRepository(join(root(), 'data', 'players.db'))
   );
-  const playerSessionUseCase = once(() => new PlayerSessionUseCase(playerSessionRepository.get()));
+  const playerSessionUseCase = once(() => new PlayerSessionUseCase(playerSessionRepository.get(), {
+    log: (entry) => persistAuditLog(auditLogRepository.get(), entry),
+  }));
   const playerManagementUseCase = once(
     () =>
       new PlayerManagementUseCase(

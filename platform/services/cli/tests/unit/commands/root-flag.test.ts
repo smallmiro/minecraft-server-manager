@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({ options: undefined as unknown }));
 vi.mock('../../../src/infrastructure/di/container.js', () => ({
   getContainer: (o: unknown) => {
     state.options = o;
-    return { auditLogPort: { query: async () => [], count: async () => 0, getStats: async () => ({}) } };
+    return { auditLogPort: { findAll: async () => [] }, syncPlayerSessions: async () => {} };
   },
 }));
 

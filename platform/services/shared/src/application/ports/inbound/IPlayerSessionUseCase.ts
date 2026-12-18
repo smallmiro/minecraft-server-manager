@@ -30,6 +30,8 @@ export interface IPlayerSessionUseCase {
   /** Close every open session on a server, e.g. when the server process stops. */
   markServerStopped(serverName: string, at: Date): Promise<void>;
 
+  hasOpenSessions(serverName: string): Promise<boolean>;
+
   /** Timestamp of the last log line ingested for a server, or null if never. */
   getCursor(serverName: string): Promise<Date | null>;
 

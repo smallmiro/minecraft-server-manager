@@ -1,4 +1,15 @@
 import type { PlayerSession } from '../../../domain/entities/PlayerSession.js';
+import type { PlayerSessionEvent } from '../../../domain/value-objects/PlayerSessionEvent.js';
+
+export interface TimestampedPlayerSessionEvent {
+  event: PlayerSessionEvent;
+  /** Canonical UTC RFC3339 timestamp, retaining nanoseconds for log cursor comparisons. */
+  cursor: string;
+}
+
+export interface AppliedPlayerSessionEvent extends TimestampedPlayerSessionEvent {
+  closedSession: PlayerSession | null;
+}
 
 /** Aggregated visit stats for one player, derived from their session rows. */
 export interface PlayerSessionSummary {
@@ -25,10 +36,19 @@ export interface IPlayerSessionRepository {
   recordJoin(serverName: string, playerName: string, at: Date): Promise<void>;
 
   /** Close that player's open session at `at`. No-op if none is open. */
-  recordLeave(serverName: string, playerName: string, at: Date): Promise<void>;
+  recordLeave(serverName: string, playerName: string, at: Date): Promise<PlayerSession | null>;
 
   /** Close every open session on a server (e.g. on server stop) at `at`. */
-  closeOpenSessions(serverName: string, at: Date): Promise<void>;
+  closeOpenSessions(serverName: string, at: Date): Promise<PlayerSession[]>;
+
+  hasOpenSessions(serverName: string): Promise<boolean>;
+
+  /** Apply events newer than the persisted cursor and update it in one transaction. */
+  applyLogBatch(
+    serverName: string,
+    events: TimestampedPlayerSessionEvent[],
+    latestCursor: string
+  ): Promise<AppliedPlayerSessionEvent[]>;
 
   /** A player's sessions, newest (`joinedAt`) first. */
   listSessions(serverName: string, playerName: string, limit?: number): Promise<PlayerSession[]>;

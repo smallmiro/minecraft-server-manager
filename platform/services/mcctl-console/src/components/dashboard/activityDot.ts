@@ -12,7 +12,7 @@ export type ActivityDotColor =
  */
 export function getActivityDotColor(action: string, status?: string): ActivityDotColor {
   if (status === 'failure') return 'error.main';
-  if (action.includes('backup')) return 'info.main';
+  if (action === 'player.join' || action.includes('backup')) return 'info.main';
   if (action.startsWith('platform.settings') || action.includes('config') || action.includes('snapshot')) {
     return 'secondary.main';
   }

@@ -1,6 +1,6 @@
 import type { ContainerStatus } from '../../types/index.js';
 import type { IPlayerSessionUseCase } from '../ports/inbound/IPlayerSessionUseCase.js';
-import type { IContainerRuntimePort } from '../ports/outbound/IContainerRuntimePort.js';
+import type { IContainerRuntimePort, WorkloadState } from '../ports/outbound/IContainerRuntimePort.js';
 
 /** Collection interval (#528, Phase 4). */
 export const COLLECTOR_TICK_INTERVAL_MS = 30_000;
@@ -21,11 +21,6 @@ export interface PlayerSessionCollectorLogger {
 // than maxBuffer and stall its collection tick forever.
 const MAX_TAIL_LINES = 10_000;
 
-/** Ensure container name has the `mc-` prefix. */
-function toContainerName(serverName: string): string {
-  return serverName.startsWith('mc-') ? serverName : `mc-${serverName}`;
-}
-
 /** A LogFetcher over the runtime port's readLogs (#875), capped at MAX_TAIL_LINES per fetch. */
 export function runtimeLogFetcher(runtime: IContainerRuntimePort): LogFetcher {
   return (container, since) => runtime.readLogs(container, { since, tail: MAX_TAIL_LINES });
@@ -41,6 +36,7 @@ export function runtimeLogFetcher(runtime: IContainerRuntimePort): LogFetcher {
 export class PlayerSessionCollectorService {
   private timer: ReturnType<typeof setInterval> | undefined;
   private inFlight = false;
+  private readonly wasRunning = new Set<string>();
 
   constructor(
     private readonly sessions: IPlayerSessionUseCase,
@@ -49,6 +45,30 @@ export class PlayerSessionCollectorService {
     private readonly fetchLogs: LogFetcher,
     private readonly logger?: PlayerSessionCollectorLogger
   ) {}
+
+  /** Use one runtime snapshot per pass for both discovery and status checks. */
+  static forRuntime(
+    sessions: IPlayerSessionUseCase,
+    runtime: IContainerRuntimePort,
+    listConfiguredServers: () => string[],
+    logger?: PlayerSessionCollectorLogger
+  ): PlayerSessionCollectorService {
+    let states = new Map<string, WorkloadState>();
+    return new PlayerSessionCollectorService(
+      sessions,
+      async () => {
+        states = await runtime.listStates();
+        const names = new Set(listConfiguredServers());
+        for (const name of states.keys()) {
+          if (name.startsWith('mc-') && name !== 'mc-router') names.add(name.slice(3));
+        }
+        return [...names].sort();
+      },
+      (container) => states.get(container)?.status ?? 'not_found',
+      runtimeLogFetcher(runtime),
+      logger
+    );
+  }
 
   start(): void {
     if (this.timer) return;
@@ -73,7 +93,8 @@ export class PlayerSessionCollectorService {
     if (this.inFlight) return;
     this.inFlight = true;
     try {
-      for (const serverName of await this.listServerNames()) {
+      const servers = new Set([...await this.listServerNames(), ...this.wasRunning]);
+      for (const serverName of servers) {
         try {
           await this.collectServer(serverName);
         } catch (error) {
@@ -89,13 +110,28 @@ export class PlayerSessionCollectorService {
   }
 
   private async collectServer(serverName: string): Promise<void> {
-    const container = toContainerName(serverName);
+    const container = `mc-${serverName}`;
 
-    if ((await this.getStatus(container)) !== 'running') {
-      await this.sessions.markServerStopped(serverName, new Date());
+    const status = await this.getStatus(container);
+
+    if (status === 'running') {
+      this.wasRunning.add(serverName);
+      await this.ingest(serverName, container);
       return;
     }
 
+    if (status === 'paused' || status === 'restarting') return;
+
+    const stoppedAt = new Date();
+    if (status === 'exited' &&
+        (this.wasRunning.has(serverName) || await this.sessions.hasOpenSessions(serverName))) {
+      await this.ingest(serverName, container);
+    }
+    await this.sessions.markServerStopped(serverName, stoppedAt);
+    this.wasRunning.delete(serverName);
+  }
+
+  private async ingest(serverName: string, container: string): Promise<void> {
     const cursor = await this.sessions.getCursor(serverName);
     const since = cursor ? cursor.toISOString() : INITIAL_LOOKBACK;
     const lines = await this.fetchLogs(container, since);
