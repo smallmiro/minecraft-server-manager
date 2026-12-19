@@ -318,7 +318,7 @@ ${colors.cyan('playit.gg Management:')}
   ${colors.bold('playit domain')} <server> <domain>  Set a server's playit.gg domain (--remove to clear)
 
 ${colors.cyan('Tailscale Management:')}
-  ${colors.bold('tailscale setup')} [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]
+  ${colors.bold('tailscale setup')} [--auth-key <key> | --login browser] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]
                               Add the sidecar, log in, publish the console over HTTPS.
                               Prompts for the key when none is saved. Needs MagicDNS and
                               HTTPS Certificates enabled in the tailnet. Running servers
@@ -1002,6 +1002,7 @@ async function main(): Promise<void> {
           subCommand: subCommand as 'setup' | 'start' | 'stop' | 'status' | undefined,
           json: flags['json'] === true,
           authKey: stringFlag('auth-key', flags['auth-key']),
+          login: stringFlag('login', flags.login),
           hostname: stringFlag('hostname', flags['hostname']),
           noProxyProtocol: flags['no-proxy-protocol'] === true,
           recreateRouter: flags['recreate-router'] === true,

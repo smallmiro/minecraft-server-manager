@@ -47,6 +47,7 @@ export function PlatformSettingsSection({ onSuccess, onError }: PlatformSettings
   const groupMap = new Map<string, PlatformSetting[]>();
   for (const s of settings) {
     if (s.status !== 'supported' && s.status !== 'readonly') continue;
+    if (s.group === 'Remote Access (Tailscale)') continue;
     groupMap.set(s.group, [...(groupMap.get(s.group) ?? []), s]);
   }
   const groups = Array.from(groupMap.entries());

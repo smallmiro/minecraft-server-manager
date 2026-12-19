@@ -22,7 +22,7 @@ import {
   RoutingFlowDiagram,
   extractServerName,
 } from '@/components/routing';
-import { PlayitSection, TailscaleSection } from '@/components/settings';
+import { PlayitSection } from '@/components/settings';
 import { useRestartRouter, useRouterStatus } from '@/hooks/useMcctl';
 import { useSession } from '@/lib/auth-client';
 import { usePlayitStatus } from '@/hooks/usePlayit';
@@ -181,28 +181,12 @@ export default function RoutingPage() {
           >
             <RouterLogPanel />
           </BentoPanel>
-          {/* md: Gateway and Tailscale span two rows, so resolver and playit stack in the right column */}
           <BentoPanel
             role="region"
             aria-label="mc-router Gateway"
-            sx={{ gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' }, gridRow: { md: 'span 2' } }}
+            sx={{ gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' } }}
           >
             <RouterGatewayCard router={router} />
-          </BentoPanel>
-          <BentoPanel
-            role="region"
-            aria-label="Tailscale remote access"
-            sx={{
-              ...embeddedCardSx,
-              gridColumn: { xs: 'span 1', sm: 'span 3', md: 'span 4' },
-              gridRow: { md: 'span 2' },
-            }}
-          >
-            <TailscaleSection
-              isAdmin={isAdmin}
-              proxyProtocol={data.tailscale?.proxyProtocol}
-              proxyProtocolPending={data.tailscale?.proxyProtocolPending}
-            />
           </BentoPanel>
           <BentoPanel
             role="region"
@@ -213,6 +197,7 @@ export default function RoutingPage() {
               resolver={router.resolver}
               avahi={data.avahi}
               tailscale={data.tailscale}
+              showTailscaleSettings={isAdmin}
               serverName={firstRoute ? extractServerName(firstRoute.target) : undefined}
             />
           </BentoPanel>

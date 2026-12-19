@@ -7,6 +7,6 @@ describe('RestartRequiredDialog', () => {
     render(<RestartRequiredDialog open scopes={['tailscale']} onClose={() => {}} />);
     expect(screen.getByText('Tailscale sidecar')).toBeInTheDocument();
     expect(screen.getByText('mcctl tailscale stop && mcctl tailscale start')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Routing' })).toHaveAttribute('href', '/routing');
+    expect(screen.getByRole('link', { name: 'Open Tailscale settings' })).toHaveAttribute('href', '/settings#tailscale');
   });
 });

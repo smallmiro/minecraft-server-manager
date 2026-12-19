@@ -1,4 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('next/headers', () => ({
   headers: vi.fn(async () => new Headers({ cookie: 'session=test' })),
@@ -18,6 +21,7 @@ vi.mock('@/lib/auth-utils', () => {
 const client = {
   getTailscaleStatus: vi.fn(),
   setupTailscale: vi.fn(),
+  registerTailscaleOAuth: vi.fn(),
   startTailscale: vi.fn(),
   stopTailscale: vi.fn(),
 };
@@ -36,6 +40,7 @@ vi.mock('@/adapters/McctlApiAdapter', () => {
   return { createMcctlApiClient: (ctx: unknown) => createClient(ctx), McctlApiError };
 });
 
+import { GET as oauthCallback } from '../oauth/callback/route';
 import { GET as getStatus } from '../status/route';
 import { POST as setup } from '../setup/route';
 import { POST as start } from '../start/route';
@@ -43,7 +48,7 @@ import { POST as stop } from '../stop/route';
 import { requireAuth, requireAdmin, AuthError } from '@/lib/auth-utils';
 import { McctlApiError } from '@/adapters/McctlApiAdapter';
 
-const admin = { user: { name: '오준환', email: 'a@b.c', role: 'admin' } };
+const admin = { session: { id: 'admin-test' }, user: { name: '오준환', email: 'a@b.c', role: 'admin' } };
 const jsonReq = (body: unknown) =>
   new Request('http://x/api/tailscale/setup', { method: 'POST', body: JSON.stringify(body) });
 
@@ -113,5 +118,59 @@ describe('POST /api/tailscale/setup body', () => {
   it('400 on invalid JSON', async () => {
     const res = await setup(new Request('http://x', { method: 'POST', body: '{' }));
     expect(res.status).toBe(400);
+  });
+});
+
+
+describe('Tailscale OAuth device provisioning', () => {
+  const origin = 'https://console.example.test';
+  const redirectUri = `${origin}/api/tailscale/oauth/callback`;
+  let secretDir: string;
+  const begin = () => setup(new Request(`${origin}/api/tailscale/setup`, {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ login: 'oauth', hostname: 'remote-mcctl' }),
+  }));
+  const callback = (state: string) => oauthCallback(new Request(`${redirectUri}?state=${state}&code=one-time-code`));
+
+  beforeEach(() => {
+    secretDir = mkdtempSync(join(tmpdir(), 'mcctl-oauth-console-test-'));
+    const path = join(secretDir, 'client-secret');
+    writeFileSync(path, 'test-secret', { mode: 0o600 });
+    vi.stubEnv('MCCTL_TAILSCALE_OAUTH_CLIENT_ID', 'one-app');
+    vi.stubEnv('MCCTL_TAILSCALE_OAUTH_CLIENT_SECRET_FILE', path);
+    vi.stubEnv('MCCTL_TAILSCALE_OAUTH_REDIRECT_URI', redirectUri);
+    client.registerTailscaleOAuth.mockResolvedValue({ id: 'registration-test' });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    rmSync(secretDir, { recursive: true, force: true });
+  });
+
+  it('exchanges a code only once within the original admin session and returns to Settings', async () => {
+    const fetchToken = vi.fn().mockResolvedValue(Response.json({ access_token: 'one-use-node-token' }));
+    vi.stubGlobal('fetch', fetchToken);
+    const beginResponse = await begin();
+    expect(beginResponse.status).toBe(200);
+    const authorize = new URL((await beginResponse.json()).authorizeUrl);
+    expect(authorize.origin).toBe('https://login.tailscale.com');
+    expect(authorize.searchParams.get('scope')).toBe('auth_keys:create:once');
+    expect(authorize.searchParams.get('redirect_uri')).toBe(redirectUri);
+    const state = authorize.searchParams.get('state')!;
+
+    vi.mocked(requireAdmin).mockResolvedValueOnce({ ...admin, session: { id: 'another-session' } } as never);
+    expect((await callback(state)).headers.get('location')).toContain('tailscaleOAuth=invalid');
+    expect(fetchToken).not.toHaveBeenCalled();
+
+    const accepted = await callback(state);
+    expect(accepted.status).toBe(303);
+    expect(accepted.headers.get('location')).toBe(`${origin}/settings?tailscaleOAuth=started#tailscale`);
+    expect(client.registerTailscaleOAuth).toHaveBeenCalledWith('one-use-node-token', { hostname: 'remote-mcctl' });
+    expect(await accepted.text()).not.toContain('one-use-node-token');
+
+    expect((await callback(state)).headers.get('location')).toContain('tailscaleOAuth=invalid');
+    expect(fetchToken).toHaveBeenCalledTimes(1);
   });
 });

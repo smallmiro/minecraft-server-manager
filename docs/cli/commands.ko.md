@@ -2643,10 +2643,12 @@ mcctl tailscale <setup|start|stop|status> [options]
 
 | 하위 명령 | 설명 |
 |-----------|------|
-| `setup [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | `tailscale` 서비스를 추가하고, 로그인하고, 콘솔을 공개하고, `HOST_IPS`와 서버 스펙을 동기화합니다. `--auth-key`가 없고 노드에 저장된 ID도 없으면 키를 묻고(입력은 가려짐), 터미널이 없으면 묻지 않고 실패합니다. 같은 값으로 다시 실행해도 바뀌는 것이 없습니다. PROXY protocol은 기본으로 켜집니다(`--no-proxy-protocol`로 끔) |
+| `setup [--auth-key <key> \| --login browser] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | `tailscale` 서비스를 추가하고, 로그인하고, 콘솔을 공개하고, `HOST_IPS`와 서버 스펙을 동기화합니다. `--auth-key`가 없고 노드에 저장된 ID도 없으면 키를 묻고(입력은 가려짐), 터미널이 없으면 묻지 않고 실패합니다. 같은 값으로 다시 실행해도 바뀌는 것이 없습니다. PROXY protocol은 기본으로 켜집니다(`--no-proxy-protocol`로 끔) |
 | `start [--recreate-router]` | 사이드카를 시작하고 다시 동기화합니다(`setup` 이후). 라우터 단계는 `setup`과 같습니다 |
 | `stop` | 사이드카를 정지합니다 |
 | `status [--json]` | 컨테이너, 노드, tailnet IPv4, MagicDNS 이름, 콘솔 URL, serve, PROXY protocol |
+
+`mcctl tailscale setup --login browser`는 auth key 없이 가입을 시작합니다. 출력한 링크는 다른 PC에서도 열 수 있습니다. tailnet 관리자의 기기 승인이 필요한 경우 CLI가 이를 안내합니다.
 
 `setup`은 콘솔 URL, 노드 이름, tailnet IPv4를 출력한 뒤, tailnet 호스트명을 받으려면 `mcctl stop <server> && mcctl start <server>`가 필요한 실행 중 서버를 나열합니다. 서버를 재생성하지는 않습니다.
 

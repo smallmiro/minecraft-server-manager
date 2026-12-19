@@ -61,11 +61,12 @@ class FakeAgent implements ITailscaleAgentPort {
   logsSince: Array<Date | undefined> = [];
   logsError?: Error;
   startError?: Error;
+  acquireOperation?: ITailscaleAgentPort['acquireOperation'];
   /** The live router: running without PROXY receive until recreated. */
   router: RouterProxyEnv | null = { running: true, receive: false, trusted: [] };
   constructor(public statuses: Array<TailscaleStatus | Error> = [RUNNING]) {}
-  async start() {
-    this.calls.push('start');
+  async start(options?: { registration?: { mode: string }; reuseNodeState?: boolean }) {
+    this.calls.push(options?.registration ? `start ${options.registration.mode}` : options?.reuseNodeState ? 'start saved' : 'start');
     if (this.startError) throw this.startError;
   }
   async stop() {
@@ -180,6 +181,100 @@ beforeEach(() => {
 });
 
 describe('SetupTailscaleUseCase (#898)', () => {
+  it('registers without a key, reports URL and approval, and syncs after joining', async () => {
+    const authUrl = 'https://login.tailscale.com/a/local-test';
+    agent.statuses = [
+      { ...NOT_YET, containerStatus: 'not_found' },
+      { ...NOT_YET, backendState: 'NeedsLogin', authUrl },
+      { ...NOT_YET, backendState: 'NeedsMachineAuth' },
+      RUNNING,
+    ];
+    const progress: TailscaleStatus[] = [];
+    const result = await new SetupTailscaleUseCase(deps()).execute(
+      { login: 'browser' },
+      { onStatus: (status) => progress.push(status) },
+    );
+
+    expect(agent.calls).toContain('start browser');
+    expect(envValue('TAILSCALE_AUTH_KEY')).toBeUndefined();
+    expect(progress.map(({ backendState, authUrl }) => [backendState, authUrl])).toEqual([
+      ['NeedsLogin', authUrl],
+      ['NeedsMachineAuth', undefined],
+    ]);
+    expect(result.consoleUrl).toBe('https://mcctl.tail1234.ts.net');
+    expect(mcctlJson().tailscaleEnabled).toBe(true);
+
+    await new StartTailscaleUseCase(deps()).execute();
+    expect(agent.calls).toContain('start saved');
+  });
+
+  it('stops a new unauthenticated sidecar on cancellation without marking it configured', async () => {
+    const signal = new AbortController();
+    agent.statuses = [
+      { ...NOT_YET, containerStatus: 'not_found' },
+      { ...NOT_YET, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/cancel-test' },
+    ];
+    await expect(new SetupTailscaleUseCase(deps()).execute(
+      { login: 'browser' },
+      { signal: signal.signal, onStatus: () => signal.abort() },
+    )).rejects.toMatchObject({ code: 'login_cancelled' });
+    expect(agent.calls).toContain('stop');
+    expect(mcctlJson().tailscaleEnabled).toBeUndefined();
+  });
+
+  it('restores a stopped sidecar on cancellation without deleting its saved identity', async () => {
+    const stateFile = join(root, 'tailscale', 'state', 'tailscaled.state');
+    mkdirSync(join(root, 'tailscale', 'state'), { recursive: true });
+    writeFileSync(stateFile, 'saved-node-identity');
+    agent.statuses = [
+      { ...NOT_YET, containerStatus: 'exited' },
+      { ...NOT_YET, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/cancel-stopped-test' },
+    ];
+    const controller = new AbortController();
+
+    await expect(new SetupTailscaleUseCase(deps()).execute(
+      { login: 'browser' },
+      { signal: controller.signal, onStatus: () => controller.abort() },
+    )).rejects.toMatchObject({ code: 'login_cancelled' });
+    expect(agent.calls).toContain('stop');
+    expect(readFileSync(stateFile, 'utf8')).toBe('saved-node-identity');
+  });
+
+  it('retains existing console and routing settings when an enrollment is cancelled', async () => {
+    writeFileSync(join(root, '.env'), [
+      'TAILSCALE_AUTH_KEY=tskey-auth-saved',
+      'TAILSCALE_HOSTNAME=original',
+      'TAILSCALE_CONSOLE_URL=https://original.tail1234.ts.net',
+      'HOST_IPS=192.168.1.10,100.101.102.103',
+      'ROUTER_RECEIVE_PROXY_PROTOCOL=true',
+      'ROUTER_TRUSTED_PROXIES=172.28.255.254/32',
+    ].join('\n'));
+    const prior = env();
+    const controller = new AbortController();
+    agent.statuses = [{ ...NOT_YET, backendState: 'NeedsLogin' }];
+
+    await expect(new SetupTailscaleUseCase(deps()).execute(
+      { login: 'browser', hostname: 'candidate', proxyProtocol: false },
+      { signal: controller.signal, onStatus: () => controller.abort() },
+    )).rejects.toMatchObject({ code: 'login_cancelled' });
+    expect(env()).toBe(prior);
+  });
+
+  it('refuses to stop the sidecar when another process has reserved registration', async () => {
+    agent.acquireOperation = async () => null;
+    await expect(new StopTailscaleUseCase({ agent }).execute()).rejects.toMatchObject({ code: 'busy' });
+    expect(agent.calls).not.toContain('stop');
+  });
+
+  it('rejects a pasted key combined with browser login before touching the platform', async () => {
+    const before = snapshot();
+    await expect(new SetupTailscaleUseCase(deps()).execute({
+      login: 'browser',
+      authKey: KEY,
+    })).rejects.toMatchObject({ code: 'invalid_input' });
+    expect(snapshot()).toEqual(before);
+  });
+
   it('writes the config, starts the sidecar, waits for Running and syncs', async () => {
     const result = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY });
 
@@ -521,7 +616,8 @@ describe('SetupTailscaleUseCase (#898)', () => {
     agent.statuses = [{ ...NOT_YET, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/x' }];
     const error = await new SetupTailscaleUseCase(deps()).execute({ authKey: KEY }).catch((e: unknown) => e);
     expect((error as TailscaleError).code).toBe('login_timeout');
-    expect((error as Error).message).toContain('https://login.tailscale.com/a/x');
+    expect((error as TailscaleError).authUrl).toBe('https://login.tailscale.com/a/x');
+    expect((error as Error).message).not.toContain('https://login.tailscale.com/a/x');
   });
 });
 

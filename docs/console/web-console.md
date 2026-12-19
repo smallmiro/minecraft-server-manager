@@ -803,16 +803,6 @@ The **External Access (playit.gg)** card manages playit.gg tunnel configuration 
 
 If playit.gg is not set up, the card shows "Not configured". Set `PLAYIT_SECRET_KEY` (for example with `mcctl playit setup`) to enable it.
 
-### Remote Access (Tailscale)
-
-The **Remote Access (Tailscale)** card manages the [Tailscale sidecar](../advanced/networking.md#tailscale-sidecar-recommended): a separate container that joins your tailnet as its own node and publishes the console over HTTPS and mc-router on port `25565`. The host's own tailscaled is not touched. Everyone can see the card; the buttons below are for administrators, and the API rejects the same calls from other roles.
-
-- **Not configured** -- **Set up Tailscale** opens a dialog. It links to the tailnet settings (enable MagicDNS and HTTPS Certificates) and to the page where you create an auth key (a tagged key is recommended). Fields: **Auth key** (write-only, used once, never shown again; it may be left empty when the node already has a saved identity), **Hostname** (the tailnet name, default `mcctl`), **Enable PROXY protocol (real player IPs)** (on by default) and **Recreate mc-router now (players are dropped for a few seconds)** (on by default here; the API defaults to off, while the CLI asks in a terminal, default yes, and needs `--recreate-router` without one). Setup waits for the node to log in (up to about 75 seconds), then reports warnings, servers it recreated without starting, and the running servers that need `mcctl stop <name> && mcctl start <name>` to get their tailnet hostname
-- **Configured** -- A table shows **Container**, **Backend State**, **Node**, **Tailnet IPv4**, **MagicDNS Name**, **Console URL** and **PROXY Protocol** (On or Off, from `ROUTER_RECEIVE_PROXY_PROTOCOL`, not whether the router already accepts it). **Stop** (after a confirmation: tailnet players are disconnected and the HTTPS address stops working) or **Start** controls the sidecar, and **Tailnet Admin** opens the Tailscale machines page
-- **Backend State** `NeedsLogin` -- The node has not logged in. A warning offers **Set up again** with a valid auth key and, for administrators, an **open the login link** link when the node reports one. Without an auth key the sidecar gives up waiting for a login after about 60 seconds, so a new auth key is the dependable way
-- **PROXY protocol pending** -- When PROXY is wanted but the running mc-router does not accept it yet, the result says so. Tick **Recreate mc-router now** and set up again, or run `mcctl tailscale start --recreate-router`. An older install first needs `mcctl upgrade`
-
-Open the console from `https://<name>.<tailnet>.ts.net` (the **Console URL**). Signing in works from that exact address without any change to `BETTER_AUTH_BASE_URL`; see [Login Fails](#login-fails).
 
 ---
 
@@ -876,6 +866,25 @@ Administrators see an additional **Platform Settings** section on the **Settings
 
 Server-specific values stay in each server's **Options** tab. A server's `config.env` overrides the platform value for that server, and the UI notes this on server-runtime keys. See [Environment Variables](../configuration/environment.md#setting-classification) for the full classification.
 
+### Remote Access (Tailscale)
+
+Administrators use **Settings → Remote Access (Tailscale)** to view sidecar and PROXY protocol status, start or stop the sidecar, or open **Set up Tailscale**. **Routing → Hostname Resolver** shows the tailnet IP and console URL.
+
+| Sign-in method | How to connect |
+|----------------|----------------|
+| **Browser login** | Choose **Create login link** and open the link in a new tab or copy it to another computer. If the tailnet requires device approval, an administrator approves the new node in Tailscale. |
+| **Use auth key** | Enter an existing Tailscale auth key. Use a tagged key for a server that needs tag-based access. |
+| **OAuth App** | Open the console at its configured HTTPS address and choose **Continue to Tailscale**. After consent, the same browser returns to the console. |
+
+Restarting the sidecar reuses its saved node state. Confirming **Stop** disconnects tailnet players and suspends the HTTPS console address until the sidecar is started again. For PROXY protocol and mc-router recreation, see the [Networking guide](../advanced/networking.md#tailscale-sidecar-recommended).
+
+#### Configure an OAuth App
+
+1. Register the existing, reachable HTTPS console address plus `/api/tailscale/oauth/callback` in a Tailscale OAuth App with the `auth_keys:create:once` scope. The computer handling consent must already be able to reach this address during setup. A new sidecar gets its MagicDNS address after registration.
+2. Store the app client secret in a file readable only by the account running the console (`0600`), outside platform backups.
+3. Set `MCCTL_TAILSCALE_OAUTH_CLIENT_ID`, `MCCTL_TAILSCALE_OAUTH_CLIENT_SECRET_FILE` (absolute path), and `MCCTL_TAILSCALE_OAUTH_REDIRECT_URI` (registered HTTPS URL) in the console environment or platform `.env`. If using a reverse proxy, exclude callback query strings from its access log.
+4. In the configured HTTPS console, start **OAuth App** from an administrator session. The consenting Tailscale user must belong to the same tailnet as the app. [Tailscale OAuth App device provisioning](https://tailscale.com/docs/features/oauth-apps/device-provisioning)
+
 ### Saving and Applying Changes
 
 ![Unsaved changes bar](../images/platform-settings-save-bar.png)
@@ -889,7 +898,7 @@ A sticky bar with **Discard** and **Save Changes** appears when any field is cha
 | Servers | **Stop, then start** each server (Servers page, or `mcctl stop <name> && mcctl start <name>`). **Restart does not reload `.env`.** mc-router auto-scale wakes an existing container with its old environment, so a recreate through start is required |
 | Router | `mcctl router start` (not `restart`) |
 | playit | Stop, then start the playit agent on the Routing page, or `mcctl playit stop && mcctl playit start` |
-| Tailscale | Stop, then start the sidecar on the Routing page (**Remote Access (Tailscale)**), or `mcctl tailscale stop && mcctl tailscale start`, so the container is recreated |
+| Tailscale | Stop, then start the sidecar in Settings (**Remote Access (Tailscale)**), or `mcctl tailscale stop && mcctl tailscale start`, so the container is recreated |
 | API | `mcctl console service restart --api`. Settings backed by mcctl-api show a "restart pending" chip until it restarts |
 | Console | `mcctl console service restart --console` (this also restarts mcctl-api). Nobody is signed out unless the session secret changed |
 | Next create | Applies to servers created after this change. Existing server hostnames are unchanged |

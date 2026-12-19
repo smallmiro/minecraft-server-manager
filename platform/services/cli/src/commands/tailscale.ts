@@ -16,6 +16,7 @@ import {
   type ITailscaleFilesPort,
   type TailscaleDeps,
   type TailscaleSetupInput,
+  type TailscaleRegistrationOptions,
   type TailscaleSetupResult,
   type TailscaleStartInput,
   type TailscaleSyncResult,
@@ -29,6 +30,7 @@ export interface TailscaleCommandOptions {
   subCommand?: 'setup' | 'start' | 'stop' | 'status';
   json?: boolean;
   authKey?: string;
+  login?: string;
   hostname?: string;
   /** Send no PROXY protocol: `--no-proxy-protocol`. */
   noProxyProtocol?: boolean;
@@ -40,7 +42,7 @@ export interface TailscaleCommandOptions {
 export interface TailscaleServices {
   agent: ITailscaleAgentPort;
   files: ITailscaleFilesPort;
-  setup: { execute(input: TailscaleSetupInput): Promise<TailscaleSetupResult> };
+  setup: { execute(input: TailscaleSetupInput, registration?: TailscaleRegistrationOptions): Promise<TailscaleSetupResult> };
   start: { execute(input?: TailscaleStartInput): Promise<TailscaleSyncResult> };
 }
 
@@ -139,6 +141,9 @@ function reportError(error: unknown): number {
     return 1;
   }
   log.error(error instanceof Error ? error.message : String(error));
+  if (error instanceof TailscaleError && error.authUrl) {
+    console.log(`  Log in at: ${colors.cyan(error.authUrl)}`);
+  }
   if (error instanceof TailscaleError && error.code === 'not_set_up') {
     console.log(`Run: ${colors.cyan('mcctl tailscale setup')}`);
   }
@@ -158,14 +163,26 @@ export async function runTailscaleSetup(
   /** `routerHint: false` skips the router step (init: the router is not running yet). */
   options: { routerHint?: boolean } = {}
 ): Promise<number> {
+  const controller = input.login === 'browser' ? new AbortController() : undefined;
+  const cancel = () => controller?.abort();
+  if (controller) process.on('SIGINT', cancel);
+  const execute = (request: TailscaleSetupInput) => controller
+    ? services.setup.execute(request, {
+        signal: controller.signal,
+        onStatus(status) {
+          if (status.authUrl) console.log(`Open this Tailscale login link in a browser: ${colors.cyan(status.authUrl)}`);
+          if (status.backendState === 'NeedsMachineAuth') log.info('Approve this device in the Tailscale admin console.');
+        },
+      })
+    : services.setup.execute(request);
   let authKey = input.authKey;
   try {
     for (let attempt = 0; ; attempt++) {
       try {
-        const result = await services.setup.execute({ ...input, authKey });
+        const result = await execute({ ...input, authKey });
         printSync(result);
         if (options.routerHint !== false) {
-          await routerStep(result, terminal, () => services.setup.execute({ ...input, authKey, recreateRouter: true }), input.recreateRouter === true);
+          await routerStep(result, terminal, () => execute({ ...input, authKey, recreateRouter: true }), input.recreateRouter === true);
         }
         return 0;
       } catch (error) {
@@ -173,7 +190,7 @@ export async function runTailscaleSetup(
           error instanceof TailscaleError &&
           (error.code === 'auth_key_required' || (error.code === 'invalid_input' && /auth key is required/.test(error.message)));
         const rejectedStoredKey = error instanceof TailscaleError && error.code === 'auth_key_invalid';
-        if ((!needsKey && !rejectedStoredKey) || authKey || attempt > 0 || !terminal.isTerminal) throw error;
+        if ((!needsKey && !rejectedStoredKey) || controller || authKey || attempt > 0 || !terminal.isTerminal) throw error;
         if (rejectedStoredKey) reportError(error);
         console.log(`  Create an auth key at ${colors.cyan(AUTH_KEY_PAGE)}`);
         console.log('  Prerequisites: MagicDNS and HTTPS Certificates enabled in the tailnet; a tagged, reusable-off key is recommended.');
@@ -187,6 +204,8 @@ export async function runTailscaleSetup(
     }
   } catch (error) {
     return reportError(error);
+  } finally {
+    if (controller) process.off('SIGINT', cancel);
   }
 }
 
@@ -256,10 +275,14 @@ export async function tailscaleCommand(options: TailscaleCommandOptions): Promis
   }
   const services = tailscaleDeps.create(paths);
   try {
+    if (options.login !== undefined && (options.login !== 'browser' || options.subCommand !== 'setup')) {
+      throw new TailscaleError('invalid_input', 'Use --login browser with mcctl tailscale setup');
+    }
     switch (options.subCommand) {
       case 'setup':
         return await runTailscaleSetup(services, {
           ...(options.authKey ? { authKey: options.authKey } : {}),
+          ...(options.login === 'browser' ? { login: 'browser' as const } : {}),
           ...(options.hostname ? { hostname: options.hostname } : {}),
           ...(options.noProxyProtocol ? { proxyProtocol: false } : {}),
           ...(options.recreateRouter ? { recreateRouter: true } : {}),

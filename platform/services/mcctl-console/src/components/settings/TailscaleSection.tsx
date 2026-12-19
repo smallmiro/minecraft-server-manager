@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -23,6 +23,8 @@ import DialogContentText from '@mui/material/DialogContentText';
 import TextField from '@mui/material/TextField';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import VpnLockIcon from '@mui/icons-material/VpnLock';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StopIcon from '@mui/icons-material/Stop';
@@ -30,12 +32,14 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { CopyButton } from '@/components/common';
 import {
   useTailscaleStatus,
+  useCancelTailscaleRegistration,
+  registrationInProgress,
   useSetupTailscale,
   useStartTailscale,
   useStopTailscale,
   type TailscaleError,
 } from '@/hooks/useTailscale';
-import type { TailscaleSetupResult } from '@/ports/api/IMcctlApiClient';
+import type { TailscaleRegistration, TailscaleSetupResult } from '@/ports/api/IMcctlApiClient';
 
 const cellLabelSx = { fontWeight: 500, color: 'text.secondary', border: 0, width: '40%', py: 1 } as const;
 const cellValueSx = { border: 0, py: 1 } as const;
@@ -91,36 +95,54 @@ function SetupDialog({
   onClose,
   onDone,
   currentHostname,
+  defaultProxyProtocol = true,
+  editing = false,
+  oauthEnabled = false,
 }: {
   open: boolean;
   onClose: () => void;
   onDone: (r: TailscaleSetupResult) => void;
   currentHostname?: string | null;
+  defaultProxyProtocol?: boolean;
+  editing?: boolean;
+  oauthEnabled?: boolean;
 }) {
   const setup = useSetupTailscale();
   const [authKey, setAuthKey] = useState('');
+  const initialMode = editing ? 'key' : 'browser';
+  const [login, setLogin] = useState<'key' | 'browser' | 'oauth'>(initialMode);
   // null = untouched: shown as the current hostname (else mcctl) and left out of the request
   const [editedHostname, setHostname] = useState<string | null>(null);
   const hostname = editedHostname ?? (currentHostname || 'mcctl');
-  const [proxyProtocol, setProxyProtocol] = useState(true);
-  const [recreateRouter, setRecreateRouter] = useState(true);
+  const [proxyOverride, setProxyProtocol] = useState<boolean>();
+  const proxyProtocol = proxyOverride ?? defaultProxyProtocol;
+  const [recreateOverride, setRecreateRouter] = useState<boolean>();
+  const recreateRouter = recreateOverride ?? (login === 'key');
 
   const close = () => {
+    setLogin(initialMode);
     setAuthKey('');
     setHostname(null);
+    setProxyProtocol(undefined);
+    setRecreateRouter(undefined);
     setup.reset();
     onClose();
   };
 
   const submit = () => {
     setup.mutate(
-      { authKey: authKey.trim() || undefined, hostname: editedHostname?.trim() || undefined, proxyProtocol, recreateRouter },
+      {
+        ...(login === 'key' ? { authKey: authKey.trim() || undefined } : { login }),
+        hostname: editedHostname?.trim() || undefined, proxyProtocol, recreateRouter,
+      },
       {
         onSuccess: (result) => {
-          setAuthKey('');
-          setHostname(null);
-          onDone(result);
-          onClose();
+          if ('authorizeUrl' in result) {
+            window.location.assign(result.authorizeUrl);
+            return;
+          }
+          if (!('id' in result)) onDone(result);
+          close();
         },
       }
     );
@@ -140,13 +162,13 @@ function SetupDialog({
                 Enable MagicDNS and HTTPS Certificates
               </a>
             </li>
-            <li>
+            {login === 'key' && <li>
               Create an{' '}
               <a href="https://login.tailscale.com/admin/settings/keys" target="_blank" rel="noopener noreferrer">
                 auth key
               </a>{' '}
               (a tagged key is recommended)
-            </li>
+            </li>}
           </Box>
           <Typography variant="body2" sx={{ mt: 1 }}>
             This starts a separate Tailscale container. The host&apos;s own tailscaled is not affected.
@@ -157,18 +179,30 @@ function SetupDialog({
             {tailscaleErrorText(setup.error)}
           </Alert>
         )}
-        <TextField
-          label="Auth key"
-          type="password"
-          autoComplete="off"
-          fullWidth
-          size="small"
-          margin="dense"
-          value={authKey}
-          onChange={(e) => setAuthKey(e.target.value)}
-          helperText="tskey-auth-... Used once to join the tailnet; never shown again."
-          disabled={setup.isPending}
-        />
+        <RadioGroup
+          row
+          aria-label="Authentication method"
+          value={login}
+          onChange={(_event, value) => setLogin(value as typeof login)}
+        >
+          {!editing && <FormControlLabel value="browser" control={<Radio />} label="Browser login" disabled={setup.isPending} />}
+          <FormControlLabel value="key" control={<Radio />} label="Use auth key" disabled={setup.isPending} />
+          {!editing && oauthEnabled && <FormControlLabel value="oauth" control={<Radio />} label="OAuth App" disabled={setup.isPending} />}
+        </RadioGroup>
+        {login === 'key' && (
+          <TextField
+            label="Auth key"
+            type="password"
+            autoComplete="off"
+            fullWidth
+            size="small"
+            margin="dense"
+            value={authKey}
+            onChange={(e) => setAuthKey(e.target.value)}
+            helperText="tskey-auth-... Used once to join the tailnet; never shown again."
+            disabled={setup.isPending}
+          />
+        )}
         <TextField
           label="Hostname"
           fullWidth
@@ -197,7 +231,7 @@ function SetupDialog({
           disabled={setup.isPending}
           startIcon={setup.isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
         >
-          {setup.isPending ? 'Setting up...' : 'Set up'}
+          {setup.isPending ? 'Setting up...' : login === 'browser' ? 'Create login link' : login === 'oauth' ? 'Continue to Tailscale' : 'Set up'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -217,6 +251,12 @@ function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onD
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2 }}>
       <Alert severity="success" onClose={onDismiss}>
         Tailscale is set up.
+        {result.status?.certDomain && result.status.serveConfigured && (
+          <>
+            <Button component="a" href={result.consoleUrl} target="_blank" rel="noopener noreferrer">Open console</Button>
+            <CopyButton text={result.consoleUrl} />
+          </>
+        )}
       </Alert>
       {result.warnings.map((w, i) => (
         <Alert severity="warning" key={i}>
@@ -249,23 +289,66 @@ function ResultAlerts({ result, onDismiss }: { result: TailscaleSetupResult; onD
   );
 }
 
-export function TailscaleSection({
-  isAdmin = false,
-  proxyProtocol,
-  proxyProtocolPending,
-}: {
-  isAdmin?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocol` (effective: serve sends it and the router accepts the sidecar) */
-  proxyProtocol?: boolean;
-  /** From /api/router/status `tailscale.proxyProtocolPending` (wanted, not active yet) */
-  proxyProtocolPending?: boolean;
-}) {
+function RegistrationAlerts({ registration, dismiss }: { registration: TailscaleRegistration; dismiss: () => void }) {
+  const cancel = useCancelTailscaleRegistration();
+  if (registration.result) {
+    return <ResultAlerts result={registration.result} onDismiss={dismiss} />;
+  }
+  if (!registrationInProgress(registration)) {
+    return (
+      <Alert severity={registration.phase === 'failed' ? 'error' : 'info'} onClose={dismiss} sx={{ mb: 2 }}>
+        {registration.message ?? 'Tailscale registration ended'}
+      </Alert>
+    );
+  }
+
+  return (
+    <Alert severity="info" sx={{ mb: 2 }}>
+      {registration.phase === 'waiting_for_approval' ? (
+        <Button component="a" href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener noreferrer">
+          Approve the device in Tailscale
+        </Button>
+      ) : registration.authUrl ? (
+        <>
+          <Typography variant="body2">Waiting for Tailscale login</Typography>
+          <Button component="a" href={registration.authUrl} target="_blank" rel="noopener noreferrer">
+            Open login link
+          </Button>
+          <CopyButton text={registration.authUrl} />
+        </>
+      ) : 'Preparing the Tailscale sidecar…'}
+      <Button onClick={() => cancel.mutate(registration.id)} disabled={cancel.isPending}>
+        Cancel login
+      </Button>
+      {cancel.error && <Typography variant="body2">{tailscaleErrorText(cancel.error)}</Typography>}
+    </Alert>
+  );
+}
+
+export function TailscaleSection({ isAdmin = false }: { isAdmin?: boolean }) {
   const { data, isLoading, error } = useTailscaleStatus();
   const start = useStartTailscale();
   const stop = useStopTailscale();
   const [setupOpen, setSetupOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
   const [result, setResult] = useState<TailscaleSetupResult | null>(null);
+  const [dismissedRegistration, setDismissedRegistration] = useState<string>();
+  const [oauthNotice, setOAuthNotice] = useState<string>();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const status = url.searchParams.get('tailscaleOAuth');
+    if (status === 'denied') setOAuthNotice('Tailscale consent was declined. Choose a sign-in method to try again.');
+    if (status === 'invalid') setOAuthNotice('Tailscale consent expired or belongs to a different session. Start again.');
+    if (status === 'failed') setOAuthNotice('Tailscale could not complete OAuth sign-in. Try again or use another method.');
+    if (status) {
+      url.searchParams.delete('tailscaleOAuth');
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }, []);
+  const oauthEnabled = Boolean(data?.oauthOrigin && data.oauthOrigin === window.location.origin);
+  const oauthFeedback = oauthNotice && (
+    <Alert severity="info" onClose={() => setOAuthNotice(undefined)} sx={{ mb: 2 }}>{oauthNotice}</Alert>
+  );
 
   if (error) {
     return (
@@ -297,6 +380,12 @@ export function TailscaleSection({
     );
   }
 
+  const registration = isAdmin && data.registration?.id !== dismissedRegistration ? data.registration : undefined;
+  const registering = registrationInProgress(registration);
+  const registrationAlerts = registration && (
+    <RegistrationAlerts registration={registration} dismiss={() => setDismissedRegistration(registration.id)} />
+  );
+
   if (!data.configured) {
     return (
       <Card>
@@ -312,18 +401,20 @@ export function TailscaleSection({
             </Typography>
           </Alert>
           {result && <ResultAlerts result={result} onDismiss={() => setResult(null)} />}
-          {isAdmin && (
+          {registrationAlerts}
+          {oauthFeedback}
+          {isAdmin && !registering && (
             <Button variant="contained" size="small" onClick={() => setSetupOpen(true)} sx={{ fontSize: 12 }}>
               Set up Tailscale
             </Button>
           )}
-          <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />
+          <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} oauthEnabled={oauthEnabled} />
         </CardContent>
       </Card>
     );
   }
 
-  const agent = data.agent;
+  const { agent, proxyProtocol, proxyProtocolPending } = data;
   const isRunning = agent?.containerStatus === 'running';
   const needsLogin = agent?.backendState === 'NeedsLogin';
   const pending = start.isPending || stop.isPending;
@@ -344,7 +435,9 @@ export function TailscaleSection({
             {tailscaleErrorText(actionError)}
           </Alert>
         )}
-        {needsLogin && (
+        {registrationAlerts}
+        {oauthFeedback}
+        {needsLogin && !registering && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             The node needs to log in to the tailnet. Set up again with a valid auth key
             {isAdmin && agent?.authUrl ? (
@@ -359,7 +452,7 @@ export function TailscaleSection({
             .
           </Alert>
         )}
-        {isAdmin && (
+        {isAdmin && !registering && (
           <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
             {isRunning ? (
               <Button
@@ -389,11 +482,9 @@ export function TailscaleSection({
                 {start.isPending ? 'Starting...' : 'Start'}
               </Button>
             )}
-            {needsLogin && (
-              <Button variant="outlined" size="small" onClick={() => setSetupOpen(true)} sx={{ fontSize: 12 }}>
-                Set up again
-              </Button>
-            )}
+            <Button variant="outlined" size="small" onClick={() => setSetupOpen(true)} disabled={pending}>
+              {needsLogin ? 'Set up again' : 'Edit Tailscale settings'}
+            </Button>
             <Button
               component="a"
               href="https://login.tailscale.com/admin/machines"
@@ -444,13 +535,34 @@ export function TailscaleSection({
             </TableBody>
           </Table>
         </Box>
+        {isAdmin && data.routing && (
+          <Box component="details" sx={{ mt: 1 }}>
+            <Box component="summary">Network details</Box>
+            <Table size="small">
+              <TableBody>
+                <Row label="Docker address"><Mono value={data.routing.dockerIPv4} /></Row>
+                <Row label="Trusted proxies"><Mono value={data.routing.trustedProxies} /></Row>
+              </TableBody>
+            </Table>
+          </Box>
+        )}
         {isAdmin && !proxyProtocol && proxyProtocolPending && (
           <Alert severity="info" sx={{ mt: 2 }}>
             PROXY protocol is not active yet. Run <code>mcctl tailscale start</code>: it turns it on or says what mc-router needs.
           </Alert>
         )}
       </CardContent>
-      {isAdmin && <SetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} onDone={setResult} currentHostname={data.hostname} />}
+      {isAdmin && (
+        <SetupDialog
+          open={setupOpen}
+          onClose={() => setSetupOpen(false)}
+          onDone={setResult}
+          currentHostname={data.hostname}
+          defaultProxyProtocol={proxyProtocol === undefined ? true : proxyProtocol || proxyProtocolPending}
+          editing={!needsLogin}
+          oauthEnabled={oauthEnabled}
+        />
+      )}
       <Dialog open={stopOpen} onClose={stop.isPending ? undefined : () => setStopOpen(false)} aria-labelledby="ts-stop-title">
         <DialogTitle id="ts-stop-title">Stop Tailscale?</DialogTitle>
         <DialogContent>

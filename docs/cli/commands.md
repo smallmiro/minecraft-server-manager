@@ -2642,10 +2642,12 @@ mcctl tailscale <setup|start|stop|status> [options]
 
 | Subcommand | Description |
 |------------|-------------|
-| `setup [--auth-key <key>] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | Add the `tailscale` service, log in, publish the console and sync `HOST_IPS` and the server specs. Without `--auth-key` it asks for one (masked) when the node has no saved identity; without a terminal it fails instead of asking. Running it again with the same values changes nothing. PROXY protocol is on by default (`--no-proxy-protocol` turns it off) |
+| `setup [--auth-key <key> \| --login browser] [--hostname <name>] [--no-proxy-protocol] [--recreate-router]` | Add the `tailscale` service, log in, publish the console and sync `HOST_IPS` and the server specs. Without `--auth-key` it asks for one (masked) when the node has no saved identity; without a terminal it fails instead of asking. Running it again with the same values changes nothing. PROXY protocol is on by default (`--no-proxy-protocol` turns it off) |
 | `start [--recreate-router]` | Start the sidecar and sync again (after `setup`); the router step is the same as in `setup` |
 | `stop` | Stop the sidecar |
 | `status [--json]` | Container, node, tailnet IPv4, MagicDNS name, console URL, serve and PROXY protocol |
+
+`mcctl tailscale setup --login browser` begins registration without an auth key. You can open the displayed link on another computer. The command indicates when the device needs approval from a tailnet administrator.
 
 `setup` prints the console URL, the node name and the tailnet IPv4, then lists the running servers that need `mcctl stop <server> && mcctl start <server>` to get their tailnet hostname. It never recreates them.
 
