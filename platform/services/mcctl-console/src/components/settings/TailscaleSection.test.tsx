@@ -107,9 +107,10 @@ describe('TailscaleSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
     expect(screen.getByRole('radio', { name: 'Browser login' })).toBeChecked();
     expect(screen.queryByLabelText('Auth key')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Recreate mc-router now/)).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Create login link' }));
     expect(setupMutate).toHaveBeenCalledWith(
-      expect.objectContaining({ login: 'browser' }),
+      expect.objectContaining({ login: 'browser', recreateRouter: false }),
       expect.any(Object),
     );
   });

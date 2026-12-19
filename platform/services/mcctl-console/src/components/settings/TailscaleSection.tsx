@@ -116,13 +116,15 @@ function SetupDialog({
   const hostname = editedHostname ?? (currentHostname || 'mcctl');
   const [proxyOverride, setProxyProtocol] = useState<boolean>();
   const proxyProtocol = proxyOverride ?? defaultProxyProtocol;
-  const [recreateRouter, setRecreateRouter] = useState(true);
+  const [recreateOverride, setRecreateRouter] = useState<boolean>();
+  const recreateRouter = recreateOverride ?? (login === 'key');
 
   const close = () => {
     setLogin(initialMode);
     setAuthKey('');
     setHostname(null);
     setProxyProtocol(undefined);
+    setRecreateRouter(undefined);
     setup.reset();
     onClose();
   };
