@@ -121,6 +121,26 @@ mcctl config <server-name> SIMULATION_DISTANCE 6
 mcctl stop <server-name> && mcctl start <server-name>
 ```
 
+### `save-all flush` 중 워치독이 서버를 종료할 때 {#flush-watchdog}
+
+서버 실행 중 Git 백업에서 `flush_failed`가 발생하거나 저장 도중 워치독이 서버를 종료하면 예약 백업을 일시 중지하세요. 워치독은 켜 두세요. `save-all`의 성공만으로는 실행 중인 월드를 안전하게 복사할 수 있는지 알 수 없습니다.
+
+[#970](https://github.com/smallmiro/minecraft-server-manager/issues/970)에서 바닐라 26.4와 26.3 테스트 서버가 `ChunkMap.saveAllChunks`에서 대기하다 60초 뒤 워치독에 의해 종료됐습니다. 플레이어가 접속하지 않은 월드에서도 발생했습니다. 디스크 여유 공간과 쓰기 지연, 동시에 디스크를 사용하는 작업을 확인하세요. 실험으로 원인을 하나로 특정하지는 못했습니다.
+
+1. 플레이어나 자동화 작업이 서버를 시작하지 않도록 하세요. `save-on`이 실패했지만 서버가 응답한다면 `mcctl exec <server-name> save-on`을 실행하고 자동 저장이 켜졌는지 확인하세요.
+2. 자동 시작을 막기 위해 라우터를 중지한 뒤 **모든 서버**를 중지하세요. Git 백업은 플랫폼 전체의 월드를 복사합니다.
+
+    ```bash
+    mcctl router stop
+    mcctl stop --all
+    mcctl status
+    ```
+
+3. 실행 중이거나 재시작 중인 서버가 없는지 확인하세요. 비정상 종료됐다면 서버가 멈춘 상태에서 월드와 로그, 충돌 보고서를 별도로 복사해 두세요. 격리된 환경에서 복사본을 검증한 뒤 복구에 사용하세요. 정상으로 확인된 마지막 백업은 보관하세요.
+4. [Git 백업 설정](../advanced/backup.md)을 마쳤다면 모든 서버를 중지한 상태에서 `mcctl backup push -m "Stopped servers"`를 실행하세요. 실행 결과와 원격 저장소의 내용을 확인하세요. 준비가 되면 `mcctl router start`로 라우터를 다시 시작하세요.
+
+실행 중인 서버를 백업하려면 mcctl이 `save-off`와 `save-all flush`의 영어 응답을 인식할 수 있어야 합니다. RCON이 정상 종료돼도 응답이 비어 있거나 일부만 도착하거나 문구가 바뀌면 완료 여부를 확인할 수 없습니다. 이때는 위 절차에 따라 서버를 중지하고 백업하세요.
+
 ### 월드 손상
 
 **증상:** 누락된 청크, 손상된 블록, 로드 시 서버 충돌.
