@@ -2,7 +2,7 @@
  * The Tailscale sidecar over the Docker CLI (#898).
  */
 import { existsSync } from 'node:fs';
-import { mkdir, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ContainerStatus } from '../../types/index.js';
 import { Paths, resolveMcctlRoot } from '../../utils/index.js';
@@ -33,9 +33,7 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
 
   async discardRegistrationToken(): Promise<void> {
     await rm(join(this.registrationDirectory, 'auth-key'), { force: true });
-    await rmdir(this.registrationDirectory).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
+    // Docker still needs the empty bind source when it restarts the registered container.
   }
 
   async acquireOperation(): Promise<(() => Promise<void>) | null> {
@@ -53,11 +51,11 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
 
   async start(options?: TailscaleAgentStartOptions): Promise<void> {
     const registration = options?.registration;
-    if (!registration) return this.compose(['up', '-d', 'tailscale']);
+    if (!registration && !options?.reuseNodeState) return this.compose(['up', '-d', 'tailscale']);
 
-    const usesToken = registration.mode === 'oauth';
+    const usesToken = registration?.mode === 'oauth';
     if (usesToken) {
-      await mkdir(this.registrationDirectory, { mode: 0o700 });
+      await mkdir(this.registrationDirectory, { recursive: true, mode: 0o700 });
       await writeFile(join(this.registrationDirectory, 'auth-key'), registration.token, { mode: 0o600, flag: 'wx' });
     }
     const override = {
@@ -66,10 +64,11 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
           environment: {
             TS_AUTHKEY: usesToken ? `file:${REGISTRATION_MOUNT}/auth-key` : '',
             TS_AUTH_KEY: '', TS_CLIENT_ID: '', TS_CLIENT_SECRET: '',
-            TS_ID_TOKEN: '', TS_AUDIENCE: '', TS_AUTH_ONCE: 'true', TS_BOOT_TIMEOUT: '10m',
+            TS_ID_TOKEN: '', TS_AUDIENCE: '', TS_AUTH_ONCE: 'true',
+            ...(registration ? { TS_BOOT_TIMEOUT: '10m' } : {}),
           },
           ...(usesToken ? { volumes: [{ type: 'bind', source: this.registrationDirectory, target: REGISTRATION_MOUNT, read_only: true }] } : {}),
-          restart: 'no',
+          restart: registration ? 'no' : 'unless-stopped',
         },
       },
     };
@@ -88,8 +87,8 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
       files,
       env: {
         ...env,
-        ...(options.hostname ? { TAILSCALE_HOSTNAME: options.hostname } : {}),
-        ...(options.fixedIPv4 ? { TAILSCALE_IPV4: options.fixedIPv4 } : {}),
+        ...(options?.hostname ? { TAILSCALE_HOSTNAME: options.hostname } : {}),
+        ...(options?.fixedIPv4 ? { TAILSCALE_IPV4: options.fixedIPv4 } : {}),
       },
     });
   }

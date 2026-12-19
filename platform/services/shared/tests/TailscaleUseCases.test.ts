@@ -65,8 +65,8 @@ class FakeAgent implements ITailscaleAgentPort {
   /** The live router: running without PROXY receive until recreated. */
   router: RouterProxyEnv | null = { running: true, receive: false, trusted: [] };
   constructor(public statuses: Array<TailscaleStatus | Error> = [RUNNING]) {}
-  async start(options?: { registration?: { mode: string } }) {
-    this.calls.push(options?.registration ? `start ${options.registration.mode}` : 'start');
+  async start(options?: { registration?: { mode: string }; reuseNodeState?: boolean }) {
+    this.calls.push(options?.registration ? `start ${options.registration.mode}` : options?.reuseNodeState ? 'start saved' : 'start');
     if (this.startError) throw this.startError;
   }
   async stop() {
@@ -203,6 +203,9 @@ describe('SetupTailscaleUseCase (#898)', () => {
     ]);
     expect(result.consoleUrl).toBe('https://mcctl.tail1234.ts.net');
     expect(mcctlJson().tailscaleEnabled).toBe(true);
+
+    await new StartTailscaleUseCase(deps()).execute();
+    expect(agent.calls).toContain('start saved');
   });
 
   it('stops a new unauthenticated sidecar on cancellation without marking it configured', async () => {

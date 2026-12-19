@@ -150,9 +150,11 @@ export class SetupTailscaleUseCase {
     const env = files.readEnv();
     const hostname = input.hostname ?? (env.get('TAILSCALE_HOSTNAME') || DEFAULT_TAILSCALE_HOSTNAME);
     const interactive = input.login === 'browser' || Boolean(registration?.provisioningToken);
+    const previouslyKeyless = files.loadConfig()?.tailscaleReuseNodeState === true;
+    const reuseNodeState = previouslyKeyless && !input.authKey;
     if (interactive && input.authKey) throw new TailscaleError('invalid_input', 'Choose browser login or an auth key');
     checkLoginCancelled(registration?.signal);
-    const authKey = interactive ? undefined : input.authKey ?? (env.get('TAILSCALE_AUTH_KEY') || undefined);
+    const authKey = interactive || reuseNodeState ? undefined : input.authKey ?? (env.get('TAILSCALE_AUTH_KEY') || undefined);
     const issues = tailscaleSetupIssues({ authKey, hostname, hasNodeState: interactive || files.hasNodeState() });
     if (issues.length > 0) throw new TailscaleError('invalid_input', issues.join('; '));
 
@@ -209,12 +211,17 @@ export class SetupTailscaleUseCase {
     if (!interactive) await updateChangedEnv(files, env, envPatch);
     const status = interactive
       ? await registerSidecar(this.deps, { hostname, fixedIPv4: fixedIPv4 ?? undefined }, registration)
-      : await startAndWait(this.deps, Boolean(authKey));
+      : await startAndWait(this.deps, Boolean(authKey), reuseNodeState);
     if (interactive) {
       await updateChangedEnv(files, env, envPatch);
       files.ensureFiles(fileOptions);
     }
-    const sync = await syncTailscale(this.deps, status, { tailscaleEnabled: true }, router, input.recreateRouter ?? false);
+    const config = {
+      tailscaleEnabled: true,
+      ...(interactive ? { tailscaleReuseNodeState: true }
+        : previouslyKeyless && input.authKey ? { tailscaleReuseNodeState: false } : {}),
+    };
+    const sync = await syncTailscale(this.deps, status, config, router, input.recreateRouter ?? false);
     return { ...sync, warnings: [...warnings, ...sync.warnings], composeService, fixedIPv4 };
   }
 }
@@ -228,7 +235,8 @@ export class StartTailscaleUseCase {
 
   private async start(input: TailscaleStartInput): Promise<TailscaleSyncResult> {
     const { files } = this.deps;
-    if (!files.loadConfig()?.tailscaleEnabled) {
+    const config = files.loadConfig();
+    if (!config?.tailscaleEnabled) {
       throw new TailscaleError('not_set_up', 'Tailscale is not set up: run tailscale setup first');
     }
     const env = files.readEnv();
@@ -241,10 +249,11 @@ export class StartTailscaleUseCase {
     if (want && !view.entries) warnings.push(NO_ROUTER_ENTRIES);
     // serve.json follows the live router: PROXY on only while it accepts the sidecar, off when PROXY is off
     files.ensureFiles({ fixedAddress: ip !== null, proxyProtocol: want && accepts(view, ip) });
-    const hasKey = Boolean(env.get('TAILSCALE_AUTH_KEY'));
+    const reuseNodeState = config.tailscaleReuseNodeState === true;
+    const hasKey = !reuseNodeState && Boolean(env.get('TAILSCALE_AUTH_KEY'));
     const sync = await syncTailscale(
       this.deps,
-      await startAndWait(this.deps, hasKey),
+      await startAndWait(this.deps, hasKey, reuseNodeState),
       {},
       { view, ip, want },
       input.recreateRouter ?? false
@@ -393,12 +402,13 @@ async function waitForRegistration(deps: TailscaleDeps, registration?: Tailscale
   }
 }
 
-async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<TailscaleStatus> {
+async function startAndWait(deps: TailscaleDeps, hasKey: boolean, reuseNodeState = false): Promise<TailscaleStatus> {
   const { agent } = deps;
   // logs older than this are from an earlier run (an old key)
   const startedAt = new Date();
   try {
-    await agent.start();
+    if (reuseNodeState) await agent.start({ reuseNodeState: true });
+    else await agent.start();
   } catch (error) {
     throw new TailscaleError('start_failed', `Could not start the Tailscale sidecar: ${(error as Error).message}`);
   }
@@ -415,7 +425,12 @@ async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<Tails
       if (!(error instanceof RuntimeUnavailableError)) throw error;
     }
     if (isOnline(status)) return status;
-    if (Date.now() >= deadline) return loginFailed(agent, status, hasKey, startedAt);
+    if (Date.now() >= deadline) {
+      if (reuseNodeState) {
+        throw new TailscaleError('login_timeout', 'The saved Tailscale node did not connect. If sign-in expired, run mcctl tailscale setup --login browser');
+      }
+      return loginFailed(agent, status, hasKey, startedAt);
+    }
     await new Promise((resolve) => setTimeout(resolve, interval));
   }
 }

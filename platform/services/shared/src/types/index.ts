@@ -47,6 +47,8 @@ export interface McctlConfig {
   playitEnabled?: boolean;
   /** Set by tailscale setup (#898). */
   tailscaleEnabled?: boolean;
+  /** Starts reuse the persisted identity from browser or OAuth setup. */
+  tailscaleReuseNodeState?: boolean;
   /** The sidecar's tailnet IPv4 last put into HOST_IPS, so a changed one replaces it (#898). */
   tailscaleNodeIp?: string;
   templateVersion?: string;

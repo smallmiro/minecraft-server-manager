@@ -39,6 +39,8 @@ export interface RouterProxyEnv {
  */
 export interface TailscaleAgentStartOptions {
   registration?: { mode: 'browser' } | { mode: 'oauth'; token: string };
+  /** Ignore bootstrap credentials and resume from the persisted node state. */
+  reuseNodeState?: boolean;
   hostname?: string;
   fixedIPv4?: string;
 }

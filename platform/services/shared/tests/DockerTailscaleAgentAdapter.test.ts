@@ -3,7 +3,7 @@
  * answers from a JSON state file and records every call. Never real Docker (#756).
  */
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { DockerTailscaleAgentAdapter } from '../src/infrastructure/adapters/DockerTailscaleAgentAdapter.js';
@@ -260,5 +260,31 @@ it('starts browser registration without forwarding a stored auth key to the cont
     TS_AUTHKEY: '',
     TS_AUTH_ONCE: 'true',
     TS_BOOT_TIMEOUT: '10m',
+  });
+});
+
+
+it('removes the one-use OAuth token and retains the mounted directory for Docker restarts', async () => {
+  mkdirSync(join(ROOT, 'tailscale'), { recursive: true });
+  const credentialDirectory = join(ROOT, 'tailscale', '.mcctl-oauth-registration');
+  await adapter.start({ registration: { mode: 'oauth', token: 'synthetic-oauth-token' } });
+  expect(readFileSync(join(credentialDirectory, 'auth-key'), 'utf8')).toBe('synthetic-oauth-token');
+
+  await adapter.discardRegistrationToken();
+
+  expect(existsSync(join(credentialDirectory, 'auth-key'))).toBe(false);
+  expect(existsSync(credentialDirectory)).toBe(true);
+  await adapter.start({ registration: { mode: 'oauth', token: 'synthetic-retry-token' } });
+  expect(readFileSync(join(credentialDirectory, 'auth-key'), 'utf8')).toBe('synthetic-retry-token');
+  await adapter.discardRegistrationToken();
+});
+
+it('resumes a registered node with only its persisted state', async () => {
+  await adapter.start({ reuseNodeState: true });
+  const call = calls().at(-1)! as { input?: string };
+  expect(call.input).toBeDefined();
+  expect(JSON.parse(call.input!).services.tailscale).toMatchObject({
+    environment: { TS_AUTH_ONCE: 'true', TS_AUTHKEY: '' },
+    restart: 'unless-stopped',
   });
 });
