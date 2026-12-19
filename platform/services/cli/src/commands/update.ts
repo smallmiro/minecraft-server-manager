@@ -1,4 +1,5 @@
 import { log, colors, Paths, McVersion } from '@minecraft-docker/shared';
+import { fetchLatestStableNpmVersion, readInstalledServiceVersion } from '@minecraft-docker/shared/npm-package-updates';
 import {
   getInstalledVersion,
   fetchLatestVersionForced,
@@ -439,56 +440,11 @@ function runNpmInstall(spinner: ReturnType<typeof prompts.spinner>): boolean {
 /**
  * Fetch latest version of a package from npm registry
  */
-export async function fetchLatestServiceVersion(packageName: string): Promise<string | null> {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-    const response = await fetch(
-      `https://registry.npmjs.org/${packageName}/latest`,
-      { signal: controller.signal }
-    );
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const data = await response.json() as { version: string };
-    return data.version;
-  } catch {
-    return null;
-  }
+export function fetchLatestServiceVersion(packageName: string): Promise<string | null> {
+  return fetchLatestStableNpmVersion(packageName);
 }
 
-/**
- * Get installed version of a service package from node_modules.
- * Checks .services/ directory first, then falls back to legacy rootDir location.
- */
-export function getInstalledServiceVersion(rootDir: string, packageName: string): string | null {
-  // Check .services/ directory first (new installs)
-  const servicesPath = join(rootDir, '.services', 'node_modules', packageName, 'package.json');
-  if (existsSync(servicesPath)) {
-    try {
-      const pkg = JSON.parse(readFileSync(servicesPath, 'utf-8'));
-      return pkg.version ?? null;
-    } catch {
-      // fall through to legacy check
-    }
-  }
-
-  // Legacy location (backward compatibility)
-  try {
-    const legacyPath = join(rootDir, 'node_modules', packageName, 'package.json');
-    if (!existsSync(legacyPath)) {
-      return null;
-    }
-    const pkg = JSON.parse(readFileSync(legacyPath, 'utf-8'));
-    return pkg.version ?? null;
-  } catch {
-    return null;
-  }
-}
+export const getInstalledServiceVersion = readInstalledServiceVersion;
 
 /**
  * Get the install directory for services.

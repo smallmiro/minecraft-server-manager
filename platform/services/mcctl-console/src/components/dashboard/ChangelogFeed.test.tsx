@@ -4,6 +4,10 @@ import { ChangelogFeed } from './ChangelogFeed';
 import * as hooks from '@/hooks/useChangelog';
 
 vi.mock('@/hooks/useChangelog');
+const mockSession = vi.hoisted(() => vi.fn());
+const mockUpdates = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/auth-client', () => ({ useSession: mockSession }));
+vi.mock('@/hooks/useSoftwareUpdates', () => ({ useSoftwareUpdates: mockUpdates }));
 
 const data = (installed: string) => ({
   latest: {
@@ -25,7 +29,11 @@ function mockHook(value: Record<string, unknown>) {
 }
 
 describe('ChangelogFeed', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSession.mockReturnValue({ data: { user: { role: 'admin' } } });
+    mockUpdates.mockReturnValue({ data: { packages: [] } });
+  });
 
   it('renders a loading skeleton', () => {
     mockHook({ data: undefined, isLoading: true, error: null });
@@ -53,16 +61,29 @@ describe('ChangelogFeed', () => {
     expect(screen.getByText('Changed')).toBeInTheDocument();
   });
 
-  it('shows the Update available chip when the latest version is newer', () => {
+  it('does not offer an update when only the GitHub changelog is ahead', () => {
     mockHook({ data: data('2.33.0'), isLoading: false, error: null });
     render(<ChangelogFeed />);
-    expect(screen.getByText('Update available')).toBeInTheDocument();
+    expect(screen.queryByText('Update available')).not.toBeInTheDocument();
   });
 
-  it.each(['2.34.0', '2.35.0'])('hides the chip when installed is %s', (installed) => {
-    mockHook({ data: data(installed), isLoading: false, error: null });
+  it('links admins to a published package update even when changelog loading fails', () => {
+    mockHook({ data: undefined, isLoading: false, error: new Error('offline') });
+    mockUpdates.mockReturnValue({
+      data: { packages: [{ name: '@minecraft-docker/mcctl-api', status: 'update_available' }] },
+    });
     render(<ChangelogFeed />);
-    expect(screen.queryByText('Update available')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Update available' })).toHaveAttribute('href', '/settings#software-updates');
+  });
+
+  it('keeps the update link out of a regular user’s dashboard', () => {
+    mockSession.mockReturnValue({ data: { user: { role: 'user' } } });
+    mockHook({ data: data('2.33.0'), isLoading: false, error: null });
+    mockUpdates.mockReturnValue({
+      data: { packages: [{ name: '@minecraft-docker/mcctl-api', status: 'update_available' }] },
+    });
+    render(<ChangelogFeed />);
+    expect(screen.queryByRole('link', { name: 'Update available' })).not.toBeInTheDocument();
   });
 
   it('links to the GitHub changelog with a safe rel', () => {

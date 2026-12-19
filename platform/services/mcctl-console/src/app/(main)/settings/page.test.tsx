@@ -24,6 +24,8 @@ vi.mock('@/components/settings', () => ({
   PlatformSettingsSection: () => <div data-testid="platform-section">Platform content</div>,
 }));
 
+vi.mock('@/hooks/useSoftwareUpdates', () => ({ useSoftwareUpdates: () => ({ isLoading: true }) }));
+
 function asRole(role: string | undefined) {
   vi.mocked(useSession).mockReturnValue({
     data: role ? { user: { role } } : null,
@@ -78,5 +80,13 @@ describe('SettingsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Password error' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Password failed');
+  });
+
+  it.each(['admin', 'user'])('only administrators can open Software updates as %s', (role) => {
+    asRole(role);
+    render(<SettingsPage />);
+    const panel = document.getElementById('software-updates');
+    if (role === 'admin') expect(panel).toBeInTheDocument();
+    else expect(panel).toBeNull();
   });
 });
