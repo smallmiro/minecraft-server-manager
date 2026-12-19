@@ -1,5 +1,5 @@
-import { accessSync, constants, existsSync, readFileSync, realpathSync } from 'node:fs';
-import { delimiter, dirname, join } from 'node:path';
+import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { gt, prerelease, valid } from 'semver';
 
 export const MCCTL_UPDATE_PACKAGES = [
@@ -48,7 +48,20 @@ export function readInstalledServiceVersion(platformRoot: string, packageName: s
   return serviceVersion ?? readPackageVersion(join(platformRoot, 'node_modules', packageName, 'package.json'));
 }
 
-/** Read the package behind the npm bin link without executing anything from PATH. */
+function readPnpmShimVersion(shim: string): string | null {
+  const stat = statSync(shim);
+  if (!stat.isFile() || stat.size > 32_768) return null;
+  const content = readFileSync(shim, 'utf8');
+  if (!content.startsWith('#!/bin/sh\n')) return null;
+
+  const marker = /^# cmd-shim-target=(.+)$/m.exec(content)?.[1];
+  const relativeTarget = /^\s*exec (?:node|"\$basedir\/node")\s+"\$basedir\/([^"$`\\\r\n]+)"\s+"\$@"\s*$/m.exec(content)?.[1];
+  const target = marker && isAbsolute(marker) ? marker : relativeTarget && resolve(dirname(shim), relativeTarget);
+  if (!target || !target.endsWith('/node_modules/@minecraft-docker/mcctl/dist/index.js') || !existsSync(target)) return null;
+  return readPackageVersion(join(dirname(dirname(target)), 'package.json'), MCCTL_UPDATE_PACKAGES[0]);
+}
+
+/** Read the package behind an npm bin link or pnpm shim without executing it. */
 export function readInstalledMcctlCliVersion(path = process.env.PATH ?? ''): string | null {
   for (const directory of path.split(delimiter).filter(Boolean)) {
     const bin = join(directory, 'mcctl');
@@ -62,7 +75,8 @@ export function readInstalledMcctlCliVersion(path = process.env.PATH ?? ''): str
       const binDir = dirname(executable);
       const name = MCCTL_UPDATE_PACKAGES[0];
       return readPackageVersion(join(binDir, 'package.json'), name) ??
-        readPackageVersion(join(dirname(binDir), 'package.json'), name);
+        readPackageVersion(join(dirname(binDir), 'package.json'), name) ??
+        readPnpmShimVersion(executable);
     } catch {
       return null;
     }
