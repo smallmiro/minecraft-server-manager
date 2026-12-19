@@ -121,6 +121,26 @@ mcctl config <server-name> SIMULATION_DISTANCE 6
 mcctl stop <server-name> && mcctl start <server-name>
 ```
 
+### Watchdog shutdown during `save-all flush` {#flush-watchdog}
+
+If a live Git backup reports `flush_failed` or the watchdog stops the server during a save, pause scheduled backups. Keep the watchdog enabled. A plain `save-all` does not confirm that a live world is safe to copy.
+
+In [#970](https://github.com/smallmiro/minecraft-server-manager/issues/970), disposable vanilla 26.4 and 26.3 servers hit the 60-second watchdog while waiting in `ChunkMap.saveAllChunks`. This also happened without a player joining. Check disk space, write latency and competing I/O. The tests did not isolate a single cause.
+
+1. Keep players and automation from starting servers. If `save-on` failed and the server still responds, run `mcctl exec <server-name> save-on` and check that automatic saving is enabled.
+2. Stop the router to prevent automatic starts, then stop **all** servers. A Git backup covers the whole platform.
+
+    ```bash
+    mcctl router stop
+    mcctl stop --all
+    mcctl status
+    ```
+
+3. Confirm no server is running or restarting. If shutdown was unclean, preserve a separate copy of the stopped world, logs and crash report. Test a copy in isolation before treating it as a recovery point. Keep the last known good backup.
+4. With [Git backup configured](../advanced/backup.md), run `mcctl backup push -m "Stopped servers"` while all servers remain stopped. Check the result and the remote contents. Restart the router with `mcctl router start` when ready.
+
+Live backups require recognizable English replies to `save-off` and `save-all flush`. An empty, partial or customized reply can prevent confirmation even when RCON exits successfully. Use the stopped procedure if this happens.
+
 ### World Corruption
 
 **Symptoms:** Missing chunks, corrupted blocks, server crashes on load.
