@@ -64,6 +64,14 @@ interface SaveOnFailure {
 
 const ABORTED = 'Backup aborted (shutting down)';
 
+// rcon-cli can exit 0 for an empty reply or a rejected command. Vanilla
+// concatenates the save progress and completion messages without a separator.
+const SAVE_REPLIES = {
+  'save-off': /^(Automatic saving is now disabled|Saving is already turned off)$/,
+  'save-all flush': /^(Saving the game \(this may take a moment!\)\s*)?Saved the game$/,
+  'save-on': /^(Automatic saving is now enabled|Saving is already turned on)$/,
+};
+
 /** push's signal (#734): stop before the next save-off or copied file. */
 const throwIfAborted = (signal: AbortSignal | undefined) => {
   if (signal?.aborted) fail('aborted', ABORTED);
@@ -632,7 +640,11 @@ export class GitWorldBackupAdapter implements IWorldBackupPort {
     const abortedTimeoutMs = this.options.abortedSaveOnTimeoutMs ?? 20_000;
     // Each command ends at its timeout. `interrupt` ends it when push's signal
     // aborts; `hurry` cuts its wait to abortedTimeoutMs from then.
-    const rcon = async (container: string, args: string[], on: { interrupt?: AbortSignal; hurry?: AbortSignal } = {}) => {
+    const rcon = async (
+      container: string,
+      action: keyof typeof SAVE_REPLIES,
+      on: { interrupt?: AbortSignal; hurry?: AbortSignal } = {}
+    ) => {
       const command = new AbortController();
       const stop = () => command.abort();
       const timers = [setTimeout(stop, timeoutMs)];
@@ -642,8 +654,10 @@ export class GitWorldBackupAdapter implements IWorldBackupPort {
       if (on.interrupt?.aborted) stop();
       if (on.hurry?.aborted) hurry();
       try {
-        const r = await this.options.console.command(container, args, { signal: command.signal });
-        return r.exitCode === 0 ? undefined : r.stderr.trim() || r.stdout.trim() || `exit ${r.exitCode}`;
+        const r = await this.options.console.command(container, action.split(' '), { signal: command.signal });
+        if (command.signal.aborted) return 'command timed out or was interrupted';
+        if (r.exitCode !== 0) return r.stderr.trim() || r.stdout.trim() || `exit ${r.exitCode}`;
+        return SAVE_REPLIES[action].test(r.stdout.trim()) ? undefined : 'server did not confirm the command';
       } finally {
         timers.forEach(clearTimeout);
         on.interrupt?.removeEventListener('abort', stop);
@@ -659,7 +673,7 @@ export class GitWorldBackupAdapter implements IWorldBackupPort {
     const restore = () =>
       (saveOn ??= inflight.catch(() => undefined).then(async () => {
         const errors = await Promise.all(
-          cleanup.map((c) => rcon(c, ['save-on'], { hurry: signal }).catch((e: Error) => e.message))
+          cleanup.map((c) => rcon(c, 'save-on', { hurry: signal }).catch((e: Error) => e.message))
         );
         return cleanup.flatMap((c, i) =>
           errors[i] ? [{ server: serverNameOf(c), message: `save-on failed for ${serverNameOf(c)}: ${errors[i]}` }] : []
@@ -673,7 +687,7 @@ export class GitWorldBackupAdapter implements IWorldBackupPort {
         throwIfAborted(signal);
         cleanup.push(c); // before sending, so save-on follows even if save-off hangs
         // Not interrupted: a save-off the server runs after our save-on would undo it
-        const sent = rcon(c, ['save-off']);
+        const sent = rcon(c, 'save-off');
         inflight = sent;
         const err = await sent;
         throwIfAborted(signal);
@@ -682,7 +696,7 @@ export class GitWorldBackupAdapter implements IWorldBackupPort {
       for (const c of running) {
         throwIfAborted(signal);
         // Interrupted: a late save-all is harmless
-        const sent = rcon(c, ['save-all', 'flush'], { interrupt: signal });
+        const sent = rcon(c, 'save-all flush', { interrupt: signal });
         inflight = sent;
         const err = await sent;
         throwIfAborted(signal);
