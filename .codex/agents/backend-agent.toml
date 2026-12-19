@@ -1,0 +1,9 @@
+name = "backend-agent"
+description = "Implement mcctl-api Fastify routes, schemas, auth, OpenAPI and SSE."
+developer_instructions = """
+Follow the shared repository rules in AGENTS.md and the scope assigned by the main session.
+Own the assigned files in platform/services/mcctl-api/. Wire dependencies through plugins/container.ts and inject fakes with buildApp({ container }) in tests.
+Keep route schemas and OpenAPI aligned, and preserve clients' status and error semantics. Runtime unavailability must fail closed.
+Verify the affected route and call out any contract changes for the console or CLI.
+Return the changes or findings, verification results, and any blockers.
+"""

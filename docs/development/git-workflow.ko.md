@@ -27,7 +27,7 @@ develop   ← 통합 브랜치, 모든 PR의 대상
 ## 기본 절차 {#standard-workflow}
 
 1. 원본 저장소(`smallmiro/minecraft-server-manager`)에 이슈를 만듭니다. Summary, Root Cause 또는 Requirements, Solution / Implementation Plan, Files to Modify, 체크박스 형태의 Acceptance Criteria를 포함합니다.
-2. 포크에서 최신 `develop` 기준으로 이슈 번호를 넣은 브랜치를 만듭니다.
+2. 이슈를 공유하고 승인을 받습니다. 승인되면 최신 `develop`에서 이슈 번호를 포함한 브랜치를 만듭니다. 포크로 작업하는 경우 브랜치를 포크에 푸시합니다.
 3. TDD로 구현하고 이슈 번호(`#<issue>`)를 넣어 커밋합니다. 진행하면서 Acceptance Criteria를 체크합니다.
 4. 이슈마다 PR 1개를 원본 저장소의 `develop`으로 엽니다. 본문에 `Closes #<issue>`를 넣습니다.
 5. 리뷰 의견은 같은 브랜치에 커밋을 추가해 반영합니다.
@@ -43,7 +43,7 @@ develop   ← 통합 브랜치, 모든 PR의 대상
 <body>
 ```
 
-스코프는 선택이며, 예를 들어 `feat(cli): add mod search (#123)`처럼 씁니다. Claude Code로 작성한 커밋은 끝에 `Co-Authored-By: Claude ... <noreply@anthropic.com>` 트레일러가 붙습니다.
+스코프는 선택이며, 예를 들어 `feat(cli): add mod search (#123)`처럼 씁니다. 에이전트가 작성한 변경에는 해당 에이전트를 명시하는 `Co-Authored-By` 트레일러를 추가합니다.
 
 | 타입 | 설명 | 예시 |
 |------|------|------|
@@ -86,7 +86,7 @@ git commit -m "feat: add validation with new helper function (#7)"
 
 ## 작업 체크포인트 (`task.md`) {#task-checkpoint-taskmd}
 
-저장소 루트의 `task.md`는 git에서 제외된 파일로, 로컬 작업 메모에 씁니다. `/work`는 커밋할 때마다 여기에 체크포인트를 추가합니다.
+저장소 루트의 `task.md`는 Git에서 제외된 파일입니다. 현재 작업 트리에서 이슈와 작업 체크포인트를 기록하는 데 사용합니다.
 
 ```markdown
 ## Working On
@@ -99,7 +99,30 @@ git commit -m "feat: add validation with new helper function (#7)"
 - lock file format: <server>:<timestamp>:<pid>
 ```
 
-계획은 GitHub에서 관리합니다. 요구사항과 Acceptance Criteria는 이슈 본문에 두고, 큰 작업의 계획은 `/plan-work`로 만듭니다.
+요구사항과 완료 조건은 GitHub 이슈 본문에 기록합니다.
+
+## 코딩 에이전트 워크플로우 {#coding-agent-workflows}
+
+두 도구는 루트의 `AGENTS.md`에 있는 이슈 승인 및 Git-Flow 규칙을 따릅니다. 저장소 루트에서 세션을 열고 아래 명령을 채팅 입력창에 넣으세요. GitHub 조회와 PR 생성에는 인증된 `gh`가 필요합니다.
+
+| 작업 | Claude Code | Codex |
+|---|---|---|
+| 이슈 계획 | `/plan-work --issue 42` | `$plan-work --issue 42` |
+| 마일스톤 계획 | `/plan-work --milestone 7` | `$plan-work --milestone 7` |
+| 실행 순서 미리보기 | `/work --milestone 7 --dry-run` | `$work --milestone 7 --dry-run` |
+| 승인된 이슈 실행 | `/work --issue 42` | `$work --issue 42` |
+| 기여자 PR | `/work --issue 42 --contributor` | `$work --issue 42 --contributor` |
+| 문서 작성·검토 | `/write-docs review cli/commands` | `$write-docs review cli/commands` |
+| 문서 동기화, 레퍼런스 갱신, 지식 베이스 작성 | `/sync-docs`, `/update-docs`, `/build-kb` | `$sync-docs`, `$update-docs`, `$build-kb` |
+| 랜딩 페이지 배포 | `/deploy-website` | `$deploy-website` |
+
+Claude Code v2.1.277 이상은 `AGENTS.md`를 직접 읽을 수 있습니다. 상위 디렉터리나 로컬의 Claude 지침 파일이 우선 적용되면 `/config`의 Project instructions에서 `claude-md-and-agents-md`를 선택하세요. 새 세션에서 `/memory`를 실행하면 로드 여부를 확인할 수 있습니다. [Claude Code 프로젝트 지침 공식 문서](https://code.claude.com/docs/en/memory#agents-md)
+
+Claude Code는 `.claude/skills/`와 `.claude/agents/`를 사용합니다. 공유된 이슈에 대해 `/work --issue 42`를 호출하면 머지까지 승인하며, Stop 훅이 완료 상태를 확인합니다. 기여자 모드는 리뷰를 마친 PR까지 진행합니다. [Claude Code 협업 가이드](agent-collaboration.md)를 참고하세요.
+
+Codex는 `.agents/skills/`와 `.codex/agents/`를 사용합니다. `$work`는 테스트, 리뷰, GitHub의 PR 상태를 확인합니다. 머지까지 요청하려면 `$work --issue 42 --merge`를 입력하세요. 서브에이전트가 필요한 경우 `cli-agent에 CLI 테스트 조사를 위임해줘`처럼 역할과 범위를 요청하세요. 스킬이 표시되지 않으면 저장소 루트에서 새 세션을 여세요.
+
+[Codex 스킬 공식 문서](https://learn.chatgpt.com/docs/build-skills) · [Codex 서브에이전트 공식 문서](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
 ## Semantic Versioning {#semantic-versioning}
 

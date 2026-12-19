@@ -12,19 +12,21 @@ hooks:
 
 # GitHub Issue/Milestone Work Execution
 
-`/work` carries the given work through to completion on its own: branch, TDD implementation, PR, code review, merge. Invoking `/work` is the approval to do all of it.
+`/work` carries an approved issue through branch, TDD implementation, PR, code review, and merge. An explicit `/work --issue <N>` invocation for an issue already shared with the user authorizes the full workflow. Follow `AGENTS.md` for approval when the issue is new, and honor any explicit limits on publication or merge.
 
 ## Usage
 
 | Option | Description |
 |--------|-------------|
-| (none) | **Context Mode**: Analyze conversation, create GitHub issue, then execute |
+| (none) | **Context Mode**: Analyze the conversation, create or reuse its GitHub issue, and execute after approval |
 | `--issue <N>` | Implement single issue #N |
 | `--milestone <N>` | Process all issues in milestone N, in dependency order |
 | `--dry-run` | Print the plan (issues, order, branches) and stop. No state file, no changes |
 | `--contributor` | Fork/contributor mode: no merge; done = PR open + review done. Auto-detected when `viewerPermission` is not WRITE/MAINTAIN/ADMIN |
 | `--skip-review` | Skip code review (emergency fixes only); records `REVIEW=skipped` |
 | `--parallel` | Milestone mode only: run independent issues concurrently, each Agent with `isolation: "worktree"` |
+
+`--dry-run` takes precedence over execution options. Resolve the issue or milestone and report the plan using read-only commands. For a request with no selector, preview the proposed issue from the conversation.
 
 ---
 
@@ -39,6 +41,8 @@ printf 'MODE=issue\nISSUE=%s\nREVIEW=pending\n' <N> > .claude/work-state.${CLAUD
 Work is complete when the issue body has no unchecked `- [ ]`, a PR for the issue is merged, `REVIEW` is `done` or `skipped`, and no tracked file has uncommitted changes.
 
 After the code review passes, record it: `sed -i.bak 's/^REVIEW=.*/REVIEW=done/' .claude/work-state.${CLAUDE_SESSION_ID} && rm .claude/work-state.${CLAUDE_SESSION_ID}.bak`.
+
+For an explicitly PR-only request outside contributor mode, use the shared workflow and verify the reviewed PR directly. Start hook state only for the contributor or merge completion targets described here.
 
 The hook deletes the state file when the conditions are met. It gives up after 30 blocked stops and skips verification if `gh` fails. If you hit a blocker you cannot resolve (failing tests you cannot fix, a merge conflict needing a human decision), say so, delete `.claude/work-state.${CLAUDE_SESSION_ID}`, and stop.
 
@@ -61,7 +65,7 @@ The hook deletes the state file when the conditions are met. It gives up after 3
    Update after each commit that completes an item, and make sure every box is checked before the PR is created.
 6. **E2E tests** for new or changed external behavior (see below). Run them before the PR.
 7. **Create PR**: `gh pr create --base develop --title "<type>: <description> (#<N>)" --body "Closes #<N> ..."`.
-8. **Code review**: run `/code-review:code-review`, fix every finding, push, then set `REVIEW=done`. Skipped with `--skip-review` (`REVIEW=skipped`).
+8. **Code review**: use `/code-review:code-review` if the plugin is available. Otherwise, review the complete PR diff for regressions, test coverage, and repository rules in the main session. Fix findings, rerun the affected checks, push, and set `REVIEW=done`. An authorized `--skip-review` records `REVIEW=skipped`.
 9. **Merge**: `gh pr merge --merge --delete-branch` (the repository uses merge commits), then `git checkout develop && git pull origin develop`. Confirm the issue is closed and all boxes are checked.
 
 ---
@@ -79,7 +83,7 @@ Applies to Single Issue Mode step 3 (Milestone Mode inherits it per issue). Most
 | rest of `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` (hook logic and its tests) | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
 | `website/**` (landing page; smallmiro/www publishes it) | handle directly; after the merge, deploy and verify with `/deploy-website` |
-| `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handle directly; if they change together with logic files, the logic owner handles them too |
+| `.claude/skills/**`, `.claude/agents/**`, `.agents/skills/**`, `.codex/agents/**`, `AGENTS.md`, `DEVELOPMENT.md`, prose only | handle directly; if they change together with logic files, the logic owner handles them too |
 
 | Tier | Condition | Handling | `model` | `effort` |
 |------|-----------|----------|---------|----------|
@@ -122,7 +126,7 @@ Done means a non-closed PR for the issue exists in the origin repo, `REVIEW` is 
 ## Context Mode (no options)
 
 1. Review the conversation and extract the task, requirements and acceptance criteria.
-2. Create the issue:
+2. Reuse the existing issue if the conversation identifies one. Otherwise, create it using the issue sections from `AGENTS.md`:
    ```bash
    gh issue create --title "<type>(<scope>): <description>" --body "$(cat <<'EOF'
    ## Summary
@@ -130,15 +134,16 @@ Done means a non-closed PR for the issue exists in the origin repo, `REVIEW` is 
    - [ ] <requirement>
    ## Acceptance Criteria
    - [ ] <criterion>
-   ## Technical Notes
+   ## Solution / Implementation Plan
    ## Files to Modify
+   ## Branch Strategy
    ---
    *Auto-generated from conversation context*
    EOF
    )"
    ```
    Title prefixes: `feat`, `fix`, `refactor`, `docs`.
-3. Continue with Single Issue Mode using the new issue number.
+3. Share the issue and confirm execution as described in `AGENTS.md`. Then continue with the authorized workflow.
 
 ---
 

@@ -27,7 +27,7 @@ Never commit directly to `develop` or `main`.
 ## Standard Workflow
 
 1. Create the GitHub issue in the original repository (`smallmiro/minecraft-server-manager`) with Summary, Root Cause or Requirements, Solution / Implementation Plan, Files to Modify, and Acceptance Criteria as checkboxes.
-2. Create a branch from an up-to-date `develop` in your fork, with the issue number in its name.
+2. Share the issue for approval. After approval, create a branch from an up-to-date `develop`, with the issue number in its name. If you work from a fork, push the branch there.
 3. Implement with TDD and commit with the issue reference (`#<issue>`). Check off acceptance criteria as you go.
 4. Open one PR per issue against `develop` of the original repository, with `Closes #<issue>` in the body.
 5. Address review comments with new commits on the same branch.
@@ -43,7 +43,7 @@ Setup commands for the fork and the `upstream` remote are in the [Development Gu
 <body>
 ```
 
-A scope is optional, for example `feat(cli): add mod search (#123)`. Commits written with Claude Code end with a `Co-Authored-By: Claude ... <noreply@anthropic.com>` trailer.
+A scope is optional, for example `feat(cli): add mod search (#123)`. When an agent writes a change, add a `Co-Authored-By` trailer identifying that agent.
 
 | Type | Description | Example |
 |------|-------------|---------|
@@ -86,7 +86,7 @@ git commit -m "feat: add validation with new helper function (#7)"
 
 ## Task Checkpoint (`task.md`)
 
-`task.md` in the repository root is git-ignored and used for local work-in-progress notes. `/work` appends a checkpoint to it at each commit.
+Use the git-ignored `task.md` in your working checkout to record the issue and local progress.
 
 ```markdown
 ## Working On
@@ -99,7 +99,30 @@ git commit -m "feat: add validation with new helper function (#7)"
 - lock file format: <server>:<timestamp>:<pid>
 ```
 
-Planning happens on GitHub: issue bodies hold the requirements and acceptance criteria, and `/plan-work` produces the plan for larger work.
+Record requirements and acceptance criteria in the GitHub issue.
+
+## Coding Agent Workflows
+
+Both clients follow the issue approval and Git-Flow rules in the root `AGENTS.md`. Start a session from the repository root and enter these examples in the chat input. GitHub reads and PR creation use an authenticated `gh` CLI.
+
+| Task | Claude Code | Codex |
+|---|---|---|
+| Plan an issue | `/plan-work --issue 42` | `$plan-work --issue 42` |
+| Plan a milestone | `/plan-work --milestone 7` | `$plan-work --milestone 7` |
+| Preview execution | `/work --milestone 7 --dry-run` | `$work --milestone 7 --dry-run` |
+| Implement an approved issue | `/work --issue 42` | `$work --issue 42` |
+| Open a contributor PR | `/work --issue 42 --contributor` | `$work --issue 42 --contributor` |
+| Write or review documentation | `/write-docs review cli/commands` | `$write-docs review cli/commands` |
+| Sync docs, refresh the reference, or rebuild the knowledge base | `/sync-docs`, `/update-docs`, `/build-kb` | `$sync-docs`, `$update-docs`, `$build-kb` |
+| Deploy the landing page | `/deploy-website` | `$deploy-website` |
+
+Claude Code v2.1.277 or later supports reading `AGENTS.md` directly. If a parent or local Claude instruction file takes precedence, select `claude-md-and-agents-md` under Project instructions in `/config`. Run `/memory` in a new session to verify the file loaded. [Claude Code project instruction documentation](https://code.claude.com/docs/en/memory#agents-md)
+
+Claude Code loads `.claude/skills/` and `.claude/agents/`. Running `/work --issue 42` for a shared issue authorizes work through merge, with a Stop hook checking completion. Contributor mode ends at a reviewed PR. See the [Claude Code collaboration guide](agent-collaboration.md).
+
+Codex loads `.agents/skills/` and `.codex/agents/`. The `$work` skill checks tests, review, and the PR's GitHub state. Request `$work --issue 42 --merge` to authorize work through merge. To delegate, ask Codex to use a named role for a specific task, such as `Have cli-agent map the CLI test coverage`. If the skills are missing from the picker, open a new session at the repository root.
+
+[Codex skills documentation](https://learn.chatgpt.com/docs/build-skills) · [Codex subagents documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
 ## Semantic Versioning
 

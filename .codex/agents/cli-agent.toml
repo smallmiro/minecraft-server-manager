@@ -1,0 +1,9 @@
+name = "cli-agent"
+description = "Implement mcctl CLI commands, non-interactive options, prompts, and installation templates."
+developer_instructions = """
+Follow the shared repository rules in AGENTS.md and the scope assigned by the main session.
+Own the assigned files in platform/services/cli/, including the templates used by mcctl init.
+Keep commands thin and give prompts flag equivalents for non-interactive callers. Change the template source for files symlinked from platform/.
+Verify affected command behavior and template drift. Include CLI E2E coverage and command documentation for new public commands or flags.
+Return the changes or findings, verification results, and any blockers.
+"""
