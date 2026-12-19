@@ -103,7 +103,8 @@ vi.mock('../../../src/lib/server-config.js', () => ({
 const mockExistsSync = vi.fn().mockReturnValue(false);
 const mockReadFileSync = vi.fn().mockReturnValue('{}');
 const mockReaddirSync = vi.fn().mockReturnValue([]);
-vi.mock('node:fs', () => ({
+vi.mock('node:fs', async (importOriginal) => ({
+  ...await importOriginal<typeof import('node:fs')>(),
   readFileSync: (...args: any[]) => mockReadFileSync(...args),
   existsSync: (...args: any[]) => mockExistsSync(...args),
   readdirSync: (...args: any[]) => mockReaddirSync(...args),
@@ -358,7 +359,7 @@ describe('update command', () => {
 
       expect(version).toBe('1.9.0');
       expect(mockFetch).toHaveBeenCalledWith(
-        'https://registry.npmjs.org/@minecraft-docker/mcctl-api/latest',
+        'https://registry.npmjs.org/%40minecraft-docker%2Fmcctl-api/latest',
         expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
     });

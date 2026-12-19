@@ -2,6 +2,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'fs';
 import { colors } from '@minecraft-docker/shared';
+import { fetchLatestStableNpmVersion, hasStablePackageUpdate } from '@minecraft-docker/shared/npm-package-updates';
 
 const PACKAGE_NAME = '@minecraft-docker/mcctl';
 const CACHE_FILE = join(homedir(), '.mcctl-update-check.json');
@@ -60,49 +61,11 @@ function writeCache(data: CacheData): void {
 /**
  * Fetch latest version from npm registry
  */
-async function fetchLatestVersion(): Promise<string | null> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(
-      `https://registry.npmjs.org/${PACKAGE_NAME}/latest`,
-      { signal: controller.signal }
-    );
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const data = await response.json() as { version: string };
-    return data.version;
-  } catch {
-    clearTimeout(timeoutId);
-    return null;
-  }
+function fetchLatestVersion(): Promise<string | null> {
+  return fetchLatestStableNpmVersion(PACKAGE_NAME, FETCH_TIMEOUT_MS);
 }
 
-/**
- * Compare two semantic versions
- * Returns true if version2 is newer than version1
- */
-function isNewerVersion(currentVersion: string, latestVersion: string): boolean {
-  const parseVersion = (v: string): number[] => {
-    return v.replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
-  };
-
-  const current = parseVersion(currentVersion);
-  const latest = parseVersion(latestVersion);
-
-  for (let i = 0; i < Math.max(current.length, latest.length); i++) {
-    const c = current[i] ?? 0;
-    const l = latest[i] ?? 0;
-    if (l > c) return true;
-    if (l < c) return false;
-  }
-  return false;
-}
+const isNewerVersion = hasStablePackageUpdate;
 
 /**
  * Print update notification box
