@@ -127,7 +127,9 @@ v2.28.0부터 대시보드 최상단에 플랫폼 상태를 요약하는 상태 
 
 ### 최근 업데이트 피드
 
-**Recent Updates** 카드는 GitHub `main` 브랜치에 있는 프로젝트 `CHANGELOG.md`의 최신 릴리스를 보여줍니다. 버전, 날짜, **Added**, **Fixed**, **Changed** 항목이 표시됩니다. 그 버전이 설치된 콘솔보다 새로우면 **Update available** 칩이 나타나고, **View all**은 GitHub의 전체 변경 로그를 엽니다.
+**Recent Updates** 카드는 GitHub `main` 브랜치에 있는 프로젝트 `CHANGELOG.md`의 최신 릴리스를 보여줍니다. 버전, 날짜, **Added**, **Fixed**, **Changed** 항목이 표시됩니다. **View all**은 GitHub의 전체 변경 로그를 엽니다.
+
+관리자에게는 npm의 안정 버전이 설치 버전보다 새로운 패키지가 있을 때 **Update available** 링크가 표시됩니다. **Settings → Software updates**에서 mcctl CLI, mcctl-api, mcctl-console, shared의 버전과 확인 시각을 볼 수 있습니다. 레지스트리 조회가 실패하면 마지막 확인 버전과 시각을 표시합니다. 관리 호스트에서 `mcctl update --check`로 확인하고 `mcctl update`로 설치하는 절차는 [업그레이드 런북](../advanced/upgrade-runbook.ko.md)을 참조하세요.
 
 콘솔 서버가 변경 로그를 직접(`GET /api/changelog`를 통해) 가져와 1시간 동안 캐시합니다. GitHub에 연결할 수 없으면 마지막으로 가져온 내용을 계속 보여주고, 가져온 내용이 없으면 카드에 "Unable to load updates"가 표시됩니다.
 

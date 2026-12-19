@@ -127,7 +127,9 @@ Each entry shows a colored dot (red for a failure, blue for backups, purple for 
 
 ### Recent Updates Feed
 
-The **Recent Updates** card shows the latest release from the project's `CHANGELOG.md` on the GitHub `main` branch: its version, date, and **Added**, **Fixed**, and **Changed** items. An **Update available** chip appears when that version is newer than the installed console, and **View all** opens the full changelog on GitHub.
+The **Recent Updates** card shows the latest release from the project's `CHANGELOG.md` on the GitHub `main` branch: its version, date, and **Added**, **Fixed**, and **Changed** items. **View all** opens the full changelog on GitHub.
+
+Administrators see **Update available** when npm offers a newer stable version of an installed package. **Settings → Software updates** lists the installed and published versions of mcctl CLI, mcctl-api, mcctl-console and shared, along with their check times. If the registry is unavailable, the page shows the last version it could verify and when it was checked. To check from the management host with `mcctl update --check` and install with `mcctl update`, see the [upgrade runbook](../advanced/upgrade-runbook.md).
 
 The console server fetches the changelog itself (through `GET /api/changelog`) and caches it for one hour. When GitHub cannot be reached it keeps showing the last copy it fetched; without one, the card says "Unable to load updates".
 
