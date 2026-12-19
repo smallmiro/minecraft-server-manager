@@ -3,7 +3,7 @@
 이 문서는 `.claude/`의 Claude Code 서브에이전트와 스킬(슬래시 커맨드)이 이 저장소에서 어떻게 함께 동작하는지 설명합니다. 누가 무엇을 담당하는지, 작업을 어떻게 계획하는지, `/work`가 작업을 어떻게 라우팅하는지, 완료 상태를 어떻게 확인하는지를 다룹니다. Codex 사용법은 [코딩 에이전트 워크플로우](git-workflow.md#coding-agent-workflows)를 참고하세요.
 
 !!! note "기준 문서"
-    여기에 설명된 동작은 `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`의 파일과 저장소 루트의 `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`에서 정의합니다. 이 문서와 해당 파일의 내용이 다르면 해당 파일이 우선합니다.
+    여기에 설명된 동작은 `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`의 파일과 저장소 루트의 `AGENTS.md`와 `DEVELOPMENT.md`에서 정의합니다. 이 문서와 해당 파일의 내용이 다르면 해당 파일이 우선합니다.
 
 ## 개요와 원칙
 
@@ -51,7 +51,7 @@ flowchart LR
     F --> G[완료: Stop hook이 검증]
 ```
 
-1. **접수.** `CLAUDE.md`의 저장소 규칙에 따라 메인 세션이 orchestrator 프로토콜로 요청을 접수합니다. 요청을 분석해 관련 모듈을 식별하고, 담당 에이전트에게 분석을 위임합니다. `orchestrator-agent`는 3개 이상 모듈에 걸친 작업을 조율할 때만 사용합니다. 이 단계에서는 코드를 수정하지 않습니다.
+1. **접수.** `AGENTS.md`의 저장소 규칙에 따라 메인 세션이 orchestrator 프로토콜로 요청을 접수합니다. 요청을 분석해 관련 모듈을 식별하고, 담당 에이전트에게 분석을 위임합니다. `orchestrator-agent`는 3개 이상 모듈에 걸친 작업을 조율할 때만 사용합니다. 이 단계에서는 코드를 수정하지 않습니다.
 2. **이슈.** 분석 결과를 GitHub Issue로 만듭니다(요약, 근본 원인 또는 요구사항, 계획, 수정 대상 파일, 브랜치 전략, 완료 조건).
 3. **계획.** `/plan-work`가 작업 분해, 의존성, 병렬 그룹, 에이전트 배정, 실행 구성안(worktree에서 `Agent` 병렬 실행 또는 순차 서브에이전트)을 만듭니다. 코드 수정이나 브랜치 생성은 하지 않습니다.
 4. **승인.** 계획을 검토합니다.
@@ -110,7 +110,7 @@ flowchart LR
 | `platform/services/mcctl-console/**` | frontend-agent |
 | 나머지 `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
-| `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md` (문서 내용만 변경) | 메인 세션이 직접 처리 |
+| `.claude/skills/**`, `.claude/agents/**`, `.agents/skills/**`, `.codex/agents/**`, `AGENTS.md`, `DEVELOPMENT.md` (문서 내용만 변경) | 메인 세션이 직접 처리 |
 
 문서 파일이 로직 파일과 함께 바뀌면 로직 담당 에이전트가 둘 다 처리합니다.
 

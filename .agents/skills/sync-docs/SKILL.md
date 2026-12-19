@@ -7,4 +7,4 @@ description: Reconcile Minecraft Server Manager's project guides, README, option
 
 Use the [sync procedure](../../../.claude/skills/sync-docs/SKILL.md#procedure) as the reference for the files, evidence, and review checklist. Read the [knowledge base generation guide](../../../.claude/skills/sync-docs/references/kb-generation.md) for the lightweight document. If the current knowledge base is a detailed source-based edition, preserve that depth and use [build-kb](../build-kb/SKILL.md) for a full rebuild.
 
-Keep common rules in `AGENTS.md`, Claude-specific usage in `CLAUDE.md`, and Codex usage in its project skills and the development guides. Verify the documented commands and links. Refresh the pinned upstream reference through [update-docs](../update-docs/SKILL.md) when that is part of the request.
+Keep shared project rules and client-specific entry points in `AGENTS.md`. Keep detailed workflow procedures in the client skills and development guides. Verify the documented commands and links. Refresh the pinned upstream reference through [update-docs](../update-docs/SKILL.md) when that is part of the request.

@@ -1,6 +1,6 @@
 # AGENTS.md - Docker Minecraft Server Project Guide
 
-Project rules for every coding agent working in this repository.
+This file is the project guide for every coding agent working in this repository. Start Claude Code or Codex from the repository root to load the project instructions.
 
 This project is a DevOps project for building and operating multiple Minecraft Java Edition servers using the `itzg/minecraft-server` Docker image with `itzg/mc-router` for connection routing and auto-scaling.
 
@@ -131,6 +131,26 @@ See [docs/development/git-workflow.md](docs/development/git-workflow.md) for com
 **예외 사항**:
 - 오타 수정, 주석 수정 등 1줄 이내의 사소한 변경은 이 워크플로우를 생략할 수 있습니다
 - 사용자가 명시적으로 "바로 수정해주세요"라고 요청해도 이슈 생성을 먼저 권고합니다
+
+## Coding Agent Workflows
+
+### Claude Code
+
+- Project subagents are in `.claude/agents/` and skills are in `.claude/skills/`. Invoke a skill with `/name`.
+- Use `/plan-work --issue <N>` for a read-only plan or `/work --issue <N> --dry-run` for an execution preview. Running `/work --issue <N>` for an issue already shared with the user authorizes work through merge. Use `--contributor` for a reviewed PR from a fork.
+- The `/work` skill registers a Stop hook through its frontmatter. The hook checks state for the current session. Use `/hooks` to inspect its registration.
+- Use the `code-review` plugin for review and `frontend-design` for UI design when available. The main session can handle either task using the repository guidelines.
+- The main session identifies affected modules and assigns work using the [work skill's routing table](.claude/skills/work/SKILL.md#agent-routing). Use `orchestrator-agent` to coordinate work across three or more modules. Assign disjoint files and a separate worktree to each agent making concurrent edits.
+- Agent definitions use Claude model aliases `sonnet` and `opus`. Follow the routing table when a T2 task calls for `opus` with high effort.
+
+See the [Claude Code collaboration guide](docs/development/agent-collaboration.md) and [orchestrator workflow](docs/orchestrator-workflow.md) for roles, skill options, and completion checks.
+
+### Codex
+
+- Project subagents are in `.codex/agents/` and skills are in `.agents/skills/`. Invoke a skill with `$name`.
+- Use `$plan-work --issue <N>` for a read-only plan or `$work --issue <N> --dry-run` for an execution preview. Use `$work --issue <N>` to implement an approved issue through review and PR. Add `--merge` to authorize work through merge.
+
+See [Coding Agent Workflows](docs/development/git-workflow.md#coding-agent-workflows) for invocation examples for both clients.
 
 ## Documentation Reference
 

@@ -116,6 +116,8 @@ Both clients follow the issue approval and Git-Flow rules in the root `AGENTS.md
 | Sync docs, refresh the reference, or rebuild the knowledge base | `/sync-docs`, `/update-docs`, `/build-kb` | `$sync-docs`, `$update-docs`, `$build-kb` |
 | Deploy the landing page | `/deploy-website` | `$deploy-website` |
 
+Claude Code v2.1.277 or later supports reading `AGENTS.md` directly. If a parent or local Claude instruction file takes precedence, select `claude-md-and-agents-md` under Project instructions in `/config`. Run `/memory` in a new session to verify the file loaded. [Claude Code project instruction documentation](https://code.claude.com/docs/en/memory#agents-md)
+
 Claude Code loads `.claude/skills/` and `.claude/agents/`. Running `/work --issue 42` for a shared issue authorizes work through merge, with a Stop hook checking completion. Contributor mode ends at a reviewed PR. See the [Claude Code collaboration guide](agent-collaboration.md).
 
 Codex loads `.agents/skills/` and `.codex/agents/`. The `$work` skill checks tests, review, and the PR's GitHub state. Request `$work --issue 42 --merge` to authorize work through merge. To delegate, ask Codex to use a named role for a specific task, such as `Have cli-agent map the CLI test coverage`. If the skills are missing from the picker, open a new session at the repository root.

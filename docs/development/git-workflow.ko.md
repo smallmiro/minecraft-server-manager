@@ -116,6 +116,8 @@ git commit -m "feat: add validation with new helper function (#7)"
 | 문서 동기화, 레퍼런스 갱신, 지식 베이스 작성 | `/sync-docs`, `/update-docs`, `/build-kb` | `$sync-docs`, `$update-docs`, `$build-kb` |
 | 랜딩 페이지 배포 | `/deploy-website` | `$deploy-website` |
 
+Claude Code v2.1.277 이상은 `AGENTS.md`를 직접 읽을 수 있습니다. 상위 디렉터리나 로컬의 Claude 지침 파일이 우선 적용되면 `/config`의 Project instructions에서 `claude-md-and-agents-md`를 선택하세요. 새 세션에서 `/memory`를 실행하면 로드 여부를 확인할 수 있습니다. [Claude Code 프로젝트 지침 공식 문서](https://code.claude.com/docs/en/memory#agents-md)
+
 Claude Code는 `.claude/skills/`와 `.claude/agents/`를 사용합니다. 공유된 이슈에 대해 `/work --issue 42`를 호출하면 머지까지 승인하며, Stop 훅이 완료 상태를 확인합니다. 기여자 모드는 리뷰를 마친 PR까지 진행합니다. [Claude Code 협업 가이드](agent-collaboration.md)를 참고하세요.
 
 Codex는 `.agents/skills/`와 `.codex/agents/`를 사용합니다. `$work`는 테스트, 리뷰, GitHub의 PR 상태를 확인합니다. 머지까지 요청하려면 `$work --issue 42 --merge`를 입력하세요. 서브에이전트가 필요한 경우 `cli-agent에 CLI 테스트 조사를 위임해줘`처럼 역할과 범위를 요청하세요. 스킬이 표시되지 않으면 저장소 루트에서 새 세션을 여세요.

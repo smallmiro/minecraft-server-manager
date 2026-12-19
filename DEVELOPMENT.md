@@ -189,7 +189,7 @@ Do not edit `docs/itzg-reference/` directly; it is synced from the official docu
 
 ## 7. Developing with Claude Code
 
-The development rules are in `AGENTS.md`, which Codex and other coding agents read directly. `CLAUDE.md` imports it and adds the Claude Code subagents and skills. Start `claude` from the repository root to load that setup. For Codex project skills, agents, and examples, see [Coding Agent Workflows](docs/development/git-workflow.md#coding-agent-workflows).
+Start `claude` from the repository root to load the project rules in `AGENTS.md` and the Claude Code subagents and skills in `.claude/`. See [Coding Agent Workflows](docs/development/git-workflow.md#coding-agent-workflows) for Claude Code version requirements, project instruction settings, and commands for both clients.
 
 ### 7.1 Setup
 

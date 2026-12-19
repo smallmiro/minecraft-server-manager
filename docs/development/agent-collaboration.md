@@ -3,7 +3,7 @@
 This page describes how the Claude Code subagents and skills (slash commands) in `.claude/` work together on this repository: who owns what, how work is planned, how `/work` routes it, and how completion is enforced. For Codex, see [Coding Agent Workflows](git-workflow.md#coding-agent-workflows).
 
 !!! note "Source of truth"
-    The behavior described here is defined by the files in `.claude/agents/`, `.claude/skills/`, and `.claude/hooks/`, plus `AGENTS.md`, `CLAUDE.md` and `DEVELOPMENT.md` in the repository root. If this page and those files disagree, the files win.
+    The behavior described here is defined by the files in `.claude/agents/`, `.claude/skills/`, and `.claude/hooks/`, plus `AGENTS.md` and `DEVELOPMENT.md` in the repository root. If this page and those files disagree, the files win.
 
 ## Overview and Principles
 
@@ -51,7 +51,7 @@ flowchart LR
     F --> G[Done: Stop hook verifies]
 ```
 
-1. **Intake.** By the repository rules in `CLAUDE.md`, the main session receives a request using the orchestrator protocol: it analyzes the request, identifies the affected modules, and delegates analysis to the owner agents. `orchestrator-agent` is only for coordinating work across three or more modules. No code is modified in this phase.
+1. **Intake.** By the repository rules in `AGENTS.md`, the main session receives a request using the orchestrator protocol: it analyzes the request, identifies the affected modules, and delegates analysis to the owner agents. `orchestrator-agent` is only for coordinating work across three or more modules. No code is modified in this phase.
 2. **Issue.** The analysis becomes a GitHub Issue (summary, root cause or requirements, plan, files to modify, branch strategy, acceptance criteria).
 3. **Plan.** `/plan-work` produces a plan: work breakdown, dependencies, parallel groups, agent assignment, and an execution proposal (parallel `Agent` runs in worktrees, or sequential sub-agents). It never edits code or creates branches.
 4. **Approval.** You review the plan.
@@ -110,7 +110,7 @@ The main session acts as the orchestrator. The most specific path wins.
 | `platform/services/mcctl-console/**` | frontend-agent |
 | rest of `platform/**`, `e2e/**`, `.github/workflows/**`, `.claude/hooks/**` | devops-agent |
 | `docs/**`, `README*`, `CHANGELOG.md` | technical-writer |
-| `.claude/skills/**`, `.claude/agents/**`, `AGENTS.md`, `CLAUDE.md`, `DEVELOPMENT.md`, prose only | handled directly by the main session |
+| `.claude/skills/**`, `.claude/agents/**`, `.agents/skills/**`, `.codex/agents/**`, `AGENTS.md`, `DEVELOPMENT.md`, prose only | handled directly by the main session |
 
 If prose files change together with logic files, the logic owner handles both.
 
