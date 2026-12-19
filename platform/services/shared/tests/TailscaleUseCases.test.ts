@@ -222,6 +222,24 @@ describe('SetupTailscaleUseCase (#898)', () => {
     expect(mcctlJson().tailscaleEnabled).toBeUndefined();
   });
 
+  it('restores a stopped sidecar on cancellation without deleting its saved identity', async () => {
+    const stateFile = join(root, 'tailscale', 'state', 'tailscaled.state');
+    mkdirSync(join(root, 'tailscale', 'state'), { recursive: true });
+    writeFileSync(stateFile, 'saved-node-identity');
+    agent.statuses = [
+      { ...NOT_YET, containerStatus: 'exited' },
+      { ...NOT_YET, backendState: 'NeedsLogin', authUrl: 'https://login.tailscale.com/a/cancel-stopped-test' },
+    ];
+    const controller = new AbortController();
+
+    await expect(new SetupTailscaleUseCase(deps()).execute(
+      { login: 'browser' },
+      { signal: controller.signal, onStatus: () => controller.abort() },
+    )).rejects.toMatchObject({ code: 'login_cancelled' });
+    expect(agent.calls).toContain('stop');
+    expect(readFileSync(stateFile, 'utf8')).toBe('saved-node-identity');
+  });
+
   it('retains existing console and routing settings when an enrollment is cancelled', async () => {
     writeFileSync(join(root, '.env'), [
       'TAILSCALE_AUTH_KEY=tskey-auth-saved',

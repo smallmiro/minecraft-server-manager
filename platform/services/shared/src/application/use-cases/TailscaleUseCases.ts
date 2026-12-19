@@ -344,8 +344,7 @@ async function registerSidecar(
   settings: { hostname: string; fixedIPv4?: string },
   registration?: TailscaleRegistrationOptions,
 ): Promise<TailscaleStatus> {
-  const { agent, files } = deps;
-  const hadState = files.hasNodeState();
+  const { agent } = deps;
   const previous = await agent.status();
   if (isOnline(previous) && previous.hostname === settings.hostname) return previous;
   checkLoginCancelled(registration?.signal);
@@ -364,7 +363,7 @@ async function registerSidecar(
     try {
       status = await waitForRegistration(deps, registration);
     } catch (error) {
-      if (previous.containerStatus !== 'running' && !hadState) {
+      if (previous.containerStatus !== 'running') {
         await agent.stop().catch(() => undefined);
       }
       throw error;
