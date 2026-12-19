@@ -1,6 +1,6 @@
 # Agent Collaboration
 
-This page describes how the Claude Code subagents and skills (slash commands) in `.claude/` work together on this repository: who owns what, how work is planned, how `/work` routes it, and how completion is enforced.
+This page describes how the Claude Code subagents and skills (slash commands) in `.claude/` work together on this repository: who owns what, how work is planned, how `/work` routes it, and how completion is enforced. For Codex, see [Coding Agent Workflows](git-workflow.md#coding-agent-workflows).
 
 !!! note "Source of truth"
     The behavior described here is defined by the files in `.claude/agents/`, `.claude/skills/`, and `.claude/hooks/`, plus `AGENTS.md`, `CLAUDE.md` and `DEVELOPMENT.md` in the repository root. If this page and those files disagree, the files win.
@@ -55,7 +55,7 @@ flowchart LR
 2. **Issue.** The analysis becomes a GitHub Issue (summary, root cause or requirements, plan, files to modify, branch strategy, acceptance criteria).
 3. **Plan.** `/plan-work` produces a plan: work breakdown, dependencies, parallel groups, agent assignment, and an execution proposal (parallel `Agent` runs in worktrees, or sequential sub-agents). It never edits code or creates branches.
 4. **Approval.** You review the plan.
-5. **Execute.** `/work` carries the work through to completion. Invoking `/work` is the approval to branch, commit, open the PR, run the review, and merge.
+5. **Execute.** Use `/work --issue <N>` on the shared issue to approve the branch, commits, PR, review, and merge. Context mode shares the issue for approval before implementation.
 
 ### `/plan-work`
 
@@ -93,7 +93,7 @@ For a single issue, `/work`:
 3. Routes the work (below) and implements it with TDD, committing as `<type>: <description> (#<N>)` at each checkpoint.
 4. Ticks the issue checkboxes as items complete.
 5. Adds E2E tests for new or changed external behavior (REST API: Playwright in `e2e/`; CLI: Vitest in `platform/services/cli/tests/e2e/`).
-6. Opens the PR, runs `/code-review:code-review`, fixes every finding, and sets `REVIEW=done`.
+6. Opens the PR, reviews the diff with `/code-review:code-review` when available or in the main session, fixes findings, and sets `REVIEW=done`.
 7. Merges with a merge commit and returns to `develop`.
 
 In milestone mode, each issue goes through the same steps. A blocked issue is noted in `task.md` and revisited after its dependency is merged.
