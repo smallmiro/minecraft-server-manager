@@ -5,6 +5,8 @@ export interface TailscaleFilesOptions {
   fixedAddress: boolean;
   /** serve.json sends PROXY protocol v2 to mc-router, which must then receive it (#900). */
   proxyProtocol: boolean;
+  /** Stage enrollment while keeping any Serve configuration already on disk. */
+  preserveServe?: boolean;
 }
 
 /** compose service: added now, already there, refused (cannot be patched safely), or no docker-compose.yml. */

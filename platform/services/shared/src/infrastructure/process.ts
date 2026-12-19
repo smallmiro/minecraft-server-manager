@@ -29,7 +29,7 @@ export function execCommand(command: string, args: string[]): string {
 export function execCommandAsync(
   command: string,
   args: string[],
-  options?: { cwd?: string; timeout?: number; env?: NodeJS.ProcessEnv }
+  options?: { cwd?: string; timeout?: number; env?: NodeJS.ProcessEnv; input?: string }
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
@@ -41,6 +41,11 @@ export function execCommandAsync(
 
     let stdout = '';
     let stderr = '';
+
+    if (options?.input !== undefined) {
+      child.stdin?.on('error', () => undefined); // child may close stdin before reading all input
+      child.stdin?.end(options.input);
+    }
 
     child.stdout?.on('data', (data) => {
       stdout += data.toString();

@@ -38,6 +38,7 @@ export {
   type TailscaleErrorCode,
   type TailscaleDeps,
   type TailscaleSetupInput,
+  type TailscaleRegistrationOptions,
   type TailscaleStartInput,
   type TailscaleSetupResult,
   type TailscaleSyncResult,

@@ -169,7 +169,9 @@ export class TailscaleFilesAdapter implements ITailscaleFilesPort {
       proxyProtocol: options.proxyProtocol && fixedAddress,
     });
     const servePath = join(config, 'serve.json');
-    if (!existsSync(servePath) || readFileSync(servePath, 'utf-8') !== serve) atomicWriteFileSync(servePath, serve);
+    if (!existsSync(servePath) || (!options.preserveServe && readFileSync(servePath, 'utf-8') !== serve)) {
+      atomicWriteFileSync(servePath, serve);
+    }
 
     // root-owned once the sidecar ran: create it only, never chmod or delete it
     const state = join(this.dir, 'state');

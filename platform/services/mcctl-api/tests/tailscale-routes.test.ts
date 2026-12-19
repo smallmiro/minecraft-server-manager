@@ -181,7 +181,49 @@ describe('Tailscale routes (#902)', () => {
     });
   });
 
+  it('starts server-side OAuth registration without putting the provisioning token in settings or audit', async () => {
+    const provisioningToken = 'oauth.test.single-use';
+    const url = '/api/tailscale/setup/oauth';
+    expect((await post(url, { 'x-role': 'user' }, { provisioningToken })).statusCode).toBe(403);
+
+    const response = await post(url, ADMIN, { provisioningToken, hostname: 'oauth-node' });
+    expect(response.statusCode).toBe(202);
+    expect(response.body).not.toContain(provisioningToken);
+    await vi.waitFor(() => expect(setup).toHaveBeenCalledWith(
+      expect.objectContaining({ hostname: 'oauth-node' }),
+      expect.objectContaining({ provisioningToken }),
+    ));
+    const status = await app.inject({ url: '/api/tailscale/status', headers: ADMIN });
+    expect(status.body).not.toContain(provisioningToken);
+    expect(JSON.stringify(vi.mocked(writeAuditLog).mock.calls)).not.toContain(provisioningToken);
+  });
+
   describe('POST /api/tailscale/setup', () => {
+    it('returns a browser operation before completion and exposes progress to admins', async () => {
+      const authUrl = 'https://login.tailscale.com/a/remote-api';
+      let complete!: () => void;
+      setup.mockImplementation((_input, progress) => {
+        progress.onStatus({ ...agentStatus, backendState: 'NeedsLogin', authUrl });
+        return new Promise((resolve) => { complete = () => resolve(setupResult); });
+      });
+
+      const response = await post('/api/tailscale/setup', ADMIN, { login: 'browser' });
+      expect(response.statusCode).toBe(202);
+      try {
+        const get = await app.inject({ url: '/api/tailscale/status', headers: ADMIN });
+        expect(get.json().registration).toMatchObject({ id: response.json().id, phase: 'waiting_for_login', authUrl });
+        const user = await app.inject({ url: '/api/tailscale/status', headers: { 'x-role': 'user' } });
+        expect(user.body).not.toContain(authUrl);
+        expect((await post('/api/tailscale/stop', ADMIN)).statusCode).toBe(409);
+      } finally {
+        complete?.();
+      }
+      await vi.waitFor(async () => {
+        const get = await app.inject({ url: '/api/tailscale/status', headers: ADMIN });
+        expect(get.json().registration).toMatchObject({ phase: 'complete', result: { consoleUrl: sync.consoleUrl } });
+      });
+    });
+
     it('passes authKey and hostname to the use case and audits without the key', async () => {
       const res = await post('/api/tailscale/setup', ADMIN, { authKey: SENTINEL, hostname: 'mcctl' });
       expect(res.statusCode).toBe(200);

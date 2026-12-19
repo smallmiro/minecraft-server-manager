@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './useApi';
 import type {
   PlayitActionResponse,
+  TailscaleRegistration,
   TailscaleSetupRequest,
   TailscaleSetupResult,
   TailscaleStatus,
@@ -13,8 +14,15 @@ export type TailscaleError = Error & { statusCode?: number; code?: string };
 
 const STATUS_KEY = ['tailscale-status'];
 
+export function registrationInProgress(registration?: TailscaleRegistration): boolean {
+  return registration?.phase === 'starting' ||
+    registration?.phase === 'waiting_for_login' ||
+    registration?.phase === 'waiting_for_approval';
+}
+
 /** Poll fast only while the container runs but the node is not online yet (login pending, starting). */
 export function tailscalePollInterval(d?: TailscaleStatus): number {
+  if (registrationInProgress(d?.registration)) return 2000;
   return d?.configured && d.agent?.containerStatus === 'running' && !d.agent.online ? 5000 : 30000;
 }
 
@@ -36,9 +44,17 @@ function useInvalidate() {
 
 export function useSetupTailscale() {
   const invalidate = useInvalidate();
-  return useMutation<TailscaleSetupResult, TailscaleError, TailscaleSetupRequest>({
+  return useMutation<TailscaleSetupResult | { id: string } | { authorizeUrl: string }, TailscaleError, TailscaleSetupRequest>({
     mutationFn: (req) =>
       apiFetch<TailscaleSetupResult>('/api/tailscale/setup', { method: 'POST', body: JSON.stringify(req) }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useCancelTailscaleRegistration() {
+  const invalidate = useInvalidate();
+  return useMutation<{ cancelled: boolean }, TailscaleError, string>({
+    mutationFn: (id) => apiFetch(`/api/tailscale/setup/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
     onSuccess: invalidate,
   });
 }

@@ -4,6 +4,7 @@ import SettingsPage from './page';
 import { useSession } from '@/lib/auth-client';
 
 vi.mock('@/hooks/useTailscale', () => ({
+  registrationInProgress: () => false,
   useTailscaleStatus: () => ({
     isLoading: false,
     data: { configured: false, hostname: null, consoleUrl: null },

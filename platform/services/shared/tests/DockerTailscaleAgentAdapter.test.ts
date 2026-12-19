@@ -17,7 +17,7 @@ const path = require('node:path');
 const DIR = ${JSON.stringify(dir)};
 const state = JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8'));
 const args = process.argv.slice(2);
-fs.appendFileSync(path.join(DIR, 'calls.jsonl'), JSON.stringify({ args, cwd: process.cwd(), key: process.env.TAILSCALE_AUTH_KEY }) + '\\n');
+fs.appendFileSync(path.join(DIR, 'calls.jsonl'), JSON.stringify({ args, cwd: process.cwd(), key: process.env.TAILSCALE_AUTH_KEY, input: args.includes('-') ? fs.readFileSync(0, 'utf8') : undefined }) + '\\n');
 const fail = (m) => { process.stderr.write(m + '\\n'); process.exit(1); };
 if (state.failure === 'unavailable') fail('Cannot connect to the Docker daemon at unix:///var/run/docker.sock.');
 const opt = (n) => { const i = args.indexOf(n); return i < 0 ? undefined : args[i + 1]; };
@@ -248,5 +248,17 @@ describe('DockerTailscaleAgentAdapter logs and networkSubnet (#898)', () => {
 
   it('networkSubnet rejects when the network cannot be inspected', async () => {
     await expect(adapter.networkSubnet('missing')).rejects.toBeInstanceOf(RuntimeUnavailableError);
+  });
+});
+
+
+it('starts browser registration without forwarding a stored auth key to the container', async () => {
+  await adapter.start({ registration: { mode: 'browser' } });
+  const call = calls().at(-1)! as { input?: string; args: string[] };
+  expect(call.args).toContain('-');
+  expect(JSON.parse(call.input!).services.tailscale.environment).toMatchObject({
+    TS_AUTHKEY: '',
+    TS_AUTH_ONCE: 'true',
+    TS_BOOT_TIMEOUT: '10m',
   });
 });

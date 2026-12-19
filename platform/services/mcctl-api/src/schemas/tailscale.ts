@@ -17,23 +17,8 @@ export const TailscaleAgentStatusSchema = Type.Object({
   authUrl: Type.Optional(Type.String()),
 });
 
-export const TailscaleStatusResponseSchema = Type.Object({
-  /** Setup has run (.mcctl.json tailscaleEnabled). The auth key is never returned. */
-  configured: Type.Boolean(),
-  /** .env TAILSCALE_HOSTNAME */
-  hostname: Nullable(Type.String()),
-  /** .env TAILSCALE_CONSOLE_URL */
-  consoleUrl: Nullable(Type.String()),
-  agent: TailscaleAgentStatusSchema,
-  proxyProtocol: Type.Boolean(),
-  proxyProtocolPending: Type.Boolean(),
-  routing: Type.Optional(Type.Object({
-    dockerIPv4: Nullable(Type.String()),
-    trustedProxies: Nullable(Type.String()),
-  })),
-});
-
 export const TailscaleSetupRequestSchema = Type.Object({
+  login: Type.Optional(Type.Literal('browser')),
   authKey: Type.Optional(
     Type.String({
       minLength: 1,
@@ -56,6 +41,14 @@ export const TailscaleSetupRequestSchema = Type.Object({
     })
   ),
 });
+
+export const TailscaleOAuthRegistrationRequestSchema = Type.Object({
+  provisioningToken: Type.String({ minLength: 1, maxLength: 16384, pattern: '^[!-~]+$', writeOnly: true }),
+  hostname: Type.Optional(Type.String()),
+  proxyProtocol: Type.Optional(Type.Boolean({ default: true })),
+  recreateRouter: Type.Optional(Type.Boolean({ default: false })),
+});
+export type TailscaleOAuthRegistrationRequest = Static<typeof TailscaleOAuthRegistrationRequestSchema>;
 
 const SyncFields = {
   status: TailscaleAgentStatusSchema,
@@ -113,4 +106,40 @@ export const TailscaleSummarySchema = Type.Object({
 export { ErrorResponseSchema };
 export type TailscaleSummary = Static<typeof TailscaleSummarySchema>;
 export type TailscaleStartRequest = Static<typeof TailscaleStartRequestSchema>;
+export const TailscaleRegistrationSchema = Type.Object({
+  id: Type.String(),
+  phase: Type.Union([
+    Type.Literal('starting'),
+    Type.Literal('waiting_for_login'),
+    Type.Literal('waiting_for_approval'),
+    Type.Literal('complete'),
+    Type.Literal('failed'),
+    Type.Literal('cancelled'),
+    Type.Literal('expired'),
+  ]),
+  authUrl: Type.Optional(Type.String()),
+  result: Type.Optional(TailscaleSetupResponseSchema),
+  message: Type.Optional(Type.String()),
+});
+export type TailscaleRegistration = Static<typeof TailscaleRegistrationSchema>;
+
+export const TailscaleRegistrationAcceptedSchema = Type.Object({ id: Type.String() });
+
+export const TailscaleStatusResponseSchema = Type.Object({
+  /** Setup has run (.mcctl.json tailscaleEnabled). The auth key is never returned. */
+  configured: Type.Boolean(),
+  /** .env TAILSCALE_HOSTNAME */
+  hostname: Nullable(Type.String()),
+  /** .env TAILSCALE_CONSOLE_URL */
+  consoleUrl: Nullable(Type.String()),
+  agent: TailscaleAgentStatusSchema,
+  registration: Type.Optional(TailscaleRegistrationSchema),
+  proxyProtocol: Type.Boolean(),
+  proxyProtocolPending: Type.Boolean(),
+  routing: Type.Optional(Type.Object({
+    dockerIPv4: Nullable(Type.String()),
+    trustedProxies: Nullable(Type.String()),
+  })),
+});
+
 export type TailscaleSetupRequest = Static<typeof TailscaleSetupRequestSchema>;

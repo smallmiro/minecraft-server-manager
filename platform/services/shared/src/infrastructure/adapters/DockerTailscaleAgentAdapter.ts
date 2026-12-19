@@ -1,15 +1,20 @@
 /**
  * The Tailscale sidecar over the Docker CLI (#898).
  */
+import { existsSync } from 'node:fs';
+import { mkdir, rm, rmdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { ContainerStatus } from '../../types/index.js';
-import { resolveMcctlRoot } from '../../utils/index.js';
+import { Paths, resolveMcctlRoot } from '../../utils/index.js';
+import { acquireFileLock } from '../backup/lock.js';
 import { execCommandAsync } from '../process.js';
 import { parseRouterConfig, query, RUNTIME_QUERY_TIMEOUT_MS } from './DockerComposeRuntimeAdapter.js';
 import { ROLE_LABEL } from './workloadNames.js';
-import type { ITailscaleAgentPort, RouterProxyEnv, TailscaleStatus } from '../../application/ports/outbound/ITailscaleAgentPort.js';
+import type { ITailscaleAgentPort, RouterProxyEnv, TailscaleAgentStartOptions, TailscaleStatus } from '../../application/ports/outbound/ITailscaleAgentPort.js';
 
 /** compose up may pull the image; past this a hung compose is killed (#672). */
 const COMPOSE_TIMEOUT_MS = 120_000;
+const REGISTRATION_MOUNT = '/run/mcctl-registration';
 
 /**
  * `start`/`stop` run `docker compose --profile tailscale` in `root` (default:
@@ -22,8 +27,79 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
     private readonly options: { root?: string; env?: () => NodeJS.ProcessEnv; queryTimeoutMs?: number } = {}
   ) {}
 
-  start(): Promise<void> {
-    return this.compose(['up', '-d', 'tailscale']);
+  private get registrationDirectory(): string {
+    return join(this.options.root ?? resolveMcctlRoot(), 'tailscale', '.mcctl-oauth-registration');
+  }
+
+  async discardRegistrationToken(): Promise<void> {
+    await rm(join(this.registrationDirectory, 'auth-key'), { force: true });
+    await rmdir(this.registrationDirectory).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+  }
+
+  async acquireOperation(): Promise<(() => Promise<void>) | null> {
+    const root = this.options.root ?? resolveMcctlRoot();
+    const lock = await acquireFileLock(join(root, '.tailscale-operation.lock'), 'tailscale');
+    if (!lock.ok) return null;
+    try {
+      await this.discardRegistrationToken();
+      return lock.release;
+    } catch (error) {
+      await lock.release();
+      throw error;
+    }
+  }
+
+  async start(options?: TailscaleAgentStartOptions): Promise<void> {
+    const registration = options?.registration;
+    if (!registration) return this.compose(['up', '-d', 'tailscale']);
+
+    const usesToken = registration.mode === 'oauth';
+    if (usesToken) {
+      await mkdir(this.registrationDirectory, { mode: 0o700 });
+      await writeFile(join(this.registrationDirectory, 'auth-key'), registration.token, { mode: 0o600, flag: 'wx' });
+    }
+    const override = {
+      services: {
+        tailscale: {
+          environment: {
+            TS_AUTHKEY: usesToken ? `file:${REGISTRATION_MOUNT}/auth-key` : '',
+            TS_AUTH_KEY: '', TS_CLIENT_ID: '', TS_CLIENT_SECRET: '',
+            TS_ID_TOKEN: '', TS_AUDIENCE: '', TS_AUTH_ONCE: 'true', TS_BOOT_TIMEOUT: '10m',
+          },
+          ...(usesToken ? { volumes: [{ type: 'bind', source: this.registrationDirectory, target: REGISTRATION_MOUNT, read_only: true }] } : {}),
+          restart: 'no',
+        },
+      },
+    };
+    const cwd = this.options.root ?? resolveMcctlRoot();
+    const env = this.options.env?.() ?? process.env;
+    const separator = env.COMPOSE_PATH_SEPARATOR ?? (process.platform === 'win32' ? ';' : ':');
+    const configured = env.COMPOSE_FILE ?? '';
+    const files = configured ? configured.split(separator).filter(Boolean) : [new Paths(cwd).composeFile];
+    if (!configured) {
+      const optional = ['compose.override.yml', 'compose.override.yaml', 'docker-compose.override.yml', 'docker-compose.override.yaml']
+        .find((name) => existsSync(join(cwd, name)));
+      if (optional) files.push(optional);
+    }
+    return this.compose(['up', '-d', 'tailscale'], {
+      input: JSON.stringify(override),
+      files,
+      env: {
+        ...env,
+        ...(options.hostname ? { TAILSCALE_HOSTNAME: options.hostname } : {}),
+        ...(options.fixedIPv4 ? { TAILSCALE_IPV4: options.fixedIPv4 } : {}),
+      },
+    });
+  }
+
+  async completeRegistration(): Promise<void> {
+    const container = await this.container();
+    if (!container || container.state !== 'running') {
+      throw new Error('The registered Tailscale sidecar is no longer running');
+    }
+    await this.query(['update', '--restart', 'unless-stopped', container.name], true);
   }
 
   stop(): Promise<void> {
@@ -114,11 +190,16 @@ export class DockerTailscaleAgentAdapter implements ITailscaleAgentPort {
     return query(args, { strict, timeoutMs: this.options.queryTimeoutMs });
   }
 
-  private async compose(args: string[]): Promise<void> {
-    const result = await execCommandAsync('docker', ['compose', '--profile', 'tailscale', ...args], {
+  private async compose(
+    args: string[],
+    options?: { input: string; files: string[]; env: NodeJS.ProcessEnv },
+  ): Promise<void> {
+    const override = options ? [...options.files.flatMap((file) => ['-f', file]), '-f', '-'] : [];
+    const result = await execCommandAsync('docker', ['compose', ...override, '--profile', 'tailscale', ...args], {
       cwd: this.options.root ?? resolveMcctlRoot(),
       timeout: COMPOSE_TIMEOUT_MS,
-      env: this.options.env?.(),
+      env: options?.env ?? this.options.env?.(),
+      input: options?.input,
     });
     if (result.code !== 0) {
       throw new Error(result.stderr || result.stdout || `docker compose ${args.join(' ')} failed`);

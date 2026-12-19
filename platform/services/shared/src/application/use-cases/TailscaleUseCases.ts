@@ -32,12 +32,15 @@ export type TailscaleErrorCode =
   | 'start_failed'
   | 'auth_key_invalid'
   | 'auth_key_required'
-  | 'login_timeout';
+  | 'login_timeout'
+  | 'login_cancelled'
+  | 'busy';
 
 export class TailscaleError extends Error {
   constructor(
     readonly code: TailscaleErrorCode,
-    message: string
+    message: string,
+    readonly authUrl?: string,
   ) {
     super(message);
     this.name = 'TailscaleError';
@@ -61,12 +64,20 @@ export interface TailscaleDeps {
 export interface TailscaleSetupInput {
   /** `tskey-...`; required until `tailscale/state` holds a node identity. */
   authKey?: string;
+  login?: 'browser';
   /** Tailnet hostname (default: `.env` TAILSCALE_HOSTNAME, else `mcctl`). */
   hostname?: string;
   /** Send PROXY protocol v2 to mc-router (default true); only honoured with a fixed sidecar address. */
   proxyProtocol?: boolean;
   /** Recreate mc-router when its env changed (default false: the caller reports `routerRecreateNeeded`). */
   recreateRouter?: boolean;
+}
+
+export interface TailscaleRegistrationOptions {
+  onStatus?: (status: TailscaleStatus) => void;
+  signal?: AbortSignal;
+  /** Server-side, single-use credential from a completed OAuth consent. */
+  provisioningToken?: string;
 }
 
 export interface TailscaleSyncResult {
@@ -117,15 +128,32 @@ const ROUTER_KEYS = [RECEIVE, TRUSTED];
  */
 const KEY_REJECTED = /backend error:.*\b(?:invalid key|auth ?key)\b/i;
 
+async function runTailscaleOperation<T>(agent: ITailscaleAgentPort, run: () => Promise<T>): Promise<T> {
+  const release = await agent.acquireOperation?.();
+  if (release === null) throw new TailscaleError('busy', 'Another Tailscale operation is running');
+  try {
+    return await run();
+  } finally {
+    await release?.();
+  }
+}
+
 export class SetupTailscaleUseCase {
   constructor(private readonly deps: TailscaleDeps) {}
 
-  async execute(input: TailscaleSetupInput): Promise<TailscaleSetupResult> {
+  execute(input: TailscaleSetupInput, registration?: TailscaleRegistrationOptions): Promise<TailscaleSetupResult> {
+    return runTailscaleOperation(this.deps.agent, () => this.setup(input, registration));
+  }
+
+  private async setup(input: TailscaleSetupInput, registration?: TailscaleRegistrationOptions): Promise<TailscaleSetupResult> {
     const { agent, files } = this.deps;
     const env = files.readEnv();
     const hostname = input.hostname ?? (env.get('TAILSCALE_HOSTNAME') || DEFAULT_TAILSCALE_HOSTNAME);
-    const authKey = input.authKey ?? (env.get('TAILSCALE_AUTH_KEY') || undefined);
-    const issues = tailscaleSetupIssues({ authKey, hostname, hasNodeState: files.hasNodeState() });
+    const interactive = input.login === 'browser' || Boolean(registration?.provisioningToken);
+    if (interactive && input.authKey) throw new TailscaleError('invalid_input', 'Choose browser login or an auth key');
+    checkLoginCancelled(registration?.signal);
+    const authKey = interactive ? undefined : input.authKey ?? (env.get('TAILSCALE_AUTH_KEY') || undefined);
+    const issues = tailscaleSetupIssues({ authKey, hostname, hasNodeState: interactive || files.hasNodeState() });
     if (issues.length > 0) throw new TailscaleError('invalid_input', issues.join('; '));
 
     const network = env.get('MINECRAFT_NETWORK') || 'minecraft-net';
@@ -141,10 +169,11 @@ export class SetupTailscaleUseCase {
     const wantProxy = input.proxyProtocol ?? true;
     // router first: what the live router accepts decides whether serve.json may send PROXY
     const view = await readRouter(this.deps);
-    const { composeService, fixedAddress } = files.ensureFiles({
+    const fileOptions = {
       fixedAddress: subnetIPv4 !== null,
       proxyProtocol: wantProxy && accepts(view, subnetIPv4),
-    });
+    };
+    const { composeService, fixedAddress } = files.ensureFiles({ ...fileOptions, preserveServe: interactive });
     if (composeService === 'missing') {
       throw new TailscaleError('not_initialized', 'No docker-compose.yml in the mcctl root: run mcctl init first');
     }
@@ -164,7 +193,7 @@ export class SetupTailscaleUseCase {
     }
     if (want && !view.entries) warnings.push(NO_ROUTER_ENTRIES);
 
-    await updateChangedEnv(files, env, {
+    const envPatch = {
       ...(input.authKey ? { TAILSCALE_AUTH_KEY: input.authKey } : {}),
       TAILSCALE_HOSTNAME: hostname,
       ...(subnetIPv4 ? { TAILSCALE_IPV4: subnetIPv4 } : {}),
@@ -174,11 +203,17 @@ export class SetupTailscaleUseCase {
         : isOn(env.get(RECEIVE))
           ? { [RECEIVE]: 'false', [TRUSTED]: '' }
           : {}),
-    });
+    };
     const router = { view, ip: fixedIPv4, want };
-    const needed = routerNeedsRecreate(router);
 
-    const status = await startAndWait(this.deps, Boolean(authKey));
+    if (!interactive) await updateChangedEnv(files, env, envPatch);
+    const status = interactive
+      ? await registerSidecar(this.deps, { hostname, fixedIPv4: fixedIPv4 ?? undefined }, registration)
+      : await startAndWait(this.deps, Boolean(authKey));
+    if (interactive) {
+      await updateChangedEnv(files, env, envPatch);
+      files.ensureFiles(fileOptions);
+    }
     const sync = await syncTailscale(this.deps, status, { tailscaleEnabled: true }, router, input.recreateRouter ?? false);
     return { ...sync, warnings: [...warnings, ...sync.warnings], composeService, fixedIPv4 };
   }
@@ -187,7 +222,11 @@ export class SetupTailscaleUseCase {
 export class StartTailscaleUseCase {
   constructor(private readonly deps: TailscaleDeps) {}
 
-  async execute(input: TailscaleStartInput = {}): Promise<TailscaleSyncResult> {
+  execute(input: TailscaleStartInput = {}): Promise<TailscaleSyncResult> {
+    return runTailscaleOperation(this.deps.agent, () => this.start(input));
+  }
+
+  private async start(input: TailscaleStartInput): Promise<TailscaleSyncResult> {
     const { files } = this.deps;
     if (!files.loadConfig()?.tailscaleEnabled) {
       throw new TailscaleError('not_set_up', 'Tailscale is not set up: run tailscale setup first');
@@ -233,7 +272,7 @@ export class StopTailscaleUseCase {
   constructor(private readonly deps: Pick<TailscaleDeps, 'agent'>) {}
 
   execute(): Promise<void> {
-    return this.deps.agent.stop();
+    return runTailscaleOperation(this.deps.agent, () => this.deps.agent.stop());
   }
 }
 
@@ -283,6 +322,77 @@ async function updateChangedEnv(
   return Object.keys(changed);
 }
 
+function isOnline(status: TailscaleStatus | undefined): status is TailscaleStatus & { tailnetIPv4: string; dnsName: string } {
+  return status?.backendState === 'Running' && Boolean(status.tailnetIPv4 && status.dnsName);
+}
+
+function checkLoginCancelled(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new TailscaleError('login_cancelled', 'Tailscale login was cancelled');
+}
+
+async function registerSidecar(
+  deps: TailscaleDeps,
+  settings: { hostname: string; fixedIPv4?: string },
+  registration?: TailscaleRegistrationOptions,
+): Promise<TailscaleStatus> {
+  const { agent, files } = deps;
+  const hadState = files.hasNodeState();
+  const previous = await agent.status();
+  if (isOnline(previous) && previous.hostname === settings.hostname) return previous;
+  checkLoginCancelled(registration?.signal);
+  const token = registration?.provisioningToken;
+  try {
+    try {
+      await agent.start({
+        registration: token ? { mode: 'oauth', token } : { mode: 'browser' },
+        ...settings,
+      });
+    } catch {
+      throw new TailscaleError('start_failed', 'Could not start Tailscale registration');
+    }
+
+    let status: TailscaleStatus;
+    try {
+      status = await waitForRegistration(deps, registration);
+    } catch (error) {
+      if (previous.containerStatus !== 'running' && !hadState) {
+        await agent.stop().catch(() => undefined);
+      }
+      throw error;
+    }
+    await agent.completeRegistration?.();
+    return status;
+  } finally {
+    if (token) await agent.discardRegistrationToken?.();
+  }
+}
+
+async function waitForRegistration(deps: TailscaleDeps, registration?: TailscaleRegistrationOptions): Promise<TailscaleStatus> {
+  const deadline = Date.now() + (deps.waitTimeoutMs ?? 8 * 60_000);
+  let fingerprint: string | undefined;
+  for (;;) {
+    checkLoginCancelled(registration?.signal);
+    const status = await deps.agent.status().catch((error: unknown) => {
+      if (!(error instanceof RuntimeUnavailableError)) throw error;
+      return undefined;
+    });
+    if (isOnline(status)) return status;
+    if (status?.containerStatus === 'exited' || status?.containerStatus === 'dead') {
+      throw new TailscaleError('start_failed', 'The Tailscale sidecar exited during registration');
+    }
+    if (status) {
+      const next = JSON.stringify([status.backendState, status.authUrl]);
+      if (next !== fingerprint) {
+        fingerprint = next;
+        registration?.onStatus?.(status);
+      }
+    }
+    checkLoginCancelled(registration?.signal);
+    if (Date.now() >= deadline) throw new TailscaleError('login_timeout', 'Tailscale registration expired. Start a new sign-in');
+    await new Promise((resolve) => setTimeout(resolve, deps.pollIntervalMs ?? 2_000));
+  }
+}
+
 async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<TailscaleStatus> {
   const { agent } = deps;
   // logs older than this are from an earlier run (an old key)
@@ -304,7 +414,7 @@ async function startAndWait(deps: TailscaleDeps, hasKey: boolean): Promise<Tails
       // the runtime may be slow or briefly gone while the sidecar (re)starts; RuntimeQueryTimeoutError is one too
       if (!(error instanceof RuntimeUnavailableError)) throw error;
     }
-    if (status?.backendState === 'Running' && status.tailnetIPv4 && status.dnsName) return status;
+    if (isOnline(status)) return status;
     if (Date.now() >= deadline) return loginFailed(agent, status, hasKey, startedAt);
     await new Promise((resolve) => setTimeout(resolve, interval));
   }
@@ -330,7 +440,8 @@ async function loginFailed(
   const state = status ? (status.backendState ?? status.containerStatus) : 'unknown, the container runtime did not answer';
   throw new TailscaleError(
     'login_timeout',
-    `The sidecar did not reach Running (state: ${state})${status?.authUrl ? `; log in at ${status.authUrl}` : ''}`
+    `The sidecar did not reach Running (state: ${state})`,
+    status?.authUrl
   );
 }
 
