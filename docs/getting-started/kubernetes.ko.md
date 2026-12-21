@@ -80,3 +80,25 @@ LAN, Tailscale, playit은 모두 `mc-router:25565`로 연결합니다. 기본 �
 이미지 다이제스트를 바꾸고 같은 설정으로 설치 명령을 다시 실행합니다. 컨텍스트와 릴리스 이름, 네임스페이스는 유지합니다. Recreate 전략으로 SQLite를 쓰는 프로세스를 하나로 제한합니다. 최초 로그인 후 관리자 초기화 Secret을 제거할 수 있습니다. 이때 기존 콘솔 DB를 사용하는 다음 설치부터 `--initialized`를 추가합니다. 로그인, 권한, 서버 상태와 PVC UID를 확인합니다. 준비가 지연되면 Pod 이벤트와 초기화 로그를 봅니다. LoadBalancer가 대기 중이면 주소 풀을 확인합니다. 볼륨 연결이 멈추면 CSI 이벤트를 먼저 확인합니다.
 
 `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"`에서 이력을 보고 DB 호환성을 확인한 뒤 호환되는 리비전으로 롤백합니다. 제거 전 게임 서버를 정지하고 에이전트 연결을 해제한 뒤 `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`를 실행합니다. 차트는 관리 및 인증 PVC를 보존합니다. API가 만든 게임 리소스는 서버 네임스페이스에 남습니다. 재설치를 위해 네임스페이스와 Secret, PVC를 유지합니다. 네임스페이스를 삭제하면 PVC도 삭제되므로 제거 전에 데이터를 따로 백업하세요.
+
+## 월드 이전
+
+1. Compose 서버에서 저장을 완료하고 정지한 뒤 별도 오프라인 복사본을 만듭니다. 롤백할 수 있도록 원본은 유지합니다. 같은 월드를 두 환경에서 동시에 서비스하지 마세요.
+2. 비공개 디렉터리에 배정할 서버별 `servers/<name>/config.env`를 준비합니다. LEVEL, WORLD_NAME, EXTRA_ARGS의 universe 설정만 남깁니다. 전역에서 universe를 지정한 경우에만 `servers/global.env`를 포함합니다. `worlds/<level>` 또는 `servers/<name>/data/<level>` 아래에 level.dat, 리전, DIM-1, DIM1을 복사하고 별도 네더·엔드 폴더도 포함합니다. 대상 월드를 가리키는 기존 링크는 보존합니다. `servers/<name>/data/server.properties`에는 게임 설정만 남깁니다. 인증 정보, 운영자 파일, 실행 가능한 플러그인과 개인 백업은 제외합니다.
+3. 운영자가 복사본을 가진 PC에서 준비 명령을 실행합니다. tar와 kubectl이 필요하며 새 PVC와 임시 Pod 만들기, Pod 명령 실행과 삭제 권한이 있어야 합니다. 준비한 servers와 worlds 디렉터리 전체를 전송합니다. 전송용 Pod가 종료되면 해당 PVC를 읽기 전용 이전 입력으로 등록합니다. 외부 CLI는 인증된 API만 사용합니다. 원본과 대상 PVC가 데이터를 수용할 수 있는지 확인합니다.
+
+```bash
+cd deploy/kubernetes
+python3 stage.py --context "$CTX" --servers "$NS_SERVERS" \
+  --claim compose-copy --size 10Gi /private/offline-copy
+mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1
+# 복사 전 위치, 배정, 충돌, 파일 수, 바이트 및 중단 시점을 검토합니다.
+mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1 --apply --yes
+mcctl world list
+mcctl create alpine --type VANILLA --version 1.21.1 --world valley --no-start
+mcctl start alpine
+```
+
+이전 작업마다 새 ID를 사용합니다. 접속이 끊어지면 같은 명령으로 진행 상태를 다시 확인합니다. 검증 결과를 확인하고 호환되는 서버에 배정합니다. 이미 데이터가 있으면 덮어쓰지 않습니다. 정지한 서버의 배정은 `mcctl world assign valley alpine`으로 변경합니다. 배정을 해제하면 서버 이름과 같은 월드로 돌아갑니다. 서버를 삭제해도 월드는 남습니다. RCON 인증 정보 등 컨테이너가 관리하는 설정은 새로 생성됩니다.
+
+DNS를 전환하기 전에 저장한 위치와 차원, 설정을 확인합니다. 검증에 실패하면 새 서버를 정지하고 경로를 원래대로 되돌린 뒤 기존 Compose 환경을 시작합니다. 실패한 볼륨은 격리합니다. Job 이벤트를 보고 인프라 오류를 해결한 뒤 기존 명령에 `--retry`를 붙여 재시도합니다. 입력이 변경되면 새 복사본과 작업 ID로 점검부터 반복합니다. Pod가 쓰는 중일 수 있으면 잠금을 풀거나 볼륨을 삭제하지 마세요.
