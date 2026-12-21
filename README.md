@@ -18,6 +18,8 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 
 ## System Requirements
 
+The table below covers the default Docker Compose setup. For an existing cluster, see the [Kubernetes preview](#kubernetes-preview).
+
 | Component | Minimum Version | Recommended | Notes |
 |-----------|-----------------|-------------|-------|
 | **Node.js** | >= 18.0.0 | 20 LTS | Required for mcctl CLI |
@@ -25,6 +27,22 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 | **Docker Compose** | >= 2.20.0 | Latest | `include` feature required |
 | **PM2** | >= 6.0.0 | Latest | Install globally (`npm install -g pm2`) before `mcctl console init`; runs the Console services |
 | **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [Windows setup via WSL 2 (preview)](docs/getting-started/windows.md) |
+
+## Kubernetes preview
+
+Already running **k3s or MicroK8s**? Use the [tested source revision](https://github.com/smallmiro/minecraft-server-manager/tree/cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
+
+| Get started | English | 한국어 |
+|---|---|---|
+| 1. Check RBAC, Longhorn and MetalLB | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) |
+| 2. Deploy and run your first server | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) |
+
+<details>
+<summary>How administrators and players reach the cluster</summary>
+
+![The console calls the management API and players reach their game through mc-router](docs/assets/images/kubernetes-architecture.png)
+
+</details>
 
 ## Features
 
@@ -360,6 +378,8 @@ See [CLI Commands Reference](docs/cli/commands.md) for complete documentation.
 | [Installation](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/installation/) | Install mcctl and prerequisites |
 | Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md) | Install with WSL 2, connect over LAN and recover from setup failures |
 | [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/) | Create your first server |
+| [Kubernetes prerequisites](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes-prerequisites/) | Prepare k3s or MicroK8s and understand the architecture |
+| [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/) | Deploy the preview, manage servers and migrate worlds |
 | [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/cli/commands/) | Complete command reference |
 
 ### Configuration

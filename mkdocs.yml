@@ -53,6 +53,8 @@ plugins:
             Overview: 개요
             Installation: 설치
             Windows setup: Windows 설치
+            Kubernetes prerequisites (k3s, MicroK8s): Kubernetes 사전 준비 (k3s, MicroK8s)
+            Install and manage on Kubernetes: Kubernetes 설치 및 관리
             Quick Start: 빠른 시작
             Guides: 가이드
             Servers: 서버
@@ -126,6 +128,8 @@ nav:
       - Installation: getting-started/installation.md
       - Windows setup: getting-started/windows.md
       - Quick Start: getting-started/quickstart.md
+      - Kubernetes prerequisites (k3s, MicroK8s): getting-started/kubernetes-prerequisites.md
+      - Install and manage on Kubernetes: getting-started/kubernetes.md
   - Guides:
       - Servers:
           - Start & Stop: usage/server-management.md
