@@ -1,3 +1,4 @@
+import { AuditActionEnum } from '@minecraft-docker/shared';
 import { Type, Static } from '@sinclair/typebox';
 
 // ============================================================
@@ -88,6 +89,18 @@ export const AuditLogIdParamsSchema = Type.Object({
 // ============================================================
 // Request Schemas
 // ============================================================
+
+/** External CLI entries get an API-generated actor, timestamp and ID. */
+export const CliAuditRequestSchema = Type.Object({
+  action: Type.Enum(AuditActionEnum),
+  targetName: Type.String({ minLength: 1, maxLength: 512 }),
+  targetType: Type.String({ minLength: 1, maxLength: 80 }),
+  status: AuditStatusSchema,
+  details: AuditLogEntrySchema.properties.details,
+  errorMessage: AuditLogEntrySchema.properties.errorMessage,
+}, { additionalProperties: false });
+
+export type CliAuditRequest = Static<typeof CliAuditRequestSchema>;
 
 /**
  * DELETE /api/audit-logs request body

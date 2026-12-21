@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../../lib/management-client.js';
 import { Type } from '@sinclair/typebox';
 import { AuditActionEnum, WorldAssignmentError } from '@minecraft-docker/shared';
 import {
@@ -130,7 +131,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
 
       await writeAuditLog({
         action: AuditActionEnum.CONFIG_SNAPSHOT_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { snapshotId: snapshot.id, description: description ?? '', fileCount: snapshot.files.length },
@@ -141,7 +142,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.CONFIG_SNAPSHOT_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { description: description ?? '' },
@@ -242,7 +243,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
 
       await writeAuditLog({
         action: AuditActionEnum.CONFIG_SNAPSHOT_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { snapshotId: id },
@@ -253,7 +254,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.CONFIG_SNAPSHOT_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { snapshotId: id },
@@ -335,7 +336,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
 
       await writeAuditLog({
         action: AuditActionEnum.CONFIG_SNAPSHOT_RESTORE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: {
@@ -357,7 +358,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.CONFIG_SNAPSHOT_RESTORE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { snapshotId: id, force },

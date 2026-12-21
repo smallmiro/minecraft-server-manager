@@ -80,6 +80,15 @@ mcctl logs myserver
 | `mcctl update` | Update mcctl CLI to latest version |
 | `mcctl update --all` | Update CLI and all installed services |
 
+## External management API
+
+Docker Compose remains the default. Set `MCCTL_RUNTIME=kubernetes` on the administrator's machine to route `mcctl audit`, `mcctl backup schedule` and `mcctl config-snapshot` (including schedules) through the management API. These commands require no local platform initialization in this mode.
+
+- Set `MCCTL_API_URL` to the externally reachable HTTPS base URL, such as `https://management.example.org`. Omit the final `/api`. Loopback HTTP is accepted for local testing and port forwarding.
+- Supply `MCCTL_API_KEY` through your secret manager. The API uses `AUTH_MODE=api-key` or `combined` with the corresponding `AUTH_API_KEY`. Treat the key as an administrator credential.
+- Set `MCCTL_RUNTIME=kubernetes` on the API too. It records authenticated CLI actions as `cli:remote`. Audit deletion requires a valid management key and explicit server opt-in with `AUTH_CLI_AUDIT_PURGE=true`. This applies to every client in Kubernetes mode.
+- A configuration, authentication or connection error stops the request. The CLI never retries these operations against local SQLite.
+
 ## Server Types
 
 | Type | Description |
