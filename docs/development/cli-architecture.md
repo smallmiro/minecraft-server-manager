@@ -2,6 +2,8 @@
 
 This document describes how the `@minecraft-docker/mcctl` CLI is organized and how to extend it. The CLI follows **Hexagonal Architecture** (Ports & Adapters) with **Clean Architecture** layering, but the domain model, ports, use cases and most adapters live in the shared package, not in the CLI package.
 
+See [ADR-0004](adr/0004-kubernetes-runtime.md) for the optional Kubernetes runtime and remote management boundary.
+
 ## Package Layout
 
 Three packages matter here:
