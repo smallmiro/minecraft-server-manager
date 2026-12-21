@@ -89,6 +89,12 @@ export async function GET() {
     return NextResponse.json({ message: 'Unable to check software updates' }, { status, headers: NO_STORE });
   }
 
+  if (process.env.MCCTL_RUNTIME === 'kubernetes') {
+    return NextResponse.json({
+      error: 'UnsupportedCapability', capability: 'hostServices',
+      message: 'Manage host services through the Kubernetes deployment.',
+    }, { status: 501 });
+  }
   const packages = await Promise.all(MCCTL_UPDATE_PACKAGES.map(getPackageUpdate));
   return NextResponse.json({ packages }, { headers: NO_STORE });
 }

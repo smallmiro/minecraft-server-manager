@@ -1,3 +1,5 @@
+import type { RuntimeCapabilities } from '@minecraft-docker/shared';
+import { managementApiUrl } from '@/lib/management-api';
 import {
   IMcctlApiClient,
   ServerListResponse,
@@ -156,6 +158,7 @@ export class McctlApiAdapter implements IMcctlApiClient {
 
     const response = await fetch(url, {
       ...options,
+      ...(process.env.MCCTL_RUNTIME === 'kubernetes' && { redirect: 'error' as const }),
       headers: {
         ...headers,
         ...options.headers,
@@ -182,6 +185,10 @@ export class McctlApiAdapter implements IMcctlApiClient {
   // ============================================================
   // Server Operations
   // ============================================================
+
+  async getCapabilities(): Promise<RuntimeCapabilities> {
+    return this.fetch<RuntimeCapabilities>('/api/capabilities', { cache: 'no-store' });
+  }
 
   async getServers(options?: { include?: 'summary' }): Promise<ServerListResponse> {
     const query = options?.include === 'summary' ? '?include=summary' : '';
@@ -880,7 +887,7 @@ export class McctlApiAdapter implements IMcctlApiClient {
  * @param userContext Optional user context for X-User and X-Role headers
  */
 export function createMcctlApiClient(userContext?: UserContext): McctlApiAdapter {
-  const baseUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+  const baseUrl = managementApiUrl();
   const apiKey = process.env.MCCTL_API_KEY || '';
 
   if (!apiKey) {

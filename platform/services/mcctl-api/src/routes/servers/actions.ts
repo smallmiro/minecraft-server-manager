@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../../lib/management-client.js';
 import { writeAuditLog } from '../../services/audit-log-service.js';
 import {
   AuditActionEnum,
@@ -115,7 +116,7 @@ async function handleServerAction(
   if (!result.success) {
     await writeAuditLog({
       action: toAuditAction(action),
-      actor: 'api:console',
+      actor: managementActor(request),
       targetType: 'server',
       targetName: serverName,
       status: 'failure',
@@ -138,7 +139,7 @@ async function handleServerAction(
 
   await writeAuditLog({
     action: toAuditAction(action),
-    actor: 'api:console',
+    actor: managementActor(request),
     targetType: 'server',
     targetName: serverName,
     status: 'success',

@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMcctlApiClient, McctlApiError, UserContext } from '@/adapters/McctlApiAdapter';
 import { getServerSession } from '@/lib/auth';
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const queryString = searchParams.toString();
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
     const userContext = getUserContext(session);
 
@@ -93,7 +94,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const body = await request.json();
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
     const userContext = getUserContext(session);
 

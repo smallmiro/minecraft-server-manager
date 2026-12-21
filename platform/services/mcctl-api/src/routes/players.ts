@@ -141,27 +141,19 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   const playerFileService = new PlayerFileService(config.mcctlRoot);
   const opsJsonService = new OpsJsonService(config.mcctlRoot);
 
-  // Session/visit history store (#528, Phase 4). The container owns players.db
-  // and closes it after this plugin's onClose stops the collector.
-  const playerSessionUseCase = fastify.container.playerSessionUseCase();
-  const playerManagementUseCase = fastify.container.playerManagementUseCase();
-
-  // Background collector: every 30s, ingest each defined server's log lines
-  // into session history (#528, Phase 4). Skipped in tests to avoid spawning
-  // `docker` calls / a lingering interval outside app.close().
-  const sessionCollector = PlayerSessionCollectorService.forRuntime(
-    playerSessionUseCase,
-    fastify.container.containerRuntime(),
-    () => getConfiguredServers(join(config.mcctlRoot, 'servers')),
-    fastify.log
-  );
-  if (config.nodeEnv !== 'test') {
+  // The host collector reads local server definitions and writes players.db.
+  if (fastify.container.runtimeKind !== 'kubernetes' && config.nodeEnv !== 'test') {
+    const sessionCollector = PlayerSessionCollectorService.forRuntime(
+      fastify.container.playerSessionUseCase(),
+      fastify.container.containerRuntime(),
+      () => getConfiguredServers(join(config.mcctlRoot, 'servers')),
+      fastify.log
+    );
     sessionCollector.start();
+    fastify.addHook('onClose', async () => {
+      sessionCollector.stop();
+    });
   }
-
-  fastify.addHook('onClose', async () => {
-    sessionCollector.stop();
-  });
 
   // Helper to check server exists (container created)
   const checkServerExists = async (name: string, reply: FastifyReply): Promise<boolean> => {
@@ -221,7 +213,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   /** Build the merged online+known roster for a server (#528). */
   const buildPlayerRoster = async (name: string) => {
     const { running, online, max, names: onlineNames } = await getOnlinePlayers(name);
-    const roster = await playerManagementUseCase.listPlayers(name, onlineNames);
+    const roster = await fastify.container.playerManagementUseCase().listPlayers(name, onlineNames);
 
     return {
       serverName: name,
@@ -319,7 +311,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (detailOptions && wantsNbt && running) {
         detailOptions.container = getContainerName(name);
       }
-      const detail = await playerManagementUseCase.getPlayerDetail(name, uuid, onlineNames, detailOptions);
+      const detail = await fastify.container.playerManagementUseCase().getPlayerDetail(name, uuid, onlineNames, detailOptions);
       if (!detail) {
         return reply.code(404).send({ error: 'NotFound', message: `Player '${uuid}' not found` });
       }

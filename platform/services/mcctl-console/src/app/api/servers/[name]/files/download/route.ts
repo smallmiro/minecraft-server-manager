@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 /**
  * Server File Download API Route (Streaming Proxy)
  * GET /api/servers/:name/files/download?path=...
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
     const username = apiUserHeader(session.user);
     const role = session.user.role || 'user';

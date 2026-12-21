@@ -35,7 +35,7 @@ const errorResponses = {
  * All work goes through IWorldBackupPort; there is no script lookup.
  */
 const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
-  const backup = fastify.container.worldBackupPort();
+  const backup = () => fastify.container.worldBackupPort();
 
   const sendError = (reply: FastifyReply, error: WorldBackupError) => {
     const { status, error: name } = backupErrorStatus(error.code);
@@ -50,7 +50,7 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       response: { 200: BackupStatusResponseSchema, 500: ErrorResponseSchema },
     },
   }, async (_request, reply) => {
-    const r = await backup.status();
+    const r = await backup().status();
     if (!r.ok) return sendError(reply, r.error);
     const { configured, repository, branch, lastBackup } = r.value;
     return reply.send({ configured, repository, branch, lastBackup: lastBackup?.date.toISOString() });
@@ -65,7 +65,7 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (request: FastifyRequest<BackupPushRoute>, reply: FastifyReply) => {
     const { message, allowMissing } = request.body ?? {};
-    const r = await backup.push({ message, allowMissing: allowMissing === true });
+    const r = await backup().push({ message, allowMissing: allowMissing === true });
     if (!r.ok) return sendError(reply, r.error);
     for (const w of [...r.value.warnings, ...r.value.skipped]) fastify.log.warn(`backup: ${w}`);
     return reply.send({
@@ -82,12 +82,12 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       response: { 200: BackupHistoryResponseSchema, 400: ErrorResponseSchema, 500: ErrorResponseSchema },
     },
   }, async (_request, reply) => {
-    const status = await backup.status();
+    const status = await backup().status();
     if (!status.ok) return sendError(reply, status.error);
     if (!status.value.configured) {
       return reply.code(400).send({ error: 'BadRequest', message: 'Backup not configured' });
     }
-    const r = await backup.history(20);
+    const r = await backup().history(20);
     if (!r.ok) return sendError(reply, r.error);
     const commits = r.value.map((c) => ({
       hash: shortHash(c.hash)!,
@@ -107,7 +107,7 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (request: FastifyRequest<BackupRestoreRoute>, reply: FastifyReply) => {
     const { commitHash } = request.body;
-    const r = await backup.restore(commitHash);
+    const r = await backup().restore(commitHash);
     if (!r.ok) return sendError(reply, r.error);
     for (const s of r.value.skipped) fastify.log.warn(`restore skipped ${s}`);
     return reply.send({ success: true, message: `Restored to commit ${commitHash}` });

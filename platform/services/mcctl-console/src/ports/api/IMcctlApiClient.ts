@@ -1,3 +1,4 @@
+import type { RuntimeCapabilities } from '@minecraft-docker/shared';
 /**
  * API Client Interface for mcctl-api communication
  * Port interface for the BFF proxy layer
@@ -438,6 +439,7 @@ export interface HostnameInfo {
 }
 
 export interface HostnameResponse {
+  playitDomain?: string | null;
   serverName: string;
   hostnames: string[];
   systemHostnames: HostnameInfo[];
@@ -1164,6 +1166,7 @@ export interface ToggleConfigSnapshotScheduleRequest {
  * Defines the contract for API communication
  */
 export interface IMcctlApiClient {
+  getCapabilities(): Promise<RuntimeCapabilities>;
   // Server operations
   getServers(options?: { include?: 'summary' }): Promise<ServerListResponse>;
   getServer(name: string): Promise<ServerDetailResponse>;

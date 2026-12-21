@@ -8,9 +8,10 @@ import type {
 /**
  * Hook to fetch playit.gg agent status
  */
-export function usePlayitStatus() {
+export function usePlayitStatus(options?: { enabled?: boolean }) {
   return useQuery<PlayitAgentStatus, Error>({
     queryKey: ['playit-status'],
+    enabled: options?.enabled !== false,
     queryFn: () => apiFetch<PlayitAgentStatus>('/api/playit/status'),
     refetchInterval: 30000, // Refresh every 30 seconds
   });

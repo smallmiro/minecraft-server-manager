@@ -29,14 +29,14 @@ export class ManagementApi {
     return new ManagementApi(url.origin + url.pathname.replace(/\/+$/, ''), key);
   }
 
-  private async send(path: string, method: string, data?: unknown): Promise<Response> {
+  private async send(path: string, method: string, data?: unknown, signal?: AbortSignal): Promise<Response> {
     const headers: Record<string, string> = { 'X-API-Key': this.key, 'X-Mcctl-Client': 'cli' };
     if (data !== undefined) headers['Content-Type'] = 'application/json';
     let response: Response;
     try {
       response = await fetch(this.base + '/api' + path, {
         method, headers, body: JSON.stringify(data),
-        redirect: 'manual', signal: AbortSignal.timeout(30_000),
+        redirect: 'manual', signal: signal ?? AbortSignal.timeout(30_000),
       });
     } catch {
       throw new Error('Management API unavailable. Check connectivity and MCCTL_API_URL.');
@@ -47,6 +47,41 @@ export class ManagementApi {
       throw new ManagementApiError(response.status);
     }
     return response;
+  }
+
+  async followLogs(path: string, onLine: (log: string) => void): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    try {
+      const response = await this.send(path, 'GET', undefined, controller.signal);
+      clearTimeout(timer);
+      if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+        throw new Error('Expected a log stream from the management API.');
+      }
+      // The API sends one JSON data line per event. Read directly so aborting
+      // at connection-closed cannot emit an error on a detached readline stream.
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let partial = '';
+      while (!controller.signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        const lines = (partial + decoder.decode(value, { stream: true })).split('\n');
+        partial = lines.pop() ?? '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const event = JSON.parse(line.slice(5));
+          if (event.type === 'connection-closed') return;
+          if (event.type === 'server-log' && typeof event.data?.log === 'string') onLine(event.data.log);
+        }
+      }
+    } catch (error) {
+      if (error instanceof ManagementApiError) throw error;
+      throw new Error('Management API log stream unavailable.');
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
   }
 
   /** Some writes return 204, others 200 with a confirmation the caller does not need. */
@@ -67,7 +102,8 @@ export class ManagementApi {
 
 export class ManagementApiError extends Error {
   constructor(readonly status: number) {
-    const reason = status === 401 ? 'authentication failed'
+    const reason = status === 501 ? 'operation not supported by the selected runtime'
+      : status === 401 ? 'authentication failed'
       : status === 403 ? 'permission denied'
       : status >= 500 ? 'unavailable'
       : 'request rejected';

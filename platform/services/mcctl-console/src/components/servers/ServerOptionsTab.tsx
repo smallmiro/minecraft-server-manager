@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -21,6 +22,17 @@ import { useServerConfig, useUpdateServerConfig, useResetWorld, useRestartServer
 import { HostnameSection } from './HostnameSection';
 import { SettingsSection, StickyActionBar, RestartConfirmDialog, sectionConfigs } from './settings';
 import type { ServerConfig, UpdateServerConfigRequest } from '@/ports/api/IMcctlApiClient';
+
+// Keep aligned with the API's positive list in servers/cluster-settings.ts.
+const clusterFields = new Set([
+  'difficulty', 'gameMode', 'maxPlayers', 'pvp', 'motd', 'memory', 'viewDistance',
+  'simulationDistance', 'allowFlight', 'allowNether', 'spawnProtection', 'enableWhitelist', 'enforceWhitelist',
+]);
+const clusterSections = sectionConfigs.map(section => ({
+  ...section,
+  essentialFields: section.essentialFields.filter(field => clusterFields.has(field.key)),
+  advancedFields: section.advancedFields.filter(field => clusterFields.has(field.key)),
+})).filter(section => section.essentialFields.length || section.advancedFields.length);
 
 // Fields that require restart (must match backend RESTART_REQUIRED_FIELDS)
 const RESTART_REQUIRED_FIELDS: (keyof ServerConfig)[] = [
@@ -44,6 +56,7 @@ interface SnackbarState {
 }
 
 export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProps) {
+  const cluster = useCluster();
   const { data: configData, isLoading } = useServerConfig(serverName);
   const updateConfig = useUpdateServerConfig();
   const resetWorldMutation = useResetWorld();
@@ -110,7 +123,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
 
   const hasChanges = changedFields.length > 0;
   const restartChangedFields = changedFields.filter((f) =>
-    RESTART_REQUIRED_FIELDS.includes(f as keyof ServerConfig)
+    cluster || RESTART_REQUIRED_FIELDS.includes(f as keyof ServerConfig)
   );
   const hasRestartChanges = restartChangedFields.length > 0;
 
@@ -231,7 +244,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
   return (
     <Box>
       {/* Hostname / Domain Section */}
-      <HostnameSection serverName={serverName} />
+      {cluster?.features.hostnames !== false && <HostnameSection serverName={serverName} />}
 
       {recreateMessage && (
         <Alert severity="warning" sx={{ mb: 3 }} onClose={() => setRecreateMessage(null)}>
@@ -244,7 +257,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
       )}
 
       {/* Settings Sections (6 cards) */}
-      {sectionConfigs.map((section) => (
+      {(cluster ? clusterSections : sectionConfigs).map((section) => (
         <SettingsSection
           key={section.id}
           section={section}
@@ -255,7 +268,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
       ))}
 
       {/* Danger Zone */}
-      <BentoPanel accent="error">
+      {!cluster && <BentoPanel accent="error">
         <Box sx={{ p: 2.5 }}>
           <Typography variant="h6" gutterBottom fontWeight={600} color="error">
             Danger Zone
@@ -285,7 +298,7 @@ export function ServerOptionsTab({ serverName, isRunning }: ServerOptionsTabProp
             )}
           </Box>
         </Box>
-      </BentoPanel>
+      </BentoPanel>}
 
       {/* Sticky Save Bar */}
       <StickyActionBar

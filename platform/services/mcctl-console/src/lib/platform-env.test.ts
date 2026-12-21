@@ -15,6 +15,14 @@ describe('applyPlatformAuthEnv (#686)', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  it('ignores host files when the console is deployed in Kubernetes', () => {
+    writeFileSync(join(root, '.env'), 'BETTER_AUTH_SECRET=host\nTAILSCALE_CONSOLE_URL=https://host.example.test\n');
+    const env = { MCCTL_RUNTIME: 'kubernetes', MCCTL_ROOT: root, BETTER_AUTH_SECRET: 'mounted' };
+    applyPlatformAuthEnv(env);
+    expect(env.BETTER_AUTH_SECRET).toBe('mounted');
+    expect(platformEnvValue('TAILSCALE_CONSOLE_URL', env)).toBeUndefined();
+  });
+
   it('platform .env wins over the PM2 env for auth keys only', () => {
     writeFileSync(join(root, 'ecosystem.config.cjs'), 'module.exports = { apps: [{ env: { PORT: 5000 } }] };\n');
     writeFileSync(join(root, '.env'), "BETTER_AUTH_SECRET='new s3cret'\nBETTER_AUTH_BASE_URL=https://mc.example.com\nTZ=UTC\n");

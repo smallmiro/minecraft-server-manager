@@ -25,6 +25,7 @@ function readPlatformEnv(root: string): Map<string, string> | undefined {
  * a differing .env value only triggers a warning (key name only).
  */
 export function applyPlatformAuthEnv(env: Record<string, string | undefined> = process.env): void {
+  if (env.MCCTL_RUNTIME === 'kubernetes') return;
   const root = env.MCCTL_ROOT;
   if (!root) return;
   const values = readPlatformEnv(root);
@@ -52,5 +53,6 @@ export function applyPlatformAuthEnv(env: Record<string, string | undefined> = p
  */
 export function platformEnvValue(key: string, env: Record<string, string | undefined> = process.env): string | undefined {
   if (env[key]) return env[key];
+  if (env.MCCTL_RUNTIME === 'kubernetes') return undefined;
   return env.MCCTL_ROOT ? readPlatformEnv(env.MCCTL_ROOT)?.get(key) : undefined;
 }
