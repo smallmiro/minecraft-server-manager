@@ -89,11 +89,15 @@ export class InClusterKubernetesClient implements KubernetesClient {
     });
     const timeout = new RuntimeQueryTimeoutError('Kubernetes query timed out');
     const unavailable = () => new RuntimeUnavailableError('Kubernetes API unavailable');
+    // Node does not infer Content-Length for DELETE. Without framing, Kubernetes
+    // can receive an unconditional delete and parse the preconditions as a new request.
+    const payload = body === undefined ? undefined : JSON.stringify(body);
     return new Promise<string>((resolve, reject) => {
       const req = this.requestHttps({
         hostname: 'kubernetes.default.svc', ca, method, path, signal,
         headers: {
           Authorization: 'Bearer ' + token,
+          ...(payload !== undefined && { 'Content-Length': Buffer.byteLength(payload) }),
           'Content-Type': method === 'PATCH' ? 'application/merge-patch+json' : 'application/json',
         },
       });
@@ -120,7 +124,7 @@ export class InClusterKubernetesClient implements KubernetesClient {
         res.on('end', () => resolve(text));
         res.on('error', () => reject(unavailable()));
       });
-      req.end(body === undefined ? undefined : JSON.stringify(body));
+      req.end(payload);
     });
   }
 }

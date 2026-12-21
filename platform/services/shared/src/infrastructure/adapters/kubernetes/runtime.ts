@@ -22,7 +22,7 @@ export interface Metadata {
 
 interface StatefulSet {
   metadata: Metadata;
-  spec: { replicas: number; serviceName: string };
+  spec: { replicas: number; serviceName: string; updateStrategy?: { type: string } };
 }
 
 interface Pod {
@@ -128,6 +128,18 @@ export class KubernetesRuntimeAdapter implements IContainerRuntimePort {
           if (ifNotRunning) return { success: true, skipped: 'running' };
         }
         const roll = action === 'restart' || action === 'recreate';
+        // OnDelete defers config changes until an explicit restart. An
+        // annotation alone would leave the original Pod serving forever.
+        if (roll && set.spec.replicas && set.spec.updateStrategy?.type === 'OnDelete') {
+          const pod = await this.pod(set);
+          if (!pod || pod.metadata.deletionTimestamp) return { success: true };
+          if (!matches(pod, set) || !pod.metadata.uid || !pod.metadata.resourceVersion) {
+            return { success: false, reason: 'conflict', error: 'Pod ownership is uncertain' };
+          }
+          const { name, uid, resourceVersion } = pod.metadata;
+          await this.client.request('pods', { name, method: 'DELETE', body: { preconditions: { uid, resourceVersion } } });
+          return { success: true };
+        }
         await this.client.request('statefulsets', { method: 'PATCH', name: workload,
           body: {
             metadata: { resourceVersion },

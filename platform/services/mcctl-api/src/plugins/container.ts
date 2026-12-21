@@ -27,7 +27,8 @@ import {
   ConfigSnapshotUseCaseImpl,
   CreateServerUseCase,
   DeleteServerUseCase,
-  createKubernetesRuntime,
+  createKubernetesRuntime, KubernetesApiError, KubernetesServerSpecRepository, kubernetesWorldClaim,
+  type IServerSpecRepository,
   DockerComposeRuntimeAdapter,
   DockerRouterStatusAdapter,
   DockerPlayitAgentAdapter,
@@ -86,6 +87,7 @@ import {
 import { config, childProcessEnv } from '../config/index.js';
 import { resolveBlueMapDockerDir } from '../lib/docker-dir.js';
 import { persistAuditLog } from '../services/audit-log-service.js';
+import { clusterProvisioning } from '../services/ClusterProvisioning.js';
 import { serverSpecRepositories } from '../lib/server-spec.js';
 
 /** Request-specific values for the world use case's prompt adapter. */
@@ -97,6 +99,8 @@ export interface WorldUseCaseOptions {
 }
 
 export interface ApiContainer {
+  readonly serverSpecs?: IServerSpecRepository;
+  readonly gameDomain?: string;
   readonly runtimeKind: 'docker-compose' | 'kubernetes';
   /** POST /api/servers: the request's sudo password goes to avahi as an adapter option, never an env var. */
   createServerUseCase(options: { sudoPassword?: string; startTimeoutMs?: number }): ICreateServerUseCase;
@@ -160,6 +164,20 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     throw new Error('Kubernetes requires a valid MCCTL_SERVER_NAMESPACE');
   }
   const cluster = runtimeKind === 'kubernetes' ? createKubernetesRuntime(namespace) : undefined;
+  const gameDomain = process.env.MCCTL_GAME_DOMAIN || 'mc.local';
+  const serverSpecs = cluster && new KubernetesServerSpecRepository(cluster.client, {
+    domain: gameDomain, storageClass: process.env.MCCTL_STORAGE_CLASS,
+    worldSize: process.env.MCCTL_WORLD_SIZE, image: process.env.MCCTL_GAME_IMAGE,
+  });
+  const provisioning = cluster && serverSpecs && clusterProvisioning(serverSpecs, cluster.runtime, async level => {
+    try {
+      await cluster.client.request('persistentvolumeclaims', { name: kubernetesWorldClaim(level) });
+      return true;
+    } catch (error) {
+      if (error instanceof KubernetesApiError && error.status === 404) return false;
+      throw error;
+    }
+  });
   // Read on each build: tests point config.mcctlRoot at a temp root before buildApp.
   const root = () => config.mcctlRoot;
   const runtimeAt = (at: string, startTimeoutMs?: number) =>
@@ -187,7 +205,10 @@ export function createApiContainer(): ApiContainer & { close(): void } {
   const serverSummaries = once(() => {
     const paths = new Paths(root());
     return new GetServerSummariesUseCase(
-      cluster ? { getConfig: async () => null } : new ServerRepository(paths),
+      serverSpecs ? { getConfig: async (name: string) => {
+        const doc = (await serverSpecs.load(name))?.document;
+        return doc ? { name, type: doc.type, version: doc.version ?? '', memory: doc.memory } : null;
+      } } : new ServerRepository(paths),
       runtimeAt(paths.root),
       cluster?.console ?? new DockerServerConsoleAdapter()
     );
@@ -233,8 +254,9 @@ export function createApiContainer(): ApiContainer & { close(): void } {
 
   // World paths resolve MCCTL_ROOT on each call (`new Paths()`), as the routes did.
   const container: ApiContainer = {
-    runtimeKind,
+    runtimeKind, serverSpecs, gameDomain,
     createServerUseCase({ sudoPassword, startTimeoutMs }) {
+      if (provisioning) return provisioning.create;
       const paths = new Paths(root());
       // Image pulls and modpack downloads can take a while on the first start.
       const runtime = runtimeAt(paths.root, startTimeoutMs);
@@ -255,6 +277,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
       );
     },
     deleteServerUseCase({ sudoPassword }) {
+      if (provisioning) return provisioning;
       const paths = new Paths(root());
       const runtime = runtimeAt(paths.root);
       return new DeleteServerUseCase(new ApiPromptAdapter({}), new ServerRepository(paths), runtime, {

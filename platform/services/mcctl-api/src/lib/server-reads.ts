@@ -33,7 +33,10 @@ export function serverReads(container: ApiContainer) {
     const state = (await runtime().listStates()).get(id);
     if (!state) return;
     const players = state.status === 'running' ? await container.serverConsole().listPlayers(id) : null;
-    return { name, container: id, ...state, players: players ?? undefined };
+    const doc = (await container.serverSpecs?.load(name))?.document;
+    return { name, container: id, ...state, players: players ?? undefined,
+      type: doc?.type, version: doc?.version, memory: doc?.memory,
+      worldName: doc?.world.level, playitDomain: doc?.routing.playitDomain };
   }
 
   async function status(id: string) {

@@ -187,7 +187,7 @@ function parseConfigValues(config: CreateServerConfig) {
  * The ServerSpec document a create writes (pure).
  * @param version VERSION as written; undefined writes none (the modpack decides).
  */
-function createSpecDocument(name: ServerName, options: CreateServerOptions, version: string | undefined): ServerSpecDocument {
+export function createSpecDocument(name: ServerName, options: CreateServerOptions, version: string | undefined): ServerSpecDocument {
   const { type, worldOptions } = options;
   return buildCreateSpec({
     name: name.value,

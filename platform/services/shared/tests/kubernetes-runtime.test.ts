@@ -19,7 +19,7 @@ function fake({ workloads, failure }: RuntimeScenario = { workloads: [serverWork
     spec: { replicas: w.status === 'exited' ? 0 : 1, serviceName: w.name },
   }));
   const pod = {
-    metadata: { name: 'mc-alpha-0', namespace, labels: { ...labels }, ownerReferences: [{ uid: 's', kind: 'StatefulSet', controller: true }] },
+    metadata: { name: 'mc-alpha-0', uid: 'p', resourceVersion: '4', namespace, labels: { ...labels }, ownerReferences: [{ uid: 's', kind: 'StatefulSet', controller: true }] },
     status: { phase: 'Running', conditions: [{ type: 'Ready', status: 'True' }] },
   };
   const service = { metadata: { namespace, name: 'mc-alpha', labels }, spec: {
@@ -78,6 +78,19 @@ describe('Kubernetes runtime', () => {
     pod.metadata.ownerReferences[0]!.uid = 'alien';
     await expect(runtime.getLogsAsync('mc-alpha')).rejects.toThrow();
     expect(logs).not.toHaveBeenCalled();
+  });
+
+  it('restarts an OnDelete workload by replacing only the owned Pod', async () => {
+    const { runtime, sets, pod, request } = fake();
+    Object.assign(sets[0]!.spec, { updateStrategy: { type: 'OnDelete' } });
+    expect(await runtime.restart('mc-alpha')).toEqual({ success: true });
+    expect(request).toHaveBeenCalledWith('pods', {
+      name: 'mc-alpha-0', method: 'DELETE', body: { preconditions: { uid: 'p', resourceVersion: '4' } },
+    });
+    request.mockClear();
+    pod.metadata.ownerReferences[0]!.uid = 'other';
+    expect(await runtime.restart('mc-alpha')).toMatchObject({ success: false, reason: 'conflict' });
+    expect(request.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false);
   });
 
   it('preserves stopped replicas on recreate and uses revision-checked patches for restart', async () => {

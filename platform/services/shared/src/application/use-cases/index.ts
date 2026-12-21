@@ -1,4 +1,4 @@
-export { CreateServerUseCase, ServerStartError, parseCreateServerConfig, type ServerProvisionDeps } from './CreateServerUseCase.js';
+export { CreateServerUseCase, ServerStartError, createSpecDocument, parseCreateServerConfig, type ServerProvisionDeps } from './CreateServerUseCase.js';
 export {
   DeleteServerUseCase,
   type ServerDeprovisionDeps,
