@@ -1,6 +1,3 @@
-import { createInterface } from 'node:readline';
-import { Readable } from 'node:stream';
-
 /** An external CLI has no cluster DNS, kubeconfig or access to management volumes. */
 export class ManagementApi {
   private constructor(private readonly base: string, private readonly key: string) {}
@@ -61,12 +58,22 @@ export class ManagementApi {
       if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
         throw new Error('Expected a log stream from the management API.');
       }
-      const lines = createInterface({ input: Readable.from(response.body), crlfDelay: Infinity });
-      for await (const line of lines) {
-        if (!line.startsWith('data:')) continue;
-        const event = JSON.parse(line.slice(5));
-        if (event.type === 'connection-closed') break;
-        if (event.type === 'server-log' && typeof event.data?.log === 'string') onLine(event.data.log);
+      // The API sends one JSON data line per event. Read directly so aborting
+      // at connection-closed cannot emit an error on a detached readline stream.
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let partial = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        const lines = (partial + decoder.decode(value, { stream: true })).split('\n');
+        partial = lines.pop() ?? '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const event = JSON.parse(line.slice(5));
+          if (event.type === 'connection-closed') return;
+          if (event.type === 'server-log' && typeof event.data?.log === 'string') onLine(event.data.log);
+        }
       }
     } catch (error) {
       if (error instanceof ManagementApiError) throw error;

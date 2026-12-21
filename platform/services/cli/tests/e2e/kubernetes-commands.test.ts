@@ -27,7 +27,8 @@ describe('external CLI server control', () => {
       calls.push({ path: req.method + ' ' + req.url, body: body && JSON.parse(body) });
       if (req.url?.includes('follow=true')) {
         res.setHeader('Content-Type', 'text/event-stream');
-        return res.end('data: {"type":"server-log","data":{"log":"live"}}\n\n');
+        res.write('data: {"type":"server-log","data":{"log":"live"}}\n\n');
+        return res.end('data: {"type":"connection-closed","data":{}}\n\n');
       }
       return res.end(JSON.stringify({ success: true, output: 'Done', logs: 'ready', serverName: 'factory' }));
     });
@@ -79,7 +80,9 @@ describe('external CLI server control', () => {
     expect((await run('exec', 'factory', '--', 'say', 'hello')).stdout).toContain('Done');
     expect((await run('rcon', 'factory', 'list')).stdout).toContain('Done');
     expect((await run('logs', 'factory', '-n', '5')).stdout).toContain('ready');
-    expect((await run('logs', 'factory', '-f')).stdout).toContain('live');
+    const stream = await run('logs', 'factory', '-f');
+    expect(stream.stdout).toContain('live');
+    expect(stream.exitCode, stream.stderr).toBe(0);
     expect(calls.slice(0, 4)).toEqual([
       { path: 'PATCH /api/servers/factory/config', body: { maxPlayers: 42 } },
       { path: 'PUT /api/servers/factory/hostnames', body: { customHostnames: ['play.test'] } },
