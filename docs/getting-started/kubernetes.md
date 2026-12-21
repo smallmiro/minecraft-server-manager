@@ -2,9 +2,21 @@
 
 Docker Compose remains the default. This preview targets an existing k3s or MicroK8s cluster. The operator maintains its nodes, CNI, DNS, storage and load balancer. Check [field validation](https://github.com/smallmiro/minecraft-server-manager/issues/1058) for the tested versions and limits.
 
+## Tested configurations
+
+The [field test](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) used commit `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1 with two replicas, MetalLB 0.16.2 in L2 mode, mc-router 1.57.4 and Minecraft Java 1.21.1. Each of two WSL 2 distributions on one Windows host ran a QEMU/KVM guest with its own Ubuntu 24.04 amd64 kernel and disk. TAP interfaces connected both guests to a private Linux bridge. Stopping the worker meant terminating only its QEMU process. The test covered loss of one game worker while the control plane and router stayed available. It did not cover loss of the physical host. Game probes checked the MOTD and the online authentication request without signing in to a player account.
+
+| Distribution | Settings and namespaces | Evidence |
+|---|---|---|
+| k3s v1.37.4+k3s1 | ServiceLB disabled, `k3s-ctl`, `k3s-web`, `k3s-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
+| MicroK8s v1.35.6 | RBAC enabled, Calico, `micro-ctl`, `micro-web`, `micro-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
+
+After confirming that the worker was powered off, the operator applied the [out-of-service taint](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown) and removed it after recovery. Start with the chart default of `10m` for `router.idleAfter` and increase it if the measured recovery window approaches that limit. With an 80-second test interval, the first replacement Pod on k3s was already terminating when it answered. Check that the Pod has no deletion timestamp and the StatefulSet has one desired and one ready replica.
+
 ## Before installation
 
 - Select a disposable context first. Use Helm 3.18+ or 4, kubectl, Python 3 with PyYAML and Docker Buildx. Reserve three distinct application namespaces. Keep untrusted workloads out of the game namespace because the API can create Pods via Jobs and StatefulSets.
+- Require effective role-based access control before installing mcctl. In the MicroK8s test, `AlwaysAllow` let the router patch an entire StatefulSet. Check `microk8s status` on the control node. If RBAC is disabled, review existing workloads and [enable RBAC](https://canonical.com/microk8s/docs/services-and-ports) with `sudo microk8s enable rbac`. Wait for the API and nodes to recover. After installation, run `check_access.py` below and resolve every unexpected permission before connecting clients or enabling tunnels.
 - Prepare [Longhorn](https://longhorn.io/docs/latest/deploy/install/) with iSCSI, mount propagation and NFS clients on every eligible node. Confirm healthy replicas on different nodes and test a disposable RWO claim. Plan capacity for worlds and temporary copies. Check the snap kubelet root on MicroK8s before installing the CSI driver.
 - Disable competing LoadBalancer implementations such as k3s ServiceLB when using [MetalLB](https://metallb.io/configuration/). Supply an IPAddressPool outside DHCP and an L2Advertisement for the pool. Verify reachability from the client LAN. Reserve a fixed IP and map both game hostnames to it.
 - From the repository root, run `PREFIX=registry.example.org/mcctl TAG=lab1 bash deploy/kubernetes/images/build.sh`. Push both tags to a registry the nodes can read or import the images on every node. Select `PLATFORM=linux/arm64` for arm64. Pin immutable image digests in production, including the Minecraft Java image appropriate to the game version.
@@ -50,9 +62,10 @@ python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 kubectl --context "$CTX" -n "$NS_CONTROL" get deploy,svc,pvc
 kubectl --context "$CTX" -n "$NS_CONSOLE" get deploy,svc,pvc
+kubectl --context "$CTX" -n "$NS_SERVERS" get deploy,svc,pvc
 ```
 
-Preflight checks the context, namespaces, storage, required secret fields and server-side admission. The RBAC test requires impersonation. Confirm all three Deployments are Ready. Run each port forward in a separate terminal on the administrator PC.
+Preflight checks the context, namespaces, storage, required secret fields and server-side admission. The RBAC test requires impersonation. Confirm the console, API, router and map service are Ready. Run each port forward in a separate terminal on the administrator PC.
 
 ```bash
 kubectl --context "$CTX" -n "$NS_CONTROL" port-forward svc/mcctl-api 5001:5001
@@ -80,6 +93,12 @@ LAN, Tailscale and playit end at `mc-router:25565`. Each server has a DNS name u
 Rerun the same install command and values after changing the image digests. Keep the context, release name and namespaces stable. Recreate strategy keeps a single SQLite writer. After the first successful login, the bootstrap Secret can be removed. Use `--initialized` on subsequent runs with the existing console database. Verify login, permissions, server status and the original PVC UIDs. Inspect Pod events and bootstrap logs if readiness fails. A pending LoadBalancer needs a matching pool. Inspect CSI events for stuck attachments before retrying.
 
 Use `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"` and roll back to a compatible revision after checking database compatibility. Stop the game servers and disconnect optional agents before `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`. The chart retains state and identity claims. Game resources are created by the API and remain in the server namespace. Keep all three namespaces, Secrets and retained PVCs for reinstall. Deleting a namespace destroys its claims. Back up the data separately before removal.
+
+Before powering off the cluster, disable the tunnel agents and block new connections at the router to prevent automatic starts. Pause scheduled Jobs, stop the games and wait for active Jobs to finish. Uninstall the release as above, or scale the API, console, router, agent and map Deployments to zero for a temporary shutdown. Verify that no Pod still uses the claims. Restore the previous settings after startup. Check `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`. Match the volume names to the PVs bound to your claims. Wait for the archive share to stop and the volumes to detach. Helm can finish before the RWX share releases its disk. If a disk stays attached, keep the storage nodes online and investigate the remaining mounts.
+
+### Interrupted server deletion
+
+A management API 503 can leave a deletion partially complete. Block new starts and check the API, datastore and CSI events. Compare the world claim UID with the one recorded before deletion. If the cluster has recovered, the original `mc-<server>` ConfigMap still has `data.phase=deleting`, no Pod mounts the claim and the UID matches, repeat the same `mcctl delete` for that server. If the ConfigMap is gone, verify deletion and the retained claim before recreating the server. Stop and investigate any ownership or UID mismatch. Never remove the PVC to clear this error. See [the MicroK8s test](https://github.com/smallmiro/minecraft-server-manager/issues/1072).
 
 ## Migrate a world
 
@@ -127,3 +146,23 @@ On interruption, check `mcctl world jobs` and repeat the original command with t
 ### Storage checks after a restore
 
 Check the free space on the data volume before and after each restore. After staging, the worker requires 10% free, with a 128 MiB minimum capped at 25% for small volumes. Recovery points accumulate on this volume. After verifying the new world, stop it, prevent router restarts and confirm no Pod or Job is using the claim. Take an independent snapshot, match the Job ID to a successful restore in the journal and verify its `complete` directory. An administrator may then move that completed recovery directory to offline storage. Preserve incomplete journals and the most recent recovery point. A later backup or render reclaims abandoned staging directories with a matching operation marker for that world and artifact type.
+
+## Repeat the field test
+
+Run this checklist once per distribution using a disposable cluster. Keep the same application commit and image digests. Use separate copies of the source data. A single-node smoke test cannot establish failover.
+
+1. Record the Git SHA, image digests, cluster context, namespaces, node versions, architecture, storage classes, Longhorn replica health, MetalLB pool and router version. Check the offline copy against its SHA-256 manifest. Verify that an independent backup is available before testing.
+2. Install with both tunnel agents disabled. Run the access checks above. Create one server from the external CLI and another in the browser. On each path start and stop a server, read its logs and execute `list`. Confirm browser requests go to the console origin. Grant access to a server, replace the console Pod, reapply the package, then upgrade a setting. Sign in again and verify the same grant and management PVC UIDs.
+3. Follow the migration procedure and record the target PVC UID. Use a recognizable test block in a loaded chunk. Run `save-all flush`, back up, change the block, restore, render and open the map. Delete the test server, recreate it with the retained world, and verify the PVC UID and original block.
+4. With both games at zero replicas, connect to one hostname and verify its unique MOTD, login handshake and replica count. Leave the other at zero. Disconnect, wait for idle scale-down and repeat with the second hostname. Test both names over the MetalLB LAN VIP. Enable Tailscale as described above and repeat from a distinct peer. Enable and check playit separately. Disable both agents before the outage drill. Distinguish reaching online authentication from joining with a player account.
+5. For a multi-node test, verify the control plane stays available and the game runs on a different worker. Check that replicas are healthy on separate nodes. Save a new marker and setting. Record the time, stop only the isolated worker and observe the events below. Confirm power-off independently. A `NotReady` status alone is insufficient. Only then, if manual recovery is needed, apply `node.kubernetes.io/out-of-service=nodeshutdown:NoExecute` to the failed node following the linked procedure. Never force a detach while the old writer can run. Record any manual recovery actions separately from automatic failover.
+6. Confirm the game runs on the surviving node, reconnect through the **same** address and check the marker, setting and claim UID. Bring the worker back, remove the test taint once the node is healthy and verify replication recovers. If any check fails, keep the target offline, preserve logs and recovery points, and use the rollback steps above. Disable temporary tunnels and retire the test identity.
+
+```bash
+kubectl --context "$CTX" get nodes -o wide
+kubectl --context "$CTX" -n "$NS_SERVERS" get sts,pods,pvc -o wide
+kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io
+kubectl --context "$CTX" -n "$NS_SERVERS" get events --sort-by=.lastTimestamp
+```
+
+For each run record the versions, command or action, expected and observed result, UTC timestamps for failure, detection, volume attachment, readiness and reconnection, and a link to any follow-up issue. Redact credentials, addresses and player information before sharing results in [#1058](https://github.com/smallmiro/minecraft-server-manager/issues/1058).
