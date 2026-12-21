@@ -94,6 +94,17 @@ export function clusterWorldRoutes(app: FastifyInstance) {
     if (action === 'migrate' && !confirm) throw new ServerSpecError('invalid_spec', 'Review the source and confirm migration');
     const input: KubernetesWorldJobInput = { action, world, sourceServer, sourceClaim,
       id: action === 'inspect' ? id + '-inspect' : id, ...(retry && { retry }) };
+    if (action === 'migrate') {
+      const check = await jobs.run({ ...input, action: 'inspect', id: id + '-inspect' });
+      if (check.status !== 'succeeded') {
+        if (check.status === 'running') reply.code(202);
+        return check;
+      }
+      const conflicts = check.result?.conflicts;
+      if (!Array.isArray(conflicts) || conflicts.length) {
+        throw new ServerSpecError('conflict', 'Resolve source conflicts before migrating');
+      }
+    }
     const result: KubernetesWorldJobResult = await jobs.run(input);
     if (result.status === 'running') reply.code(202);
     return result;

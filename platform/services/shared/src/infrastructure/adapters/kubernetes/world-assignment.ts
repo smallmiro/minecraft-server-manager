@@ -53,7 +53,7 @@ export class KubernetesWorldAssignmentAdapter implements IWorldAssignmentPort {
   async release(world: string) {
     const plan = planRelease(await this.snapshot(), world);
     if (plan instanceof WorldAssignmentError) throw plan;
-    await this.repo.reassign(plan.server, plan.fallback, world);
+    await this.repo.reassign(plan.server, plan.fallback, world, undefined, true);
     return plan;
   }
 }

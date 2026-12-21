@@ -11,7 +11,7 @@ describe('cluster world operations', () => {
     vi.stubEnv('MCCTL_SERVER_NAMESPACE', 'games');
     vi.stubEnv('MCCTL_JOB_IMAGE', 'example.test/api:worker');
     const listWorlds = vi.fn(async () => [{ world: 'map1', server: 'alpine', claim: 'pvc-1', locked: false }]);
-    const run = vi.fn(async () => ({ id: job.id, status: 'running' as const }));
+    const run = vi.fn(async (_input: unknown): Promise<import('@minecraft-docker/shared').KubernetesWorldJobResult> => ({ id: job.id, status: 'running' as const }));
     const assign = vi.fn(async () => {});
     const app = await buildApp({ logger: false, container: {
       worldJobs: { listWorlds, run },
@@ -57,6 +57,15 @@ describe('cluster world operations', () => {
         .mockRejectedValueOnce(new ServerSpecError('not_found', 'missing'))
         .mockRejectedValueOnce(new RuntimeUnavailableError('denied'));
       for (const status of [409, 404, 503]) expect((await submit(job)).statusCode).toBe(status);
+    } finally { await app.close(); }
+  });
+
+  it('blocks a conflicting source before allocating a target claim', async () => {
+    const { app, submit, run } = await setup();
+    try {
+      run.mockResolvedValueOnce({ id: 'move-01-inspect', status: 'succeeded', result: { conflicts: ['duplicate'] } });
+      expect((await submit({ ...job, action: 'migrate', confirm: true })).statusCode).toBe(409);
+      expect(run).toHaveBeenCalledExactlyOnceWith({ ...job, id: job.id + '-inspect' });
     } finally { await app.close(); }
   });
 });

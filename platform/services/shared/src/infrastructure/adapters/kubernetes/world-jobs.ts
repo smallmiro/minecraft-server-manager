@@ -50,7 +50,7 @@ export class KubernetesWorldJobs {
 
   async listWorlds() {
     const { items } = await this.client.request<{ items: Claim[] }>(PVC, { query: { labelSelector: ROLE_LABEL + '=world' } });
-    return items.filter(c => c.metadata.labels?.[ROLE_LABEL] === 'world' && c.metadata.namespace === this.client.namespace)
+    return items.filter(c => !c.metadata.deletionTimestamp && c.metadata.labels?.[ROLE_LABEL] === 'world' && c.metadata.namespace === this.client.namespace)
       .map(c => {
         const { annotations, labels, name: claim } = c.metadata;
         const world = annotations?.[WORLD];

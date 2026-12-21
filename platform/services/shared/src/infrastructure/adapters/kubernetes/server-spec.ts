@@ -252,7 +252,7 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
   }
 
   /** Both worlds remain reserved by the ConfigMap while a partial swap is retried. */
-  async reassign(server: string, level: string, previous: string, seed?: string) {
+  async reassign(server: string, level: string, previous: string, seed?: string, release = false) {
     return this.exclusive(async () => {
       const name = workload(server);
       const current = await this.get('configmaps', name);
@@ -264,7 +264,15 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
       if (seed !== undefined) next.env.SEED = seed;
       checked(next, server);
       const source = await this.claim(old, current);
-      const target = await this.claim(next, null);
+      let target = await this.claim(next, null);
+      if (!target && source && release && level === server && current.data?.phase === 'ready') {
+        await this.verifyStopped(server, previous, source.metadata.uid);
+        await this.assertUnassigned(level);
+        const fallback = resources(next, this.client.namespace, this.options).claim;
+        // Keep an interrupted allocation reusable until the swap is journalled.
+        Reflect.deleteProperty(fallback.metadata.labels, SERVER_LABEL);
+        target = await this.create('persistentvolumeclaims', fallback);
+      }
       if (!source || !target) conflict('World claim not found');
       const same = previous === level;
       const resume = current.data?.phase === 'assigning';

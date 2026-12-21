@@ -210,3 +210,18 @@ describe('Kubernetes world assignment port', () => {
     expect(await port.listAssignments()).toEqual([{ server: 'alpha', world: 'alpha' }, { server: 'beta', world: 'beta' }]);
   });
 });
+
+it('creates a missing default on release from an initially custom world', async () => {
+  const { repo, jobs, store } = setup();
+  await repo.write(doc('alpha', 'custom'), { create: true });
+  await jobs().assignments.release('custom');
+  expect(store.get(key('alpha')).metadata.labels[owner]).toBe('alpha');
+  expect(store.get(key('custom')).metadata.labels[owner]).toBeUndefined();
+});
+
+it('omits terminating claims without blocking other worlds', async () => {
+  const { repo, jobs, store } = setup();
+  for (const name of ['alpha', 'beta']) await repo.write(doc(name), { create: true });
+  store.get(key('beta')).metadata.deletionTimestamp = '2026-01-01';
+  expect(await jobs().listWorlds()).toMatchObject([{ world: 'alpha' }]);
+});
