@@ -20,12 +20,13 @@ function merge(object: any, patch: any) {
   }
 }
 
-function cluster() {
+function cluster(onPodRead?: () => void) {
   const store = new Map<string, any>();
   let revision = 0;
   let fail: string | undefined;
   const request = vi.fn(async (resource: string, options: KubernetesRequest = {}) => {
     const { name, method = 'GET' } = options;
+    if (resource === 'pods' && method === 'GET') onPodRead?.();
     const body = options.body as any;
     const key = resource + '/' + (name ?? body?.metadata.name);
     if (fail === method + ' ' + resource) {
@@ -63,6 +64,24 @@ function cluster() {
 }
 
 describe('Kubernetes ServerSpec', () => {
+  it.each([false, true])('rechecks a detached PVC by identity after Pod termination (replaced=%s)', async replaced => {
+    const key = 'persistentvolumeclaims/' + kubernetesWorldClaim('alpha');
+    const { repo, store } = cluster(() => {
+      const meta = store.get(key).metadata;
+      meta.resourceVersion = 'detached';
+      if (replaced) meta.uid = 'different';
+    });
+    await repo.write(doc(), { create: true });
+    store.delete('statefulsets/mc-alpha');
+    if (replaced) {
+      await expect(repo.delete('alpha')).rejects.toMatchObject({ code: 'conflict' });
+      expect(store.has('secrets/mc-alpha')).toBe(true);
+    } else {
+      await expect(repo.delete('alpha')).resolves.toMatchObject({ keptWorld: 'alpha' });
+      expect(store.get(key).metadata.labels[owner]).toBeUndefined();
+    }
+  });
+
   it('creates independent routed workloads at zero with RWO data, secret references and no tokens', async () => {
     const { repo, store } = cluster();
     const alpha = doc();

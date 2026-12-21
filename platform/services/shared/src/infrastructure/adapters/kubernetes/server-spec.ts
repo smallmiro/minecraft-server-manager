@@ -214,8 +214,8 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
       const doc = readSpec(current, server);
       const { level } = doc.world;
       const result = { level, keptWorld: level, movedWorlds: [], deletedWorlds: [] };
-      const claim = await this.claim(doc, current, true);
-      if (!claim) conflict('Missing world claim');
+      const initial = await this.claim(doc, current, true);
+      if (!initial) conflict('Missing world claim');
       const service = await this.get('services', name);
       const secret = await this.get('secrets', name);
       if (options.dryRun) {
@@ -223,6 +223,10 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
         return result;
       }
       await this.waitForStop(name);
+      // Longhorn updates the claim during detachment. Check identity again
+      // before removing any credentials, then use the latest version for CAS.
+      const claim = await this.claim(doc, current, true);
+      if (!claim || claim.metadata.uid !== initial.metadata.uid) conflict('World claim replaced during shutdown');
       const cm = await this.patch('configmaps', current, { data: { phase: 'deleting' } });
       if (service) await this.remove('services', service);
       if (secret) await this.remove('secrets', secret);
