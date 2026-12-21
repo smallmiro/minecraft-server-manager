@@ -382,3 +382,18 @@ it('does not use a single failed Pod to unlock a restore with multiple writers',
   expect(await jobs().run(input)).toMatchObject({ status: 'failed' });
   expect(store.get(key('alpha')).metadata.annotations[lock]).toBeTruthy();
 });
+
+it('replays a completed restore from the journal even after the server starts again', async () => {
+  const { jobs, repo, finish, store, allJobs } = setup();
+  const input = { id: 'restoreonce', world: 'alpha', action: 'restore' as const, backupId: 'original' };
+  await repo.write(doc(), { create: true });
+  await jobs().run(input);
+  finish(true);
+  const result = await jobs().run(input);
+  expect(result.status).toBe('succeeded');
+  store.get('statefulsets/mc-alpha').spec.replicas = 1;
+  expect(await jobs().run({ ...input, retry: true, stop: true })).toEqual(result);
+  expect(allJobs()).toHaveLength(0);
+  expect(store.get('statefulsets/mc-alpha').spec.replicas).toBe(1);
+  expect(store.get(key('alpha')).metadata.annotations[lock]).toBeUndefined();
+});
