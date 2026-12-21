@@ -1,7 +1,7 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.4.1
-> **Last Updated**: 2026-12-17
+> **Version**: 3.5.0
+> **Last Updated**: 2026-12-21
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
 ---
@@ -3218,6 +3218,14 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.5.0 (2026-12-21)
+
+- Player connection audit log: `player.join` and `player.leave` record connections with the actor `player:<name>`, session length (`joinedAt`, `durationSeconds`) and leave cause. Filter with `mcctl audit list --action player.join` or in the console Audit Log (#1036).
+- Tailscale setup without an auth key: `mcctl tailscale setup --login browser`. The console moves Tailscale to Settings → Remote Access (Tailscale) with browser login, auth key or Tailscale OAuth App (`MCCTL_TAILSCALE_OAUTH_CLIENT_ID`, `MCCTL_TAILSCALE_OAUTH_CLIENT_SECRET_FILE`, `MCCTL_TAILSCALE_OAUTH_REDIRECT_URI`). The sidecar keeps its node identity across restarts (#1039).
+- Console update notifications: administrators see Update available when npm has a newer stable version of an installed mcctl package; Settings → Software updates lists installed and published versions (#1040).
+- Live Git backups require confirmed `save-off` and `save-all flush` replies before copying worlds and always re-enable saving (#970).
+- Configuration snapshot history finds servers without a container (#880). mc-router 1.57.4 (#1048).
+
 ### Version 3.4.1 (2026-12-17)
 
 - Windows repair now recognizes the console when an older CLI prints its update notice before the service report. Unexpected output and unrelated listeners still block repair (#1019).
@@ -3784,4 +3792,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.4.1.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.5.0.*

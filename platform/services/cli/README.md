@@ -2,24 +2,24 @@
 
 CLI tool for managing Docker Minecraft servers with mc-router.
 
-## What's new in 3.4.1
+## What's new in 3.5.0
 
-**Windows 11 setup and repair.** If an administrator step fails, the installer now shows the step and exit code in English, Korean or Japanese. Repair also recognizes an existing dashboard when an older CLI prints an update notice.
+**See who joined, sign in to Tailscale from a browser, and know when to update.** The audit log records player joins and leaves with session length (`mcctl audit list --action player.join`). `mcctl tailscale setup --login browser` registers the sidecar without an auth key, and the web console moves Tailscale to **Settings → Remote Access** with browser, auth key and OAuth App options. Administrators see **Update available** in the console when npm has a newer mcctl release.
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" install
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.5.0" install
 ```
 
 On a dedicated host, these optional commands start the WSL 2 server and its configured LAN services before Windows sign-in and check the scheduled tasks. Use `startup disable` to turn it off.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" startup enable
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.4.1" startup status
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.5.0" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.5.0" startup status
 ```
 
-See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.4.1)
+See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.5.0)
 
 ## Features
 
@@ -98,6 +98,13 @@ mcctl logs myserver
 - Linux or macOS
 
 ## Changelog
+
+### v3.5.0 (2026-12-21)
+
+- Audit log records player joins and leaves with session length (#1036).
+- `mcctl tailscale setup --login browser` and console sign-in by browser link, auth key or Tailscale OAuth App (#1039).
+- Console update notifications and a Software updates page in Settings (#1040).
+- Live backups copy worlds only after the server confirms the save (#970).
 
 ### v3.4.1 (2026-12-17)
 
