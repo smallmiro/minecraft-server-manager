@@ -366,122 +366,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     }
   });
 
-  /**
-   * POST /api/worlds/:name/map/render
-   * Trigger an offline BlueMap render. With ?follow=true, streams progress as
-   * SSE; otherwise renders synchronously and returns the result JSON. (#529)
-   */
-  fastify.post<MapRenderRoute>('/api/worlds/:name/map/render', {
-    schema: {
-      tags: ['worlds'],
-      summary: 'Render world map',
-      description: 'Renders a static BlueMap web map for the world (optionally SSE progress)',
-      params: MapWorldNameParamsSchema,
-      body: MapRenderRequestSchema,
-      querystring: MapRenderQuerySchema,
-      response: {
-        200: MapRenderResultSchema,
-        404: MapErrorResponseSchema,
-        500: MapErrorResponseSchema,
-      },
-    },
-  }, async (request, reply) => {
-    const { name } = request.params;
-    const { dimensions, force } = request.body ?? {};
-    const { follow = false } = request.query;
-
-    const worldDir = getWorldDir(name);
-    if (!worldDir) {
-      return reply.code(400).send(INVALID_WORLD_NAME);
-    }
-    if (!existsSync(worldDir)) {
-      return reply.code(404).send({
-        error: 'NotFound',
-        message: `World '${name}' not found`,
-      });
-    }
-
-    const renderer = fastify.container.mapRenderer();
-
-    // SSE streaming mode
-    if (follow) {
-      reply.raw.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
-        'Access-Control-Allow-Origin': '*',
-      });
-
-      const write = (event: string, data: unknown) => {
-        try {
-          reply.raw.write(`event: ${event}\n`);
-          reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
-        } catch {
-          // Socket closed — ignore.
-        }
-      };
-
-      try {
-        const result = await renderer.renderWorld(name, { dimensions, force }, (p) => {
-          write('progress', p);
-        });
-        write('done', result);
-        await writeAuditLog({
-          action: AuditActionEnum.WORLD_MAP_RENDER,
-          actor: 'api:console',
-          targetType: 'world',
-          targetName: name,
-          details: { dimensions: result.maps, force: Boolean(force) },
-          status: 'success',
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Render failed';
-        write('error', { message });
-        await writeAuditLog({
-          action: AuditActionEnum.WORLD_MAP_RENDER,
-          actor: 'api:console',
-          targetType: 'world',
-          targetName: name,
-          details: { dimensions, force: Boolean(force) },
-          status: 'failure',
-          errorMessage: message,
-        });
-      } finally {
-        reply.raw.end();
-      }
-      return;
-    }
-
-    // Synchronous mode
-    try {
-      const result = await renderer.renderWorld(name, { dimensions, force });
-      await writeAuditLog({
-        action: AuditActionEnum.WORLD_MAP_RENDER,
-        actor: 'api:console',
-        targetType: 'world',
-        targetName: name,
-        details: { dimensions: result.maps, force: Boolean(force) },
-        status: 'success',
-      });
-      return reply.send(result);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to render world map';
-      fastify.log.error(error, 'Failed to render world map');
-      await writeAuditLog({
-        action: AuditActionEnum.WORLD_MAP_RENDER,
-        actor: 'api:console',
-        targetType: 'world',
-        targetName: name,
-        details: { dimensions, force: Boolean(force) },
-        status: 'failure',
-        errorMessage: message,
-      });
-      return reply.code(500).send({
-        error: 'InternalServerError',
-        message,
-      });
-    }
-  });
+  registerMapRender(fastify);
 
   /**
    * GET /api/worlds/:name/map/web/*
@@ -1239,3 +1124,122 @@ export default fp(worldsPlugin, {
 });
 
 export { worldsPlugin };
+
+function registerMapRender(fastify: FastifyInstance) {
+  /**
+   * POST /api/worlds/:name/map/render
+   * Trigger an offline BlueMap render. With ?follow=true, streams progress as
+   * SSE; otherwise renders synchronously and returns the result JSON. (#529)
+   */
+  fastify.post<MapRenderRoute>('/api/worlds/:name/map/render', {
+    schema: {
+      tags: ['worlds'],
+      summary: 'Render world map',
+      description: 'Renders a static BlueMap web map for the world (optionally SSE progress)',
+      params: MapWorldNameParamsSchema,
+      body: MapRenderRequestSchema,
+      querystring: MapRenderQuerySchema,
+      response: {
+        200: MapRenderResultSchema,
+        404: MapErrorResponseSchema,
+        500: MapErrorResponseSchema,
+      },
+    },
+  }, async (request, reply) => {
+    const { name } = request.params;
+    const { dimensions, force } = request.body ?? {};
+    const { follow = false } = request.query;
+
+    const worldDir = getWorldDir(name);
+    if (!worldDir) {
+      return reply.code(400).send(INVALID_WORLD_NAME);
+    }
+    if (!existsSync(worldDir)) {
+      return reply.code(404).send({
+        error: 'NotFound',
+        message: `World '${name}' not found`,
+      });
+    }
+
+    const renderer = fastify.container.mapRenderer();
+
+    // SSE streaming mode
+    if (follow) {
+      reply.raw.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+      });
+
+      const write = (event: string, data: unknown) => {
+        try {
+          reply.raw.write(`event: ${event}\n`);
+          reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
+        } catch {
+          // Socket closed — ignore.
+        }
+      };
+
+      try {
+        const result = await renderer.renderWorld(name, { dimensions, force }, (p) => {
+          write('progress', p);
+        });
+        write('done', result);
+        await writeAuditLog({
+          action: AuditActionEnum.WORLD_MAP_RENDER,
+          actor: 'api:console',
+          targetType: 'world',
+          targetName: name,
+          details: { dimensions: result.maps, force: Boolean(force) },
+          status: 'success',
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Render failed';
+        write('error', { message });
+        await writeAuditLog({
+          action: AuditActionEnum.WORLD_MAP_RENDER,
+          actor: 'api:console',
+          targetType: 'world',
+          targetName: name,
+          details: { dimensions, force: Boolean(force) },
+          status: 'failure',
+          errorMessage: message,
+        });
+      } finally {
+        reply.raw.end();
+      }
+      return;
+    }
+
+    // Synchronous mode
+    try {
+      const result = await renderer.renderWorld(name, { dimensions, force });
+      await writeAuditLog({
+        action: AuditActionEnum.WORLD_MAP_RENDER,
+        actor: 'api:console',
+        targetType: 'world',
+        targetName: name,
+        details: { dimensions: result.maps, force: Boolean(force) },
+        status: 'success',
+      });
+      return reply.send(result);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to render world map';
+      fastify.log.error(error, 'Failed to render world map');
+      await writeAuditLog({
+        action: AuditActionEnum.WORLD_MAP_RENDER,
+        actor: 'api:console',
+        targetType: 'world',
+        targetName: name,
+        details: { dimensions, force: Boolean(force) },
+        status: 'failure',
+        errorMessage: message,
+      });
+      return reply.code(500).send({
+        error: 'InternalServerError',
+        message,
+      });
+    }
+  });
+}
