@@ -21,7 +21,7 @@ describe('external CLI server control', () => {
       if (req.headers['x-api-key'] !== env.MCCTL_API_KEY) return res.writeHead(401).end();
       if (req.url === '/api/capabilities') return res.end(JSON.stringify({
         runtime: 'kubernetes',
-        features: { servers: enabled, config: true, hostnames: true, logs: true, rcon: true, worlds },
+        features: { servers: enabled, config: true, hostnames: true, logs: true, rcon: true, worlds, backups: worlds, blueMap: worlds },
         connections: { gameDomain: 'play.test', routerAddress: '192.0.2.1', tailscale: { configured: true, hostname: 'game' }, playit: { configured: false } },
       }));
       let body = '';
@@ -125,4 +125,20 @@ describe('external CLI server control', () => {
     expect(calls).toEqual([]);
     expect(readdirSync(root)).toEqual([]);
   });
+
+  it('routes offline world jobs with explicit restore approval and stable operation IDs', async () => {
+    worlds = true;
+    const restore = ['backup', 'restore', 'b1', '--world', 'map1', '--id', 'r1'];
+    expect((await run(...restore)).exitCode).toBe(1);
+    expect((await run('backup', 'push', '--world', 'map1', '--id', 'b1', '--stop')).exitCode).toBe(0);
+    expect((await run(...restore, '--yes')).exitCode).toBe(0);
+    expect((await run('world', 'map', 'map1', '--id', 'm1', '--retry')).exitCode).toBe(0);
+    expect((await run('world', 'jobs')).exitCode).toBe(0);
+    expect((await run('backup', 'history')).exitCode).toBe(0);
+    expect(calls.map(c => c.path)).toEqual([...Array(3).fill('POST /api/worlds/jobs'), 'GET /api/worlds/jobs/history', 'GET /api/backup/history']);
+    expect(calls[0]?.body).toEqual({ action: 'backup', world: 'map1', id: 'b1', stop: true });
+    expect(calls[1]?.body).toEqual({ action: 'restore', world: 'map1', id: 'r1', confirm: true, backupId: 'b1' });
+    expect(calls[2]?.body).toEqual({ action: 'map', world: 'map1', id: 'm1', retry: true });
+    expect(readdirSync(root)).toEqual([]);
+  }, 30000);
 });

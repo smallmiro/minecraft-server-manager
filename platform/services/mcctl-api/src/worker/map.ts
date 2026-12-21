@@ -20,6 +20,9 @@ async function java(cwd: string, args: string[]): Promise<void> {
     '-Xmx1536m', '-XX:ActiveProcessorCount=2', '-Duser.home=' + cwd, '-Djava.io.tmpdir=' + cwd,
     '-jar', '/opt/bluemap/bluemap-cli.jar', ...args,
   ], { cwd, timeout, env: { HOME: cwd, PATH: process.env.PATH, LANG: 'C.UTF-8' } });
+  // BlueMap 5.22 prints usage and exits 1 after generating its defaults.
+  // render() verifies the generated core.conf before starting a real render.
+  if (code === 1 && !args.includes('-r')) return;
   if (code !== 0) throw new MigrationError(Date.now() - started >= timeout ? 'BlueMap timed out' : 'BlueMap failed');
 }
 

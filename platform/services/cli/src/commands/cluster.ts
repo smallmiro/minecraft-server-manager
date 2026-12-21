@@ -92,7 +92,36 @@ export async function clusterCommand({ command, subCommand, positional, flags }:
   const request = async (path: string, method = 'GET', data?: unknown) => print(await api.request(path, method, data));
 
   switch (command) {
+    case 'backup': {
+      if (subCommand === 'history' || subCommand === 'status') {
+        feature('backups');
+        if (positional.length) return unsupported();
+        return request('/backup/' + subCommand);
+      }
+      const restore = subCommand === 'restore';
+      feature('backups', 'id', 'world', 'stop', 'retry', ...(restore ? ['yes'] : []));
+      const world = stringFlag('world', flags.world);
+      const id = stringFlag('id', flags.id);
+      if ((!restore && subCommand !== 'push') || !world || !id || positional.length !== Number(restore)) {
+        throw new Error('Use backup push or backup restore <backup-id> with --world <world> --id <job-id>.');
+      }
+      if (restore && flags.yes !== true) throw new Error('Confirm restoration with --yes.');
+      return runClusterJob(api, { action: restore ? 'restore' : 'backup', world, id,
+        ...(restore && { backupId: serverName, confirm: true }),
+        ...(flags.stop === true && { stop: true }), ...(flags.retry === true && { retry: true }) });
+    }
     case 'world': {
+      if (subCommand === 'jobs' && !positional.length) {
+        feature('worlds');
+        return request('/worlds/jobs/history');
+      }
+      if (subCommand === 'map') {
+        feature('blueMap', 'id', 'stop', 'retry');
+        const id = stringFlag('id', flags.id);
+        if (!id || positional.length !== 1) throw new Error('Usage: mcctl world map <world> --id <job-id> [--stop]');
+        return runClusterJob(api, { id, action: 'map', world: serverName,
+          ...(flags.stop === true && { stop: true }), ...(flags.retry === true && { retry: true }) });
+      }
       feature('worlds');
       if (subCommand === 'list' && positional.length === 0) return request('/worlds');
       if (!serverName) return unsupported();

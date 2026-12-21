@@ -35,6 +35,7 @@ const errorResponses = {
  * All work goes through IWorldBackupPort; there is no script lookup.
  */
 const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  const cluster = fastify.container.runtimeKind === 'kubernetes';
   const backup = () => fastify.container.worldBackupPort();
 
   const sendError = (reply: FastifyReply, error: WorldBackupError) => {
@@ -64,14 +65,17 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       response: { 200: BackupPushResponseSchema, ...errorResponses },
     },
   }, async (request: FastifyRequest<BackupPushRoute>, reply: FastifyReply) => {
+    if (cluster && request.body?.stop !== true) {
+      return reply.code(400).send({ error: 'BadRequest', message: 'Confirm stopping all servers for backup' });
+    }
     const { message, allowMissing } = request.body ?? {};
     const r = await backup().push({ message, allowMissing: allowMissing === true });
     if (!r.ok) return sendError(reply, r.error);
     for (const w of [...r.value.warnings, ...r.value.skipped]) fastify.log.warn(`backup: ${w}`);
     return reply.send({
       success: true,
-      commitHash: shortHash(r.value.commit),
-      message: r.value.changed ? 'Backup pushed successfully' : 'No changes to backup',
+      commitHash: cluster ? r.value.commit : shortHash(r.value.commit),
+      message: cluster ? 'World archives created' : r.value.changed ? 'Backup pushed successfully' : 'No changes to backup',
     });
   });
 
@@ -90,7 +94,7 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const r = await backup().history(20);
     if (!r.ok) return sendError(reply, r.error);
     const commits = r.value.map((c) => ({
-      hash: shortHash(c.hash)!,
+      hash: cluster ? c.hash : shortHash(c.hash)!,
       message: c.message,
       date: c.date.toISOString(),
       author: c.author,
@@ -106,6 +110,9 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       response: { 200: BackupRestoreResponseSchema, ...errorResponses },
     },
   }, async (request: FastifyRequest<BackupRestoreRoute>, reply: FastifyReply) => {
+    if (cluster && request.body?.confirm !== true) {
+      return reply.code(400).send({ error: 'BadRequest', message: 'Confirm restoring the selected backup' });
+    }
     const { commitHash } = request.body;
     const r = await backup().restore(commitHash);
     if (!r.ok) return sendError(reply, r.error);

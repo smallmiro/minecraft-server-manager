@@ -45,7 +45,8 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
   const useCase = fastify.container.backupScheduleUseCase();
 
   // Initialize backup scheduler service
-  const scheduler = fastify.container.runtimeKind === 'kubernetes' ? undefined : new BackupSchedulerService(
+  const scheduler = fastify.container.runtimeKind === 'kubernetes' && !fastify.container.archivesEnabled
+    ? undefined : new BackupSchedulerService(
     useCase,
     fastify.container.worldBackupPort(),
     fastify.log,

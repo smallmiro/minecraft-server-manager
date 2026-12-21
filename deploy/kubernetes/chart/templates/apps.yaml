@@ -84,6 +84,8 @@ spec:
             - {name: MCCTL_GAME_DOMAIN, value: {{ $.Values.router.domain | quote }}}
             - {name: MCCTL_ROUTER_ADDRESS, value: {{ $.Values.router.address | quote }}}
             - {name: MCCTL_JOB_IMAGE, value: {{ $.Values.images.api | quote }}}
+            - {name: MCCTL_ARCHIVE_CLAIM, value: mcctl-archives}
+            - {name: MCCTL_MAP_ORIGIN, value: "http://mcctl-maps.{{ $n.servers }}:8080"}
             - {name: MCCTL_GAME_IMAGE, value: {{ $.Values.images.game | quote }}}
             - {name: MCCTL_STORAGE_CLASS, value: {{ $.Values.storage.className | quote }}}
             - {name: MCCTL_WORLD_SIZE, value: {{ $.Values.storage.worldSize | quote }}}

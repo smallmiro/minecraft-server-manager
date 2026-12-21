@@ -1,8 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runJob, terminationMessage } from '../src/worker/world.js';
+
+const launch = vi.hoisted(() => vi.fn());
+vi.mock('@minecraft-docker/shared/docker', () => ({ execCommandAsync: launch }));
 
 describe('offline archive worker', () => {
   let root: string, data: string, archives: string, backup: string;
@@ -129,6 +132,16 @@ describe('offline archive worker', () => {
     for (const invalid of [{ backupId: '../private' }, { backupId: '' }, { id: '..' }, { world: '../save' }]) {
       expect((await run('restore', invalid)).ok).toBe(false);
     }
+  });
+
+  it('accepts BlueMap 5.22 scaffold exit 1 with valid config, but rejects render exit 1', async () => {
+    launch.mockImplementationOnce(async (_cmd: string, args: string[]) => {
+      await writeFile(join(args.at(-1)!, 'core.conf'), 'accept-download: false\nmetrics: true\n');
+      return { code: 1 };
+    }).mockResolvedValueOnce({ code: 1 });
+    expect((await run('map')).ok).toBe(false);
+    expect(launch).toHaveBeenCalledTimes(2);
+    expect(launch.mock.calls[1]![1]).toContain('-r');
   });
 
   it('uses an isolated BlueMap CLI config and publishes only a verified web tree', async () => {

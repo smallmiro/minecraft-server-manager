@@ -42,7 +42,25 @@ RUN node /opt/pnpm/bin/pnpm.cjs --filter @minecraft-docker/mcctl-api... install 
 FROM runtime-dependencies AS console-dependencies
 RUN node /opt/pnpm/bin/pnpm.cjs --filter @minecraft-docker/mcctl-console... install --prod --frozen-lockfile
 
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a AS bluemap
+
+# Pinned BlueMap CLI release. Bump both values together; verify the checksum
+# against the GitHub release asset before changing.
+ARG BLUEMAP_VERSION=5.22
+ARG BLUEMAP_SHA256=a2289d649f6a83e04cf222abcd3d4f2df4e32e61147015f921c05066f63eefb7
+
+ADD "https://github.com/BlueMap-Minecraft/BlueMap/releases/download/v${BLUEMAP_VERSION}/bluemap-${BLUEMAP_VERSION}-cli.jar" \
+    /opt/bluemap/bluemap-cli.jar
+# Make the dir traversable and the jar world-readable so the image can run as a
+# non-root host user (--user $(id -u):$(id -g)).
+RUN echo "${BLUEMAP_SHA256}  /opt/bluemap/bluemap-cli.jar" | sha256sum -c - \
+    && chmod 755 /opt/bluemap \
+    && chmod 644 /opt/bluemap/bluemap-cli.jar
+
 FROM ${NODE_IMAGE} AS api
+COPY --from=bluemap /opt/java/openjdk/ /opt/java/openjdk/
+COPY --from=bluemap /opt/bluemap/ /opt/bluemap/
+ENV PATH="/opt/java/openjdk/bin:${PATH}"
 WORKDIR /source/platform/services/mcctl-api
 COPY --from=api-dependencies /source/ /source/
 COPY --from=api-build /source/platform/services/shared/dist/ ../shared/dist/

@@ -147,6 +147,7 @@ const WORLD_UPLOAD_MAX_SIZE = Number(process.env['WORLD_UPLOAD_MAX_SIZE']) || 10
  */
 const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   if (fastify.container.runtimeKind === 'kubernetes' && fastify.container.worldJobs) {
+    if (fastify.container.mapOrigin) registerMapRender(fastify);
     return clusterWorldRoutes(fastify);
   }
   /**
@@ -1150,15 +1151,20 @@ function registerMapRender(fastify: FastifyInstance) {
     const { dimensions, force } = request.body ?? {};
     const { follow = false } = request.query;
 
-    const worldDir = getWorldDir(name);
-    if (!worldDir) {
-      return reply.code(400).send(INVALID_WORLD_NAME);
-    }
-    if (!existsSync(worldDir)) {
-      return reply.code(404).send({
-        error: 'NotFound',
-        message: `World '${name}' not found`,
-      });
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      const worlds = await fastify.container.worldJobs!.listWorlds();
+      if (!worlds.some(item => item.world === name)) return reply.code(404).send({ error: 'NotFound', message: 'World not found' });
+    } else {
+      const worldDir = getWorldDir(name);
+      if (!worldDir) {
+        return reply.code(400).send(INVALID_WORLD_NAME);
+      }
+      if (!existsSync(worldDir)) {
+        return reply.code(404).send({
+          error: 'NotFound',
+          message: `World '${name}' not found`,
+        });
+      }
     }
 
     const renderer = fastify.container.mapRenderer();
