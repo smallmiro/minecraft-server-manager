@@ -49,7 +49,7 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 
 ## 3. 배포 설정과 권한 검사
 
-아래 두 이미지 이름을 빌드한 태그 또는 고정 다이제스트로 바꾸세요. `router.address`에는 예약한 MetalLB 주소를 지정합니다.
+아래 두 이미지에는 빌드할 때마다 새 태그를 쓰거나 다이제스트를 고정하세요. `router.address`에는 예약한 MetalLB 주소를 지정합니다.
 
 다음 내용을 `deploy/kubernetes/site.yaml`로 저장한 뒤 예시 도메인을 DNS에서 준비한 도메인으로 바꿉니다. Helm 값에 비밀값을 넣지 마세요. 기본 관리 Service는 ClusterIP로 구성하므로 사설 연결이 필요합니다. 외부 HTTPS로 공개하려면 `management.ingress`를 true로 지정하고 두 HTTPS 주소, DNS, Ingress 컨트롤러, 네임스페이스별 TLS Secret을 준비합니다.
 
@@ -108,7 +108,7 @@ mcctl audit list --json
 mcctl create survival --type VANILLA --version 1.21.1 --memory 2G --no-start
 mcctl start survival
 mcctl status
-kubectl --context "$CTX" -n "$NS_SERVERS" rollout status statefulset/mc-survival --timeout=5m
+kubectl --context "$CTX" -n "$NS_SERVERS" wait --for=jsonpath='{.status.readyReplicas}'=1 statefulset/mc-survival --timeout=5m
 mcctl logs survival --lines 20
 mcctl exec survival list
 mcctl stop survival

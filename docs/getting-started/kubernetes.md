@@ -49,7 +49,7 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 
 ## 3. Deploy and verify permissions
 
-Use the image tags you built or pin their digests. Set `router.address` to the reserved MetalLB address.
+Use a new tag for each build or pin the image digests. Set `router.address` to the reserved MetalLB address.
 
 Save the following in `deploy/kubernetes/site.yaml`. Replace the example domain with the domain you configured in DNS. Keep secrets out of Helm values. The default ClusterIP management services require a private connection. For external HTTPS, set `management.ingress` to true, configure two HTTPS origins, DNS, an Ingress controller and the corresponding TLS secrets in each namespace.
 
@@ -108,7 +108,7 @@ Sign in to the console with the administrator account. Run the example only afte
 mcctl create survival --type VANILLA --version 1.21.1 --memory 2G --no-start
 mcctl start survival
 mcctl status
-kubectl --context "$CTX" -n "$NS_SERVERS" rollout status statefulset/mc-survival --timeout=5m
+kubectl --context "$CTX" -n "$NS_SERVERS" wait --for=jsonpath='{.status.readyReplicas}'=1 statefulset/mc-survival --timeout=5m
 mcctl logs survival --lines 20
 mcctl exec survival list
 mcctl stop survival
