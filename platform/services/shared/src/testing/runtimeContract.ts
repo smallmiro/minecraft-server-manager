@@ -61,7 +61,82 @@ const HOST: WorkloadFixture[] = [
 
 const alpha = ServerName.fromExisting('alpha');
 
+/** Portable async operations. Router discovery and synchronous queries remain host-specific. */
+export function asyncRuntimeContract(label: string, makeRuntime: RuntimeFactory): void {
+  const unavailable = () => makeRuntime({ workloads: HOST, failure: 'unavailable' });
+  const hung = () => makeRuntime({ workloads: HOST, failure: 'hang' });
+  const one = (status: ContainerStatus) => makeRuntime({ workloads: [serverWorkload('alpha', status)] });
+  const withLogs = () =>
+    makeRuntime({ workloads: [serverWorkload('alpha', 'running', { logs: ['one', 'two', 'three'] })] });
+
+  describe(`Async server runtime: ${label}`, () => {
+    it("getStatusAsync is 'not_found' when the runtime answers without the workload", async () => {
+      expect(await makeRuntime({ workloads: HOST }).getStatusAsync(ServerName.fromExisting('ghost'))).toBe('not_found');
+      expect(await makeRuntime({ workloads: [] }).getStatusAsync(alpha)).toBe('not_found');
+    });
+
+    it('getStatusAsync rejects with RuntimeUnavailableError when the runtime cannot be asked (#669)', async () => {
+      await expect(unavailable().getStatusAsync(alpha)).rejects.toBeInstanceOf(RuntimeUnavailableError);
+    });
+
+    it('getStatusAsync rejects with RuntimeQueryTimeoutError, a RuntimeUnavailableError, when the runtime does not answer (#672)', async () => {
+      const error = await hung().getStatusAsync(alpha).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RuntimeQueryTimeoutError);
+      expect(error).toBeInstanceOf(RuntimeUnavailableError);
+    });
+
+    it('listAsync rejects with RuntimeQueryTimeoutError when the runtime does not answer, strict or not (#672)', async () => {
+      await expect(hung().listAsync()).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
+      await expect(hung().listAsync({ strict: true })).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
+    });
+
+    it('is an empty map only when the runtime answers with no workloads', async () => {
+      expect((await makeRuntime({ workloads: [] }).listStates()).size).toBe(0);
+    });
+
+    it('rejects, never an empty map, when the runtime cannot be asked or does not answer (#669)', async () => {
+      await expect(unavailable().listStates()).rejects.toBeInstanceOf(RuntimeUnavailableError);
+      await expect(hung().listStates()).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
+    });
+
+    it('getLogsAsync returns the last lines', async () => {
+      expect(await withLogs().getLogsAsync(alpha, 2)).toBe('two\nthree');
+    });
+
+    it('start runs a stopped workload', async () => {
+      const runtime = one('exited');
+      expect((await runtime.start(alpha)).success).toBe(true);
+      expect(await runtime.getStatusAsync(alpha)).toBe('running');
+    });
+
+    it('stop stops a running workload; restart runs it again', async () => {
+      const runtime = one('running');
+      expect((await runtime.stop(alpha)).success).toBe(true);
+      expect(await runtime.getStatusAsync(alpha)).toBe('exited');
+      expect((await runtime.restart(alpha)).success).toBe(true);
+      expect(await runtime.getStatusAsync(alpha)).toBe('running');
+    });
+
+    it('remove deletes the workload; an absent workload is success', async () => {
+      const runtime = one('running');
+      expect((await runtime.remove(alpha)).success).toBe(true);
+      expect(await runtime.getStatusAsync(alpha)).toBe('not_found');
+      expect((await runtime.remove(alpha)).success).toBe(true);
+    });
+
+    it('never rejects: an unreachable runtime is success false, never "absent" (#669, #735)', async () => {
+      const runtime = unavailable();
+      for (const action of ['start', 'stop', 'restart', 'recreate', 'remove'] as const) {
+        const result = await runtime[action](alpha);
+        expect(result.success, action).toBe(false);
+        expect(result.error, action).toBeTruthy();
+      }
+    });
+  });
+}
+
 export function runtimeContract(label: string, makeRuntime: RuntimeFactory): void {
+  asyncRuntimeContract(label, makeRuntime);
   const host = (failure?: RuntimeFailure) => makeRuntime({ workloads: HOST, failure });
   const unavailable = () => host('unavailable');
   const hung = () => host('hang');
@@ -72,21 +147,6 @@ export function runtimeContract(label: string, makeRuntime: RuntimeFactory): voi
         expect(await host().getStatusAsync(alpha)).toBe('running');
         expect(await host().getStatusAsync('mc-beta')).toBe('exited');
         expect(await host().getStatusAsync('mc-router')).toBe('running');
-      });
-
-      it("getStatusAsync is 'not_found' when the runtime answers without the workload", async () => {
-        expect(await host().getStatusAsync(ServerName.fromExisting('ghost'))).toBe('not_found');
-        expect(await makeRuntime({ workloads: [] }).getStatusAsync(alpha)).toBe('not_found');
-      });
-
-      it('getStatusAsync rejects with RuntimeUnavailableError when the runtime cannot be asked (#669)', async () => {
-        await expect(unavailable().getStatusAsync(alpha)).rejects.toBeInstanceOf(RuntimeUnavailableError);
-      });
-
-      it('getStatusAsync rejects with RuntimeQueryTimeoutError, a RuntimeUnavailableError, when the runtime does not answer (#672)', async () => {
-        const error = await hung().getStatusAsync(alpha).catch((e: unknown) => e);
-        expect(error).toBeInstanceOf(RuntimeQueryTimeoutError);
-        expect(error).toBeInstanceOf(RuntimeUnavailableError);
       });
 
       it("the synchronous queries keep the D1 sentinels: 'not_found' and false when absent or unreachable", () => {
@@ -119,11 +179,6 @@ export function runtimeContract(label: string, makeRuntime: RuntimeFactory): voi
         await expect(unavailable().listAsync({ strict: true })).rejects.toBeInstanceOf(RuntimeUnavailableError);
         expect(makeRuntime({ workloads: [] }).list({ strict: true })).toEqual([]);
       });
-
-      it('listAsync rejects with RuntimeQueryTimeoutError when the runtime does not answer, strict or not (#672)', async () => {
-        await expect(hung().listAsync()).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
-        await expect(hung().listAsync({ strict: true })).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
-      });
     });
 
     describe('listStates (#672)', () => {
@@ -138,25 +193,9 @@ export function runtimeContract(label: string, makeRuntime: RuntimeFactory): voi
         expect(states.get('mc-beta')).toEqual({ status: 'exited', health: 'none', hostname: '-' });
         expect(states.get('mc-legacy')).toEqual({ status: 'running', health: 'none', hostname: '-' });
       });
-
-      it('is an empty map only when the runtime answers with no workloads', async () => {
-        expect((await makeRuntime({ workloads: [] }).listStates()).size).toBe(0);
-      });
-
-      it('rejects, never an empty map, when the runtime cannot be asked or does not answer (#669)', async () => {
-        await expect(unavailable().listStates()).rejects.toBeInstanceOf(RuntimeUnavailableError);
-        await expect(hung().listStates()).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
-      });
     });
 
     describe('logs', () => {
-      const withLogs = () =>
-        makeRuntime({ workloads: [serverWorkload('alpha', 'running', { logs: ['one', 'two', 'three'] })] });
-
-      it('getLogsAsync returns the last lines', async () => {
-        expect(await withLogs().getLogsAsync(alpha, 2)).toBe('two\nthree');
-      });
-
       it("getLogsAsync is '' when the runtime cannot be asked and rejects when it does not answer", async () => {
         expect(await unavailable().getLogsAsync(alpha)).toBe('');
         await expect(hung().getLogsAsync(alpha)).rejects.toBeInstanceOf(RuntimeQueryTimeoutError);
@@ -166,25 +205,11 @@ export function runtimeContract(label: string, makeRuntime: RuntimeFactory): voi
     describe('lifecycle', () => {
       const one = (status: ContainerStatus) => makeRuntime({ workloads: [serverWorkload('alpha', status)] });
 
-      it('start runs a stopped workload', async () => {
-        const runtime = one('exited');
-        expect((await runtime.start(alpha)).success).toBe(true);
-        expect(await runtime.getStatusAsync(alpha)).toBe('running');
-      });
-
       it('start creates a missing workload, then runs it', async () => {
         const runtime = makeRuntime({ workloads: [] });
         expect((await runtime.start(alpha)).success).toBe(true);
         expect(await runtime.getStatusAsync(alpha)).toBe('running');
         expect(runtime.list()).toEqual(['mc-alpha']);
-      });
-
-      it('stop stops a running workload; restart runs it again', async () => {
-        const runtime = one('running');
-        expect((await runtime.stop(alpha)).success).toBe(true);
-        expect(await runtime.getStatusAsync(alpha)).toBe('exited');
-        expect((await runtime.restart(alpha)).success).toBe(true);
-        expect(await runtime.getStatusAsync(alpha)).toBe('running');
       });
 
       it('recreate keeps a running workload running and only creates a stopped one (#671)', async () => {
@@ -208,22 +233,6 @@ export function runtimeContract(label: string, makeRuntime: RuntimeFactory): voi
         expect(done.success).toBe(true);
         expect(done.skipped).toBeUndefined();
         expect(await stopped.getStatusAsync(alpha)).toBe('created');
-      });
-
-      it('remove deletes the workload; an absent workload is success', async () => {
-        const runtime = one('running');
-        expect((await runtime.remove(alpha)).success).toBe(true);
-        expect(await runtime.getStatusAsync(alpha)).toBe('not_found');
-        expect((await runtime.remove(alpha)).success).toBe(true);
-      });
-
-      it('never rejects: an unreachable runtime is success false, never "absent" (#669, #735)', async () => {
-        const runtime = unavailable();
-        for (const action of ['start', 'stop', 'restart', 'recreate', 'remove'] as const) {
-          const result = await runtime[action](alpha);
-          expect(result.success, action).toBe(false);
-          expect(result.error, action).toBeTruthy();
-        }
       });
     });
   });

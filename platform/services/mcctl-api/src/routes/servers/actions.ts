@@ -123,7 +123,9 @@ async function handleServerAction(
       errorMessage: result.error ?? 'Failed to execute action',
     });
 
-    reply.code(500);
+    if (result.reason === 'unavailable') reply.header('Retry-After', '5');
+    reply.code(result.reason === 'unavailable' ? 503 : result.reason === 'not_found' ? 404
+      : result.reason === 'conflict' ? 409 : 500);
     return {
       success: false,
       server: serverName,
@@ -147,7 +149,7 @@ async function handleServerAction(
   // BACKUP_AUTO_ON_STOP (#734, #732 B-Q9): in the background, so a backup that
   // waits for the lock or pushes a large world never holds the response; a
   // failure is logged and never fails the stop
-  if (action === 'stop') {
+  if (action === 'stop' && request.server.container.runtimeKind !== 'kubernetes') {
     const log = request.log;
     const running = autoBackupOnStop(request.server.container.worldBackupPort(), serverName, {
       signal: backups.shutdown.signal,

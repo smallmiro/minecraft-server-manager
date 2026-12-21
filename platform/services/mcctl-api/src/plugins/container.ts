@@ -27,6 +27,7 @@ import {
   ConfigSnapshotUseCaseImpl,
   CreateServerUseCase,
   DeleteServerUseCase,
+  createKubernetesRuntime,
   DockerComposeRuntimeAdapter,
   DockerRouterStatusAdapter,
   DockerPlayitAgentAdapter,
@@ -96,6 +97,7 @@ export interface WorldUseCaseOptions {
 }
 
 export interface ApiContainer {
+  readonly runtimeKind: 'docker-compose' | 'kubernetes';
   /** POST /api/servers: the request's sudo password goes to avahi as an adapter option, never an env var. */
   createServerUseCase(options: { sudoPassword?: string; startTimeoutMs?: number }): ICreateServerUseCase;
   /** DELETE /api/servers/:name, with the request's sudo password as in create. */
@@ -148,10 +150,20 @@ function once<T>(build: () => T): { get: () => T; value: () => T | undefined } {
 
 /** The production container. `close()` releases the SQLite handles it opened. */
 export function createApiContainer(): ApiContainer & { close(): void } {
+  const runtimeKind = process.env.MCCTL_RUNTIME ?? 'docker-compose';
+  if (runtimeKind !== 'kubernetes' && runtimeKind !== 'docker-compose') {
+    throw new Error('MCCTL_RUNTIME must be docker-compose or kubernetes');
+  }
+  const namespace = process.env.MCCTL_SERVER_NAMESPACE ?? '';
+  if (runtimeKind === 'kubernetes' &&
+      (namespace.length > 63 || !/^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?$/.test(namespace))) {
+    throw new Error('Kubernetes requires a valid MCCTL_SERVER_NAMESPACE');
+  }
+  const cluster = runtimeKind === 'kubernetes' ? createKubernetesRuntime(namespace) : undefined;
   // Read on each build: tests point config.mcctlRoot at a temp root before buildApp.
   const root = () => config.mcctlRoot;
   const runtimeAt = (at: string, startTimeoutMs?: number) =>
-    new DockerComposeRuntimeAdapter({
+    cluster?.runtime ?? new DockerComposeRuntimeAdapter({
       root: at,
       env: () => childProcessEnv(),
       ...(startTimeoutMs !== undefined ? { startTimeoutMs } : {}),
@@ -175,9 +187,9 @@ export function createApiContainer(): ApiContainer & { close(): void } {
   const serverSummaries = once(() => {
     const paths = new Paths(root());
     return new GetServerSummariesUseCase(
-      new ServerRepository(paths),
+      cluster ? { getConfig: async () => null } : new ServerRepository(paths),
       runtimeAt(paths.root),
-      new DockerServerConsoleAdapter()
+      cluster?.console ?? new DockerServerConsoleAdapter()
     );
   });
   const backupScheduleRepository = once(
@@ -221,6 +233,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
 
   // World paths resolve MCCTL_ROOT on each call (`new Paths()`), as the routes did.
   const container: ApiContainer = {
+    runtimeKind,
     createServerUseCase({ sudoPassword, startTimeoutMs }) {
       const paths = new Paths(root());
       // Image pulls and modpack downloads can take a while on the first start.
@@ -258,7 +271,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
         new DockerRouterStatusAdapter(),
         runtimeAt(root())
       ),
-    serverConsole: () => new DockerServerConsoleAdapter(),
+    serverConsole: () => cluster?.console ?? new DockerServerConsoleAdapter(),
     worldRepository: () => new WorldRepository(new Paths()),
     worldAssignmentPort: () => new ConfigEnvWorldAssignmentAdapter(new Paths()),
     worldManagementUseCase(options) {

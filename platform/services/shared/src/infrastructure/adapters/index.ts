@@ -92,3 +92,4 @@ export {
   readComposeRouterImage,
   serverProxyProtocolDeps,
 } from './proxyProtocolFiles.js';
+export * from './kubernetes/index.js';
