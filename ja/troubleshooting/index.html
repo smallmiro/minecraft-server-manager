@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2425,6 +2425,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#flush-watchdog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watchdog shutdown during save-all flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#world-corruption" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2704,30 +2715,48 @@
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1"># Restart server</span>
 <a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>&lt;server-name&gt;<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>&lt;server-name&gt;
 </code></pre></div>
+<h3 id="flush-watchdog">Watchdog shutdown during <code>save-all flush</code><a class="headerlink" href="#flush-watchdog" title="Permanent link">&para;</a></h3>
+<p>If a live Git backup reports <code>flush_failed</code> or the watchdog stops the server during a save, pause scheduled backups. Keep the watchdog enabled. A plain <code>save-all</code> does not confirm that a live world is safe to copy.</p>
+<p>In <a href="https://github.com/smallmiro/minecraft-server-manager/issues/970">#970</a>, disposable vanilla 26.4 and 26.3 servers hit the 60-second watchdog while waiting in <code>ChunkMap.saveAllChunks</code>. This also happened without a player joining. Check disk space, write latency and competing I/O. The tests did not isolate a single cause.</p>
+<ol>
+<li>Keep players and automation from starting servers. If <code>save-on</code> failed and the server still responds, run <code>mcctl exec &lt;server-name&gt; save-on</code> and check that automatic saving is enabled.</li>
+<li>
+<p>Stop the router to prevent automatic starts, then stop <strong>all</strong> servers. A Git backup covers the whole platform.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mcctl<span class="w"> </span>router<span class="w"> </span>stop
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>--all
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>mcctl<span class="w"> </span>status
+</code></pre></div>
+</li>
+<li>
+<p>Confirm no server is running or restarting. If shutdown was unclean, preserve a separate copy of the stopped world, logs and crash report. Test a copy in isolation before treating it as a recovery point. Keep the last known good backup.</p>
+</li>
+<li>With <a href="../advanced/backup/">Git backup configured</a>, run <code>mcctl backup push -m "Stopped servers"</code> while all servers remain stopped. Check the result and the remote contents. Restart the router with <code>mcctl router start</code> when ready.</li>
+</ol>
+<p>Live backups require recognizable English replies to <code>save-off</code> and <code>save-all flush</code>. An empty, partial or customized reply can prevent confirmation even when RCON exits successfully. Use the stopped procedure if this happens.</p>
 <h3 id="world-corruption">World Corruption<a class="headerlink" href="#world-corruption" title="Permanent link">&para;</a></h3>
 <p><strong>Symptoms:</strong> Missing chunks, corrupted blocks, server crashes on load.</p>
 <p><strong>Diagnosis:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Check which servers use each world</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>mcctl<span class="w"> </span>world<span class="w"> </span>list
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Check server logs for errors</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>&lt;server-name&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>error
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Check which servers use each world</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>mcctl<span class="w"> </span>world<span class="w"> </span>list
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Check server logs for errors</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>&lt;server-name&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>error
 </code></pre></div>
 <p><strong>Solutions:</strong></p>
 <ol>
 <li>
 <p><strong>Restore from backup:</strong>
-   <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>restore
+   <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>restore
 </code></pre></div></p>
 </li>
 <li>
 <p><strong>Check world assignments:</strong>
-   <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Ensure world is not assigned to multiple servers</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>mcctl<span class="w"> </span>world<span class="w"> </span>list
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Move a world to another server (both servers stopped)</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>mcctl<span class="w"> </span>world<span class="w"> </span>release<span class="w"> </span>&lt;world-name&gt;
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>mcctl<span class="w"> </span>world<span class="w"> </span>assign<span class="w"> </span>&lt;world-name&gt;<span class="w"> </span>&lt;server-name&gt;
+   <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Ensure world is not assigned to multiple servers</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>mcctl<span class="w"> </span>world<span class="w"> </span>list
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Move a world to another server (both servers stopped)</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>mcctl<span class="w"> </span>world<span class="w"> </span>release<span class="w"> </span>&lt;world-name&gt;
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>mcctl<span class="w"> </span>world<span class="w"> </span>assign<span class="w"> </span>&lt;world-name&gt;<span class="w"> </span>&lt;server-name&gt;
 </code></pre></div></p>
 </li>
 </ol>
@@ -2741,11 +2770,11 @@
 <li>any server's <code>config.env</code> cannot be read, or its <code>LEVEL</code> cannot be interpreted safely (path separators, <code>.</code>/<code>..</code>, quotes, control characters, <code>${VAR}</code> outside single quotes, or an unsupported <code>--universe</code> location). Every assignment change and world delete/reset is refused until it is fixed</li>
 </ul>
 <p><strong>Diagnosis:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Shows "assigned: &lt;servers&gt;" per world and warnings for duplicates and unreadable configs</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>mcctl<span class="w"> </span>world<span class="w"> </span>list
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># See which world each server uses</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(LEVEL|WORLD_NAME)='</span><span class="w"> </span>servers/*/config.env
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Shows "assigned: &lt;servers&gt;" per world and warnings for duplicates and unreadable configs</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>mcctl<span class="w"> </span>world<span class="w"> </span>list
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># See which world each server uses</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(LEVEL|WORLD_NAME)='</span><span class="w"> </span>servers/*/config.env
 </code></pre></div>
 <p><strong>Solution:</strong></p>
 <ol>
@@ -2766,7 +2795,7 @@
 <h3 id="modsplugins-not-loading">Mods/Plugins Not Loading<a class="headerlink" href="#modsplugins-not-loading" title="Permanent link">&para;</a></h3>
 <p><strong>Symptoms:</strong> Server starts but mods or plugins don't appear.</p>
 <p><strong>Diagnosis:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>&lt;server-name&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span><span class="s2">"mod\|plugin"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>&lt;server-name&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span><span class="s2">"mod\|plugin"</span>
 </code></pre></div>
 <p><strong>Common Causes:</strong></p>
 <table>
@@ -2799,15 +2828,15 @@
 <p><strong>Affected:</strong> You created servers with mcctl earlier than 2.32.0 and supplied a sudo password through <code>MCCTL_SUDO_PASSWORD</code>, <code>--sudo-password</code>, or the web console's sudo password field.</p>
 <p>If sudo did not need to ask for the password at that moment (credentials cached from a recent <code>sudo</code>, or <code>NOPASSWD</code> in sudoers), the password line was appended to <code>/etc/avahi/hosts</code> in plain text. This file is readable by every user on the host. 2.32.0 fixes this; existing files are not changed automatically.</p>
 <p><strong>Check:</strong> list the lines that are not comments, blank lines, or a single <code>&lt;IPv4&gt; &lt;name&gt;.local</code> entry:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>grep<span class="w"> </span>-nvE<span class="w"> </span><span class="s1">'^[[:space:]]*(#|$)|^[0-9.]+[[:space:]]+[^[:space:]]+\.local[[:space:]]*$'</span><span class="w"> </span>/etc/avahi/hosts
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>grep<span class="w"> </span>-nvE<span class="w"> </span><span class="s1">'^[[:space:]]*(#|$)|^[0-9.]+[[:space:]]+[^[:space:]]+\.local[[:space:]]*$'</span><span class="w"> </span>/etc/avahi/hosts
 </code></pre></div>
 <p>No output means the file is clean. Each printed line starts with its line number. A line that is your password, or an entry with several IPs such as <code>192.168.1.10,100.64.0.5 myserver.local</code>, must be fixed.</p>
 <p><strong>Fix:</strong></p>
 <ol>
 <li>
 <p>Delete the bad line by its number (replace <code>&lt;N&gt;</code>) and restart avahi:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>sudo<span class="w"> </span>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'&lt;N&gt;d'</span><span class="w"> </span>/etc/avahi/hosts
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>avahi-daemon
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>sudo<span class="w"> </span>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'&lt;N&gt;d'</span><span class="w"> </span>/etc/avahi/hosts
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>avahi-daemon
 </code></pre></div>
 </li>
 <li>
@@ -2819,17 +2848,17 @@
 <p><strong>Symptoms:</strong> <code>mcctl logs router</code> shows <code>permission denied</code> for <code>/var/run/docker.sock</code>; no server is routed or started on connect.</p>
 <p><strong>Cause:</strong> mc-router 1.46+ runs as a non-root user and reads the socket through <code>group_add: ["${DOCKER_GID:-999}"]</code> in <code>docker-compose.yml</code>. <code>DOCKER_GID</code> in <code>.env</code> must match the socket's group.</p>
 <p><strong>Fix:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>stat<span class="w"> </span>-c<span class="w"> </span>%g<span class="w"> </span>/var/run/docker.sock<span class="w">                  </span><span class="c1"># socket group ID (Linux)</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>grep<span class="w"> </span><span class="s1">'^DOCKER_GID='</span><span class="w"> </span>~/minecraft-servers/.env<span class="w">     </span><span class="c1"># must match</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>mcctl<span class="w"> </span>upgrade<span class="w">                                    </span><span class="c1"># sets DOCKER_GID from the socket and patches the router service</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start<span class="w">                               </span><span class="c1"># recreate mc-router with the new group</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>stat<span class="w"> </span>-c<span class="w"> </span>%g<span class="w"> </span>/var/run/docker.sock<span class="w">                  </span><span class="c1"># socket group ID (Linux)</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>grep<span class="w"> </span><span class="s1">'^DOCKER_GID='</span><span class="w"> </span>~/minecraft-servers/.env<span class="w">     </span><span class="c1"># must match</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>mcctl<span class="w"> </span>upgrade<span class="w">                                    </span><span class="c1"># sets DOCKER_GID from the socket and patches the router service</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start<span class="w">                               </span><span class="c1"># recreate mc-router with the new group</span>
 </code></pre></div>
 <h3 id="server-starts-with-an-empty-world-after-an-earlier-mcctl-migrate-worlds">Server Starts With an Empty World After an Earlier <code>mcctl migrate worlds</code><a class="headerlink" href="#server-starts-with-an-empty-world-after-an-earlier-mcctl-migrate-worlds" title="Permanent link">&para;</a></h3>
 <p><strong>Symptoms:</strong> A server that used to have a world starts in a new, empty world, or <code>mcctl status</code> / <code>mcctl world list</code> shows <code>needs migration</code> for it.</p>
 <p><strong>Cause:</strong> An earlier <code>mcctl migrate worlds</code> set <code>LEVEL</code> and <code>EXTRA_ARGS</code> for the server without moving its world (or moved only part of it). The server then creates a new world in <code>worlds/&lt;LEVEL&gt;</code>. The original world is still in <code>servers/&lt;name&gt;/data/&lt;LEVEL&gt;</code>.</p>
 <p><strong>Diagnosis:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>mcctl<span class="w"> </span>status<span class="w">                       </span><span class="c1"># lists servers with "needs migration"</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>ls<span class="w"> </span>worlds/<span class="w"> </span>servers/&lt;name&gt;/data<span class="w">     </span><span class="c1"># is there a worlds/&lt;LEVEL&gt; next to the original?</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>mcctl<span class="w"> </span>status<span class="w">                       </span><span class="c1"># lists servers with "needs migration"</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>ls<span class="w"> </span>worlds/<span class="w"> </span>servers/&lt;name&gt;/data<span class="w">     </span><span class="c1"># is there a worlds/&lt;LEVEL&gt; next to the original?</span>
 </code></pre></div>
 <p><strong>Solution:</strong> Stop the server, move the empty <code>worlds/&lt;LEVEL&gt;</code> (and <code>_nether</code>, <code>_the_end</code>) aside if it exists, then run <code>mcctl migrate worlds --server &lt;name&gt;</code> and start the server. The full steps are in <a href="../cli/commands/#recovering-after-an-earlier-mcctl-migrate-worlds">Recovering after an earlier <code>mcctl migrate worlds</code></a>. Do not delete the moved-aside folders until the original world loads.</p>
 <p><strong>Affected versions:</strong> installs that ran <code>mcctl migrate worlds</code> before the version that contains this fix (see the <a href="https://github.com/smallmiro/minecraft-server-manager/blob/main/CHANGELOG.md">changelog</a>, <code>[Unreleased]</code>).</p>

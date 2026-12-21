@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2203,17 +2203,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#remote-access-tailscale" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Remote Access (Tailscale)
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -2252,6 +2241,34 @@
   
     <nav class="md-nav" aria-label="Platform Settings (Admin)">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#remote-access-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote Access (Tailscale)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Remote Access (Tailscale)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configure-an-oauth-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure an OAuth App
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#saving-and-applying-changes" class="md-nav__link">
@@ -4609,17 +4626,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#remote-access-tailscale" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Remote Access (Tailscale)
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -4658,6 +4664,34 @@
   
     <nav class="md-nav" aria-label="Platform Settings (Admin)">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#remote-access-tailscale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote Access (Tailscale)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Remote Access (Tailscale)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configure-an-oauth-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure an OAuth App
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#saving-and-applying-changes" class="md-nav__link">
@@ -5005,7 +5039,8 @@
 </ul>
 <p>Each entry shows a colored dot (red for a failure, blue for backups, purple for configuration changes, config snapshots and Platform Settings, green for other server actions, gray for the rest), the action type (with a color-coded badge), the target server or resource, who performed the action, and how long ago it occurred (hover to see the exact time). Actions done in the web console show <code>console</code> as the actor (see <a href="#audit-log">Audit Log</a>). Failed actions carry an extra status badge. Click <strong>View All</strong> to navigate to the full Audit Log page.</p>
 <h3 id="recent-updates-feed">Recent Updates Feed<a class="headerlink" href="#recent-updates-feed" title="Permanent link">&para;</a></h3>
-<p>The <strong>Recent Updates</strong> card shows the latest release from the project's <code>CHANGELOG.md</code> on the GitHub <code>main</code> branch: its version, date, and <strong>Added</strong>, <strong>Fixed</strong>, and <strong>Changed</strong> items. An <strong>Update available</strong> chip appears when that version is newer than the installed console, and <strong>View all</strong> opens the full changelog on GitHub.</p>
+<p>The <strong>Recent Updates</strong> card shows the latest release from the project's <code>CHANGELOG.md</code> on the GitHub <code>main</code> branch: its version, date, and <strong>Added</strong>, <strong>Fixed</strong>, and <strong>Changed</strong> items. <strong>View all</strong> opens the full changelog on GitHub.</p>
+<p>Administrators see <strong>Update available</strong> when npm offers a newer stable version of an installed package. <strong>Settings → Software updates</strong> lists the installed and published versions of mcctl CLI, mcctl-api, mcctl-console and shared, along with their check times. If the registry is unavailable, the page shows the last version it could verify and when it was checked. To check from the management host with <code>mcctl update --check</code> and install with <code>mcctl update</code>, see the <a href="../../advanced/upgrade-runbook/">upgrade runbook</a>.</p>
 <p>The console server fetches the changelog itself (through <code>GET /api/changelog</code>) and caches it for one hour. When GitHub cannot be reached it keeps showing the last copy it fetched; without one, the card says "Unable to load updates".</p>
 <hr />
 <h2 id="servers">Servers<a class="headerlink" href="#servers" title="Permanent link">&para;</a></h2>
@@ -5724,15 +5759,6 @@
 <li>A list of servers without external domains</li>
 </ul>
 <p>If playit.gg is not set up, the card shows "Not configured". Set <code>PLAYIT_SECRET_KEY</code> (for example with <code>mcctl playit setup</code>) to enable it.</p>
-<h3 id="remote-access-tailscale">Remote Access (Tailscale)<a class="headerlink" href="#remote-access-tailscale" title="Permanent link">&para;</a></h3>
-<p>The <strong>Remote Access (Tailscale)</strong> card manages the <a href="../../advanced/networking/#tailscale-sidecar-recommended">Tailscale sidecar</a>: a separate container that joins your tailnet as its own node and publishes the console over HTTPS and mc-router on port <code>25565</code>. The host's own tailscaled is not touched. Everyone can see the card; the buttons below are for administrators, and the API rejects the same calls from other roles.</p>
-<ul>
-<li><strong>Not configured</strong> -- <strong>Set up Tailscale</strong> opens a dialog. It links to the tailnet settings (enable MagicDNS and HTTPS Certificates) and to the page where you create an auth key (a tagged key is recommended). Fields: <strong>Auth key</strong> (write-only, used once, never shown again; it may be left empty when the node already has a saved identity), <strong>Hostname</strong> (the tailnet name, default <code>mcctl</code>), <strong>Enable PROXY protocol (real player IPs)</strong> (on by default) and <strong>Recreate mc-router now (players are dropped for a few seconds)</strong> (on by default here; the API defaults to off, while the CLI asks in a terminal, default yes, and needs <code>--recreate-router</code> without one). Setup waits for the node to log in (up to about 75 seconds), then reports warnings, servers it recreated without starting, and the running servers that need <code>mcctl stop &lt;name&gt; &amp;&amp; mcctl start &lt;name&gt;</code> to get their tailnet hostname</li>
-<li><strong>Configured</strong> -- A table shows <strong>Container</strong>, <strong>Backend State</strong>, <strong>Node</strong>, <strong>Tailnet IPv4</strong>, <strong>MagicDNS Name</strong>, <strong>Console URL</strong> and <strong>PROXY Protocol</strong> (On or Off, from <code>ROUTER_RECEIVE_PROXY_PROTOCOL</code>, not whether the router already accepts it). <strong>Stop</strong> (after a confirmation: tailnet players are disconnected and the HTTPS address stops working) or <strong>Start</strong> controls the sidecar, and <strong>Tailnet Admin</strong> opens the Tailscale machines page</li>
-<li><strong>Backend State</strong> <code>NeedsLogin</code> -- The node has not logged in. A warning offers <strong>Set up again</strong> with a valid auth key and, for administrators, an <strong>open the login link</strong> link when the node reports one. Without an auth key the sidecar gives up waiting for a login after about 60 seconds, so a new auth key is the dependable way</li>
-<li><strong>PROXY protocol pending</strong> -- When PROXY is wanted but the running mc-router does not accept it yet, the result says so. Tick <strong>Recreate mc-router now</strong> and set up again, or run <code>mcctl tailscale start --recreate-router</code>. An older install first needs <code>mcctl upgrade</code></li>
-</ul>
-<p>Open the console from <code>https://&lt;name&gt;.&lt;tailnet&gt;.ts.net</code> (the <strong>Console URL</strong>). Signing in works from that exact address without any change to <code>BETTER_AUTH_BASE_URL</code>; see <a href="#login-fails">Login Fails</a>.</p>
 <hr />
 <h2 id="navigation">Navigation<a class="headerlink" href="#navigation" title="Permanent link">&para;</a></h2>
 <p>The top navigation bar is consistent across all pages and includes:</p>
@@ -5831,6 +5857,38 @@
 <li><strong>Read-only network identity</strong> -- <code>MINECRAFT_NETWORK</code>, <code>MINECRAFT_SUBNET</code> and <code>COMPOSE_PROJECT_NAME</code> are displayed with CLI guidance only</li>
 </ul>
 <p>Server-specific values stay in each server's <strong>Options</strong> tab. A server's <code>config.env</code> overrides the platform value for that server, and the UI notes this on server-runtime keys. See <a href="../../configuration/environment/#setting-classification">Environment Variables</a> for the full classification.</p>
+<h3 id="remote-access-tailscale">Remote Access (Tailscale)<a class="headerlink" href="#remote-access-tailscale" title="Permanent link">&para;</a></h3>
+<p>Administrators use <strong>Settings → Remote Access (Tailscale)</strong> to view sidecar and PROXY protocol status, start or stop the sidecar, or open <strong>Set up Tailscale</strong>. <strong>Routing → Hostname Resolver</strong> shows the tailnet IP and console URL.</p>
+<table>
+<thead>
+<tr>
+<th>Sign-in method</th>
+<th>How to connect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Browser login</strong></td>
+<td>Choose <strong>Create login link</strong> and open the link in a new tab or copy it to another computer. If the tailnet requires device approval, an administrator approves the new node in Tailscale.</td>
+</tr>
+<tr>
+<td><strong>Use auth key</strong></td>
+<td>Enter an existing Tailscale auth key. Use a tagged key for a server that needs tag-based access.</td>
+</tr>
+<tr>
+<td><strong>OAuth App</strong></td>
+<td>Open the console at its configured HTTPS address and choose <strong>Continue to Tailscale</strong>. After consent, the same browser returns to the console.</td>
+</tr>
+</tbody>
+</table>
+<p>Restarting the sidecar reuses its saved node state. Confirming <strong>Stop</strong> disconnects tailnet players and suspends the HTTPS console address until the sidecar is started again. For PROXY protocol and mc-router recreation, see the <a href="../../advanced/networking/#tailscale-sidecar-recommended">Networking guide</a>.</p>
+<h4 id="configure-an-oauth-app">Configure an OAuth App<a class="headerlink" href="#configure-an-oauth-app" title="Permanent link">&para;</a></h4>
+<ol>
+<li>Register the existing, reachable HTTPS console address plus <code>/api/tailscale/oauth/callback</code> in a Tailscale OAuth App with the <code>auth_keys:create:once</code> scope. The computer handling consent must already be able to reach this address during setup. A new sidecar gets its MagicDNS address after registration.</li>
+<li>Store the app client secret in a file readable only by the account running the console (<code>0600</code>), outside platform backups.</li>
+<li>Set <code>MCCTL_TAILSCALE_OAUTH_CLIENT_ID</code>, <code>MCCTL_TAILSCALE_OAUTH_CLIENT_SECRET_FILE</code> (absolute path), and <code>MCCTL_TAILSCALE_OAUTH_REDIRECT_URI</code> (registered HTTPS URL) in the console environment or platform <code>.env</code>. If using a reverse proxy, exclude callback query strings from its access log.</li>
+<li>In the configured HTTPS console, start <strong>OAuth App</strong> from an administrator session. The consenting Tailscale user must belong to the same tailnet as the app. <a href="https://tailscale.com/docs/features/oauth-apps/device-provisioning">Tailscale OAuth App device provisioning</a></li>
+</ol>
 <h3 id="saving-and-applying-changes">Saving and Applying Changes<a class="headerlink" href="#saving-and-applying-changes" title="Permanent link">&para;</a></h3>
 <p><img alt="Unsaved changes bar" src="../../images/platform-settings-save-bar.png" /></p>
 <p>A sticky bar with <strong>Discard</strong> and <strong>Save Changes</strong> appears when any field is changed, and a chip above the cards counts the unsaved fields. <strong>Saving only writes <code>.env</code>; it never restarts anything.</strong> After saving, a <strong>Restart required</strong> dialog lists what needs to be restarted, per scope:</p>
@@ -5857,7 +5915,7 @@
 </tr>
 <tr>
 <td>Tailscale</td>
-<td>Stop, then start the sidecar on the Routing page (<strong>Remote Access (Tailscale)</strong>), or <code>mcctl tailscale stop &amp;&amp; mcctl tailscale start</code>, so the container is recreated</td>
+<td>Stop, then start the sidecar in Settings (<strong>Remote Access (Tailscale)</strong>), or <code>mcctl tailscale stop &amp;&amp; mcctl tailscale start</code>, so the container is recreated</td>
 </tr>
 <tr>
 <td>API</td>

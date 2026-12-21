@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -8454,6 +8454,7 @@
 <hr />
 <h2 id="audit-logs">감사 로그<a class="headerlink" href="#audit-logs" title="Permanent link">&para;</a></h2>
 <p>감사 로그는 <code>MCCTL_ROOT</code> 아래 <code>data/audit.db</code>에 저장됩니다. CLI와 mcctl-api가 같은 데이터베이스에 기록합니다.</p>
+<p>플레이어 접속 기록의 액션은 <code>player.join</code>과 <code>player.leave</code>입니다. <code>actor: "player:&lt;username&gt;"</code>, <code>targetType: "server"</code>, 서버 이름을 담은 <code>targetName</code>으로 필터링할 수 있습니다. 접속 시 <code>details.player</code>를 기록하고, 퇴장 시 <code>details.cause</code>(<code>disconnect</code> 또는 <code>server_stop</code>)를 추가합니다. 일치하는 세션이 있으면 <code>joinedAt</code>과 <code>durationSeconds</code>도 포함합니다. 접속과 정상 퇴장 시각은 컨테이너 로그에서 가져오며, <code>server_stop</code>에는 중지를 감지한 시각을 씁니다.</p>
 <h3 id="get-apiaudit-logs">GET /api/audit-logs<a class="headerlink" href="#get-apiaudit-logs" title="Permanent link">&para;</a></h3>
 <p>항목을 최신순으로 나열합니다.</p>
 <p><strong>쿼리 파라미터:</strong></p>
@@ -8785,7 +8786,7 @@
 </tr>
 <tr>
 <td>플레이어</td>
-<td><code>player.whitelist.add</code>, <code>player.whitelist.remove</code>, <code>player.whitelist.toggle</code>, <code>player.ban</code>, <code>player.unban</code>, <code>player.op</code>, <code>player.op.level</code>, <code>player.deop</code>, <code>player.kick</code></td>
+<td><code>player.join</code>, <code>player.leave</code>, <code>player.whitelist.add</code>, <code>player.whitelist.remove</code>, <code>player.whitelist.toggle</code>, <code>player.ban</code>, <code>player.unban</code>, <code>player.op</code>, <code>player.op.level</code>, <code>player.deop</code>, <code>player.kick</code></td>
 </tr>
 <tr>
 <td>월드</td>

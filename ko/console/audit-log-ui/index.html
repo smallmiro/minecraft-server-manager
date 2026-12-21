@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2802,7 +2802,7 @@
 </tr>
 <tr>
 <td><strong>Action</strong></td>
-<td>액션 하나: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start, Tailscale Stop. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다</td>
+<td>액션 하나: Create, Delete, Start, Stop, Restart, Player Join, Player Leave, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start, Tailscale Stop. 대상 유형을 고르면 서버 또는 플레이어 액션으로 목록이 좁혀집니다</td>
 </tr>
 <tr>
 <td><strong>Target type</strong></td>
@@ -2818,12 +2818,12 @@
 </tr>
 <tr>
 <td><strong>Actor</strong></td>
-<td>기록된 그대로의 수행자, 예: <code>api:console</code>, <code>cli:local</code></td>
+<td>기록된 그대로의 수행자, <code>player:Steve</code>, <code>api:console</code>, <code>cli:local</code> 등</td>
 </tr>
 </tbody>
 </table>
 <p>그 밖에 기록되는 액션(월드, 백업과 백업 스케줄, 설정 스냅샷, 모드, 파일)은 <strong>Action</strong> 목록에 없습니다. <strong>Target Name</strong>이나 <strong>Actor</strong>로 찾거나 <a href="../../cli/audit-log/#mcctl-audit-list"><code>mcctl audit list --action &lt;action&gt;</code></a>을 사용하세요.</p>
-<p>웹 콘솔에서 한 플레이어 작업은 서버를 대상으로, 플레이어 이름을 세부 정보로 기록합니다. CLI는 플레이어를 대상으로 기록합니다. 따라서 <strong>Player</strong> 대상 유형에는 CLI에서 한 플레이어 작업만 표시됩니다.</p>
+<p>웹 콘솔에서 한 플레이어 작업은 서버를 대상으로, 플레이어 이름을 세부 정보로 기록합니다. CLI는 플레이어를 대상으로 기록합니다. 접속 기록을 보려면 대상 유형에서 <strong>Server</strong>를 선택하고 액션에서 <strong>Player Join</strong> 또는 <strong>Player Leave</strong>를 선택합니다. 대상은 서버이며 수행자는 <code>player:&lt;username&gt;</code>으로 저장됩니다.</p>
 <h2 id="로그-테이블">로그 테이블<a class="headerlink" href="#로그-테이블" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2843,7 +2843,7 @@
 </tr>
 <tr>
 <td><strong>Actor</strong></td>
-<td>웹 콘솔에서 한 작업은 <code>console</code>(<code>api:console</code>로 기록), Platform Settings 변경과 파일 작업은 사용자 이름(<code>api:&lt;user&gt;</code>로 기록), CLI 명령어는 <code>local</code> 칩(<code>cli:local</code>로 기록)</td>
+<td>웹 콘솔에서 한 작업은 <code>console</code>(<code>api:console</code>로 기록), Platform Settings 변경과 파일 작업은 사용자 이름(<code>api:&lt;user&gt;</code>로 기록), CLI 명령어는 <code>local</code> 칩(<code>cli:local</code>로 기록). 접속 기록의 플레이어 이름 칩은 <strong>Players</strong> 페이지로 연결됩니다</td>
 </tr>
 <tr>
 <td><strong>Target</strong></td>
@@ -2861,6 +2861,7 @@
 <li>페이지당 25, 50(기본값), 100행 중에서 고를 수 있습니다.</li>
 </ul>
 <p>서버의 <strong>Activity</strong> 탭은 한 서버에 대해 같은 테이블을 Target 컬럼 없이 보여주며, <strong>Action</strong> 필터, 상태 토글, 이 페이지로 이동하는 <strong>View Full History</strong> 링크가 있습니다 (<a href="../web-console/#activity-탭">웹 콘솔 가이드</a> 참조).</p>
+<p>대시보드의 <strong>Recent Activity</strong>에는 접속 액션과 서버 이름이 표시되고, 아래 줄에 플레이어 이름이 표시됩니다. CSV와 JSON에는 저장된 수행자, 액션, 세부 정보가 포함됩니다.</p>
 <h2 id="로그-상세">로그 상세<a class="headerlink" href="#로그-상세" title="Permanent link">&para;</a></h2>
 <p>오른쪽 드로어에는 항목의 <strong>ID</strong>, <strong>Timestamp</strong>(초 단위, 시간대 포함), <strong>Action</strong>, <strong>Status</strong>, <strong>Actor</strong>, <strong>Target</strong>(<code>&lt;type&gt;/&lt;name&gt;</code>), 실패한 항목의 오류 메시지, 기록된 필드를 담은 <strong>Details</strong> 표가 표시됩니다. 서버 생성 항목의 세부 정보는 <code>type</code>, <code>version</code>, <code>memory</code>, <code>modpack</code>, <code>modpackVersion</code>, <code>modLoader</code>, <code>excludeFiles</code>입니다.</p>
 <p><strong>Related Logs</strong>에는 탭이 두 개 있습니다. <strong>Same Target</strong>은 대상이 같은 다른 항목을, <strong>Same Actor</strong>는 수행자가 같은 다른 항목을 최신순으로 최대 10개씩 보여줍니다.</p>
@@ -2889,7 +2890,7 @@
 <tbody>
 <tr>
 <td>녹색</td>
-<td>Create, Whitelist Add, Unban, Tailscale Setup</td>
+<td>Player Join, Create, Whitelist Add, Unban, Tailscale Setup</td>
 </tr>
 <tr>
 <td>빨간색</td>
@@ -2905,7 +2906,7 @@
 </tr>
 <tr>
 <td>보라색</td>
-<td>Restart, Router Restart</td>
+<td>Player Leave, Restart, Router Restart</td>
 </tr>
 <tr>
 <td>회색</td>

@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2489,10 +2489,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#claude-code로-개발하기" class="md-nav__link">
+  <a href="#developing-with-claude-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Claude Code로 개발하기
+        코딩 에이전트로 개발하기
       
     </span>
   </a>
@@ -2853,43 +2853,8 @@
 </table>
 <p><code>e2e.yml</code>은 매일 03:00 KST와 수동 실행 시에만 돌고 <strong>PR에서는 실행되지 않습니다</strong>. mcctl-api와 mcctl-console을 띄우고 Playwright 테스트를 실행합니다. API나 콘솔 동작을 바꿨다면 로컬에서 <code>pnpm test:e2e</code>를 실행하세요.</p>
 <p>브랜치 이름, 커밋 규칙, 버전 관리, 릴리즈 절차는 <a href="git-workflow/">Git 워크플로우</a>에 있습니다.</p>
-<h2 id="claude-code로-개발하기">Claude Code로 개발하기<a class="headerlink" href="#claude-code로-개발하기" title="Permanent link">&para;</a></h2>
-<p>개발 규칙은 <code>AGENTS.md</code>에 있으며 Codex 등 코딩 에이전트가 이 파일을 직접 읽습니다. <code>CLAUDE.md</code>는 이 파일을 불러오고 Claude Code 설정을 더합니다. 저장소 루트에서 <code>claude</code>를 실행하면 두 파일과 <code>.claude/</code>의 서브에이전트, 커맨드, 훅이 자동으로 로드됩니다.</p>
-<table>
-<thead>
-<tr>
-<th>커맨드</th>
-<th>용도</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>/plan-work</code></td>
-<td>작업 착수 전 계획 수립 (<code>--issue &lt;N&gt;</code>, <code>--milestone &lt;N&gt;</code>, <code>--issues &lt;N1,N2&gt;</code>). 계획만 세우고 실행하지 않습니다.</td>
-</tr>
-<tr>
-<td><code>/work</code></td>
-<td>이슈나 마일스톤을 완료까지 실행: 브랜치, TDD 구현, PR, 코드 리뷰</td>
-</tr>
-<tr>
-<td><code>/write-docs</code></td>
-<td>영어/한국어 기술 문서 작성</td>
-</tr>
-<tr>
-<td><code>/sync-docs</code></td>
-<td><code>AGENTS.md</code>, <code>README.md</code> 등 문서를 코드와 동기화</td>
-</tr>
-<tr>
-<td><code>/update-docs</code></td>
-<td>공식 문서로부터 <code>docs/itzg-reference/</code> 갱신</td>
-</tr>
-<tr>
-<td><code>/build-kb</code></td>
-<td>소스를 심층 분석해 LLM 지식 베이스 생성</td>
-</tr>
-</tbody>
-</table>
-<p>일반적인 흐름은 변경 내용을 설명하고, 분석 결과로 이슈를 만들고, 큰 작업은 <code>/plan-work --issue &lt;N&gt;</code>으로 계획한 뒤 <code>/work --issue &lt;N&gt;</code>을 실행하는 것입니다. 서브에이전트, <code>/work</code>의 라우팅, 완료 조건 강제 방식은 <a href="agent-collaboration/">에이전트 협업</a>을 참고하세요.</p>
+<h2 id="developing-with-claude-code">코딩 에이전트로 개발하기<a class="headerlink" href="#developing-with-claude-code" title="Permanent link">&para;</a></h2>
+<p>공용 개발 규칙은 <code>AGENTS.md</code>에 있습니다. Claude Code와 Codex에서 이슈를 계획하고 실행하거나 문서·배포 스킬을 쓰는 방법은 <a href="git-workflow/#coding-agent-workflows">코딩 에이전트 워크플로우</a>를 참고하세요.</p>
 <h2 id="아키텍처-개요">아키텍처 개요<a class="headerlink" href="#아키텍처-개요" title="Permanent link">&para;</a></h2>
 <p>TypeScript 코드는 <strong>Hexagonal Architecture</strong>(Ports &amp; Adapters)와 <strong>Clean Architecture</strong> 계층을 따릅니다:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>+---------------------+

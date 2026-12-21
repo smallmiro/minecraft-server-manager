@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2176,6 +2176,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#coding-agent-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coding Agent Workflows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#semantic-versioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2595,6 +2606,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#coding-agent-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coding Agent Workflows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#semantic-versioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2738,7 +2760,7 @@
 <h2 id="standard-workflow">Standard Workflow<a class="headerlink" href="#standard-workflow" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Create the GitHub issue in the original repository (<code>smallmiro/minecraft-server-manager</code>) with Summary, Root Cause or Requirements, Solution / Implementation Plan, Files to Modify, and Acceptance Criteria as checkboxes.</li>
-<li>Create a branch from an up-to-date <code>develop</code> in your fork, with the issue number in its name.</li>
+<li>Share the issue for approval. After approval, create a branch from an up-to-date <code>develop</code>, with the issue number in its name. If you work from a fork, push the branch there.</li>
 <li>Implement with TDD and commit with the issue reference (<code>#&lt;issue&gt;</code>). Check off acceptance criteria as you go.</li>
 <li>Open one PR per issue against <code>develop</code> of the original repository, with <code>Closes #&lt;issue&gt;</code> in the body.</li>
 <li>Address review comments with new commits on the same branch.</li>
@@ -2750,7 +2772,7 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>&lt;body&gt;
 </code></pre></div>
-<p>A scope is optional, for example <code>feat(cli): add mod search (#123)</code>. Commits written with Claude Code end with a <code>Co-Authored-By: Claude ... &lt;noreply@anthropic.com&gt;</code> trailer.</p>
+<p>A scope is optional, for example <code>feat(cli): add mod search (#123)</code>. When an agent writes a change, add a <code>Co-Authored-By</code> trailer identifying that agent.</p>
 <table>
 <thead>
 <tr>
@@ -2829,7 +2851,7 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: add validation with new helper function (#7)"</span>
 </code></pre></div>
 <h2 id="task-checkpoint-taskmd">Task Checkpoint (<code>task.md</code>)<a class="headerlink" href="#task-checkpoint-taskmd" title="Permanent link">&para;</a></h2>
-<p><code>task.md</code> in the repository root is git-ignored and used for local work-in-progress notes. <code>/work</code> appends a checkpoint to it at each commit.</p>
+<p>Use the git-ignored <code>task.md</code> in your working checkout to record the issue and local progress.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gu">## Working On</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">- [ ]</span> Implementing lock.sh (#5)
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
@@ -2839,7 +2861,64 @@
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="gu">## Notes</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">-</span><span class="w"> </span>lock file format: &lt;server&gt;:&lt;timestamp&gt;:&lt;pid&gt;
 </code></pre></div>
-<p>Planning happens on GitHub: issue bodies hold the requirements and acceptance criteria, and <code>/plan-work</code> produces the plan for larger work.</p>
+<p>Record requirements and acceptance criteria in the GitHub issue.</p>
+<h2 id="coding-agent-workflows">Coding Agent Workflows<a class="headerlink" href="#coding-agent-workflows" title="Permanent link">&para;</a></h2>
+<p>Both clients follow the issue approval and Git-Flow rules in the root <code>AGENTS.md</code>. Start a session from the repository root and enter these examples in the chat input. GitHub reads and PR creation use an authenticated <code>gh</code> CLI.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Claude Code</th>
+<th>Codex</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan an issue</td>
+<td><code>/plan-work --issue 42</code></td>
+<td><code>$plan-work --issue 42</code></td>
+</tr>
+<tr>
+<td>Plan a milestone</td>
+<td><code>/plan-work --milestone 7</code></td>
+<td><code>$plan-work --milestone 7</code></td>
+</tr>
+<tr>
+<td>Preview execution</td>
+<td><code>/work --milestone 7 --dry-run</code></td>
+<td><code>$work --milestone 7 --dry-run</code></td>
+</tr>
+<tr>
+<td>Implement an approved issue</td>
+<td><code>/work --issue 42</code></td>
+<td><code>$work --issue 42</code></td>
+</tr>
+<tr>
+<td>Open a contributor PR</td>
+<td><code>/work --issue 42 --contributor</code></td>
+<td><code>$work --issue 42 --contributor</code></td>
+</tr>
+<tr>
+<td>Write or review documentation</td>
+<td><code>/write-docs review cli/commands</code></td>
+<td><code>$write-docs review cli/commands</code></td>
+</tr>
+<tr>
+<td>Sync docs, refresh the reference, or rebuild the knowledge base</td>
+<td><code>/sync-docs</code>, <code>/update-docs</code>, <code>/build-kb</code></td>
+<td><code>$sync-docs</code>, <code>$update-docs</code>, <code>$build-kb</code></td>
+</tr>
+<tr>
+<td>Deploy the landing page</td>
+<td><code>/deploy-website</code></td>
+<td><code>$deploy-website</code></td>
+</tr>
+</tbody>
+</table>
+<p>Claude Code v2.1.277 or later supports reading <code>AGENTS.md</code> directly. If a parent or local Claude instruction file takes precedence, select <code>claude-md-and-agents-md</code> under Project instructions in <code>/config</code>. Run <code>/memory</code> in a new session to verify the file loaded. <a href="https://code.claude.com/docs/en/memory#agents-md">Claude Code project instruction documentation</a></p>
+<p>Claude Code loads <code>.claude/skills/</code> and <code>.claude/agents/</code>. Running <code>/work --issue 42</code> for a shared issue authorizes work through merge, with a Stop hook checking completion. Contributor mode ends at a reviewed PR. See the <a href="../agent-collaboration/">Claude Code collaboration guide</a>.</p>
+<p>Codex loads <code>.agents/skills/</code> and <code>.codex/agents/</code>. The <code>$work</code> skill checks tests, review, and the PR's GitHub state. Request <code>$work --issue 42 --merge</code> to authorize work through merge. To delegate, ask Codex to use a named role for a specific task, such as <code>Have cli-agent map the CLI test coverage</code>. If the skills are missing from the picker, open a new session at the repository root.</p>
+<p><a href="https://learn.chatgpt.com/docs/build-skills">Codex skills documentation</a> · <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents">Codex subagents documentation</a></p>
 <h2 id="semantic-versioning">Semantic Versioning<a class="headerlink" href="#semantic-versioning" title="Permanent link">&para;</a></h2>
 <p>The project follows <a href="https://semver.org/">Semantic Versioning 2.0.0</a>. All six npm packages (<code>@minecraft-docker/shared</code>, <code>mod-source-modrinth</code>, <code>mcctl</code>, <code>mcctl-api</code>, <code>mcctl-console</code>, <code>mcctl-wsl</code>) and the root <code>package.json</code> share one version.</p>
 <table>

@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -7491,7 +7491,7 @@ This migration command is for existing servers created before this change.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>setup [--auth-key &lt;key&gt;] [--hostname &lt;name&gt;] [--no-proxy-protocol] [--recreate-router]</code></td>
+<td><code>setup [--auth-key &lt;key&gt; \| --login browser] [--hostname &lt;name&gt;] [--no-proxy-protocol] [--recreate-router]</code></td>
 <td>Add the <code>tailscale</code> service, log in, publish the console and sync <code>HOST_IPS</code> and the server specs. Without <code>--auth-key</code> it asks for one (masked) when the node has no saved identity; without a terminal it fails instead of asking. Running it again with the same values changes nothing. PROXY protocol is on by default (<code>--no-proxy-protocol</code> turns it off)</td>
 </tr>
 <tr>
@@ -7508,6 +7508,7 @@ This migration command is for existing servers created before this change.</p>
 </tr>
 </tbody>
 </table>
+<p><code>mcctl tailscale setup --login browser</code> begins registration without an auth key. You can open the displayed link on another computer. The command indicates when the device needs approval from a tailnet administrator.</p>
 <p><code>setup</code> prints the console URL, the node name and the tailnet IPv4, then lists the running servers that need <code>mcctl stop &lt;server&gt; &amp;&amp; mcctl start &lt;server&gt;</code> to get their tailnet hostname. It never recreates them.</p>
 <p>PROXY protocol (default): <code>setup</code> writes <code>ROUTER_RECEIVE_PROXY_PROTOCOL=true</code> and <code>ROUTER_TRUSTED_PROXIES=&lt;sidecar address&gt;/32</code> to <code>.env</code>, so mc-router sees the players' real addresses. It trusts only the sidecar's fixed address on <code>minecraft-net</code>, never the subnet; without a fixed address (the network has no configured subnet) it refuses to enable it and warns.</p>
 <p>Router first, sidecar second: <code>serve.json</code> gets <code>ProxyProtocol: 2</code> only while the running mc-router has <code>RECEIVE_PROXY_PROTOCOL=true</code> and its <code>TRUSTED_PROXIES</code> holds the sidecar address, because a sidecar that sends PROXY headers to a router that does not expect them breaks every player connection. <code>setup</code> and <code>start</code> read the live router container each time and print <code>PROXY protocol: on</code>, <code>waiting for mc-router</code> or <code>off</code>. When the live router differs from <code>.env</code>, they ask in a terminal "Recreate mc-router now?" (default yes; connected players are dropped for a few seconds) and, on yes, recreate it and write <code>ProxyProtocol</code> in the same run. Without a terminal they recreate only with <code>--recreate-router</code> (which never asks, even when the recreate failed); otherwise they print <code>docker compose up -d router</code> (run it in the mcctl root), then run <code>mcctl tailscale start</code>. A router that is stopped is never started for this; start it first. The same applies when you turn PROXY off with <code>--no-proxy-protocol</code>: <code>serve.json</code> drops PROXY first, then the router is recreated.</p>

@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -7491,7 +7491,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>setup [--auth-key &lt;key&gt;] [--hostname &lt;name&gt;] [--no-proxy-protocol] [--recreate-router]</code></td>
+<td><code>setup [--auth-key &lt;key&gt; \| --login browser] [--hostname &lt;name&gt;] [--no-proxy-protocol] [--recreate-router]</code></td>
 <td><code>tailscale</code> 서비스를 추가하고, 로그인하고, 콘솔을 공개하고, <code>HOST_IPS</code>와 서버 스펙을 동기화합니다. <code>--auth-key</code>가 없고 노드에 저장된 ID도 없으면 키를 묻고(입력은 가려짐), 터미널이 없으면 묻지 않고 실패합니다. 같은 값으로 다시 실행해도 바뀌는 것이 없습니다. PROXY protocol은 기본으로 켜집니다(<code>--no-proxy-protocol</code>로 끔)</td>
 </tr>
 <tr>
@@ -7508,6 +7508,7 @@
 </tr>
 </tbody>
 </table>
+<p><code>mcctl tailscale setup --login browser</code>는 auth key 없이 가입을 시작합니다. 출력한 링크는 다른 PC에서도 열 수 있습니다. tailnet 관리자의 기기 승인이 필요한 경우 CLI가 이를 안내합니다.</p>
 <p><code>setup</code>은 콘솔 URL, 노드 이름, tailnet IPv4를 출력한 뒤, tailnet 호스트명을 받으려면 <code>mcctl stop &lt;server&gt; &amp;&amp; mcctl start &lt;server&gt;</code>가 필요한 실행 중 서버를 나열합니다. 서버를 재생성하지는 않습니다.</p>
 <p>PROXY protocol(기본): <code>setup</code>은 <code>.env</code>에 <code>ROUTER_RECEIVE_PROXY_PROTOCOL=true</code>와 <code>ROUTER_TRUSTED_PROXIES=&lt;sidecar address&gt;/32</code>를 써서 mc-router가 플레이어의 실제 주소를 보게 합니다. <code>minecraft-net</code>에서 사이드카의 고정 주소만 신뢰하며 서브넷 전체는 절대 신뢰하지 않습니다. 고정 주소가 없으면(네트워크에 설정된 서브넷이 없음) 켜기를 거부하고 경고합니다.</p>
 <p>라우터가 먼저, 사이드카가 나중: <code>serve.json</code>에는 실행 중인 mc-router가 <code>RECEIVE_PROXY_PROTOCOL=true</code>이고 <code>TRUSTED_PROXIES</code>에 사이드카 주소가 있을 때만 <code>ProxyProtocol: 2</code>가 들어갑니다. PROXY 헤더를 예상하지 않는 라우터에 사이드카가 헤더를 보내면 모든 플레이어 연결이 끊어지기 때문입니다. <code>setup</code>과 <code>start</code>는 매번 실행 중인 라우터 컨테이너를 읽어 <code>PROXY protocol: on</code>, <code>waiting for mc-router</code>, <code>off</code> 중 하나를 출력합니다. 실행 중인 라우터가 <code>.env</code>와 다르면 터미널에서 "Recreate mc-router now?"(기본 yes, 접속 중인 플레이어는 몇 초간 끊김)를 묻고, yes이면 라우터를 재생성하고 같은 실행에서 <code>ProxyProtocol</code>을 씁니다. 터미널이 없으면 <code>--recreate-router</code>일 때만 재생성하며(재생성이 실패해도 묻지 않음), 아니면 <code>docker compose up -d router</code>(mcctl 루트에서 실행)를 출력하므로 그 뒤에 <code>mcctl tailscale start</code>를 실행하세요. 정지된 라우터는 이 작업을 위해 시작하지 않으므로 먼저 시작해야 합니다. <code>--no-proxy-protocol</code>로 PROXY를 끌 때도 같습니다. <code>serve.json</code>에서 PROXY를 먼저 빼고 그다음 라우터를 재생성합니다.</p>

@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -8454,6 +8454,7 @@
 <hr />
 <h2 id="audit-logs">Audit logs<a class="headerlink" href="#audit-logs" title="Permanent link">&para;</a></h2>
 <p>Audit entries are stored in <code>data/audit.db</code> under <code>MCCTL_ROOT</code>. The CLI and mcctl-api write to the same database.</p>
+<p>Player connections use the actions <code>player.join</code> and <code>player.leave</code>, with <code>actor: "player:&lt;username&gt;"</code>, <code>targetType: "server"</code> and the server name in <code>targetName</code>. Filter by any of these fields. A join has <code>details.player</code>. A leave adds <code>details.cause</code> (<code>disconnect</code> or <code>server_stop</code>), plus <code>joinedAt</code> and <code>durationSeconds</code> when the session is known. Join and disconnect timestamps come from the container log. A <code>server_stop</code> timestamp is the time the stop was detected.</p>
 <h3 id="get-apiaudit-logs">GET /api/audit-logs<a class="headerlink" href="#get-apiaudit-logs" title="Permanent link">&para;</a></h3>
 <p>Lists entries, newest first.</p>
 <p><strong>Query parameters:</strong></p>
@@ -8785,7 +8786,7 @@
 </tr>
 <tr>
 <td>Players</td>
-<td><code>player.whitelist.add</code>, <code>player.whitelist.remove</code>, <code>player.whitelist.toggle</code>, <code>player.ban</code>, <code>player.unban</code>, <code>player.op</code>, <code>player.op.level</code>, <code>player.deop</code>, <code>player.kick</code></td>
+<td><code>player.join</code>, <code>player.leave</code>, <code>player.whitelist.add</code>, <code>player.whitelist.remove</code>, <code>player.whitelist.toggle</code>, <code>player.ban</code>, <code>player.unban</code>, <code>player.op</code>, <code>player.op.level</code>, <code>player.deop</code>, <code>player.kick</code></td>
 </tr>
 <tr>
 <td>Worlds</td>

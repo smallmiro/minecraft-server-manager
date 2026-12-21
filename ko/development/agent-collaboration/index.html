@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2765,10 +2765,10 @@
 
 
 <h1 id="에이전트-협업">에이전트 협업<a class="headerlink" href="#에이전트-협업" title="Permanent link">&para;</a></h1>
-<p>이 문서는 <code>.claude/</code>의 Claude Code 서브에이전트와 스킬(슬래시 커맨드)이 이 저장소에서 어떻게 함께 동작하는지 설명합니다. 누가 무엇을 담당하는지, 작업을 어떻게 계획하는지, <code>/work</code>가 작업을 어떻게 라우팅하는지, 완료를 어떻게 강제하는지를 다룹니다.</p>
+<p>이 문서는 <code>.claude/</code>의 Claude Code 서브에이전트와 스킬(슬래시 커맨드)이 이 저장소에서 어떻게 함께 동작하는지 설명합니다. 누가 무엇을 담당하는지, 작업을 어떻게 계획하는지, <code>/work</code>가 작업을 어떻게 라우팅하는지, 완료 상태를 어떻게 확인하는지를 다룹니다. Codex 사용법은 <a href="../git-workflow/#coding-agent-workflows">코딩 에이전트 워크플로우</a>를 참고하세요.</p>
 <div class="admonition note">
 <p class="admonition-title">기준 문서</p>
-<p>여기에 설명된 동작은 <code>.claude/agents/</code>, <code>.claude/skills/</code>, <code>.claude/hooks/</code>의 파일과 저장소 루트의 <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>DEVELOPMENT.md</code>에서 정의합니다. 이 문서와 해당 파일의 내용이 다르면 해당 파일이 우선합니다.</p>
+<p>여기에 설명된 동작은 <code>.claude/agents/</code>, <code>.claude/skills/</code>, <code>.claude/hooks/</code>의 파일과 저장소 루트의 <code>AGENTS.md</code>와 <code>DEVELOPMENT.md</code>에서 정의합니다. 이 문서와 해당 파일의 내용이 다르면 해당 파일이 우선합니다.</p>
 </div>
 <h2 id="개요와-원칙">개요와 원칙<a class="headerlink" href="#개요와-원칙" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2868,11 +2868,11 @@
     E -- 예 --&gt; F["/work&lt;br/&gt;브랜치, TDD, PR, 리뷰, 머지"]
     F --&gt; G[완료: Stop hook이 검증]</code></pre>
 <ol>
-<li><strong>접수.</strong> <code>CLAUDE.md</code>의 저장소 규칙에 따라 메인 세션이 orchestrator 프로토콜로 요청을 접수합니다. 요청을 분석해 관련 모듈을 식별하고, 담당 에이전트에게 분석을 위임합니다. <code>orchestrator-agent</code>는 3개 이상 모듈에 걸친 작업을 조율할 때만 사용합니다. 이 단계에서는 코드를 수정하지 않습니다.</li>
+<li><strong>접수.</strong> <code>AGENTS.md</code>의 저장소 규칙에 따라 메인 세션이 orchestrator 프로토콜로 요청을 접수합니다. 요청을 분석해 관련 모듈을 식별하고, 담당 에이전트에게 분석을 위임합니다. <code>orchestrator-agent</code>는 3개 이상 모듈에 걸친 작업을 조율할 때만 사용합니다. 이 단계에서는 코드를 수정하지 않습니다.</li>
 <li><strong>이슈.</strong> 분석 결과를 GitHub Issue로 만듭니다(요약, 근본 원인 또는 요구사항, 계획, 수정 대상 파일, 브랜치 전략, 완료 조건).</li>
 <li><strong>계획.</strong> <code>/plan-work</code>가 작업 분해, 의존성, 병렬 그룹, 에이전트 배정, 실행 구성안(worktree에서 <code>Agent</code> 병렬 실행 또는 순차 서브에이전트)을 만듭니다. 코드 수정이나 브랜치 생성은 하지 않습니다.</li>
 <li><strong>승인.</strong> 계획을 검토합니다.</li>
-<li><strong>실행.</strong> <code>/work</code>가 작업을 완료까지 진행합니다. <code>/work</code>를 호출하는 것이 브랜치 생성, 커밋, PR 생성, 리뷰, 머지에 대한 승인입니다.</li>
+<li><strong>실행.</strong> 공유된 이슈에 <code>/work --issue &lt;N&gt;</code>을 호출하면 브랜치 생성부터 리뷰와 머지까지 승인합니다. 이슈 번호 없이 호출하면 이슈를 공유하고 승인을 받은 뒤 구현합니다.</li>
 </ol>
 <h3 id="plan-work"><code>/plan-work</code><a class="headerlink" href="#plan-work" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/plan-work<span class="w">                           </span><span class="c1"># 대화 컨텍스트 기반 계획</span>
@@ -2923,7 +2923,7 @@
 <li>작업을 라우팅(아래 참조)하고 TDD로 구현하며, 체크포인트마다 <code>&lt;type&gt;: &lt;description&gt; (#&lt;N&gt;)</code> 형식으로 커밋합니다.</li>
 <li>항목이 완료될 때마다 이슈 체크박스를 체크합니다.</li>
 <li>외부 동작이 새로 생기거나 바뀌면 E2E 테스트를 추가합니다(REST API는 <code>e2e/</code>의 Playwright, CLI는 <code>platform/services/cli/tests/e2e/</code>의 Vitest).</li>
-<li>PR을 만들고 <code>/code-review:code-review</code>를 실행해 모든 지적을 수정한 뒤 <code>REVIEW=done</code>으로 기록합니다.</li>
+<li>PR을 만들고 <code>/code-review:code-review</code> 또는 메인 세션으로 diff를 리뷰합니다. 지적을 수정한 뒤 <code>REVIEW=done</code>으로 기록합니다.</li>
 <li>merge commit으로 머지하고 <code>develop</code>으로 돌아옵니다.</li>
 </ol>
 <p>마일스톤 모드에서는 각 이슈가 같은 단계를 거칩니다. 막힌 이슈는 <code>task.md</code>에 기록하고, 의존 이슈가 머지된 뒤 다시 처리합니다.</p>
@@ -2962,7 +2962,7 @@
 <td>technical-writer</td>
 </tr>
 <tr>
-<td><code>.claude/skills/**</code>, <code>.claude/agents/**</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>DEVELOPMENT.md</code> (문서 내용만 변경)</td>
+<td><code>.claude/skills/**</code>, <code>.claude/agents/**</code>, <code>.agents/skills/**</code>, <code>.codex/agents/**</code>, <code>AGENTS.md</code>, <code>DEVELOPMENT.md</code> (문서 내용만 변경)</td>
 <td>메인 세션이 직접 처리</td>
 </tr>
 </tbody>

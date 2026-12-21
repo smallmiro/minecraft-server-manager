@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2765,10 +2765,10 @@
 
 
 <h1 id="agent-collaboration">Agent Collaboration<a class="headerlink" href="#agent-collaboration" title="Permanent link">&para;</a></h1>
-<p>This page describes how the Claude Code subagents and skills (slash commands) in <code>.claude/</code> work together on this repository: who owns what, how work is planned, how <code>/work</code> routes it, and how completion is enforced.</p>
+<p>This page describes how the Claude Code subagents and skills (slash commands) in <code>.claude/</code> work together on this repository: who owns what, how work is planned, how <code>/work</code> routes it, and how completion is enforced. For Codex, see <a href="../git-workflow/#coding-agent-workflows">Coding Agent Workflows</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Source of truth</p>
-<p>The behavior described here is defined by the files in <code>.claude/agents/</code>, <code>.claude/skills/</code>, and <code>.claude/hooks/</code>, plus <code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>DEVELOPMENT.md</code> in the repository root. If this page and those files disagree, the files win.</p>
+<p>The behavior described here is defined by the files in <code>.claude/agents/</code>, <code>.claude/skills/</code>, and <code>.claude/hooks/</code>, plus <code>AGENTS.md</code> and <code>DEVELOPMENT.md</code> in the repository root. If this page and those files disagree, the files win.</p>
 </div>
 <h2 id="overview-and-principles">Overview and Principles<a class="headerlink" href="#overview-and-principles" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2868,11 +2868,11 @@
     E -- yes --&gt; F["/work&lt;br/&gt;branch, TDD, PR, review, merge"]
     F --&gt; G[Done: Stop hook verifies]</code></pre>
 <ol>
-<li><strong>Intake.</strong> By the repository rules in <code>CLAUDE.md</code>, the main session receives a request using the orchestrator protocol: it analyzes the request, identifies the affected modules, and delegates analysis to the owner agents. <code>orchestrator-agent</code> is only for coordinating work across three or more modules. No code is modified in this phase.</li>
+<li><strong>Intake.</strong> By the repository rules in <code>AGENTS.md</code>, the main session receives a request using the orchestrator protocol: it analyzes the request, identifies the affected modules, and delegates analysis to the owner agents. <code>orchestrator-agent</code> is only for coordinating work across three or more modules. No code is modified in this phase.</li>
 <li><strong>Issue.</strong> The analysis becomes a GitHub Issue (summary, root cause or requirements, plan, files to modify, branch strategy, acceptance criteria).</li>
 <li><strong>Plan.</strong> <code>/plan-work</code> produces a plan: work breakdown, dependencies, parallel groups, agent assignment, and an execution proposal (parallel <code>Agent</code> runs in worktrees, or sequential sub-agents). It never edits code or creates branches.</li>
 <li><strong>Approval.</strong> You review the plan.</li>
-<li><strong>Execute.</strong> <code>/work</code> carries the work through to completion. Invoking <code>/work</code> is the approval to branch, commit, open the PR, run the review, and merge.</li>
+<li><strong>Execute.</strong> Use <code>/work --issue &lt;N&gt;</code> on the shared issue to approve the branch, commits, PR, review, and merge. Context mode shares the issue for approval before implementation.</li>
 </ol>
 <h3 id="plan-work"><code>/plan-work</code><a class="headerlink" href="#plan-work" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/plan-work<span class="w">                           </span><span class="c1"># Plan from the conversation</span>
@@ -2923,7 +2923,7 @@
 <li>Routes the work (below) and implements it with TDD, committing as <code>&lt;type&gt;: &lt;description&gt; (#&lt;N&gt;)</code> at each checkpoint.</li>
 <li>Ticks the issue checkboxes as items complete.</li>
 <li>Adds E2E tests for new or changed external behavior (REST API: Playwright in <code>e2e/</code>; CLI: Vitest in <code>platform/services/cli/tests/e2e/</code>).</li>
-<li>Opens the PR, runs <code>/code-review:code-review</code>, fixes every finding, and sets <code>REVIEW=done</code>.</li>
+<li>Opens the PR, reviews the diff with <code>/code-review:code-review</code> when available or in the main session, fixes findings, and sets <code>REVIEW=done</code>.</li>
 <li>Merges with a merge commit and returns to <code>develop</code>.</li>
 </ol>
 <p>In milestone mode, each issue goes through the same steps. A blocked issue is noted in <code>task.md</code> and revisited after its dependency is merged.</p>
@@ -2962,7 +2962,7 @@
 <td>technical-writer</td>
 </tr>
 <tr>
-<td><code>.claude/skills/**</code>, <code>.claude/agents/**</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>DEVELOPMENT.md</code>, prose only</td>
+<td><code>.claude/skills/**</code>, <code>.claude/agents/**</code>, <code>.agents/skills/**</code>, <code>.codex/agents/**</code>, <code>AGENTS.md</code>, <code>DEVELOPMENT.md</code>, prose only</td>
 <td>handled directly by the main session</td>
 </tr>
 </tbody>

@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4245,7 +4245,7 @@ Docker 소켓의 그룹을 추가하며, <code>mcctl init</code>/<code>mcctl upg
 </ul>
 <p><code>mcctl tailscale status</code>로 확인합니다. 옵션과 JSON 출력은 <a href="../../cli/commands/#tailscale">mcctl tailscale</a>에 있습니다.</p>
 <h4 id="웹-콘솔로-설정">웹 콘솔로 설정<a class="headerlink" href="#웹-콘솔로-설정" title="Permanent link">&para;</a></h4>
-<p><strong>Routing</strong> 페이지의 <strong>Remote Access (Tailscale)</strong> 카드에서 사이드카 상태를 보고, 관리자는 같은 작업(설정, 시작, 정지)을 실행할 수 있습니다. <a href="../../console/web-console/#원격-접속-tailscale">원격 접속 (Tailscale)</a>을 참조하세요. API 라우트는 <a href="../../api/endpoints/#tailscale">Tailscale</a>에 있습니다.</p>
+<p><strong>Settings → Remote Access (Tailscale)</strong> 카드에서 사이드카 상태를 보고, 관리자는 같은 작업(설정, 시작, 정지)을 실행할 수 있습니다. <a href="../../console/web-console/#원격-접속-tailscale">원격 접속 (Tailscale)</a>을 참조하세요. API 라우트는 <a href="../../api/endpoints/#tailscale">Tailscale</a>에 있습니다.</p>
 <h4 id="로그인과-auth-key">로그인과 auth key<a class="headerlink" href="#로그인과-auth-key" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>TAILSCALE_AUTH_KEY</code>는 첫 로그인까지만 필요합니다. 이후 노드 ID는 <code>tailscale/state</code>(mcctl 루트 안, 디렉터리 권한 <code>0700</code>, 파일 소유자 root)에 저장됩니다. <code>setup</code>이 키를 <code>.env</code>에 저장하지만 노드가 올라온 뒤에는 쓰지 않으므로 지워도 됩니다.</li>

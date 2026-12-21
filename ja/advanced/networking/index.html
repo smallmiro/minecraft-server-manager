@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4245,7 +4245,7 @@ See <a href="https://github.com/itzg/mc-router/issues/507">mc-router #507</a> fo
 </ul>
 <p>Check it with <code>mcctl tailscale status</code>. The options and JSON output are in <a href="../../cli/commands/#tailscale">mcctl tailscale</a>.</p>
 <h4 id="set-up-from-the-web-console">Set up from the Web Console<a class="headerlink" href="#set-up-from-the-web-console" title="Permanent link">&para;</a></h4>
-<p>On the <strong>Routing</strong> page, the <strong>Remote Access (Tailscale)</strong> card shows the sidecar state and has the same actions (set up, start, stop) for administrators; see <a href="../../console/web-console/#remote-access-tailscale">Remote Access (Tailscale)</a>. The API routes are in <a href="../../api/endpoints/#tailscale">Tailscale</a>.</p>
+<p>In <strong>Settings → Remote Access (Tailscale)</strong>, the management card shows the sidecar state and has the same actions (set up, start, stop) for administrators; see <a href="../../console/web-console/#remote-access-tailscale">Remote Access (Tailscale)</a>. The API routes are in <a href="../../api/endpoints/#tailscale">Tailscale</a>.</p>
 <h4 id="sign-in-and-the-auth-key">Sign-in and the auth key<a class="headerlink" href="#sign-in-and-the-auth-key" title="Permanent link">&para;</a></h4>
 <ul>
 <li><code>TAILSCALE_AUTH_KEY</code> is needed only until the first login. After that the node identity lives in <code>tailscale/state</code> (inside the mcctl root, directory mode <code>0700</code>, files owned by root). <code>setup</code> stores the key in <code>.env</code>; once the node is up it is not used again, so you can remove it.</li>

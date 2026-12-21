@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2802,7 +2802,7 @@
 </tr>
 <tr>
 <td><strong>Action</strong></td>
-<td>One action: Create, Delete, Start, Stop, Restart, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start or Tailscale Stop. Choosing a target type narrows the list to server or player actions</td>
+<td>One action: Create, Delete, Start, Stop, Restart, Player Join, Player Leave, Whitelist Add, Whitelist Remove, Ban, Unban, Op, Deop, Kick, Purge, Platform Settings, Playit Start, Playit Stop, Router Restart, Tailscale Setup, Tailscale Start or Tailscale Stop. Choosing a target type narrows the list to server or player actions</td>
 </tr>
 <tr>
 <td><strong>Target type</strong></td>
@@ -2818,12 +2818,12 @@
 </tr>
 <tr>
 <td><strong>Actor</strong></td>
-<td>Exact actor as recorded, for example <code>api:console</code> or <code>cli:local</code></td>
+<td>Exact actor as recorded, for example <code>player:Steve</code>, <code>api:console</code> or <code>cli:local</code></td>
 </tr>
 </tbody>
 </table>
 <p>Other recorded actions (worlds, backups and their schedules, config snapshots, mods, files) are not in the <strong>Action</strong> list. Find them with <strong>Target Name</strong> or <strong>Actor</strong>, or with <a href="../../cli/audit-log/#mcctl-audit-list"><code>mcctl audit list --action &lt;action&gt;</code></a>.</p>
-<p>Player actions done in the web console are recorded with the server as the target and the player name in the details; the CLI records the player as the target. The <strong>Player</strong> target type therefore shows only player actions from the CLI.</p>
+<p>Player actions done in the web console are recorded with the server as the target and the player name in the details; the CLI records the player as the target. For connection history, select <strong>Server</strong> as the target type and <strong>Player Join</strong> or <strong>Player Leave</strong> as the action. The target is the server and the actor is stored as <code>player:&lt;username&gt;</code>.</p>
 <h2 id="log-table">Log Table<a class="headerlink" href="#log-table" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2843,7 +2843,7 @@
 </tr>
 <tr>
 <td><strong>Actor</strong></td>
-<td><code>console</code> for actions from the web console (recorded as <code>api:console</code>), the user name for Platform Settings changes and file operations (recorded as <code>api:&lt;user&gt;</code>), and a <code>local</code> chip for CLI commands (recorded as <code>cli:local</code>)</td>
+<td><code>console</code> for actions from the web console (recorded as <code>api:console</code>), the user name for Platform Settings changes and file operations (recorded as <code>api:&lt;user&gt;</code>), and a <code>local</code> chip for CLI commands (recorded as <code>cli:local</code>). A connection entry shows the player name in a chip linked to <strong>Players</strong></td>
 </tr>
 <tr>
 <td><strong>Target</strong></td>
@@ -2861,6 +2861,7 @@
 <li>Choose 25, 50 (default) or 100 rows per page.</li>
 </ul>
 <p>The server <strong>Activity</strong> tab shows the same table for one server, without the Target column, with an <strong>Action</strong> filter, a status toggle and a <strong>View Full History</strong> link to this page (see the <a href="../web-console/#activity-tab">Web Console Guide</a>).</p>
+<p>The dashboard <strong>Recent Activity</strong> feed shows the server name alongside the connection action and the player name on the line below. CSV and JSON exports preserve the recorded actor, action and details.</p>
 <h2 id="log-details">Log Details<a class="headerlink" href="#log-details" title="Permanent link">&para;</a></h2>
 <p>The drawer on the right shows the entry's <strong>ID</strong>, <strong>Timestamp</strong> (to the second, with the time zone), <strong>Action</strong>, <strong>Status</strong>, <strong>Actor</strong>, <strong>Target</strong> (<code>&lt;type&gt;/&lt;name&gt;</code>), the error message of a failed entry, and a <strong>Details</strong> table with the recorded fields. For a server creation the details are <code>type</code>, <code>version</code>, <code>memory</code>, <code>modpack</code>, <code>modpackVersion</code>, <code>modLoader</code> and <code>excludeFiles</code>.</p>
 <p><strong>Related Logs</strong> has two tabs: up to 10 other entries with the <strong>Same Target</strong> and up to 10 with the <strong>Same Actor</strong>, newest first.</p>
@@ -2889,7 +2890,7 @@
 <tbody>
 <tr>
 <td>Green</td>
-<td>Create, Whitelist Add, Unban, Tailscale Setup</td>
+<td>Player Join, Create, Whitelist Add, Unban, Tailscale Setup</td>
 </tr>
 <tr>
 <td>Red</td>
@@ -2905,7 +2906,7 @@
 </tr>
 <tr>
 <td>Purple</td>
-<td>Restart, Router Restart</td>
+<td>Player Leave, Restart, Router Restart</td>
 </tr>
 <tr>
 <td>Gray</td>

@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2176,6 +2176,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#coding-agent-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코딩 에이전트 워크플로우
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#semantic-versioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2584,6 +2595,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#coding-agent-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코딩 에이전트 워크플로우
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#semantic-versioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2716,7 +2738,7 @@
 <h2 id="standard-workflow">기본 절차<a class="headerlink" href="#standard-workflow" title="Permanent link">&para;</a></h2>
 <ol>
 <li>원본 저장소(<code>smallmiro/minecraft-server-manager</code>)에 이슈를 만듭니다. Summary, Root Cause 또는 Requirements, Solution / Implementation Plan, Files to Modify, 체크박스 형태의 Acceptance Criteria를 포함합니다.</li>
-<li>포크에서 최신 <code>develop</code> 기준으로 이슈 번호를 넣은 브랜치를 만듭니다.</li>
+<li>이슈를 공유하고 승인을 받습니다. 승인되면 최신 <code>develop</code>에서 이슈 번호를 포함한 브랜치를 만듭니다. 포크로 작업하는 경우 브랜치를 포크에 푸시합니다.</li>
 <li>TDD로 구현하고 이슈 번호(<code>#&lt;issue&gt;</code>)를 넣어 커밋합니다. 진행하면서 Acceptance Criteria를 체크합니다.</li>
 <li>이슈마다 PR 1개를 원본 저장소의 <code>develop</code>으로 엽니다. 본문에 <code>Closes #&lt;issue&gt;</code>를 넣습니다.</li>
 <li>리뷰 의견은 같은 브랜치에 커밋을 추가해 반영합니다.</li>
@@ -2728,7 +2750,7 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>&lt;body&gt;
 </code></pre></div>
-<p>스코프는 선택이며, 예를 들어 <code>feat(cli): add mod search (#123)</code>처럼 씁니다. Claude Code로 작성한 커밋은 끝에 <code>Co-Authored-By: Claude ... &lt;noreply@anthropic.com&gt;</code> 트레일러가 붙습니다.</p>
+<p>스코프는 선택이며, 예를 들어 <code>feat(cli): add mod search (#123)</code>처럼 씁니다. 에이전트가 작성한 변경에는 해당 에이전트를 명시하는 <code>Co-Authored-By</code> 트레일러를 추가합니다.</p>
 <table>
 <thead>
 <tr>
@@ -2807,7 +2829,7 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat: add validation with new helper function (#7)"</span>
 </code></pre></div>
 <h2 id="task-checkpoint-taskmd">작업 체크포인트 (<code>task.md</code>)<a class="headerlink" href="#task-checkpoint-taskmd" title="Permanent link">&para;</a></h2>
-<p>저장소 루트의 <code>task.md</code>는 git에서 제외된 파일로, 로컬 작업 메모에 씁니다. <code>/work</code>는 커밋할 때마다 여기에 체크포인트를 추가합니다.</p>
+<p>저장소 루트의 <code>task.md</code>는 Git에서 제외된 파일입니다. 현재 작업 트리에서 이슈와 작업 체크포인트를 기록하는 데 사용합니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gu">## Working On</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">- [ ]</span> Implementing lock.sh (#5)
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
@@ -2817,7 +2839,64 @@
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="gu">## Notes</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">-</span><span class="w"> </span>lock file format: &lt;server&gt;:&lt;timestamp&gt;:&lt;pid&gt;
 </code></pre></div>
-<p>계획은 GitHub에서 관리합니다. 요구사항과 Acceptance Criteria는 이슈 본문에 두고, 큰 작업의 계획은 <code>/plan-work</code>로 만듭니다.</p>
+<p>요구사항과 완료 조건은 GitHub 이슈 본문에 기록합니다.</p>
+<h2 id="coding-agent-workflows">코딩 에이전트 워크플로우<a class="headerlink" href="#coding-agent-workflows" title="Permanent link">&para;</a></h2>
+<p>두 도구는 루트의 <code>AGENTS.md</code>에 있는 이슈 승인 및 Git-Flow 규칙을 따릅니다. 저장소 루트에서 세션을 열고 아래 명령을 채팅 입력창에 넣으세요. GitHub 조회와 PR 생성에는 인증된 <code>gh</code>가 필요합니다.</p>
+<table>
+<thead>
+<tr>
+<th>작업</th>
+<th>Claude Code</th>
+<th>Codex</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이슈 계획</td>
+<td><code>/plan-work --issue 42</code></td>
+<td><code>$plan-work --issue 42</code></td>
+</tr>
+<tr>
+<td>마일스톤 계획</td>
+<td><code>/plan-work --milestone 7</code></td>
+<td><code>$plan-work --milestone 7</code></td>
+</tr>
+<tr>
+<td>실행 순서 미리보기</td>
+<td><code>/work --milestone 7 --dry-run</code></td>
+<td><code>$work --milestone 7 --dry-run</code></td>
+</tr>
+<tr>
+<td>승인된 이슈 실행</td>
+<td><code>/work --issue 42</code></td>
+<td><code>$work --issue 42</code></td>
+</tr>
+<tr>
+<td>기여자 PR</td>
+<td><code>/work --issue 42 --contributor</code></td>
+<td><code>$work --issue 42 --contributor</code></td>
+</tr>
+<tr>
+<td>문서 작성·검토</td>
+<td><code>/write-docs review cli/commands</code></td>
+<td><code>$write-docs review cli/commands</code></td>
+</tr>
+<tr>
+<td>문서 동기화, 레퍼런스 갱신, 지식 베이스 작성</td>
+<td><code>/sync-docs</code>, <code>/update-docs</code>, <code>/build-kb</code></td>
+<td><code>$sync-docs</code>, <code>$update-docs</code>, <code>$build-kb</code></td>
+</tr>
+<tr>
+<td>랜딩 페이지 배포</td>
+<td><code>/deploy-website</code></td>
+<td><code>$deploy-website</code></td>
+</tr>
+</tbody>
+</table>
+<p>Claude Code v2.1.277 이상은 <code>AGENTS.md</code>를 직접 읽을 수 있습니다. 상위 디렉터리나 로컬의 Claude 지침 파일이 우선 적용되면 <code>/config</code>의 Project instructions에서 <code>claude-md-and-agents-md</code>를 선택하세요. 새 세션에서 <code>/memory</code>를 실행하면 로드 여부를 확인할 수 있습니다. <a href="https://code.claude.com/docs/en/memory#agents-md">Claude Code 프로젝트 지침 공식 문서</a></p>
+<p>Claude Code는 <code>.claude/skills/</code>와 <code>.claude/agents/</code>를 사용합니다. 공유된 이슈에 대해 <code>/work --issue 42</code>를 호출하면 머지까지 승인하며, Stop 훅이 완료 상태를 확인합니다. 기여자 모드는 리뷰를 마친 PR까지 진행합니다. <a href="../agent-collaboration/">Claude Code 협업 가이드</a>를 참고하세요.</p>
+<p>Codex는 <code>.agents/skills/</code>와 <code>.codex/agents/</code>를 사용합니다. <code>$work</code>는 테스트, 리뷰, GitHub의 PR 상태를 확인합니다. 머지까지 요청하려면 <code>$work --issue 42 --merge</code>를 입력하세요. 서브에이전트가 필요한 경우 <code>cli-agent에 CLI 테스트 조사를 위임해줘</code>처럼 역할과 범위를 요청하세요. 스킬이 표시되지 않으면 저장소 루트에서 새 세션을 여세요.</p>
+<p><a href="https://learn.chatgpt.com/docs/build-skills">Codex 스킬 공식 문서</a> · <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents">Codex 서브에이전트 공식 문서</a></p>
 <h2 id="semantic-versioning">Semantic Versioning<a class="headerlink" href="#semantic-versioning" title="Permanent link">&para;</a></h2>
 <p><a href="https://semver.org/">Semantic Versioning 2.0.0</a>을 따릅니다. npm 패키지 다섯 개(<code>@minecraft-docker/shared</code>, <code>mod-source-modrinth</code>, <code>mcctl</code>, <code>mcctl-api</code>, <code>mcctl-console</code>)와 루트 <code>package.json</code>은 같은 버전을 씁니다.</p>
 <table>

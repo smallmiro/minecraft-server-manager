@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2492,7 +2492,7 @@
   <a href="#developing-with-claude-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Developing with Claude Code
+        Developing with Coding Agents
       
     </span>
   </a>
@@ -2853,43 +2853,8 @@
 </table>
 <p><code>e2e.yml</code> runs daily at 03:00 KST and on manual dispatch, <strong>not on PRs</strong>: it starts mcctl-api and mcctl-console and runs the Playwright suite. Run <code>pnpm test:e2e</code> locally when you change API or console behavior.</p>
 <p>Branch naming, commit rules, versioning, and the release process are described in <a href="git-workflow/">Git Workflow</a>.</p>
-<h2 id="developing-with-claude-code">Developing with Claude Code<a class="headerlink" href="#developing-with-claude-code" title="Permanent link">&para;</a></h2>
-<p>The development rules are in <code>AGENTS.md</code>, which Codex and other coding agents read directly. <code>CLAUDE.md</code> imports it and adds the Claude Code setup: run <code>claude</code> from the repository root and both files plus the subagents, commands, and hooks in <code>.claude/</code> are loaded automatically.</p>
-<table>
-<thead>
-<tr>
-<th>Command</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>/plan-work</code></td>
-<td>Plan the work before starting (<code>--issue &lt;N&gt;</code>, <code>--milestone &lt;N&gt;</code>, <code>--issues &lt;N1,N2&gt;</code>). Plans only; does not execute.</td>
-</tr>
-<tr>
-<td><code>/work</code></td>
-<td>Run an issue or milestone through to completion: branch, TDD implementation, PR, and code review.</td>
-</tr>
-<tr>
-<td><code>/write-docs</code></td>
-<td>Write bilingual (English/Korean) technical documentation.</td>
-</tr>
-<tr>
-<td><code>/sync-docs</code></td>
-<td>Sync <code>AGENTS.md</code>, <code>README.md</code>, and other docs with the code.</td>
-</tr>
-<tr>
-<td><code>/update-docs</code></td>
-<td>Refresh <code>docs/itzg-reference/</code> from the official documentation.</td>
-</tr>
-<tr>
-<td><code>/build-kb</code></td>
-<td>Analyze the source in depth and build an LLM knowledge base.</td>
-</tr>
-</tbody>
-</table>
-<p>A typical flow: describe the change, create an issue from the analysis, plan larger work with <code>/plan-work --issue &lt;N&gt;</code>, then run <code>/work --issue &lt;N&gt;</code>. See <a href="agent-collaboration/">Agent Collaboration</a> for the subagents, the <code>/work</code> routing, and how completion is enforced.</p>
+<h2 id="developing-with-claude-code">Developing with Coding Agents<a class="headerlink" href="#developing-with-claude-code" title="Permanent link">&para;</a></h2>
+<p>The shared project rules are in <code>AGENTS.md</code>. See <a href="git-workflow/#coding-agent-workflows">Coding Agent Workflows</a> for the Claude Code and Codex commands for planning, implementation, documentation, and deployment.</p>
 <h2 id="architecture-overview">Architecture Overview<a class="headerlink" href="#architecture-overview" title="Permanent link">&para;</a></h2>
 <p>TypeScript code follows <strong>Hexagonal Architecture</strong> (Ports &amp; Adapters) with <strong>Clean Architecture</strong> layering:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>+---------------------+
