@@ -7,20 +7,18 @@ import type {
 import {
   assertServerSpecDocument, ServerSpecError, type ServerSpecDocument,
 } from '../../../domain/server-spec/ServerSpecDocument.js';
+import { WorldAssignmentError } from '../../../domain/services/worldAssignment.js';
+import { checkClaim, conflict, LOCK, inUse, volumePods } from './world-claims.js';
 import { SERVER_NAME_PATTERN } from '../../../domain/value-objects/ServerName.js';
 import { ROLE_LABEL, SERVER_LABEL } from '../workloadNames.js';
 import { checkNamespace, KubernetesApiError, type KubernetesClient, type KubernetesResource } from './client.js';
 import { absent, owned, type Metadata } from './runtime.js';
-import { hostnames, resources, type KubernetesServerOptions } from './resources.js';
+import { hostnames, kubernetesWorldClaim, resources, type KubernetesServerOptions } from './resources.js';
 
 interface Resource {
   metadata: Metadata & { ownerReferences?: unknown[] };
   data?: Record<string, string>;
-  spec?: { storageClassName?: string; accessModes?: string[] };
-}
-
-function conflict(message: string): never {
-  throw new ServerSpecError('conflict', message);
+  spec?: { storageClassName?: string; accessModes?: string[]; replicas?: number; template?: { spec?: { volumes?: { persistentVolumeClaim?: { claimName: string } }[] } } };
 }
 
 function workload(name: string) {
@@ -56,7 +54,17 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
     checkNamespace(client.namespace);
   }
 
-  private async exclusive<T>(work: () => Promise<T>): Promise<T> {
+  uses(client: KubernetesClient) { return this.client === client; }
+
+  async assertUnassigned(world: string) {
+    for (const cm of await this.configs()) {
+      if (cm.data?.targetWorld === world || readSpec(cm, cm.metadata.name.slice(3)).world.level === world) {
+        conflict('World is reserved by an existing server');
+      }
+    }
+  }
+
+  async exclusive<T>(work: () => Promise<T>): Promise<T> {
     const ns = this.client.namespace;
     const result = (pending.get(ns) ?? Promise.resolve()).then(work);
     const done = result.then(() => {}, () => {});
@@ -119,15 +127,12 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
       return null;
     }
     const meta = claim.metadata;
+    checkClaim(claim, this.client.namespace, doc.world.level, desired.spec.storageClassName);
+    if (meta.annotations?.[LOCK]) conflict('World is locked by a Job');
     const assigned = meta.labels?.[SERVER_LABEL];
-    if (meta.name !== name || meta.namespace !== this.client.namespace ||
-        meta.deletionTimestamp || meta.ownerReferences?.length ||
-        meta.labels?.[ROLE_LABEL] !== 'world' || meta.annotations?.['io.mcctl.world'] !== doc.world.level ||
-        (assigned && assigned !== doc.name) || (cm?.data?.claimUid && cm.data.claimUid !== meta.uid) ||
-        (cm?.data?.phase === 'ready' && !assigned) ||
-        claim.spec?.storageClassName !== desired.spec.storageClassName ||
-        !claim.spec.accessModes?.includes('ReadWriteOnce')) {
-      conflict('Cannot verify world claim ownership and storage');
+    if ((assigned && assigned !== doc.name) || (cm?.data?.claimUid && cm.data.claimUid !== meta.uid) ||
+        (cm?.data?.phase === 'ready' && !assigned)) {
+      conflict('Cannot verify world assignment');
     }
     return claim;
   }
@@ -140,6 +145,7 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
     const { name } = desired.metadata;
     return this.exclusive(async () => {
       const current = await this.get('configmaps', name);
+      if (current?.data?.phase === 'assigning') conflict('World reassignment is in progress');
       if (current?.data?.phase === 'deleting') conflict('Deletion is in progress');
       const old = current && readSpec(current, doc.name);
       if (current && options.create && !(current.data?.phase === 'pending' && isDeepStrictEqual(old, doc))) {
@@ -154,11 +160,14 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
       for (const cm of await this.configs()) {
         if (cm.metadata.name === name) continue;
         const other = readSpec(cm, cm.metadata.name.slice(3));
-        if (other.world.level === doc.world.level) conflict('World already assigned');
+        if (other.world.level === doc.world.level || cm.data?.targetWorld === doc.world.level) conflict('World already assigned');
         if (hostnames(other, this.options.domain).some(host => hosts.has(host))) conflict('Hostname already assigned');
       }
 
       const pvc = await this.claim(doc, current);
+      if (pvc && !pvc.metadata.labels?.[SERVER_LABEL] && inUse(await volumePods(this.client), pvc.metadata.name)) {
+        conflict('World is still mounted');
+      }
       const secret = await this.get('secrets', name);
       const service = await this.get('services', name);
       const sts = await this.get('statefulsets', name);
@@ -187,6 +196,113 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
     });
   }
 
+  /** Called inside exclusive() before reserving a world for offline work. */
+  async verifyStopped(server: string, world: string, claimUid: string, stop = false) {
+    const name = workload(server);
+    const cm = await this.get('configmaps', name);
+    if (cm?.data?.phase !== 'ready' || cm.data.claimUid !== claimUid || readSpec(cm, server).world.level !== world) {
+      conflict('Cannot verify active server assignment');
+    }
+    const set = await this.get('statefulsets', name);
+    if (!set || set.metadata.deletionTimestamp) conflict('Server workload is unavailable');
+    if (set.spec?.template?.spec?.volumes?.[0]?.persistentVolumeClaim?.claimName !== kubernetesWorldClaim(world)) {
+      conflict('Server workload is bound to a different world');
+    }
+    if (!stop && set.spec?.replicas !== 0) {
+      throw new WorldAssignmentError('server_running', 'Stop the server first', [server]);
+    }
+  }
+
+  /** Foreground deletion also fences mc-router. Scaling to zero alone does not. */
+  async fence(server: string, stop: boolean) {
+    const name = workload(server);
+    const set = await this.get('statefulsets', name);
+    if (set && !set.metadata.deletionTimestamp) {
+      if (!stop && set.spec?.replicas !== 0) {
+        throw new WorldAssignmentError('server_running', 'Stop the server first', [server]);
+      }
+      const { uid, resourceVersion } = set.metadata;
+      await this.client.request('statefulsets', { method: 'DELETE', name,
+        body: { propagationPolicy: 'Foreground', preconditions: { uid, resourceVersion } } });
+    }
+    return !(await this.get('statefulsets', name)) &&
+      !(await this.client.request('pods', { name: name + '-0' }).catch(absent));
+  }
+
+  /** Idempotent after a lost create response. Never change a router-owned replica count. */
+  private async restore(doc: ServerSpecDocument) {
+    const desired = resources(doc, this.client.namespace, this.options);
+    const set = await this.get('statefulsets', desired.metadata.name);
+    if (!set) {
+      await this.create('statefulsets', {
+        ...desired.statefulSet, spec: { ...desired.statefulSet.spec, replicas: 0 },
+      });
+    } else if (set.metadata.deletionTimestamp ||
+        set.spec?.template?.spec?.volumes?.[0]?.persistentVolumeClaim?.claimName !== desired.claim.metadata.name) {
+      conflict('Unexpected workload during world recovery');
+    }
+  }
+
+  async restoreAfterJob(server: string, world: string, uid: string) {
+    const cm = await this.get('configmaps', workload(server));
+    if (cm?.data?.phase !== 'ready' || cm.data.claimUid !== uid) conflict('Server was replaced');
+    const doc = readSpec(cm, server);
+    if (doc.world.level !== world) conflict('Server assignment changed');
+    await this.restore(doc);
+  }
+
+  /** Both worlds remain reserved by the ConfigMap while a partial swap is retried. */
+  async reassign(server: string, level: string, previous: string, seed?: string) {
+    return this.exclusive(async () => {
+      const name = workload(server);
+      const current = await this.get('configmaps', name);
+      if (!current || !['ready', 'assigning'].includes(current.data?.phase ?? '')) conflict('Server is not ready');
+      const old = readSpec(current, server);
+      if (old.world.level !== previous) conflict('Server assignment changed');
+      const next = structuredClone(old);
+      next.world.level = level;
+      if (seed !== undefined) next.env.SEED = seed;
+      checked(next, server);
+      const source = await this.claim(old, current);
+      const target = await this.claim(next, null);
+      if (!source || !target) conflict('World claim not found');
+      const same = previous === level;
+      const resume = current.data?.phase === 'assigning';
+      if (resume && (current.data?.targetUid !== target.metadata.uid || current.data.targetSpec !== JSON.stringify(next))) {
+        conflict('Another world reassignment is pending');
+      }
+      let intent = current;
+      if (!resume) {
+        if (same && seed === undefined) return;
+        if (!same && target.metadata.labels?.[SERVER_LABEL]) conflict('Target is already assigned');
+        for (const other of await this.configs()) {
+          if (other.metadata.name === name) continue;
+          if (other.data?.targetWorld === level || readSpec(other, other.metadata.name.slice(3)).world.level === level) {
+            conflict('Target is already reserved');
+          }
+        }
+        await this.verifyStopped(server, previous, source.metadata.uid);
+        if (inUse(await volumePods(this.client), source.metadata.name, target.metadata.name)) conflict('World is still mounted');
+        intent = await this.patch('configmaps', current, { data: {
+          phase: 'assigning', targetWorld: level, targetUid: target.metadata.uid, targetSpec: JSON.stringify(next),
+        } });
+      }
+      if (!(await this.fence(server, false))) await this.waitForStop(name);
+      if (inUse(await volumePods(this.client), source.metadata.name, target.metadata.name)) conflict('World is still mounted');
+      if (!same && !target.metadata.labels?.[SERVER_LABEL]) {
+        await this.patch('persistentvolumeclaims', target, { metadata: { labels: { [SERVER_LABEL]: server } } });
+      }
+      if (!same && source.metadata.labels?.[SERVER_LABEL]) {
+        await this.patch('persistentvolumeclaims', source, { metadata: { labels: { [SERVER_LABEL]: null } } });
+      }
+      await this.restore(next);
+      await this.patch('configmaps', intent, { data: {
+        phase: 'ready', spec: JSON.stringify(next), claimUid: target.metadata.uid,
+        targetWorld: null, targetUid: null, targetSpec: null,
+      } });
+    });
+  }
+
   private async remove(resource: KubernetesResource, item: Resource) {
     const { uid, resourceVersion, name } = item.metadata;
     await this.client.request(resource, { method: 'DELETE', name, body: { preconditions: { uid, resourceVersion } } });
@@ -210,6 +326,7 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
     const name = workload(server);
     return this.exclusive(async () => {
       const current = await this.get('configmaps', name);
+      if (current?.data?.phase === 'assigning') conflict('World reassignment is in progress');
       if (!current) throw new ServerSpecError('not_found', 'Server not found', server);
       const doc = readSpec(current, server);
       const { level } = doc.world;
@@ -223,6 +340,7 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
         return result;
       }
       await this.waitForStop(name);
+      if (inUse(await volumePods(this.client), initial.metadata.name)) conflict('World is still mounted');
       // Longhorn updates the claim during detachment. Check identity again
       // before removing any credentials, then use the latest version for CAS.
       const claim = await this.claim(doc, current, true);
