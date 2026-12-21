@@ -1,612 +1,154 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures/auth';
 import {
-  createConfigSnapshotViaApi,
-  createScheduleViaApi,
-  getFirstServerName,
   cleanupSnapshots,
-  cleanupSchedules,
+  createConfigSnapshotViaApi,
+  getFirstServerName,
+  listConfigSnapshotsViaApi,
 } from '../../fixtures/config-snapshot-helpers';
 
-/**
- * Config Snapshot Web Console E2E Tests (Playwright)
- *
- * Tests the Web Console UI for:
- * - Backup page navigation and tab switching
- * - Config Snapshots tab content
- * - Create Snapshot dialog
- * - Schedule management panel
- * - Diff viewer dialog
- * - Restore workflow
- *
- * These tests use authenticated pages and gracefully handle
- * environments without running servers.
- */
+const snapshotsURL = '/backups?tab=config-snapshots';
+
+function serverCard(page: Page, serverName: string) {
+  return page.locator('.MuiCard-root').filter({
+    has: page.getByRole('heading', { name: serverName, exact: true }),
+  });
+}
+
 test.describe('Config Snapshot Web Console', () => {
-  // ============================================================
-  // Backup page — navigation and tab switching
-  // ============================================================
+  test('switches the backup tab and restores selection after reload', async ({ authenticatedPage: page }) => {
+    await page.goto('/backups');
+    await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible();
+    const worldBackups = page.getByRole('tab', { name: 'World Backups' });
+    const configSnapshots = page.getByRole('tab', { name: 'Config Snapshots' });
+    await expect(worldBackups).toHaveAttribute('aria-selected', 'true');
 
-  test.describe('Backup page navigation', () => {
-    test('should navigate to /backups without redirect', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
+    await configSnapshots.click();
+    await expect(page).toHaveURL(/\/backups\?tab=config-snapshots$/);
+    await expect(configSnapshots).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText(/Config snapshots capture server configuration files/)).toBeVisible();
 
-      await expect(authenticatedPage).not.toHaveURL(/\/login/);
-    });
-
-    test('should display Backup page with tab navigation', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Page should contain backup-related content
-      const pageText = await authenticatedPage.locator('body').textContent();
-      expect(pageText).toBeTruthy();
-    });
-
-    test('should show World Backups tab', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Look for World Backups tab label
-      const worldBackupsTab = authenticatedPage.getByRole('tab', {
-        name: /world backups/i,
-      });
-
-      const isVisible = await worldBackupsTab.isVisible().catch(() => false);
-      if (isVisible) {
-        await expect(worldBackupsTab).toBeVisible();
-      }
-      // If tabs don't exist in this environment, we skip gracefully
-    });
-
-    test('should show Config Snapshots tab', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Look for Config Snapshots tab
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-
-      const isVisible = await configSnapshotsTab.isVisible().catch(() => false);
-      if (isVisible) {
-        await expect(configSnapshotsTab).toBeVisible();
-      }
-    });
-
-    test('should switch to Config Snapshots tab when clicked', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Find Config Snapshots tab
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Verify tab is now selected (aria-selected="true")
-      await expect(configSnapshotsTab).toHaveAttribute('aria-selected', 'true');
-    });
-
-    test('Config Snapshots tab shows server list or loading state', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // After switching tab, page should show either content or empty state
-      const bodyText = await authenticatedPage.locator('body').textContent();
-      expect(bodyText).toBeTruthy();
-      expect(bodyText!.length).toBeGreaterThan(0);
-    });
+    await page.reload();
+    await expect(configSnapshots).toHaveAttribute('aria-selected', 'true');
+    await worldBackups.click();
+    await expect(page).toHaveURL(/\/backups$/);
+    await expect(worldBackups).toHaveAttribute('aria-selected', 'true');
   });
 
-  // ============================================================
-  // Create Snapshot dialog
-  // ============================================================
-
-  test.describe('Create Snapshot dialog', () => {
-    test('should show Create Snapshot button on Config Snapshots tab', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Look for Create Snapshot button
-      const createButton = authenticatedPage.getByRole('button', {
-        name: /create snapshot/i,
-      });
-
-      if (await createButton.isVisible().catch(() => false)) {
-        await expect(createButton).toBeVisible();
-        await expect(createButton).toBeEnabled();
-      }
-    });
-
-    test('should open Create Snapshot dialog when button is clicked', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const createButton = authenticatedPage.getByRole('button', {
-        name: /create snapshot/i,
-      });
-      if (!await createButton.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await createButton.click();
-
-      // Dialog should open
-      const dialog = authenticatedPage.getByRole('dialog');
-      await expect(dialog).toBeVisible({ timeout: 5000 });
-    });
-
-    test('Create Snapshot dialog contains required form elements', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const createButton = authenticatedPage.getByRole('button', {
-        name: /create snapshot/i,
-      });
-      if (!await createButton.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await createButton.click();
-
-      const dialog = authenticatedPage.getByRole('dialog');
-      if (!await dialog.isVisible({ timeout: 3000 }).catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      // Dialog should contain title
-      const dialogTitle = dialog.getByText(/create config snapshot/i);
-      await expect(dialogTitle).toBeVisible();
-
-      // Dialog should have Server selector and Description field
-      const serverLabel = dialog.getByText(/server/i).first();
-      const descField = dialog.getByLabel(/description/i);
-
-      const serverLabelVisible = await serverLabel.isVisible().catch(() => false);
-      const descFieldVisible = await descField.isVisible().catch(() => false);
-      expect(serverLabelVisible || descFieldVisible).toBeTruthy();
-    });
-
-    test('Create Snapshot dialog can be cancelled', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const createButton = authenticatedPage.getByRole('button', {
-        name: /create snapshot/i,
-      });
-      if (!await createButton.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await createButton.click();
-
-      const dialog = authenticatedPage.getByRole('dialog');
-      if (!await dialog.isVisible({ timeout: 3000 }).catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      // Click Cancel button
-      const cancelButton = dialog.getByRole('button', { name: /cancel/i });
-      if (await cancelButton.isVisible().catch(() => false)) {
-        await cancelButton.click();
-        // Dialog should close
-        await expect(dialog).not.toBeVisible({ timeout: 3000 });
-      }
-    });
-
-    test('Create Snapshot dialog closes with Escape key', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const createButton = authenticatedPage.getByRole('button', {
-        name: /create snapshot/i,
-      });
-      if (!await createButton.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await createButton.click();
-
-      const dialog = authenticatedPage.getByRole('dialog');
-      if (!await dialog.isVisible({ timeout: 3000 }).catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      // Press Escape to close
-      await authenticatedPage.keyboard.press('Escape');
-      await expect(dialog).not.toBeVisible({ timeout: 3000 });
-    });
+  test('shows the snapshot server list or its empty state', async ({ authenticatedPage: page }) => {
+    const serverName = await getFirstServerName();
+    await page.goto(snapshotsURL);
+    if (serverName) {
+      const card = serverCard(page, serverName);
+      await expect(card.getByRole('button', { name: 'Create Snapshot' })).toBeEnabled();
+    } else {
+      await expect(page.getByText('No servers found', { exact: true })).toBeVisible();
+    }
   });
 
-  // ============================================================
-  // Schedule management panel
-  // ============================================================
+  test('opens and dismisses the create dialog', async ({ authenticatedPage: page }) => {
+    await page.goto(snapshotsURL);
+    const openDialog = page.getByRole('button', { name: 'Create Snapshot', exact: true }).first();
+    await openDialog.click();
+    const dialog = page.getByRole('dialog', { name: 'Create Config Snapshot' });
 
-  test.describe('Schedule management panel', () => {
-    test('should show Manage Schedules button on Config Snapshots tab', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
+    await expect(dialog.getByRole('combobox')).toBeVisible();
+    await expect(dialog.getByLabel('Description (optional)')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Create Snapshot' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
 
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Look for Manage Schedules button
-      const manageButton = authenticatedPage.getByRole('button', {
-        name: /manage schedules/i,
-      });
-
-      if (await manageButton.isVisible().catch(() => false)) {
-        await expect(manageButton).toBeVisible();
-        await expect(manageButton).toBeEnabled();
-      }
-    });
-
-    test('should open schedule panel when Manage Schedules is clicked', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const manageButton = authenticatedPage.getByRole('button', {
-        name: /manage schedules/i,
-      });
-      if (!await manageButton.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await manageButton.click();
-
-      // Panel/drawer/dialog should open
-      const panelSelectors = [
-        '[role="dialog"]',
-        '[role="complementary"]',
-        '.MuiDrawer-root',
-        '.MuiModal-root',
-      ];
-
-      let panelVisible = false;
-      for (const selector of panelSelectors) {
-        if (await authenticatedPage.locator(selector).first().isVisible({ timeout: 3000 }).catch(() => false)) {
-          panelVisible = true;
-          break;
-        }
-      }
-
-      // Panel should open (might be drawer or dialog)
-      expect(panelVisible).toBeTruthy();
-    });
+    await openDialog.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
   });
 
-  // ============================================================
-  // Diff Viewer dialog
-  // ============================================================
+  test('creates a snapshot and updates the server summary', async ({ authenticatedPage: page }) => {
+    const serverName = await getFirstServerName();
+    if (!serverName) return test.skip(true, 'Requires a server on the disposable E2E API');
 
-  test.describe('Diff Viewer dialog', () => {
-    test('should open diff dialog from server card', async ({ authenticatedPage }) => {
-      const serverName = await getFirstServerName();
+    const { total } = await listConfigSnapshotsViaApi(serverName);
+    const createdIds: string[] = [];
+    try {
+      await page.goto(snapshotsURL);
+      await expect(serverCard(page, serverName)).toBeVisible();
+      await page.getByRole('button', { name: 'Create Snapshot', exact: true }).first().click();
 
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
+      const dialog = page.getByRole('dialog', { name: 'Create Config Snapshot' });
+      await dialog.getByRole('combobox').click();
+      await page.getByRole('option', { name: serverName, exact: true }).click();
+      await dialog.getByLabel('Description (optional)').fill('Created from the E2E console');
+      const response = page.waitForResponse((res) => (
+        new URL(res.url()).pathname === `/api/servers/${encodeURIComponent(serverName)}/config-snapshots` &&
+        res.request().method() === 'POST'
+      ));
+      await dialog.getByRole('button', { name: 'Create Snapshot' }).click();
+      const created = await response;
+      expect(created.status()).toBe(201);
+      createdIds.push((await created.json()).id);
 
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // If no server exists, skip
-      if (!serverName) {
-        test.skip();
-        return;
-      }
-
-      // Look for View Diff button
-      const viewDiffButtons = authenticatedPage.getByRole('button', {
-        name: /view diff|diff|compare/i,
-      });
-
-      if (!await viewDiffButtons.first().isVisible({ timeout: 3000 }).catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await viewDiffButtons.first().click();
-
-      // Dialog may or may not open depending on whether snapshots exist
-      const dialog = authenticatedPage.getByRole('dialog');
-      const dialogVisible = await dialog.isVisible({ timeout: 3000 }).catch(() => false);
-
-      // This is acceptable: if no snapshots, no dialog opens
-      if (dialogVisible) {
-        await expect(dialog).toBeVisible();
-      }
-    });
+      await expect(dialog).toBeHidden();
+      const summary = total ? `${total + 1} snapshots total` : '1 snapshot total';
+      await expect(serverCard(page, serverName).getByText(summary, { exact: true })).toBeVisible();
+    } finally {
+      await cleanupSnapshots(serverName, createdIds);
+    }
   });
 
-  // ============================================================
-  // Restore workflow
-  // ============================================================
+  test('opens the schedules panel and the add schedule form', async ({ authenticatedPage: page }) => {
+    await page.goto(snapshotsURL);
+    await page.getByRole('button', { name: 'Manage Schedules' }).click();
+    await expect(page.getByRole('heading', { name: 'Config Snapshot Schedules' })).toBeVisible();
 
-  test.describe('Restore dialog', () => {
-    test('should show restore dialog from server snapshots', async ({ authenticatedPage }) => {
-      const serverName = await getFirstServerName();
-      if (!serverName) {
-        test.skip();
-        return;
-      }
-
-      const createdIds: string[] = [];
-
-      try {
-        // Pre-create a snapshot so there's something to restore
-        const snap = await createConfigSnapshotViaApi(serverName, 'web restore test');
-        if (snap) {
-          createdIds.push(snap.id);
-        }
-
-        await authenticatedPage.goto('/backups');
-        await authenticatedPage.waitForLoadState('networkidle');
-
-        const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-          name: /config snapshots/i,
-        });
-        if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-          test.skip();
-          return;
-        }
-
-        await configSnapshotsTab.click();
-        await authenticatedPage.waitForLoadState('networkidle');
-
-        // Look for Restore button on server card
-        const restoreButtons = authenticatedPage.getByRole('button', {
-          name: /restore/i,
-        });
-
-        const restoreVisible = await restoreButtons.first().isVisible({ timeout: 3000 }).catch(() => false);
-        if (restoreVisible) {
-          await restoreButtons.first().click();
-
-          // Restore dialog should open
-          const dialog = authenticatedPage.getByRole('dialog');
-          const dialogVisible = await dialog.isVisible({ timeout: 3000 }).catch(() => false);
-
-          if (dialogVisible) {
-            await expect(dialog).toBeVisible();
-            // Dialog should have safety snapshot checkbox option
-            const safetyCheckbox = dialog.getByRole('checkbox').first();
-            if (await safetyCheckbox.isVisible().catch(() => false)) {
-              // By default safety snapshot should be checked
-              await expect(safetyCheckbox).toBeChecked();
-            }
-
-            // Cancel without restoring
-            const cancelButton = dialog.getByRole('button', { name: /cancel/i });
-            if (await cancelButton.isVisible().catch(() => false)) {
-              await cancelButton.click();
-            }
-          }
-        }
-      } finally {
-        await cleanupSnapshots(serverName, createdIds);
-      }
-    });
+    await page.getByRole('button', { name: 'Add Schedule' }).click();
+    await expect(page.getByRole('textbox', { name: 'Schedule Name' })).toBeVisible();
   });
 
-  // ============================================================
-  // URL persistence (tab selection via query param)
-  // ============================================================
+  test('shows the differences between snapshots from the server card', async ({ authenticatedPage: page }) => {
+    const serverName = await getFirstServerName();
+    if (!serverName) return test.skip(true, 'Requires a server on the disposable E2E API');
 
-  test.describe('URL state persistence', () => {
-    test('navigating to /backups with tab=config-snapshots shows Config Snapshots tab', async ({ authenticatedPage }) => {
-      // Some implementations use URL query params to persist tab selection
-      await authenticatedPage.goto('/backups?tab=config-snapshots');
-      await authenticatedPage.waitForLoadState('networkidle');
+    const createdIds: string[] = [];
+    try {
+      const base = await createConfigSnapshotViaApi(serverName, 'Console diff base');
+      if (!base) throw new Error(`Could not capture the config for ${serverName}`);
+      createdIds.push(base.id);
+      const compare = await createConfigSnapshotViaApi(serverName, 'Console diff comparison');
+      if (!compare) throw new Error(`Could not capture the config for ${serverName}`);
+      createdIds.push(compare.id);
 
-      await expect(authenticatedPage).not.toHaveURL(/\/login/);
-
-      // Page should load without error
-      const bodyText = await authenticatedPage.locator('body').textContent();
-      expect(bodyText).toBeTruthy();
-    });
-
-    test('/backups page is accessible (no server error)', async ({ authenticatedPage }) => {
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Should not show a server error
-      const has500 = await authenticatedPage.getByText(/500|internal server error/i).isVisible().catch(() => false);
-      expect(has500).toBe(false);
-    });
+      await page.goto(snapshotsURL);
+      await serverCard(page, serverName).getByRole('button', { name: 'View Diff' }).click();
+      const dialog = page.getByRole('dialog', { name: /Config Diff/ });
+      await expect(dialog.getByText('No changes', { exact: true })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Close diff dialog' }).click();
+      await expect(dialog).toBeHidden();
+    } finally {
+      await cleanupSnapshots(serverName, createdIds);
+    }
   });
 
-  // ============================================================
-  // Server card interactions
-  // ============================================================
+  test('can preview and cancel a restore from server config history', async ({ authenticatedPage: page }) => {
+    const serverName = await getFirstServerName();
+    if (!serverName) return test.skip(true, 'Requires a server on the disposable E2E API');
 
-  test.describe('Server card interactions on Config Snapshots tab', () => {
-    test('server cards show snapshot summary when snapshots exist', async ({ authenticatedPage }) => {
-      const serverName = await getFirstServerName();
-      if (!serverName) {
-        test.skip();
-        return;
-      }
+    const description = 'E2E console restore preview';
+    const snapshot = await createConfigSnapshotViaApi(serverName, description);
+    if (!snapshot) throw new Error(`Could not capture the config for ${serverName}`);
+    try {
+      await page.goto(`/servers/${encodeURIComponent(serverName)}`);
+      await page.getByRole('tab', { name: 'Config History' }).click();
+      await expect(page.getByText(description, { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Restore snapshot' }).first().click();
 
-      const createdIds: string[] = [];
-
-      try {
-        // Pre-create snapshots so server card shows data
-        const snap = await createConfigSnapshotViaApi(serverName, 'card display test');
-        if (snap) createdIds.push(snap.id);
-
-        await authenticatedPage.goto('/backups');
-        await authenticatedPage.waitForLoadState('networkidle');
-
-        const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-          name: /config snapshots/i,
-        });
-        if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-          test.skip();
-          return;
-        }
-
-        await configSnapshotsTab.click();
-        await authenticatedPage.waitForLoadState('networkidle');
-
-        // After loading, should show server name or snapshot count
-        const pageText = await authenticatedPage.locator('body').textContent();
-        expect(pageText).toBeTruthy();
-
-        // Optionally check for server name visibility
-        if (serverName) {
-          const serverNameEl = authenticatedPage.getByText(serverName);
-          // Server name may or may not be visible depending on data load timing
-          const serverVisible = await serverNameEl.first().isVisible({ timeout: 3000 }).catch(() => false);
-          if (serverVisible) {
-            await expect(serverNameEl.first()).toBeVisible();
-          }
-        }
-      } finally {
-        await cleanupSnapshots(serverName, createdIds);
-      }
-    });
-
-    test('Create Snapshot button is available per server card', async ({ authenticatedPage }) => {
-      const serverName = await getFirstServerName();
-      if (!serverName) {
-        test.skip();
-        return;
-      }
-
-      await authenticatedPage.goto('/backups');
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      const configSnapshotsTab = authenticatedPage.getByRole('tab', {
-        name: /config snapshots/i,
-      });
-      if (!await configSnapshotsTab.isVisible().catch(() => false)) {
-        test.skip();
-        return;
-      }
-
-      await configSnapshotsTab.click();
-      await authenticatedPage.waitForLoadState('networkidle');
-
-      // Should have at least one Create Snapshot button (global or per-server)
-      const createButtons = authenticatedPage.getByRole('button', {
-        name: /create snapshot/i,
-      });
-
-      const count = await createButtons.count();
-      // If the UI loaded with servers, there should be create buttons
-      if (count > 0) {
-        await expect(createButtons.first()).toBeEnabled();
-      }
-    });
+      const dialog = page.getByRole('dialog', { name: 'Restore Configuration' });
+      await expect(dialog.getByText(`"${description}"`, { exact: true })).toBeVisible();
+      await expect(dialog.getByRole('checkbox', { name: /create safety snapshot before restoring/i })).toBeChecked();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog).toBeHidden();
+    } finally {
+      await cleanupSnapshots(serverName, [snapshot.id]);
+    }
   });
 });

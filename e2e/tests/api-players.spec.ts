@@ -154,7 +154,7 @@ test.describe('Players API', () => {
 
   test.describe('GET /api/players/:username - Player Info', () => {
     test('should return 404 for non-existent player', async ({ request }) => {
-      const response = await request.get(`${API_BASE_URL}/api/players/this_player_does_not_exist_12345`);
+      const response = await request.get(`${API_BASE_URL}/api/players/e2e_no_such_880`);
 
       expect(response.status()).toBe(404);
 
@@ -163,17 +163,15 @@ test.describe('Players API', () => {
     });
 
     test('should return player info for valid username', async ({ request }) => {
-      // Use a well-known player username for testing
       const response = await request.get(`${API_BASE_URL}/api/players/Notch`);
 
-      if (response.status() === 200) {
-        const body = await response.json();
-        expect(body).toHaveProperty('username');
-        expect(body).toHaveProperty('uuid');
-        expect(body).toHaveProperty('skinUrl');
-        expect(body.username.toLowerCase()).toBe('notch');
-        expect(body.uuid).toMatch(/^[0-9a-f-]{36}$/i);
-      }
+      expect(response.status()).toBe(200);
+      const body = await response.json();
+      expect(body).toEqual({
+        username: 'Notch',
+        uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5',
+        skinUrl: 'https://crafatar.com/avatars/069a79f444e94726a5befca90e38aaf5?overlay',
+      });
     });
   });
 

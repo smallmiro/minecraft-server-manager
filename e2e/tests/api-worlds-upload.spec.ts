@@ -42,7 +42,9 @@ test.describe('POST /api/worlds/upload - Import World from Zip', () => {
       }
     );
 
-    if (response.status() === 201) {
+    expect(response.status(), await response.text()).toBe(201);
+
+    try {
       const body = await response.json();
       expect(body.success).toBe(true);
       expect(body.worldName).toBe(worldName);
@@ -50,12 +52,9 @@ test.describe('POST /api/worlds/upload - Import World from Zip', () => {
       // Verify the world is retrievable
       const getResponse = await request.get(`${API_BASE_URL}/api/worlds/${worldName}`);
       expect(getResponse.status()).toBe(200);
-
-      // Cleanup
-      await request.delete(`${API_BASE_URL}/api/worlds/${worldName}?force=true`);
-    } else {
-      // Stack not running — skip gracefully
-      console.log(`[skip] single-folder upload: server returned ${response.status()}`);
+    } finally {
+      const deleted = await request.delete(`${API_BASE_URL}/api/worlds/${worldName}?force=true`);
+      expect(deleted.status(), await deleted.text()).toBe(200);
     }
   });
 
@@ -82,7 +81,9 @@ test.describe('POST /api/worlds/upload - Import World from Zip', () => {
       }
     );
 
-    if (response.status() === 201) {
+    expect(response.status(), await response.text()).toBe(201);
+
+    try {
       const body = await response.json();
       expect(body.success).toBe(true);
       expect(body.worldName).toBe(worldName);
@@ -107,23 +108,17 @@ test.describe('POST /api/worlds/upload - Import World from Zip', () => {
       expect(netherEntry).toBeUndefined();
       expect(endEntry).toBeUndefined();
 
-      // Cleanup parent (satellites should be removed automatically)
-      const deleteResponse = await request.delete(
-        `${API_BASE_URL}/api/worlds/${worldName}?force=true`
-      );
-      if (deleteResponse.status() === 200) {
-        // Confirm satellites are gone from the list
-        const afterDelete = await request.get(`${API_BASE_URL}/api/worlds`);
-        if (afterDelete.status() === 200) {
-          const afterBody = await afterDelete.json();
-          const afterWorlds: Array<{ name: string }> = afterBody.worlds ?? [];
-          expect(afterWorlds.find((w) => w.name === `${worldName}_nether`)).toBeUndefined();
-          expect(afterWorlds.find((w) => w.name === `${worldName}_the_end`)).toBeUndefined();
-        }
-      }
-    } else {
-      console.log(`[skip] split-dimension upload: server returned ${response.status()}`);
+    } finally {
+      const deleted = await request.delete(`${API_BASE_URL}/api/worlds/${worldName}?force=true`);
+      expect(deleted.status(), await deleted.text()).toBe(200);
     }
+
+    const afterDelete = await request.get(`${API_BASE_URL}/api/worlds`);
+    expect(afterDelete.status(), await afterDelete.text()).toBe(200);
+    const afterBody = await afterDelete.json();
+    const afterWorlds: Array<{ name: string }> = afterBody.worlds;
+    expect(afterWorlds.find((w) => w.name === `${worldName}_nether`)).toBeUndefined();
+    expect(afterWorlds.find((w) => w.name === `${worldName}_the_end`)).toBeUndefined();
   });
 
   test('(c1) validation — missing name query param returns 400', async ({ request }) => {
@@ -141,16 +136,12 @@ test.describe('POST /api/worlds/upload - Import World from Zip', () => {
       },
     });
 
-    if (response.status() >= 200 && response.status() < 300) {
-      // The server accepted a nameless upload — that's a real bug; fail loudly.
-      expect(response.status()).toBe(400);
-    } else if (response.status() === 400) {
-      const body = await response.json();
-      expect(body.error).toBe('BadRequest');
-    } else {
-      // Offline / auth-gated (e.g. 401/connection error) — skip gracefully
-      console.log(`[skip] missing-name validation: server returned ${response.status()}`);
-    }
+    expect(response.status()).toBe(400);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      error: 'Bad Request',
+      message: expect.stringContaining("required property 'name'"),
+    });
   });
 
   test('(c2) validation — non-zip file part returns 400', async ({ request }) => {
@@ -170,15 +161,10 @@ test.describe('POST /api/worlds/upload - Import World from Zip', () => {
       }
     );
 
-    if (response.status() >= 200 && response.status() < 300) {
-      // The server accepted a non-zip upload — that's a real bug; fail loudly.
-      expect(response.status()).toBe(400);
-    } else if (response.status() === 400) {
-      const body = await response.json();
-      expect(body.error).toBe('BadRequest');
-    } else {
-      // Offline / auth-gated — skip gracefully
-      console.log(`[skip] non-zip validation: server returned ${response.status()}`);
-    }
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: 'BadRequest',
+      message: 'Only .zip files are accepted',
+    });
   });
 });

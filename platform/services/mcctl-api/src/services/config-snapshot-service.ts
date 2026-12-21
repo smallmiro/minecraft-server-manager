@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import {
   type IConfigSnapshotUseCase,
   type ConfigSnapshot,
@@ -83,7 +84,7 @@ export async function restoreSnapshot(
  */
 export async function checkServerExists(serverName: string): Promise<boolean> {
   try {
-    return await serverExistsAsync(serverName, config.mcctlRoot);
+    return await serverExistsAsync(serverName, join(config.mcctlRoot, 'servers'));
   } catch {
     return false;
   }
