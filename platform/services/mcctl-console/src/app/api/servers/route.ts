@@ -89,6 +89,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await requireAuth(await headers());
+    // Server creation can also attach a retained claim by name.
+    if (process.env.MCCTL_RUNTIME === 'kubernetes' && session.user.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Forbidden', message: 'Only administrators can change Kubernetes world assignments.' },
+        { status: 403 }
+      );
+    }
 
     const body = await request.json();
     const client = createMcctlApiClient(getUserContext(session));

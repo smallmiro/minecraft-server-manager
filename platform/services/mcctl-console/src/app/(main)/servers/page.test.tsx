@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@/theme';
+import { ClusterContext } from '@/hooks/useCluster';
+import { cluster } from '@/test/cluster';
 import ServersPage from './page';
+
+vi.mock('@/lib/auth-client', () => ({ useSession: () => ({ data: { user: { role: 'user' } } }) }));
 
 const navigation = vi.hoisted(() => ({ query: '' }));
 vi.mock('next/navigation', () => ({
@@ -98,6 +102,15 @@ describe('ServersPage', () => {
       message: '',
       error: null,
     } as never);
+  });
+
+  it('keeps Kubernetes creation closed for non-admins even with a direct link', () => {
+    navigation.query = 'create=1';
+    render(<ThemeProvider><ClusterContext.Provider value={cluster}>
+      <ServersPage />
+    </ClusterContext.Provider></ThemeProvider>);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Create Server/i })).not.toBeInTheDocument();
   });
 
   it('renders an operational hero with one h1', () => {

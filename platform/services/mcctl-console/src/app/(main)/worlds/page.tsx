@@ -1,5 +1,7 @@
 'use client';
 
+import { ClusterWorlds } from '@/components/worlds/ClusterWorlds';
+import { useCluster } from '@/hooks/useCluster';
 import { useState } from 'react';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -32,6 +34,10 @@ import type { CreateWorldRequest } from '@/ports/api/IMcctlApiClient';
 import { BentoGrid, BentoMetricCard, BentoPanel, PageHero } from '@/components/bento';
 
 export default function WorldsPage() {
+  return useCluster() ? <ClusterWorlds /> : <HostWorldsPage />;
+}
+
+function HostWorldsPage() {
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
 
