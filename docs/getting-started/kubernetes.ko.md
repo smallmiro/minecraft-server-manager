@@ -93,7 +93,11 @@ LAN, Tailscale, playit은 모두 `mc-router:25565`로 연결합니다. 기본 �
 
 `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"`에서 이력을 보고 DB 호환성을 확인한 뒤 호환되는 리비전으로 롤백합니다. 제거 전 게임 서버를 정지하고 에이전트 연결을 해제한 뒤 `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`를 실행합니다. 차트는 관리 및 인증 PVC를 보존합니다. API가 만든 게임 리소스는 서버 네임스페이스에 남습니다. 재설치를 위해 네임스페이스와 Secret, PVC를 유지합니다. 네임스페이스를 삭제하면 PVC도 삭제되므로 제거 전에 데이터를 따로 백업하세요.
 
-클러스터 전체를 끄기 전에 PVC를 사용하는 Job과 Pod가 끝날 때까지 기다립니다. `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`로 볼륨 이름을 PVC에 연결된 PV와 대조합니다. 보관용 공유 서비스가 정지하고 볼륨이 분리됐는지 확인합니다. Helm이 끝난 뒤에도 RWX 공유 서비스가 디스크를 사용 중일 수 있습니다. 분리되지 않은 디스크가 있으면 스토리지 노드를 켜 둔 채 남아 있는 마운트를 조사하세요.
+클러스터 전체를 끄기 전에 터널 에이전트를 끄고 라우터의 신규 접속을 차단해 자동 시작을 막습니다. 게임 서버를 정지한 뒤 PVC를 사용하는 Job과 Pod가 끝날 때까지 기다립니다. `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`로 볼륨 이름을 PVC에 연결된 PV와 대조합니다. 보관용 공유 서비스가 정지하고 볼륨이 분리됐는지 확인합니다. Helm이 끝난 뒤에도 RWX 공유 서비스가 디스크를 사용 중일 수 있습니다. 분리되지 않은 디스크가 있으면 스토리지 노드를 켜 둔 채 남아 있는 마운트를 조사하세요.
+
+### 서버 삭제 중단 시 복구
+
+관리 API가 503을 반환하면 삭제가 일부만 진행됐을 수 있습니다. 새 기동을 막고 API와 데이터 저장소의 상태, CSI 이벤트를 확인합니다. 월드 PVC의 UID를 삭제 전 기록과 대조합니다. 클러스터가 복구되고 기존 `mc-<server>` ConfigMap에 `data.phase=deleting`이 남아 있으며 PVC를 마운트한 Pod가 없고 UID가 일치할 때만 같은 서버에 `mcctl delete`를 다시 실행합니다. ConfigMap이 이미 사라졌다면 삭제 결과와 보존된 PVC를 확인한 뒤 서버를 다시 만듭니다. 소유권이나 UID가 다르면 중단하고 조사합니다. 이 오류를 해결하려고 PVC를 지우지 마세요. [MicroK8s 시험 기록](https://github.com/smallmiro/minecraft-server-manager/issues/1072)을 참고하세요.
 
 ## 월드 이전
 

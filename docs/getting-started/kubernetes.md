@@ -93,7 +93,11 @@ Rerun the same install command and values after changing the image digests. Keep
 
 Use `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"` and roll back to a compatible revision after checking database compatibility. Stop the game servers and disconnect optional agents before `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`. The chart retains state and identity claims. Game resources are created by the API and remain in the server namespace. Keep all three namespaces, Secrets and retained PVCs for reinstall. Deleting a namespace destroys its claims. Back up the data separately before removal.
 
-Before powering off the cluster, wait for all Jobs and Pods using the claims to exit. Check `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`. Match the volume names to the PVs bound to your claims. Wait for the archive share to stop and the volumes to detach. Helm can finish before the RWX share releases its disk. If a disk stays attached, keep the storage nodes online and investigate the remaining mounts.
+Before powering off the cluster, disable the tunnel agents and block new connections at the router to prevent automatic starts. Stop the games, then wait for all Jobs and Pods using the claims to exit. Check `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`. Match the volume names to the PVs bound to your claims. Wait for the archive share to stop and the volumes to detach. Helm can finish before the RWX share releases its disk. If a disk stays attached, keep the storage nodes online and investigate the remaining mounts.
+
+### Interrupted server deletion
+
+A management API 503 can leave a deletion partially complete. Block new starts and check the API, datastore and CSI events. Compare the world claim UID with the one recorded before deletion. If the cluster has recovered, the original `mc-<server>` ConfigMap still has `data.phase=deleting`, no Pod mounts the claim and the UID matches, repeat the same `mcctl delete` for that server. If the ConfigMap is gone, verify deletion and the retained claim before recreating the server. Stop and investigate any ownership or UID mismatch. Never remove the PVC to clear this error. See [the MicroK8s test](https://github.com/smallmiro/minecraft-server-manager/issues/1072).
 
 ## Migrate a world
 
