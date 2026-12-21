@@ -19,3 +19,5 @@ export function createKubernetesRuntime(namespace: string, client: KubernetesCli
   if (namespace !== client.namespace) throw new Error('Server namespace mismatch');
   return { client, runtime: new KubernetesRuntimeAdapter(client), console: new KubernetesServerConsoleAdapter(client) };
 }
+export { KubernetesServerSpecRepository } from './server-spec.js';
+export { kubernetesWorldClaim, type KubernetesServerOptions } from './resources.js';
