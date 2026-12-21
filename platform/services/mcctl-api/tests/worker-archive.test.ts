@@ -195,6 +195,18 @@ describe('offline archive worker', () => {
     expect(names).not.toContain('.mcctl-stage-repair.abcdef');
   });
 
+  it('keeps a failed restore locked when interrupted staging contains unexpected originals', async () => {
+    await run('backup');
+    const stale = join(data, '.mcctl-stage-repair.abcdef');
+    await mkdir(join(stale, 'previous'), { recursive: true });
+    await writeFile(join(stale, '.operation'), 'repair');
+    await writeFile(join(stale, 'previous/level.dat'), 'original');
+    const result = await restore();
+    expect(result.ok).toBe(false);
+    expect(result.unchanged).not.toBe(true);
+    expect(await read(stale, 'previous/level.dat')).toBe('original');
+  });
+
   it('never publishes a failed render and does not leak Java errors in the termination message', async () => {
     const result = await run('map', {}, { java: async () => { throw Error('/private/diagnostic'); } });
     expect(result).toMatchObject({ ok: false, verified: false, error: expect.any(String), recovery: expect.any(String) });

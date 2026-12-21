@@ -138,8 +138,9 @@ export async function restore(
     }
     await rollback(root, data, plan);
   }
-  state.unchanged = true;
   const stage = await createStage(data, job.id);
+  // An ambiguous recovery point found during stage setup must keep the lock.
+  state.unchanged = true;
   try {
     const { plan, bytes, files } = await prepare(data, job, stage, archives, hooks);
     delete state.unchanged;
