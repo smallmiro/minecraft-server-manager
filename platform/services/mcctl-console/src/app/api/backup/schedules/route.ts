@@ -22,7 +22,7 @@ function getUserContext(session: { user: { name?: string | null; email: string; 
  */
 export async function GET() {
   try {
-    const session = await requireAuth(await headers());
+    const session = await (process.env.MCCTL_RUNTIME === 'kubernetes' ? requireAdmin : requireAuth)(await headers());
 
     const client = createMcctlApiClient(getUserContext(session));
     const data = await client.getBackupSchedules();

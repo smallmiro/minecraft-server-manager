@@ -10,6 +10,7 @@
  *   SQLite handle opens on the first query (#673), so a database that cannot
  *   be opened fails only that feature, and `close()` releases it.
  */
+import { ClusterMapRenderer } from '../services/cluster-map-renderer.js';
 import { join } from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
@@ -27,7 +28,7 @@ import {
   ConfigSnapshotUseCaseImpl,
   CreateServerUseCase,
   DeleteServerUseCase,
-  createKubernetesRuntime, KubernetesWorldJobs, KubernetesApiError, KubernetesServerSpecRepository, kubernetesWorldClaim,
+  createKubernetesRuntime, KubernetesWorldBackupAdapter, KubernetesWorldJobs, KubernetesApiError, KubernetesServerSpecRepository, kubernetesWorldClaim,
   type IServerSpecRepository,
   DockerComposeRuntimeAdapter,
   DockerRouterStatusAdapter,
@@ -99,6 +100,9 @@ export interface WorldUseCaseOptions {
 }
 
 export interface ApiContainer {
+  readonly archivesEnabled?: boolean;
+  readonly mapOrigin?: string;
+  readonly operationHistory?: KubernetesWorldJobs['listOperations'];
   readonly worldJobs?: Pick<KubernetesWorldJobs, 'listWorlds' | 'run'>;
   readonly serverSpecs?: IServerSpecRepository;
   readonly gameDomain?: string;
@@ -170,9 +174,10 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     domain: gameDomain, storageClass: process.env.MCCTL_STORAGE_CLASS,
     worldSize: process.env.MCCTL_WORLD_SIZE, image: process.env.MCCTL_GAME_IMAGE,
   });
+  const archiveClaim = process.env.MCCTL_ARCHIVE_CLAIM;
   const jobImage = process.env.MCCTL_JOB_IMAGE;
   const worldJobs = cluster && serverSpecs && jobImage ? new KubernetesWorldJobs(cluster.client, serverSpecs, {
-    image: jobImage, storageClass: process.env.MCCTL_STORAGE_CLASS, worldSize: process.env.MCCTL_WORLD_SIZE,
+    image: jobImage, archiveClaim, storageClass: process.env.MCCTL_STORAGE_CLASS, worldSize: process.env.MCCTL_WORLD_SIZE,
   }) : undefined;
   const provisioning = cluster && serverSpecs && clusterProvisioning(serverSpecs, cluster.runtime, async level => {
     try {
@@ -260,6 +265,9 @@ export function createApiContainer(): ApiContainer & { close(): void } {
   // World paths resolve MCCTL_ROOT on each call (`new Paths()`), as the routes did.
   const container: ApiContainer = {
     runtimeKind, serverSpecs, gameDomain, worldJobs,
+    operationHistory: worldJobs?.listOperations.bind(worldJobs),
+    archivesEnabled: !!worldJobs && !!archiveClaim,
+    mapOrigin: worldJobs && archiveClaim ? process.env.MCCTL_MAP_ORIGIN : undefined,
     createServerUseCase({ sudoPassword, startTimeoutMs }) {
       if (provisioning) return provisioning.create;
       const paths = new Paths(root());
@@ -329,7 +337,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     worldInfoUseCase: () =>
       new WorldInfoUseCase(new WorldRepository(new Paths()), new PrismarineWorldDataReader(), new RconCliAdapter()),
     worldStatsUseCase: () => new WorldStatsUseCase(new WorldRepository(new Paths()), new AnvilBlockScanner()),
-    mapRenderer: () =>
+    mapRenderer: () => worldJobs ? new ClusterMapRenderer(worldJobs) :
       new BlueMapCliRenderer({
         worldsDir: new Paths().worlds,
         mapsDir: join(root(), 'maps'),
@@ -337,6 +345,10 @@ export function createApiContainer(): ApiContainer & { close(): void } {
       }),
     mapMarkerWriter: () => new BlueMapMarkerWriter(),
     worldBackupPort() {
+      if (cluster) {
+        if (!worldJobs || !archiveClaim) throw new Error('Archive PVC is not configured');
+        return new KubernetesWorldBackupAdapter(worldJobs);
+      }
       const at = root();
       return new GitWorldBackupAdapter({
         root: at,

@@ -1,3 +1,5 @@
+import { clusterMaps } from './cluster-maps.js';
+import { archiveRunner } from './archive-jobs.js';
 import { Type, type Static } from '@sinclair/typebox';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -15,10 +17,12 @@ import {
 const dnsLabel = Type.String({ pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 63 });
 const JobSchema = Type.Object({
   id: Type.String({ pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 40 }),
-  action: Type.Union([Type.Literal('inspect'), Type.Literal('migrate')]),
+  action: Type.Union([Type.Literal('inspect'), Type.Literal('migrate'), Type.Literal('backup'), Type.Literal('restore'), Type.Literal('map')]),
   world: Type.String({ pattern: WORLD_NAME_PATTERN.source, maxLength: 128 }),
-  sourceServer: Type.String({ pattern: SERVER_NAME_PATTERN.source }),
-  sourceClaim: dnsLabel,
+  sourceServer: Type.Optional(Type.String({ pattern: SERVER_NAME_PATTERN.source })),
+  sourceClaim: Type.Optional(dnsLabel),
+  stop: Type.Optional(Type.Boolean()),
+  backupId: Type.Optional(dnsLabel),
   confirm: Type.Optional(Type.Boolean()),
   retry: Type.Optional(Type.Boolean()),
 });
@@ -48,6 +52,12 @@ export function clusterWorldRoutes(app: FastifyInstance) {
   const jobs = app.container.worldJobs;
   if (!jobs) return;
   const tags = ['worlds'];
+  const submit = archiveRunner(app);
+  clusterMaps(app);
+  if (app.container.operationHistory) {
+    app.get('/api/worlds/jobs/history', { schema: { tags } }, async (_, reply) =>
+      handle(reply, async () => ({ jobs: await app.container.operationHistory!() })));
+  }
   const list = async () => (await jobs.listWorlds()).map(item => ({
     name: item.world, path: 'pvc://' + item.claim, isLocked: item.locked,
     lockedBy: item.locked ? item.server ?? 'Job' : undefined,
@@ -88,9 +98,23 @@ export function clusterWorldRoutes(app: FastifyInstance) {
   }));
 
   app.post<{ Body: Static<typeof JobSchema> }>('/api/worlds/jobs', {
-    schema: { tags, summary: 'Inspect or migrate a staged Compose world. Repeat the same ID to poll.', body: JobSchema },
+    schema: { tags, summary: 'Run an offline world operation. Repeat the same ID to poll.', body: JobSchema },
   }, async (request, reply) => handle(reply, async () => {
     const { id, action, world, sourceServer, sourceClaim, confirm, retry } = request.body;
+    if (action === 'backup' || action === 'restore' || action === 'map') {
+      if (!app.container.archivesEnabled || (action === 'map' && !app.container.mapOrigin)) {
+        return reply.code(501).send({ error: 'UnsupportedCapability', message: 'Archive service is not configured' });
+      }
+      const { stop, backupId } = request.body;
+      if (action === 'restore' && (!confirm || !backupId)) {
+        throw new ServerSpecError('invalid_spec', 'Specify the backup ID and confirm restoration');
+      }
+      const result = await submit({ id, action, world, ...(stop && { stop }), ...(retry && { retry }),
+        ...(action === 'restore' && { backupId }) });
+      if (result.status === 'running') reply.code(202);
+      return result;
+    }
+    if (!sourceClaim || !sourceServer) throw new ServerSpecError('invalid_spec', 'Specify the staged source');
     if (action === 'migrate' && !confirm) throw new ServerSpecError('invalid_spec', 'Review the source and confirm migration');
     const input: KubernetesWorldJobInput = { action, world, sourceServer, sourceClaim,
       id: action === 'inspect' ? id + '-inspect' : id, ...(retry && { retry }) };

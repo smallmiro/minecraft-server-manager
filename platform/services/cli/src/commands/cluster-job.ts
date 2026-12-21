@@ -11,8 +11,10 @@ interface JobReport {
 /** Poll by replaying the same idempotent request. A disconnect never releases the PVC lock. */
 export async function runClusterJob(api: ManagementApi, input: Record<string, unknown>) {
   const deadline = Date.now() + 30 * 60_000;
+  let payload = input;
   do {
-    const report = await api.request<JobReport>('/worlds/jobs', 'POST', input);
+    const report = await api.request<JobReport>('/worlds/jobs', 'POST', payload);
+    if (payload.retry) { payload = { ...payload }; delete payload.retry; }
     if (report.status === 'succeeded') {
       console.log(JSON.stringify(report, null, 2));
       return;

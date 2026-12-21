@@ -14,13 +14,35 @@ export class MigrationError extends Error {}
 const safeName = /^[A-Za-z0-9_-]{1,128}$/;
 const dns = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-export function parseJob(raw: string): MigrationJob {
-  let job: MigrationJob;
+export type MapDimension = 'overworld' | 'nether' | 'end';
+export type ArchiveJob = {
+  id: string; world: string;
+} & ({ action: 'backup' } | { action: 'map'; dimensions?: MapDimension[] }
+  | { action: 'restore'; backupId: string });
+
+export function parseJob(raw: string): MigrationJob | ArchiveJob {
+  let job: MigrationJob | ArchiveJob;
   try { job = JSON.parse(raw); } catch { throw new MigrationError('Invalid job'); }
   const name = (s: string) => typeof s === 'string' && safeName.test(s);
-  if (!job || !name(job.id) || !dns.test(job.id) || !name(job.sourceServer) ||
+  if (!job || !name(job.id) || !dns.test(job.id) ||
       !name(job.world) || /_(nether|the_end)$/.test(job.world) ||
-      /^(plugins|mods|libraries|versions|config|logs|scripts|cache)$/i.test(job.world) ||
+      /^(plugins|mods|libraries|versions|config|logs|scripts|cache)$/i.test(job.world)) throw new MigrationError('Invalid job');
+  if (job.action === 'map') {
+    const { id, world, action, dimensions } = job;
+    if (dimensions !== undefined && (!Array.isArray(dimensions) ||
+        dimensions.some(d => !['overworld', 'nether', 'end'].includes(d)))) {
+      throw new MigrationError('Invalid map dimensions');
+    }
+    return { id, world, action, dimensions: dimensions && [...new Set(dimensions)] };
+  }
+  if (job.action === 'backup') {
+    return { id: job.id, world: job.world, action: job.action };
+  }
+  if (job.action === 'restore') {
+    if (typeof job.backupId !== 'string' || !dns.test(job.backupId)) throw new MigrationError('Invalid backup ID');
+    return { id: job.id, world: job.world, action: job.action, backupId: job.backupId };
+  }
+  if (!('sourceServer' in job) || !name(job.sourceServer) ||
       typeof job.sourceClaim !== 'string' || !dns.test(job.sourceClaim) ||
       !['inspect', 'migrate'].includes(job.action)) throw new MigrationError('Invalid job');
   // Drop every unrecognized field, including any operator-supplied credentials.
@@ -41,7 +63,7 @@ export async function directory(path: string) {
   return !!info;
 }
 
-async function textFile(path: string) {
+export async function textFile(path: string) {
   const info = await stat(path);
   if (!info) return undefined;
   if (!info.isFile() || info.nlink !== 1 || info.size > 1024 * 1024) throw new MigrationError('Unsafe configuration file');
@@ -61,7 +83,7 @@ function field(content: string, key: string, inherited = false) {
   return result;
 }
 
-async function serverSettings(path: string) {
+export async function serverSettings(path: string) {
   const text = await textFile(path);
   if (!text) return undefined;
   const allowed = new Map<string, string>();

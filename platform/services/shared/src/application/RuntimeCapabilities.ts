@@ -35,6 +35,8 @@ export function runtimeCapabilities(
   runtime: RuntimeCapabilities['runtime'],
   settings: {
     worldJobs?: boolean;
+    archives?: boolean;
+    mapService?: boolean;
     routerAddress?: string;
     gameDomain?: string;
     tailscaleEnabled?: boolean;
@@ -47,7 +49,8 @@ export function runtimeCapabilities(
     runtime,
     features: {
       servers: true, logs: true, rcon: true, config: true, hostnames: true, audit: true,
-      worlds: host || !!settings.worldJobs, backups: host, blueMap: host, files: host, mods: host, players: host,
+      worlds: host || !!settings.worldJobs, backups: host || !!settings.archives,
+      blueMap: host || !!(settings.archives && settings.mapService), files: host, mods: host, players: host,
       router: host, platformSettings: host, hostServices: host, consoleUsers: host, configSnapshots: host,
     },
     connections: {

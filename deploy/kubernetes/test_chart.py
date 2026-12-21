@@ -21,6 +21,20 @@ def environment(container):
 
 
 class ChartContract(unittest.TestCase):
+    def test_archive_service(self):
+        items = render("--set", "namespaces.control=ctl,namespaces.servers=games")
+        archive = items["PersistentVolumeClaim", "games", "mcctl-archives"]
+        self.assertEqual(archive["spec"]["accessModes"], ["ReadWriteMany"])
+        self.assertEqual(archive["metadata"]["labels"]["io.mcctl.role"], "archives")
+        api = environment(pod(items, "ctl", "mcctl-api")["containers"][0])
+        self.assertEqual(api["MCCTL_ARCHIVE_CLAIM"], "mcctl-archives")
+        self.assertEqual(api["MCCTL_MAP_ORIGIN"], "http://mcctl-maps.games:8080")
+        viewer = pod(items, "games", "mcctl-maps")
+        self.assertFalse(viewer["automountServiceAccountToken"])
+        mount = viewer["containers"][0]["volumeMounts"][0]
+        self.assertEqual(mount["subPath"], "maps")
+        self.assertTrue(mount["readOnly"])
+
     def test_boundaries(self):
         items = render("--set", "namespaces.control=ctl,namespaces.console=web,namespaces.servers=games")
         self.assertFalse(any("playit" in name or "tailscale" in name for _, _, name in items))

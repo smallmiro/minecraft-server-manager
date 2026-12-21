@@ -1,9 +1,17 @@
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { inspectSource, MigrationError, parseJob, type MigrationJob } from './source.js';
+import { inspectSource, MigrationError, parseJob, type MigrationJob, type ArchiveJob } from './source.js';
 import { inventory, publish, type CopyHooks } from './copy.js';
+import { backup } from './archive.js';
+import { restore } from './restore.js';
 
-interface Report extends Partial<MigrationJob> {
+interface Report extends Partial<Omit<MigrationJob, 'action'>> {
+  action?: MigrationJob['action'] | ArchiveJob['action'];
+  backupId?: string;
+  skipped?: boolean;
+  unchanged?: boolean;
+  recovery?: string;
+  maps?: string[];
   ok: boolean;
   storage?: 'shared' | 'internal' | 'legacy-link';
   paths: string[];
@@ -19,7 +27,7 @@ interface Report extends Partial<MigrationJob> {
 
 export async function runJob(
   raw: string,
-  paths: { input: string; data: string },
+  paths: { input: string; data: string; archives?: string },
   hooks: CopyHooks = {},
 ): Promise<Report> {
   const report: Report = {
@@ -30,6 +38,16 @@ export async function runJob(
   try {
     const job = parseJob(raw);
     Object.assign(report, job);
+    if (!('sourceServer' in job)) {
+      report.downtime = 'Keep the server stopped until the Job finishes and releases its lock.';
+      const archives = paths.archives ?? '/archives';
+      const result = job.action === 'restore'
+        ? await restore(job, paths.data, archives, hooks, report)
+        : job.action === 'backup'
+          ? await backup(job, paths.data, archives, hooks)
+          : await (await import('./map.js')).renderMap(job, paths.data, archives, hooks);
+      return Object.assign(report, result, { ok: true });
+    }
     const source = await inspectSource(paths.input, job);
     const { storage, paths: sources, assignments, conflicts } = source;
     Object.assign(report, { storage, paths: sources, assignments, conflicts });
@@ -44,6 +62,9 @@ export async function runJob(
   } catch (error) {
     // Filesystem errors can contain untrusted names and private host paths.
     report.error = error instanceof MigrationError ? error.message : 'World job failed';
+    report.recovery = report.action === 'restore' && !report.unchanged
+      ? 'Retry the same restore ID while the server remains stopped.'
+      : 'Check the input and storage capacity before retrying the Job.';
   }
   return report;
 }

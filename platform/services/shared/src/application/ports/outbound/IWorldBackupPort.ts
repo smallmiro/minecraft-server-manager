@@ -63,7 +63,9 @@ export interface WorldBackupStatus {
 }
 
 export interface WorldBackupCommit {
-  /** Full hash. */
+  /** Kubernetes archives hold one world per Job. */
+  world?: string;
+  /** Full Git hash or archive Job ID. */
   hash: string;
   date: Date;
   author: string;
@@ -86,6 +88,8 @@ export interface WorldBackupPushOptions extends LockOptions {
 }
 
 export interface WorldBackupPushOutcome {
+  /** Full Job IDs of verified archives in a Kubernetes batch. */
+  jobIds?: string[];
   /** A new commit was created. */
   changed: boolean;
   commit?: string;

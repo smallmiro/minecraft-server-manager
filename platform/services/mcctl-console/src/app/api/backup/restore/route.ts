@@ -25,6 +25,10 @@ export async function POST(request: NextRequest) {
     const session = await requireAdmin(await headers());
 
     const body = await request.json();
+    const cluster = process.env.MCCTL_RUNTIME === 'kubernetes';
+    if (cluster && body?.confirm !== true) {
+      return NextResponse.json({ message: 'Confirm replacing the world.' }, { status: 400 });
+    }
     const { commitHash } = body;
 
     if (!commitHash) {
@@ -35,7 +39,7 @@ export async function POST(request: NextRequest) {
     }
 
     const client = createMcctlApiClient(getUserContext(session));
-    const data = await client.restoreBackup(commitHash);
+    const data = cluster ? await client.restoreBackup(commitHash, true) : await client.restoreBackup(commitHash);
 
     return NextResponse.json(data);
   } catch (error) {

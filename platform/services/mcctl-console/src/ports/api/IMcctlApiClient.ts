@@ -145,6 +145,30 @@ export interface World {
   };
 }
 
+export interface WorldJobRequest {
+  id: string;
+  action: 'backup' | 'restore' | 'map';
+  world: string;
+  backupId?: string;
+  confirm?: true;
+  stop?: true;
+  retry?: true;
+}
+
+export interface WorldJobResult {
+  id: string;
+  status: 'running' | 'succeeded' | 'failed';
+  message?: string;
+  result?: { skipped?: boolean; error?: string; recovery?: string; backupId?: string };
+}
+
+export interface WorldJob extends WorldJobResult {
+  action: WorldJobRequest['action'];
+  world: string;
+  createdAt: string;
+  backupId?: string;
+}
+
 export interface WorldListResponse {
   worlds: World[];
   total: number;
@@ -1180,6 +1204,8 @@ export interface IMcctlApiClient {
 
   // World operations
   getWorlds(): Promise<WorldListResponse>;
+  getWorldJobs(): Promise<{ jobs: WorldJob[] }>;
+  runWorldJob(job: WorldJobRequest): Promise<WorldJobResult>;
   getWorld(name: string): Promise<WorldDetailResponse>;
   createWorld(request: CreateWorldRequest): Promise<CreateWorldResponse>;
   assignWorld(worldName: string, serverName: string): Promise<AssignWorldResponse>;
@@ -1197,9 +1223,9 @@ export interface IMcctlApiClient {
 
   // Backup operations
   getBackupStatus(): Promise<BackupStatusResponse>;
-  pushBackup(message?: string, options?: { allowMissing?: boolean }): Promise<BackupPushResponse>;
+  pushBackup(message?: string, options?: { allowMissing?: boolean; stop?: true }): Promise<BackupPushResponse>;
   getBackupHistory(limit?: number): Promise<BackupHistoryResponse>;
-  restoreBackup(commitHash: string): Promise<BackupRestoreResponse>;
+  restoreBackup(commitHash: string, confirm?: true): Promise<BackupRestoreResponse>;
 
   // Backup schedule operations
   getBackupSchedules(): Promise<BackupScheduleListResponse>;

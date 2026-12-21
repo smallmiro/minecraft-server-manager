@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { ServerSpecError } from '../../../domain/server-spec/ServerSpecDocument.js';
 import { ROLE_LABEL, SERVER_LABEL } from '../workloadNames.js';
-import type { KubernetesClient } from './client.js';
+import { KubernetesApiError, type KubernetesClient } from './client.js';
 import { kubernetesWorldClaim } from './resources.js';
-import { absent, type Metadata } from './runtime.js';
+import { absent } from './runtime.js';
+import { operationRecord, summary, validName, type Operation, type KubernetesWorldOperation } from './world-journal.js';
 import { KubernetesServerSpecRepository } from './server-spec.js';
 import { KubernetesWorldAssignmentAdapter } from './world-assignment.js';
 import { checkClaim, conflict, inUse, LOCK, PVC, volumePods, WORLD, type Claim } from './world-claims.js';
@@ -12,20 +13,13 @@ import {
   type KubernetesWorldJobResult, type WorkerJob,
 } from './world-worker.js';
 
-interface Operation {
-  metadata: Metadata;
-  data: Record<string, string>;
-}
-
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const operationName = (id: string) => 'mcctl-op-' + digest(id).slice(0, 32);
-const validName = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(value);
-
 function validate(input: KubernetesWorldJobInput) {
   if (!validName(input.id) || !['inspect', 'migrate', 'backup', 'restore', 'map'].includes(input.action) ||
       typeof input.world !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(input.world) ||
       /_(nether|the_end)$/.test(input.world) ||
+      (input.action === 'restore' && !validName(input.backupId)) ||
       (['inspect', 'migrate'].includes(input.action) && (!validName(input.sourceClaim) ||
         typeof input.sourceServer !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(input.sourceServer)))) {
     throw new ServerSpecError('invalid_spec', 'Invalid world Job request');
@@ -49,6 +43,17 @@ export class KubernetesWorldJobs {
     this.assignments = new KubernetesWorldAssignmentAdapter(repo);
   }
 
+  get archiveClaim() { return this.options.archiveClaim; }
+
+  async listOperations(): Promise<KubernetesWorldOperation[]> {
+    const { items } = await this.client.request<{ items: Operation[] }>('configmaps', {
+      query: { labelSelector: ROLE_LABEL + '=world-operation' },
+    });
+    return items.map(op => operationRecord(op, this.client.namespace, operationName))
+      .filter((op): op is KubernetesWorldOperation => op !== null)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  }
+
   async listWorlds() {
     const { items } = await this.client.request<{ items: Claim[] }>(PVC, { query: { labelSelector: ROLE_LABEL + '=world' } });
     return items.filter(c => !c.metadata.deletionTimestamp && c.metadata.labels?.[ROLE_LABEL] === 'world' && c.metadata.namespace === this.client.namespace)
@@ -68,6 +73,9 @@ export class KubernetesWorldJobs {
     if (!meta?.uid || meta.name !== name || meta.namespace !== this.client.namespace ||
         meta.deletionTimestamp || meta.labels?.[ROLE_LABEL] !== role) {
       conflict('Expected a labelled ' + role + ' claim in the server namespace');
+    }
+    if (role === 'archives' && !claim?.spec?.accessModes?.includes('ReadWriteMany')) {
+      conflict('Archives require a ReadWriteMany claim');
     }
     return meta.uid;
   }
@@ -95,11 +103,21 @@ export class KubernetesWorldJobs {
   }
 
   run(request: KubernetesWorldJobInput): Promise<KubernetesWorldJobResult> {
-    const { retry, ...input } = structuredClone(request);
-    return this.repo.exclusive(() => this.reconcile(input, retry === true));
+    const { retry, message, ...input } = structuredClone(request);
+    return this.repo.exclusive(async () => {
+      // A Longhorn bind or detach may race the PVC resourceVersion precondition.
+      // Re-read the entire intent and ownership on each optimistic retry.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await this.reconcile(input, retry === true, summary(message));
+        } catch (error) {
+          if (!(error instanceof KubernetesApiError) || error.status !== 409 || attempt >= 2) throw error;
+        }
+      }
+    });
   }
 
-  private async reconcile(input: KubernetesWorldJobInput, retry: boolean): Promise<KubernetesWorldJobResult> {
+  private async reconcile(input: KubernetesWorldJobInput, retry: boolean, message?: string): Promise<KubernetesWorldJobResult> {
     validate(input);
     const { id, action, world } = input;
     const namespace = this.client.namespace;
@@ -124,6 +142,12 @@ export class KubernetesWorldJobs {
       });
     }
     if (op?.data.outcome) return this.finish(op, input);
+    const target = kubernetesWorldClaim(world);
+    let claim = action === 'inspect' ? null : await this.client.request<Claim>(PVC, { name: target }).catch(absent);
+    if (action !== 'inspect' && action !== 'migrate') {
+      if (!claim && !op) throw new ServerSpecError('not_found', 'World claim not found');
+      if (!this.archiveClaim) throw new ServerSpecError('invalid_spec', 'An archive claim is required');
+    }
     const externalUid = action === 'inspect' || action === 'migrate'
       ? await this.externalUid(input.sourceClaim!, 'migration-source')
       : this.options.archiveClaim ? await this.externalUid(this.options.archiveClaim, 'archives') : '';
@@ -136,8 +160,6 @@ export class KubernetesWorldJobs {
       }).catch(absent);
       if (inspection && inspection.data.externalUid !== externalUid) conflict('Inspected claim has changed');
     }
-    const target = kubernetesWorldClaim(world);
-    let claim = action === 'inspect' ? null : await this.client.request<Claim>(PVC, { name: target }).catch(absent);
     const server = claim?.metadata.labels?.[SERVER_LABEL] ?? '';
     const held = claim?.metadata.annotations?.[LOCK];
     if (claim) {
@@ -156,7 +178,11 @@ export class KubernetesWorldJobs {
     if (!op) {
       op = await this.client.request<Operation>('configmaps', { method: 'POST', body: {
         apiVersion: 'v1', kind: 'ConfigMap', metadata: { name, namespace, labels: { [ROLE_LABEL]: 'world-operation' } },
-        data: { fingerprint, externalUid, server, attempt: '1', claimUid: claim?.metadata.uid ?? '' },
+        data: {
+          id, action, world, createdAt: new Date().toISOString(), ...(message && { message }),
+          ...(action === 'restore' && { backupId: input.backupId }),
+          fingerprint, externalUid, server, attempt: '1', claimUid: claim?.metadata.uid ?? '',
+        },
       } });
     }
     if (!claim && action === 'migrate') claim = await this.createTarget(world, name);
@@ -185,18 +211,35 @@ export class KubernetesWorldJobs {
     return this.finish(op, input);
   }
 
+  private async cleanup(op: Operation) {
+    const name = op.metadata.name + '-' + op.data.attempt;
+    const job = await this.client.request<WorkerJob>('jobs', { name }).catch(absent);
+    const meta = job?.metadata;
+    // A replacement under the same name belongs to someone else.
+    if (!meta?.uid || meta.uid !== op.data.jobUid || meta.name !== name || meta.deletionTimestamp ||
+        meta.namespace !== this.client.namespace || meta.labels?.[ROLE_LABEL] !== 'world-job' ||
+        meta.labels['io.mcctl.operation'] !== op.metadata.uid) return;
+    await this.client.request('jobs', { method: 'DELETE', name, body: {
+      propagationPolicy: 'Background', preconditions: { uid: meta.uid, resourceVersion: meta.resourceVersion },
+    } }).catch(absent);
+  }
+
   private async finish(op: Operation, input: KubernetesWorldJobInput): Promise<KubernetesWorldJobResult> {
     const result: KubernetesWorldJobResult = JSON.parse(op.data.outcome!);
-    const unsafe = result.status === 'failed' && ['restore', 'migrate'].includes(input.action);
+    const unsafe = result.status === 'failed' &&
+      (input.action === 'migrate' || (input.action === 'restore' && result.result?.unchanged !== true));
     if (op.data.claimUid && !unsafe) {
       const claim = await this.client.request<Claim>(PVC, { name: kubernetesWorldClaim(input.world) });
       checkClaim(claim, this.client.namespace, input.world, this.options.storageClass);
       if (claim.metadata.uid !== op.data.claimUid) conflict('World claim was replaced');
       if (claim.metadata.annotations?.[LOCK] === op.metadata.name) {
+        if ((claim.metadata.labels?.[SERVER_LABEL] ?? '') !== op.data.server) conflict('World was reassigned');
         if (op.data.server) await this.repo.restoreAfterJob(op.data.server, input.world, op.data.claimUid);
         await this.lock(claim, null);
       }
     }
+    // outcome was journaled before the lock or the completed Job can be removed.
+    await this.cleanup(op);
     await this.update(op, { done: 'true' });
     return result;
   }

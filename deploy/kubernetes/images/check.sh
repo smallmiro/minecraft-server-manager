@@ -19,6 +19,12 @@ docker run --rm -i --network none --platform "$platform" \
   "$image" sh -es -- "$port" "$entrypoint" "$path" <<'SMOKE'
 umask 077
 mkdir -p "$MCCTL_ROOT"
+if [ "$1" = 5001 ]; then
+  java -version
+  test -r /opt/bluemap/bluemap-cli.jar
+  test -r dist/map-viewer.js
+  test -r dist/worker/world.js
+fi
 export AUTH_API_KEY="$(node -p 'crypto.randomUUID()')"
 export BETTER_AUTH_SECRET="$(node -p 'crypto.randomUUID()')"
 if [ "$1" = 5000 ]; then

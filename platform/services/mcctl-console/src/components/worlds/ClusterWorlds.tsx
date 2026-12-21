@@ -7,6 +7,8 @@ import {
 } from '@mui/material';
 import { BentoPanel } from '@/components/bento';
 import { useAssignWorld, useReleaseWorld, useServers, useWorld, useWorlds } from '@/hooks/useMcctl';
+import { useCluster } from '@/hooks/useCluster';
+import { ClusterWorldJobs } from './ClusterWorldJobs';
 import { useSession } from '@/lib/auth-client';
 import type { World } from '@/ports/api/IMcctlApiClient';
 
@@ -83,6 +85,7 @@ function AssignmentControls({ world, refreshing }: { world: World; refreshing: b
 }
 
 export function ClusterWorldDetails({ worldName }: { worldName: string }) {
+  const features = useCluster()?.features;
   const { data: session } = useSession();
   const { data, error, isFetching, refetch } = useWorld(worldName);
   if (error) return <LoadError error={error} retry={() => refetch()} />;
@@ -99,6 +102,9 @@ export function ClusterWorldDetails({ worldName }: { worldName: string }) {
       {session?.user.role === 'admin'
         ? <AssignmentControls key={owner} world={world} refreshing={isFetching} />
         : <Typography variant="body2">Only administrators can change world assignments.</Typography>}
+      {session?.user.role === 'admin' && (features?.backups || features?.blueMap) && (
+        <ClusterWorldJobs key={worldName} world={worldName} />
+      )}
     </Stack>
   );
 }

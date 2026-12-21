@@ -102,3 +102,28 @@ mcctl start alpine
 Choose a fresh ID for each import. A disconnected client can repeat the same command. Verify the report, then assign the claim to a compatible server. Existing data is never overwritten. Use `mcctl world assign valley alpine` with a stopped server to switch assignments. A release returns the server to the world named after it. A server deletion retains its world. Settings owned by the container, including RCON credentials, are regenerated.
 
 Check the saved location, dimensions and settings before switching DNS. If verification fails, stop the new server, revert the route and restart the original Compose installation. Keep the failed claim isolated. Inspect Job events and retry the same request with `--retry` after correcting an infrastructure failure. For changed input, use a new copy and operation ID. If a failed copy still owns the target name, keep the lock. Check its UID against the operation ConfigMap, verify no server, Pod or active Job references the claim, and snapshot the failed claim. An administrator can then retire only that unassigned failed target before inspecting the new input. Release creates the default claim if the server initially used another world. Never clear a lock or remove a volume while a Pod could be writing.
+
+## Back up, restore and render a map
+
+Chart 0.2 requires a working Longhorn RWX claim in the server namespace. Test the NFS client on each node and size `storage.archiveSize` (default 20Gi) for snapshots and maps. The retained `mcctl-archives` PVC stores verified snapshots per world. Keep a separate off-cluster copy for disaster recovery. Git push and automatic retention pruning apply only to Compose. Monitor capacity and manage archive retention manually.
+
+Use a unique lowercase Job ID (up to 40 DNS label characters). Review server downtime first. The API blocks router scaling by removing the StatefulSet, waits for the game Pod to exit, and starts a Job with just that world and the archive claim. A running server requires `--stop`. After success the game is stopped and can start on demand.
+
+```bash
+mcctl backup push --world valley --id save1 --stop
+mcctl backup history
+mcctl world map valley --id atlas1
+mcctl world jobs
+mcctl backup restore save1 --world valley --id restore1 --yes
+mcctl start alpine
+```
+
+Verify the saved location and dimensions. Use the console's Worlds page as an administrator to review operations, open the rendered BlueMap or confirm a restore. Rendering uses Java 25, BlueMap 5.22 and an initial Minecraft resource download. The read-only map service exposes only published web files through the API. The console does not mount game or archive volumes.
+
+`mcctl backup schedule add --cron "0 3 * * *" --name nightly` schedules a daily run in the API container's timezone. Scheduled and console-wide pushes stop servers and process all initialized worlds. Check `mcctl backup schedule list` and the individual Job results. Plan for downtime and a separate archive per world. Empty claims are skipped.
+
+On interruption, check `mcctl world jobs` and repeat the original command with the same ID. Add `--retry` only for a failed operation after correcting its cause. Jobs have a two-hour deadline and no automatic retries. The API records outcomes before cleaning up completed Jobs. A client timeout does not cancel a running Job. Restore verifies the snapshot before replacement and retains the previous files under `/data/.mcctl-restore-<id>/previous`. Reserve room for staging and recovery. If a restore cannot establish a safe rollback, keep the world offline and locked. Snapshot the claim, inspect events and retry with the original ID and backup. Preserve the recovery directory until verification succeeds.
+
+### Storage checks after a restore
+
+Check the free space on the data volume before and after each restore. After staging, the worker requires 10% free, with a 128 MiB minimum capped at 25% for small volumes. Recovery points accumulate on this volume. After verifying the new world, stop it, prevent router restarts and confirm no Pod or Job is using the claim. Take an independent snapshot, match the Job ID to a successful restore in the journal and verify its `complete` directory. An administrator may then move that completed recovery directory to offline storage. Preserve incomplete journals and the most recent recovery point. A later backup or render reclaims abandoned staging directories with a matching operation marker for that world and artifact type.

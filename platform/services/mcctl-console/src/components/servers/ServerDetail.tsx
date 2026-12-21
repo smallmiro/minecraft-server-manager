@@ -267,7 +267,7 @@ export function ServerDetail({ server, onSendCommand }: ServerDetailProps) {
             />
           )}
 
-          {activeTab === 'Backups' && <ServerBackupTab serverName={server.name} />}
+          {activeTab === 'Backups' && <ServerBackupTab serverName={server.name} worldName={server.worldName} />}
 
           {activeTab === 'Access' && <ServerAccessTab serverId={server.name} />}
 

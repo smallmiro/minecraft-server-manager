@@ -44,6 +44,7 @@ export function registerCapabilities(app: FastifyInstance) {
   const { runtimeKind, gameDomain } = app.container;
   const capabilities = runtimeCapabilities(runtimeKind, runtimeKind === 'kubernetes' ? {
     gameDomain, worldJobs: !!app.container.worldJobs,
+    archives: !!app.container.archivesEnabled, mapService: !!app.container.mapOrigin,
     routerAddress: process.env.MCCTL_ROUTER_ADDRESS,
     tailscaleEnabled: process.env.MCCTL_TAILSCALE_ENABLED === 'true',
     tailscaleHostname: process.env.MCCTL_TAILSCALE_HOSTNAME,

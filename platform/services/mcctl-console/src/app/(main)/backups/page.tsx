@@ -1,5 +1,8 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
+import { ClusterBackups } from '@/components/backups/ClusterBackups';
+
 import { useCallback } from 'react';
 import Stack from '@mui/material/Stack';
 import Chip from '@mui/material/Chip';
@@ -19,6 +22,10 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { BentoPanel, PageHero } from '@/components/bento';
 
 export default function BackupsPage() {
+  return useCluster() ? <ClusterBackups /> : <HostBackupsPage />;
+}
+
+function HostBackupsPage() {
   const { data: statusData, isLoading: statusLoading, error: statusError } = useBackupStatus();
   const configured = statusData?.configured ?? false;
   const configurationLabel = statusLoading
