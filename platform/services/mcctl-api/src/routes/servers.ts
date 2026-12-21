@@ -1,16 +1,8 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
 import {
-  getAllServersAsync,
-  getServerInfoFromConfigAsync,
-  getServerDetailedInfo,
-  getContainerLogsAsync,
-  containerExistsAsync,
   serverExistsAsync,
-  getContainerStatusAsync,
-  getContainerHealthAsync,
   invalidateContainerStates,
-  getServerPlayitDomain,
   getOnlinePlayers,
   checkAssign,
   ModSourceFactory,
@@ -43,9 +35,7 @@ import {
   DeleteServerResponseSchema,
   DeleteServerQuerySchema,
   DeleteServerRequestSchema,
-  type ServerSummary,
   type ServerListQuery,
-  type ServerDetail,
   type ServerNameParams,
   type ExecCommandRequest,
   type LogsQuery,
@@ -60,6 +50,7 @@ import { getContainerName, RCON_TIMEOUT_MS, runRcon } from '../lib/rcon.js';
 import { openSse } from '../lib/sse.js';
 import { worldFailure } from '../lib/world-use-case.js';
 import { serverSpecFailure } from '../lib/server-spec.js';
+import { serverReads } from '../lib/server-reads.js';
 import { sendRuntimeUnavailable } from '../lib/runtime-unavailable.js';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { AuditActionEnum } from '@minecraft-docker/shared';
@@ -180,6 +171,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
   // One instance for the app's lifetime: its 10s TTL cache lives on it (#764).
   // Default timeouts: RCON 2s, docker stats 3s (it samples twice, often ~2s).
+  const reads = serverReads(fastify.container);
   const serverSummaries = fastify.container.serverSummariesUseCase();
 
   /**
@@ -199,18 +191,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (request, reply) => {
     try {
-      // Get all servers (both configured and running containers)
-      const serverNames = await getAllServersAsync();
-      const servers: ServerSummary[] = await Promise.all(serverNames.map(async (serverName) => {
-        const info = await getServerInfoFromConfigAsync(serverName);
-        return {
-          name: info.name,
-          container: info.container,
-          status: info.status,
-          health: info.health,
-          hostname: info.hostname,
-        };
-      }));
+      const servers = await reads.list();
 
       if (request.query.include === 'summary') {
         const summary = await serverSummaries.execute(servers);
@@ -262,11 +243,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       // Send status update for all servers
       const sendAllStatuses = async () => {
-        const serverNames = await getAllServersAsync();
-        for (const name of serverNames) {
-          const containerName = `mc-${name}`;
-          const dockerStatus = await getContainerStatusAsync(containerName);
-          const dockerHealth = await getContainerHealthAsync(containerName);
+        for (const { name, status: dockerStatus, health: dockerHealth } of await reads.statuses()) {
           stream.send('server-status', {
             serverName: name,
             status: mapContainerStatus(dockerStatus),
@@ -289,18 +266,14 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
     // Standard JSON response (non-streaming)
     try {
-      const serverNames = await getAllServersAsync();
-      const statuses = await Promise.all(serverNames.map(async (name) => {
-        const containerName = `mc-${name}`;
-        const dockerStatus = await getContainerStatusAsync(containerName);
-        const dockerHealth = await getContainerHealthAsync(containerName);
+      const statuses = (await reads.statuses()).map(({ name, status: dockerStatus, health: dockerHealth }) => {
         return {
           serverName: name,
           status: mapContainerStatus(dockerStatus),
           health: mapHealthStatus(dockerHealth),
           timestamp: new Date().toISOString(),
         };
-      }));
+      });
 
       return reply.send(statuses);
     } catch (error) {
@@ -330,36 +303,13 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const { name } = request.params;
 
     try {
-      // Check if server exists (either as container or config)
-      if (!(await serverExistsAsync(name))) {
+      const server = await reads.detail(name);
+      if (!server) {
         return reply.code(404).send({
           error: 'NotFound',
           message: `Server '${name}' not found`,
         });
       }
-
-      const info = await getServerDetailedInfo(name);
-
-      // Get playit domain for this server
-      const playitDomain = getServerPlayitDomain(name);
-
-      const server: ServerDetail = {
-        name: info.name,
-        container: info.container,
-        status: info.status,
-        health: info.health,
-        hostname: info.hostname,
-        type: info.type,
-        version: info.version,
-        memory: info.memory,
-        uptime: info.uptime,
-        uptimeSeconds: info.uptimeSeconds,
-        players: info.players,
-        stats: info.stats,
-        worldName: info.worldName,
-        worldSize: info.worldSize,
-        playitDomain,
-      };
 
       return reply.send({ server });
     } catch (error) {
@@ -393,8 +343,8 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const { follow = false, interval = 5000 } = request.query;
     const containerName = `mc-${name}`;
 
-    // Check if server exists first (before SSE mode check)
-    if (!(await serverExistsAsync(name))) {
+    // Resolve before SSE commits the response headers.
+    if (!(await reads.exists(name))) {
       return reply.code(404).send({
         error: 'NotFound',
         message: `Server '${name}' not found`,
@@ -408,8 +358,9 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       // Send status update
       const sendStatus = async () => {
-        const dockerStatus = await getContainerStatusAsync(containerName);
-        const dockerHealth = await getContainerHealthAsync(containerName);
+        const state = await reads.status(containerName);
+        if (!state) return stream.end();
+        const { status: dockerStatus, health: dockerHealth } = state;
         stream.send('server-status', {
           serverName: name,
           status: mapContainerStatus(dockerStatus),
@@ -431,8 +382,9 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
     // Standard JSON response (non-streaming)
     try {
-      const dockerStatus = await getContainerStatusAsync(containerName);
-      const dockerHealth = await getContainerHealthAsync(containerName);
+      const state = await reads.status(containerName);
+      if (!state) return reply.code(404).send({ error: 'NotFound', message: 'Server not found' });
+      const { status: dockerStatus, health: dockerHealth } = state;
       const status = mapContainerStatus(dockerStatus);
       const health = mapHealthStatus(dockerHealth);
 
@@ -541,7 +493,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const containerName = `mc-${name}`;
 
     try {
-      if (!(await containerExistsAsync(containerName))) {
+      if (!(await reads.workloadExists(containerName))) {
         return reply.code(404).send({
           error: 'NotFound',
           message: `Server '${name}' not found`,
@@ -551,7 +503,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       // SSE streaming mode
       if (follow) {
         // Read the backlog before the stream opens: a failure still answers 500
-        const initialLogs = await getContainerLogsAsync(containerName, lines);
+        const initialLogs = await reads.logs(containerName, lines);
         const stream = openSse(request, reply, { 'Access-Control-Allow-Origin': '*' });
         if (!stream) return reply;
 
@@ -576,7 +528,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       }
 
       // Standard JSON response (non-streaming)
-      const logs = await getContainerLogsAsync(containerName, lines);
+      const logs = await reads.logs(containerName, lines);
 
       return reply.send({
         logs,
@@ -613,7 +565,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const containerName = `mc-${name}`;
 
     try {
-      if (!(await containerExistsAsync(containerName))) {
+      if (!(await reads.workloadExists(containerName))) {
         return reply.code(404).send({
           error: 'NotFound',
           message: `Server '${name}' not found`,
@@ -622,6 +574,9 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       // stdout only, whatever the exit code; a failed spawn is an empty output
       const result = await runRcon(fastify.container.serverConsole(), containerName, command);
+      if (fastify.container.runtimeKind === 'kubernetes' && result?.exitCode !== 0) {
+        return reply.code(503).send({ error: 'ServiceUnavailable', message: 'Server console unavailable' });
+      }
       if (!result) throw new Error(`RCON command timed out after ${RCON_TIMEOUT_MS} ms`);
       const output = result.stdout.trim();
 
