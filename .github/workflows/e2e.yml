@@ -23,6 +23,14 @@ jobs:
     # Pinned: Playwright does not support chromium on ubuntu-latest (26.04) (#876)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      E2E_API_URL: http://127.0.0.1:5001
+      E2E_BASE_URL: http://127.0.0.1:5000
+      E2E_ADMIN_EMAIL: e2e-admin@example.test
+      E2E_ADMIN_PASSWORD: e2e-only-admin-password
+      E2E_SERVER_NAME: e2e-fixture
+      BETTER_AUTH_SECRET: e2e-only-secret-not-for-production-0123456789
+      DO_NOT_TRACK: '1'
 
     steps:
       - name: Checkout
@@ -34,7 +42,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -50,26 +58,40 @@ jobs:
       - name: Install PM2 globally
         run: npm install -g pm2
 
-      - name: Create platform directory structure
+      - name: Initialize disposable platform and console user
         run: |
-          mkdir -p ~/minecraft-servers/platform
-          mkdir -p ~/minecraft-servers/platform/logs
+          platform_root="$RUNNER_TEMP/mcctl-e2e"
+          cli="$GITHUB_WORKSPACE/platform/services/cli/dist/index.js"
+          node "$cli" init --root "$platform_root" --skip-validation --host-ip 127.0.0.1 \
+            --no-playit --no-tailscale --no-telemetry
+          docker network inspect minecraft-net > /dev/null
+          node "$cli" console user add "$E2E_ADMIN_EMAIL" --role admin \
+            --password "$E2E_ADMIN_PASSWORD" --root "$platform_root"
+          {
+            echo "E2E_MCCTL_ROOT=$platform_root"
+            echo "E2E_PLATFORM_ENV=$platform_root/.env"
+          } >> "$GITHUB_ENV"
+
+      - name: Start Minecraft router
+        working-directory: ${{ env.E2E_MCCTL_ROOT }}
+        run: docker compose up -d router
 
       - name: Generate ecosystem config
         run: |
-          cat > ~/minecraft-servers/platform/ecosystem.config.cjs << 'EOF'
+          cat > "$E2E_MCCTL_ROOT/ecosystem.config.cjs" << 'EOF'
           module.exports = {
             apps: [
               {
                 name: 'mcctl-api',
                 script: '${{ github.workspace }}/platform/services/mcctl-api/dist/index.js',
-                cwd: '${{ github.workspace }}/platform',
+                cwd: process.env.E2E_MCCTL_ROOT,
+                node_args: ['--require', '${{ github.workspace }}/e2e/fixtures/mojang-profile.cjs'],
                 env: {
                   NODE_ENV: 'production',
                   PORT: 5001,
-                  HOST: '0.0.0.0',
-                  MCCTL_ROOT: '${{ github.workspace }}/platform',
-                  MCCTL_JWT_SECRET: 'test-secret-for-e2e',
+                  HOST: '127.0.0.1',
+                  MCCTL_ROOT: process.env.E2E_MCCTL_ROOT,
+                  SWAGGER_ENABLED: 'true',
                   // The specs call the API without credentials (#876)
                   AUTH_MODE: 'disabled',
                 },
@@ -83,15 +105,14 @@ jobs:
                 name: 'mcctl-console',
                 // .bin/next is a shell shim; PM2 runs scripts with node (#876)
                 script: 'node_modules/next/dist/bin/next',
-                args: 'start -p 5000',
+                args: 'start --hostname 127.0.0.1 -p 5000',
                 cwd: '${{ github.workspace }}/platform/services/mcctl-console',
                 env: {
                   NODE_ENV: 'production',
                   PORT: 5000,
-                  NEXT_PUBLIC_API_URL: 'http://localhost:5001',
-                  DO_NOT_TRACK: '1',
-                  // Better Auth rejects its default secret in production (#876)
-                  BETTER_AUTH_SECRET: 'e2e-only-secret-not-for-production-0123456789',
+                  MCCTL_ROOT: process.env.E2E_MCCTL_ROOT,
+                  MCCTL_API_URL: process.env.E2E_API_URL,
+                  BETTER_AUTH_BASE_URL: process.env.E2E_BASE_URL,
                 },
                 instances: 1,
                 exec_mode: 'fork',
@@ -105,13 +126,13 @@ jobs:
 
       - name: Start services via PM2
         run: |
-          pm2 start ~/minecraft-servers/platform/ecosystem.config.cjs
+          pm2 start "$E2E_MCCTL_ROOT/ecosystem.config.cjs"
           pm2 list
 
       - name: Wait for services to be ready
         run: |
           echo "Waiting for mcctl-api..."
-          timeout 60 bash -c 'until curl -s http://localhost:5001/health > /dev/null; do sleep 2; done' || {
+          timeout 60 bash -c 'until curl -fsS "$E2E_API_URL/health" > /dev/null; do sleep 2; done' || {
             echo "mcctl-api health check failed"
             pm2 logs mcctl-api --lines 50 --nostream
             exit 1
@@ -119,25 +140,27 @@ jobs:
           echo "mcctl-api is ready"
 
           echo "Waiting for mcctl-console..."
-          timeout 60 bash -c 'until curl -s http://localhost:5000 > /dev/null; do sleep 2; done' || {
+          timeout 60 bash -c 'until curl -fsS "$E2E_BASE_URL/login" > /dev/null; do sleep 2; done' || {
             echo "mcctl-console health check failed"
             pm2 logs mcctl-console --lines 50 --nostream
             exit 1
           }
           echo "mcctl-console is ready"
 
+      - name: Create the server fixture
+        run: |
+          curl --fail-with-body --json \
+            "{\"name\":\"$E2E_SERVER_NAME\",\"type\":\"VANILLA\",\"version\":\"1.21.1\",\"autoStart\":false}" \
+            "$E2E_API_URL/api/servers"
+
       - name: Run E2E tests
         working-directory: e2e
         # A step timeout fails the step, so the failure steps below still run.
         # The job timeout would cancel the run instead, and failure() is false then (#876).
-        timeout-minutes: 25
+        timeout-minutes: 22
         run: pnpm test
         env:
-          CI: true
-          E2E_API_URL: http://localhost:5001
-          E2E_BASE_URL: http://localhost:5000
-          E2E_SKIP_SERVICE_START: true
-          E2E_API_ONLY: true
+          E2E_SKIP_SERVICE_START: 'true'
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
@@ -179,8 +202,8 @@ jobs:
           FAILED_COUNT=$(find e2e/test-results -name "*.json" -exec cat {} \; 2>/dev/null | { grep -c '"status":"failed"' || true; })
           echo "failed_count=${FAILED_COUNT:-0}" >> "$GITHUB_OUTPUT"
 
-      - name: Create bug issue on failure
-        if: failure()
+      - name: Create bug issue on scheduled failure
+        if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}

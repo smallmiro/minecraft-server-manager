@@ -192,12 +192,13 @@ test.describe('API Endpoints', () => {
     });
   });
 
-  test.describe('Console Health API', () => {
-    test('should return 200 OK from console health endpoint', async ({ request }) => {
-      const consoleURL = E2E_BASE_URL;
-      const response = await request.get(`${consoleURL}/api/health`);
+  test.describe('Console readiness', () => {
+    test('should serve the session endpoint without an active session', async ({ request }) => {
+      // This is the same readiness endpoint checked by mcctl console service.
+      const response = await request.get(`${E2E_BASE_URL}/api/auth/get-session`);
 
       expect(response.status()).toBe(200);
+      expect(await response.json()).toBeNull();
     });
   });
 });

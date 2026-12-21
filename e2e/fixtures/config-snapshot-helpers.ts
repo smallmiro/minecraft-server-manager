@@ -83,12 +83,12 @@ export interface ConfigSnapshotScheduleListResponse {
 
 /**
  * Create a config snapshot for a given server via API.
- * Returns the created snapshot or null if server not found.
+ * Throws when the target server does not exist or the request fails.
  */
 export async function createConfigSnapshotViaApi(
   serverName: string,
   description?: string
-): Promise<ConfigSnapshotItem | null> {
+): Promise<ConfigSnapshotItem> {
   const response = await fetch(
     `${API_BASE_URL}/api/servers/${encodeURIComponent(serverName)}/config-snapshots`,
     {
@@ -97,10 +97,6 @@ export async function createConfigSnapshotViaApi(
       body: JSON.stringify({ description }),
     }
   );
-
-  if (response.status === 404) {
-    return null;
-  }
 
   if (!response.ok) {
     throw new Error(`Failed to create snapshot: ${response.status} ${await response.text()}`);
@@ -314,18 +310,22 @@ export async function deleteScheduleViaApi(scheduleId: string): Promise<boolean>
 // ============================================================
 
 /**
- * Get the first available server name from the API.
- * Returns null if no servers are configured.
+ * Resolve the configured fixture, or the first available server for local runs.
  */
 export async function getFirstServerName(): Promise<string | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/servers`);
-    if (!response.ok) return null;
-    const body = await response.json() as { servers: Array<{ name: string }> };
-    return body.servers[0]?.name ?? null;
-  } catch {
-    return null;
+  const fixture = process.env.E2E_SERVER_NAME;
+  const response = await fetch(`${API_BASE_URL}/api/servers`);
+  if (!response.ok) {
+    throw new Error(`Failed to list fixture servers: ${response.status} ${await response.text()}`);
   }
+  const body = await response.json() as { servers: Array<{ name: string }> };
+  if (fixture) {
+    if (!body.servers.some(({ name }) => name === fixture)) {
+      throw new Error(`E2E_SERVER_NAME '${fixture}' was not found on the test API`);
+    }
+    return fixture;
+  }
+  return body.servers[0]?.name ?? null;
 }
 
 /**

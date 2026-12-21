@@ -133,22 +133,6 @@ test.describe('Servers API', () => {
       expect(body.success).toBe(false);
     });
 
-    test('should return correct response structure', async ({ request }) => {
-      const listResponse = await request.get(`${API_BASE_URL}/api/servers`);
-      const listBody = await listResponse.json();
-
-      if (listBody.servers.length > 0) {
-        const serverName = listBody.servers[0].name;
-        const response = await request.post(`${API_BASE_URL}/api/servers/${serverName}/start`);
-
-        const body = await response.json();
-        expect(body).toHaveProperty('success');
-        expect(body).toHaveProperty('server');
-        expect(body).toHaveProperty('action', 'start');
-        expect(body).toHaveProperty('timestamp');
-      }
-    });
-
     test('should validate server name format', async ({ request }) => {
       const response = await request.post(`${API_BASE_URL}/api/servers/invalid@name!/start`);
 
@@ -188,22 +172,6 @@ test.describe('Servers API', () => {
       expect(body).toHaveProperty('server');
       expect(body).toHaveProperty('action', 'stop');
     });
-
-    test('should return correct response structure', async ({ request }) => {
-      const listResponse = await request.get(`${API_BASE_URL}/api/servers`);
-      const listBody = await listResponse.json();
-
-      if (listBody.servers.length > 0) {
-        const serverName = listBody.servers[0].name;
-        const response = await request.post(`${API_BASE_URL}/api/servers/${serverName}/stop`);
-
-        const body = await response.json();
-        expect(body).toHaveProperty('success');
-        expect(body).toHaveProperty('server');
-        expect(body).toHaveProperty('action', 'stop');
-        expect(body).toHaveProperty('timestamp');
-      }
-    });
   });
 
   test.describe('POST /api/servers/:name/restart - Restart Server', () => {
@@ -215,22 +183,35 @@ test.describe('Servers API', () => {
       const body = await response.json();
       expect(body.success).toBe(false);
     });
+  });
 
-    test('should return correct response structure', async ({ request }) => {
-      const listResponse = await request.get(`${API_BASE_URL}/api/servers`);
-      const listBody = await listResponse.json();
-
-      if (listBody.servers.length > 0) {
-        const serverName = listBody.servers[0].name;
-        const response = await request.post(`${API_BASE_URL}/api/servers/${serverName}/restart`);
-
-        const body = await response.json();
-        expect(body).toHaveProperty('success');
-        expect(body).toHaveProperty('server');
-        expect(body).toHaveProperty('action', 'restart');
-        expect(body).toHaveProperty('timestamp');
-      }
+  test('should start, restart and stop a disposable server', async ({ request }) => {
+    // Start may pull the image, and the Minecraft template allows a 90-second shutdown.
+    const actionTimeout = 100_000;
+    test.setTimeout(3 * actionTimeout + 30_000);
+    const name = `e2elifecycle${Date.now()}`;
+    const created = await request.post(`${API_BASE_URL}/api/servers`, {
+      data: { name, type: 'VANILLA', version: '1.21.1', memory: '2G', autoStart: false },
     });
+    expect(created.status(), await created.text()).toBe(201);
+
+    try {
+      for (const action of ['start', 'restart', 'stop']) {
+        const response = await request.post(`${API_BASE_URL}/api/servers/${name}/${action}`, {
+          timeout: actionTimeout,
+        });
+        expect(response.status(), await response.text()).toBe(200);
+        expect(await response.json()).toMatchObject({
+          success: true,
+          server: name,
+          action,
+          timestamp: expect.any(String),
+        });
+      }
+    } finally {
+      const cleanup = await request.delete(`${API_BASE_URL}/api/servers/${name}?deleteWorld=true`);
+      expect(cleanup.status(), await cleanup.text()).toBe(200);
+    }
   });
 
   test.describe('GET /api/servers/:name/logs - Server Logs', () => {
@@ -403,50 +384,40 @@ test.describe('Servers API', () => {
     });
 
     test('should accept valid server configuration', async ({ request }) => {
-      const uniqueName = `e2etest${Date.now()}`;
+      const name = `e2etest${Date.now()}`;
       const response = await request.post(`${API_BASE_URL}/api/servers`, {
-        data: {
-          name: uniqueName,
-          type: 'PAPER',
-          version: '1.21.1',
-          memory: '2G',
-        },
+        data: { name, type: 'PAPER', version: '1.21.1', memory: '2G', autoStart: false },
       });
 
-      // Should succeed or fail gracefully
-      expect([200, 201, 400, 500]).toContain(response.status());
+      expect(response.status(), await response.text()).toBe(201);
 
-      if (response.status() === 200 || response.status() === 201) {
-        const body = await response.json();
-        expect(body).toHaveProperty('success', true);
-        expect(body).toHaveProperty('server');
-        expect(body.server).toHaveProperty('name', uniqueName);
-
-        // Cleanup: delete the created server
-        await request.delete(`${API_BASE_URL}/api/servers/${uniqueName}?removeData=true`);
+      try {
+        const detail = await request.get(`${API_BASE_URL}/api/servers/${name}`);
+        expect(detail.status()).toBe(200);
+        const body = await detail.json();
+        expect(body.server).toMatchObject({ name, type: 'PAPER', version: '1.21.1', memory: '2G' });
+      } finally {
+        const cleanup = await request.delete(`${API_BASE_URL}/api/servers/${name}?deleteWorld=true`);
+        expect(cleanup.status(), await cleanup.text()).toBe(200);
       }
     });
 
     test('should return correct response structure on success', async ({ request }) => {
-      const uniqueName = `e2etest${Date.now()}`;
+      const name = `e2etest${Date.now()}`;
       const response = await request.post(`${API_BASE_URL}/api/servers`, {
-        data: {
-          name: uniqueName,
-          type: 'PAPER',
-          version: '1.21.1',
-        },
+        data: { name, type: 'VANILLA', version: '1.21.1', autoStart: false },
       });
 
-      if (response.status() === 200 || response.status() === 201) {
-        const body = await response.json();
-        expect(body).toHaveProperty('success');
-        expect(body).toHaveProperty('server');
-        expect(body).toHaveProperty('message');
-        expect(body.server).toHaveProperty('name');
-        expect(body.server).toHaveProperty('container');
+      expect(response.status(), await response.text()).toBe(201);
 
-        // Cleanup
-        await request.delete(`${API_BASE_URL}/api/servers/${uniqueName}?removeData=true`);
+      try {
+        expect(await response.json()).toEqual({
+          success: true,
+          server: { name, container: `mc-${name}`, status: 'created' },
+        });
+      } finally {
+        const cleanup = await request.delete(`${API_BASE_URL}/api/servers/${name}?deleteWorld=true`);
+        expect(cleanup.status(), await cleanup.text()).toBe(200);
       }
     });
   });
@@ -477,43 +448,26 @@ test.describe('Servers API', () => {
       expect(response.status()).toBe(400);
     });
 
-    test('should accept removeData query parameter', async ({ request }) => {
-      // Create a test server first
-      const uniqueName = `e2edelete${Date.now()}`;
-      const createResponse = await request.post(`${API_BASE_URL}/api/servers`, {
-        data: { name: uniqueName, type: 'PAPER', version: '1.21.1' },
+    for (const deleteWorld of [false, true]) {
+      test(`should delete a configured server ${deleteWorld ? 'with deleteWorld=true' : 'with default options'}`, async ({ request }) => {
+        const name = `e2edelete${Date.now()}`;
+        const created = await request.post(`${API_BASE_URL}/api/servers`, {
+          data: { name, type: 'VANILLA', version: '1.21.1', autoStart: false },
+        });
+        expect(created.status(), await created.text()).toBe(201);
+
+        const query = deleteWorld ? '?deleteWorld=true' : '';
+        const response = await request.delete(`${API_BASE_URL}/api/servers/${name}${query}`);
+        expect(response.status(), await response.text()).toBe(200);
+        expect(await response.json()).toMatchObject({
+          success: true,
+          server: name,
+          message: 'Server deleted successfully',
+        });
+
+        const detail = await request.get(`${API_BASE_URL}/api/servers/${name}`);
+        expect(detail.status()).toBe(404);
       });
-
-      if (createResponse.status() === 200 || createResponse.status() === 201) {
-        // Delete with removeData=true
-        const response = await request.delete(`${API_BASE_URL}/api/servers/${uniqueName}?removeData=true`);
-
-        expect([200, 400, 500]).toContain(response.status());
-
-        if (response.status() === 200) {
-          const body = await response.json();
-          expect(body).toHaveProperty('success', true);
-          expect(body).toHaveProperty('message');
-        }
-      }
-    });
-
-    test('should return correct response structure on delete', async ({ request }) => {
-      // Create a test server first
-      const uniqueName = `e2edelstruct${Date.now()}`;
-      const createResponse = await request.post(`${API_BASE_URL}/api/servers`, {
-        data: { name: uniqueName, type: 'PAPER', version: '1.21.1' },
-      });
-
-      if (createResponse.status() === 200 || createResponse.status() === 201) {
-        const response = await request.delete(`${API_BASE_URL}/api/servers/${uniqueName}`);
-
-        if (response.status() === 200) {
-          const body = await response.json();
-          expect(body).toHaveProperty('success');
-          expect(body).toHaveProperty('message');
-        }
-      }
-    });
+    }
   });
 });

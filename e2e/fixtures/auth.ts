@@ -1,102 +1,50 @@
-import { test as base, expect, Page, BrowserContext } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import { E2E_BASE_URL } from '../env';
 
-/**
- * Test credentials for E2E tests.
- * These should match the default credentials in mcctl-api.
- */
 export const TEST_CREDENTIALS = {
-  valid: {
-    username: 'admin',
-    password: 'admin',
+  get valid() {
+    const email = process.env.E2E_ADMIN_EMAIL;
+    const password = process.env.E2E_ADMIN_PASSWORD;
+    if (!email || !password) {
+      throw new Error('Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD for the disposable console user.');
+    }
+    return { email, password };
   },
   invalid: {
-    username: 'invalid-user',
+    email: 'invalid-user@example.test',
     password: 'wrong-password',
   },
 };
 
-/**
- * Custom test fixtures for authenticated tests.
- */
-export interface AuthFixtures {
-  /** Page that is already logged in */
-  authenticatedPage: Page;
-  /** Browser context with authentication state */
-  authenticatedContext: BrowserContext;
-}
-
-/**
- * Helper function to perform login.
- */
-export async function performLogin(
-  page: Page,
-  username: string,
-  password: string
-): Promise<void> {
+export async function performLogin(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/login');
-
-  // Wait for the login form to be visible
-  await page.waitForSelector('[data-testid="login-form"]', { timeout: 10000 }).catch(() => {
-    // Fallback: wait for form elements if data-testid is not present
-    return page.waitForSelector('input[name="username"]', { timeout: 10000 });
-  });
-
-  // Fill in credentials
-  await page.fill('input[name="username"]', username);
-  await page.fill('input[name="password"]', password);
-
-  // Click submit button
-  await page.click('button[type="submit"]');
+  await page.getByLabel(/^Email\b/).fill(email);
+  await page.getByLabel(/^Password\b/).fill(password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 }
 
-/**
- * Extended test with authentication fixtures.
- */
-export const test = base.extend<AuthFixtures>({
-  /**
-   * Provides a page that is already logged in.
-   */
-  authenticatedPage: async ({ browser }, use) => {
-    // Create a new context for isolation
-    const context = await browser.newContext();
-    const page = await context.newPage();
+type AdminStorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-    // Perform login
-    await performLogin(page, TEST_CREDENTIALS.valid.username, TEST_CREDENTIALS.valid.password);
+export const test = base.extend<{ authenticatedPage: Page }, { adminStorageState: AdminStorageState }>({
+  adminStorageState: [async ({ browser }, use) => {
+    const { email, password } = TEST_CREDENTIALS.valid;
+    const context = await browser.newContext({ baseURL: E2E_BASE_URL });
+    let storageState: AdminStorageState;
+    try {
+      const page = await context.newPage();
+      await performLogin(page, email, password);
+      await expect(page).toHaveURL(/\/dashboard$/);
+      storageState = await context.storageState();
+    } finally {
+      await context.close();
+    }
+    await use(storageState);
+  }, { scope: 'worker' }],
 
-    // Wait for successful login (redirect to dashboard or home)
-    await expect(page).not.toHaveURL(/\/login/);
+  // Reuse the login session without sharing browser contexts or hitting the sign-in rate limit.
+  storageState: ({ adminStorageState }, use) => use(adminStorageState),
 
-    // Provide the authenticated page to the test
-    await use(page);
-
-    // Cleanup
-    await context.close();
-  },
-
-  /**
-   * Provides a browser context with authentication state.
-   */
-  authenticatedContext: async ({ browser }, use) => {
-    // Create a new context
-    const context = await browser.newContext();
-    const page = await context.newPage();
-
-    // Perform login
-    await performLogin(page, TEST_CREDENTIALS.valid.username, TEST_CREDENTIALS.valid.password);
-
-    // Wait for successful login
-    await expect(page).not.toHaveURL(/\/login/);
-
-    // Close the setup page but keep the context
-    await page.close();
-
-    // Provide the authenticated context to the test
-    await use(context);
-
-    // Cleanup
-    await context.close();
-  },
+  authenticatedPage: ({ page }, use) => use(page),
 });
 
 export { expect };

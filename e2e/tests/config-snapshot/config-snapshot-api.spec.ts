@@ -12,7 +12,6 @@ import {
   toggleScheduleViaApi,
   deleteScheduleViaApi,
   getFirstServerName,
-  isApiReachable,
   cleanupSnapshots,
   cleanupSchedules,
   assertSnapshotStructure,
@@ -31,7 +30,7 @@ const API_BASE_URL = E2E_API_URL;
  * - Schedule CRUD (create, list, get, update, toggle, delete)
  *
  * These tests are designed to be idempotent and clean up after themselves.
- * They gracefully skip when the API or test server is not available.
+ * Server-specific tests require a configured disposable server.
  */
 test.describe('Config Snapshot API', () => {
   // ============================================================
@@ -53,7 +52,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/servers/:name/config-snapshots returns list with correct structure', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -73,7 +72,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/servers/:name/config-snapshots supports limit and offset', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -89,7 +88,7 @@ test.describe('Config Snapshot API', () => {
     test('POST /api/servers/:name/config-snapshots creates a snapshot', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -127,7 +126,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/servers/:name/config-snapshots/:id returns snapshot detail', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -135,10 +134,6 @@ test.describe('Config Snapshot API', () => {
 
       try {
         const created = await createConfigSnapshotViaApi(serverName, 'detail test');
-        if (!created) {
-          test.skip();
-          return;
-        }
         createdIds.push(created.id);
 
         const fetched = await getConfigSnapshotViaApi(serverName, created.id);
@@ -154,7 +149,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/servers/:name/config-snapshots/:id returns 404 for unknown id', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -167,15 +162,11 @@ test.describe('Config Snapshot API', () => {
     test('DELETE /api/servers/:name/config-snapshots/:id deletes a snapshot', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
       const created = await createConfigSnapshotViaApi(serverName, 'delete test');
-      if (!created) {
-        test.skip();
-        return;
-      }
 
       const deleted = await deleteConfigSnapshotViaApi(serverName, created.id);
       expect(deleted).toBe(true);
@@ -188,7 +179,7 @@ test.describe('Config Snapshot API', () => {
     test('DELETE /api/servers/:name/config-snapshots/:id returns 404 for unknown id', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -201,16 +192,12 @@ test.describe('Config Snapshot API', () => {
     test('full CRUD lifecycle: create → list → get → delete', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
       // Step 1: Create snapshot
       const created = await createConfigSnapshotViaApi(serverName, 'CRUD lifecycle test');
-      if (!created) {
-        test.skip();
-        return;
-      }
 
       try {
         assertSnapshotStructure(created);
@@ -251,7 +238,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/config-snapshots/:id1/diff/:id2 returns diff structure', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -260,17 +247,9 @@ test.describe('Config Snapshot API', () => {
       try {
         // Create two snapshots to compare
         const snap1 = await createConfigSnapshotViaApi(serverName, 'diff base');
-        if (!snap1) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap1.id);
 
         const snap2 = await createConfigSnapshotViaApi(serverName, 'diff compare');
-        if (!snap2) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap2.id);
 
         const diff = await diffConfigSnapshotsViaApi(snap1.id, snap2.id);
@@ -301,7 +280,7 @@ test.describe('Config Snapshot API', () => {
     test('diff between identical snapshots shows no changes', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -309,10 +288,6 @@ test.describe('Config Snapshot API', () => {
 
       try {
         const snap1 = await createConfigSnapshotViaApi(serverName, 'identical base');
-        if (!snap1) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap1.id);
 
         // Diff a snapshot with itself - should show no changes
@@ -330,7 +305,7 @@ test.describe('Config Snapshot API', () => {
     test('each change entry has required fields', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -339,10 +314,6 @@ test.describe('Config Snapshot API', () => {
       try {
         const snap1 = await createConfigSnapshotViaApi(serverName, 'change check base');
         const snap2 = await createConfigSnapshotViaApi(serverName, 'change check compare');
-        if (!snap1 || !snap2) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap1.id, snap2.id);
 
         const diff = await diffConfigSnapshotsViaApi(snap1.id, snap2.id);
@@ -367,7 +338,7 @@ test.describe('Config Snapshot API', () => {
     test('POST /api/servers/:name/config-snapshots/:id/restore restores with safety snapshot', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -375,10 +346,6 @@ test.describe('Config Snapshot API', () => {
 
       try {
         const snap = await createConfigSnapshotViaApi(serverName, 'restore base');
-        if (!snap) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap.id);
 
         const result = await restoreConfigSnapshotViaApi(serverName, snap.id, {
@@ -403,7 +370,7 @@ test.describe('Config Snapshot API', () => {
     test('POST /api/servers/:name/config-snapshots/:id/restore without safety snapshot', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -411,10 +378,6 @@ test.describe('Config Snapshot API', () => {
 
       try {
         const snap = await createConfigSnapshotViaApi(serverName, 'restore no safety');
-        if (!snap) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap.id);
 
         const result = await restoreConfigSnapshotViaApi(serverName, snap.id, {
@@ -432,7 +395,7 @@ test.describe('Config Snapshot API', () => {
     test('POST /api/servers/:name/config-snapshots/:id/restore returns 404 for unknown snapshot', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -469,7 +432,7 @@ test.describe('Config Snapshot API', () => {
     test('POST /api/config-snapshot-schedules creates a schedule', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -499,7 +462,7 @@ test.describe('Config Snapshot API', () => {
     test('POST /api/config-snapshot-schedules validates cron expression', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -519,7 +482,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/config-snapshot-schedules/:id returns schedule detail', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -546,7 +509,7 @@ test.describe('Config Snapshot API', () => {
     test('GET /api/config-snapshot-schedules filters by serverName', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -576,7 +539,7 @@ test.describe('Config Snapshot API', () => {
     test('PATCH /api/config-snapshot-schedules/:id/toggle disables a schedule', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -604,7 +567,7 @@ test.describe('Config Snapshot API', () => {
     test('PATCH /api/config-snapshot-schedules/:id/toggle enables a schedule', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -639,7 +602,7 @@ test.describe('Config Snapshot API', () => {
     test('DELETE /api/config-snapshot-schedules/:id deletes a schedule', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -669,7 +632,7 @@ test.describe('Config Snapshot API', () => {
     test('full schedule lifecycle: create → list → toggle → delete', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -723,7 +686,7 @@ test.describe('Config Snapshot API', () => {
     test('snapshot response matches OpenAPI schema fields', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -731,10 +694,6 @@ test.describe('Config Snapshot API', () => {
 
       try {
         const snap = await createConfigSnapshotViaApi(serverName, 'schema validation');
-        if (!snap) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap.id);
 
         // Validate all required fields are present and have correct types
@@ -764,7 +723,7 @@ test.describe('Config Snapshot API', () => {
     test('schedule response matches OpenAPI schema fields', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -797,7 +756,7 @@ test.describe('Config Snapshot API', () => {
     test('list response has consistent total count', async () => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 
@@ -806,10 +765,6 @@ test.describe('Config Snapshot API', () => {
       try {
         // Create a snapshot so there is something to list
         const snap = await createConfigSnapshotViaApi(serverName, 'consistency check');
-        if (!snap) {
-          test.skip();
-          return;
-        }
         createdIds.push(snap.id);
 
         // Fetch twice to check consistency
@@ -832,7 +787,7 @@ test.describe('Config Snapshot API', () => {
     test('config-snapshots list endpoint returns JSON content-type', async ({ request }) => {
       const serverName = await getFirstServerName();
       if (!serverName) {
-        test.skip();
+        test.skip(true, 'No disposable server is configured for snapshot testing');
         return;
       }
 

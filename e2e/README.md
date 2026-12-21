@@ -12,7 +12,7 @@ These tests verify the complete user journey through the web console, including:
 
 ## Prerequisites
 
-1. **Node.js 20+** and **pnpm** installed
+1. **Node.js 22+** and **pnpm** installed
 2. **PM2** installed globally (or as a dev dependency)
 3. **Services built**: Run `pnpm build` from the project root
 
@@ -28,6 +28,10 @@ npm install -g pm2
 
 # Initialize console service (generates ecosystem.config.cjs)
 mcctl console init
+
+# Set credentials for the admin on the disposable test instance
+export E2E_ADMIN_EMAIL='<test-admin-email>'
+export E2E_ADMIN_PASSWORD='<test-admin-password>'
 
 # Run tests (point at a disposable test instance, never your live one)
 cd e2e
@@ -55,6 +59,9 @@ E2E_BASE_URL=http://<test-console-host>:<port> E2E_API_URL=http://<test-api-host
 |----------|---------|-------------|
 | `E2E_BASE_URL` | none (required) | Console URL |
 | `E2E_API_URL` | none (required) | API URL |
+| `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` | none (required for authenticated browser tests) | Credentials of an admin on the disposable console |
+| `E2E_SERVER_NAME` | first server returned by the API | Name of a disposable server to use for tests that need one |
+| `E2E_MCCTL_ROOT` | none (CLI snapshot specs skip without it) | Local platform root shared by the API and the built CLI |
 | `E2E_SKIP_SERVICE_START` | `false` | Skip PM2 service startup |
 | `E2E_STOP_SERVICES` | `false` | Stop services after tests |
 | `E2E_PLATFORM_ENV` | none (`platform-settings.spec.ts` skips without it) | Platform `.env` of the API under test; the spec writes it and restores it afterwards |
@@ -200,17 +207,8 @@ pm2 logs mcctl-console
 
 ## CI/CD
 
-Tests run automatically on:
-- Push to `main` or `develop`
-- Pull requests to `main` or `develop`
-
-The GitHub Actions workflow:
-1. Builds all packages
-2. Installs PM2 and Playwright
-3. Generates ecosystem config
-4. Starts services via PM2
-5. Runs tests
-6. Uploads test reports on failure
+The E2E Tests workflow runs daily on the default branch and supports manual dispatch.
+It initializes a disposable platform, starts the router and PM2 services, creates a console admin and a stopped server, and runs the API, CLI, and Chromium specs. Playwright reports and test results are uploaded when available.
 
 ## Troubleshooting
 
@@ -228,6 +226,6 @@ The GitHub Actions workflow:
 
 ### Authentication tests fail
 
-1. Ensure default credentials (admin/admin) work
-2. Check if `users.yaml` exists in platform directory
-3. Verify API is responding: `curl http://localhost:5001/health`
+1. Verify that `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` match the disposable console administrator.
+2. Check that the CLI and console use the same platform root and authentication database.
+3. Verify that the console responds at `$E2E_BASE_URL/login`.
