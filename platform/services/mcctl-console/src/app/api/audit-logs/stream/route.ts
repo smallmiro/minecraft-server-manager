@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 import { NextRequest } from 'next/server';
 import { getServerSession } from '@/lib/auth';
 import { headers } from 'next/headers';
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
       return new Response('Unauthorized', { status: 401 });
     }
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
 
     // Connect to mcctl-api SSE endpoint

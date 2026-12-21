@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 /**
  * World Zip Upload BFF Route (Streaming Proxy)
  * POST /api/worlds/upload?name=<name>&seed=<seed>
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
     const username = apiUserHeader(session.user);
     const role = session.user.role || 'user';

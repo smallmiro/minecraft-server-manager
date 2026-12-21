@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 /**
  * Players Roster API Route (#528)
  * GET /api/servers/:name/players
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json(data);
     }
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
     if (!apiKey) {
       return NextResponse.json(

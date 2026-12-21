@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
@@ -28,7 +29,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
   }
 
   const { name, path = [] } = await params;
-  const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+  const apiUrl = managementApiUrl();
   const rel = path.map(encodeURIComponent).join('/');
   const targetUrl = `${apiUrl}/api/worlds/${encodeURIComponent(name)}/map/web/${rel}`;
   const auth = getApiProxyAuth(targetUrl);

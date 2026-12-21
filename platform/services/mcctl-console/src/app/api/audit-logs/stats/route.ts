@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 import { NextResponse } from 'next/server';
 import { getServerSession } from '@/lib/auth';
 import { headers } from 'next/headers';
@@ -20,7 +21,7 @@ export async function GET() {
       );
     }
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
 
     const response = await fetch(`${apiUrl}/api/audit-logs/stats`, {
