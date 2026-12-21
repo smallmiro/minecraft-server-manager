@@ -15,6 +15,7 @@
 ## 설치 준비
 
 - 먼저 폐기 가능한 컨텍스트를 선택합니다. Helm 3.18 이상 또는 4, kubectl, PyYAML이 설치된 Python 3, Docker Buildx를 준비합니다. 앱 네임스페이스 세 개를 분리합니다. API가 Job과 StatefulSet을 통해 Pod를 만들 수 있으므로 게임 네임스페이스에는 신뢰한 워크로드만 배포합니다.
+- mcctl 설치 전에 역할 기반 접근 제어(RBAC)가 적용되는지 확인하세요. MicroK8s 실증에서 `AlwaysAllow` 설정은 라우터에 StatefulSet 전체의 수정 권한까지 허용했습니다. 제어 노드에서 `microk8s status`로 점검합니다. RBAC가 꺼져 있다면 기존 워크로드에 미칠 영향을 검토하고 `sudo microk8s enable rbac`로 [RBAC를 활성화](https://canonical.com/microk8s/docs/services-and-ports)합니다. API와 노드가 다시 준비될 때까지 기다립니다. 설치 후 아래 `check_access.py`로 권한을 확인하고 예상과 다른 권한은 모두 해결한 뒤 클라이언트를 연결하거나 터널을 켭니다.
 - 각 노드에 iSCSI, 마운트 전파, NFS 클라이언트를 준비하고 [Longhorn](https://longhorn.io/docs/latest/deploy/install/)을 설치합니다. 서로 다른 노드에 복제본을 두고 임시 RWO 볼륨을 연결해 봅니다. 월드와 임시 복사본을 저장할 공간을 확보합니다. MicroK8s는 CSI 설치 전에 snap의 kubelet 루트 경로를 확인합니다.
 - [MetalLB](https://metallb.io/configuration/)를 쓸 때는 k3s ServiceLB 등 다른 로드 밸런서가 같은 Service를 관리하지 않도록 설정합니다. DHCP 범위 밖에 IPAddressPool을 잡고 L2Advertisement를 연결합니다. LAN에서 도달할 수 있는 고정 IP를 예약하고 게임 호스트명 두 개를 이 주소로 연결합니다.
 - 저장소 루트에서 `PREFIX=registry.example.org/mcctl TAG=lab1 bash deploy/kubernetes/images/build.sh`를 실행합니다. 두 이미지를 노드가 읽을 수 있는 레지스트리에 올리거나 모든 노드에 직접 가져옵니다. arm64에서는 `PLATFORM=linux/arm64`를 지정합니다. 운영 시에는 게임 버전에 맞는 Java 이미지를 포함해 이미지 다이제스트를 고정합니다.
