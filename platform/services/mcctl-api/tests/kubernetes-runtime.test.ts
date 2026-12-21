@@ -30,6 +30,7 @@ describe('Kubernetes API runtime selection', () => {
     };
     const command = vi.fn(async () => ({ stdout: 'ok', stderr: '', exitCode: 0 }));
     const app = await buildApp({ logger: false, container: {
+      serverSpecs: undefined,
       containerRuntime: () => runtime as unknown as IContainerRuntimePort,
       serverConsole: () => ({ command, listPlayers: async () => null }) as unknown as IServerConsolePort,
     }});

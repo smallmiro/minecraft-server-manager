@@ -615,7 +615,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const { follow = false } = request.query;
 
     // Check if server already exists (before SSE mode check)
-    if (await serverExistsAsync(name)) {
+    if (fastify.container.runtimeKind !== 'kubernetes' && await serverExistsAsync(name)) {
       return reply.code(409).send({
         error: 'Conflict',
         message: `Server '${name}' already exists`,
@@ -675,28 +675,31 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     // R1 for the world the new server will use (#670): worldName, else its
     // default world <name>, which a deleted server may have left to another.
     // Adopting a free worlds/<name> stays allowed.
-    try {
-      if (worldName && !(await fastify.container.worldRepository().exists(worldName))) {
-        return reply.code(400).send({
-          error: 'BadRequest',
-          message: `World '${worldName}' not found`,
+    if (fastify.container.runtimeKind !== 'kubernetes') {
+      try {
+        if (worldName && !(await fastify.container.worldRepository().exists(worldName))) {
+          return reply.code(400).send({
+            error: 'BadRequest',
+            message: `World '${worldName}' not found`,
+          });
+        }
+        const snapshot = await fastify.container.worldAssignmentPort().snapshot();
+        const refused = checkAssign(snapshot, worldName ?? name, name, { newServer: true });
+        if (refused) {
+          const failure = worldFailure({ error: refused.message, errorCode: refused.code }, 'World is not available');
+          return reply.code(failure.status).send(failure.body);
+        }
+      } catch (error) {
+        fastify.log.error(error, 'Failed to validate the world assignment');
+        return reply.code(500).send({
+          error: 'InternalServerError',
+          message: 'Failed to validate world selection',
         });
       }
-      const snapshot = await fastify.container.worldAssignmentPort().snapshot();
-      const refused = checkAssign(snapshot, worldName ?? name, name, { newServer: true });
-      if (refused) {
-        const failure = worldFailure({ error: refused.message, errorCode: refused.code }, 'World is not available');
-        return reply.code(failure.status).send(failure.body);
-      }
-    } catch (error) {
-      fastify.log.error(error, 'Failed to validate the world assignment');
-      return reply.code(500).send({
-        error: 'InternalServerError',
-        message: 'Failed to validate world selection',
-      });
+
+      // TypeScript provisioning replaces create-server.sh (#675, ADR-0003 §5).
     }
 
-    // TypeScript provisioning replaces create-server.sh (#675, ADR-0003 §5).
     const createConfig: CreateServerConfig = {
       name,
       type,
@@ -836,6 +839,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       const message = error instanceof Error ? error.message : String(error);
       const errorMessage = `Failed to create server: ${message}`;
       await audit('failure', errorMessage);
+      if (sendRuntimeUnavailable(reply, error)) return reply;
       if (error instanceof WorldAssignmentError) {
         const failure = worldFailure({ error: error.message, errorCode: error.code }, 'World is not available');
         return reply.code(failure.status).send(failure.body);
@@ -879,7 +883,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const { force, deleteWorld } = request.query;
     const sudoPassword = request.body?.sudoPassword;
 
-    if (!(await serverExistsAsync(name))) {
+    if (fastify.container.runtimeKind !== 'kubernetes' && !(await serverExistsAsync(name))) {
       return reply.code(404).send({
         error: 'NotFound',
         message: `Server '${name}' not found`,
@@ -931,6 +935,10 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       });
 
       // A refusal after the container was removed comes wrapped with that news (DeleteServerUseCase.deprovision).
+      if (sendRuntimeUnavailable(reply, error)) return reply;
+      if (error instanceof ServerSpecError && error.code === 'not_found') {
+        return reply.code(404).send({ error: 'NotFound', message: error.message });
+      }
       const specError = error instanceof ServerSpecError ? error : (error as Error | undefined)?.cause;
       if (specError instanceof ServerSpecError) {
         const failure = serverSpecFailure(specError, errorMessage);
