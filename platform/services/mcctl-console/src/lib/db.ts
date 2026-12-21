@@ -6,11 +6,21 @@ import path from 'path';
 import { mkdirSync, existsSync } from 'fs';
 import { applySqliteSettings } from '@minecraft-docker/shared/utils';
 
+const cluster = process.env.MCCTL_RUNTIME === 'kubernetes';
+
 /**
  * Get the database file path from environment or default location
  * Priority: DATABASE_URL > MCCTL_ROOT/data/mcctl.db > cwd/data/mcctl.db
  */
 export function getDatabasePath(): string {
+  if (cluster) {
+    const file = process.env.DATABASE_URL;
+    if (!file || !path.isAbsolute(file) || !existsSync(file)) {
+      throw new Error('Run the console bootstrap with an absolute DATABASE_URL on the console claim.');
+    }
+    return file;
+  }
+
   if (process.env.DATABASE_URL) {
     return process.env.DATABASE_URL;
   }
@@ -39,7 +49,11 @@ ensureDbDirectory(dbPath);
 /**
  * SQLite database instance (better-sqlite3)
  */
-export const sqlite = new Database(dbPath);
+export const sqlite = new Database(dbPath, { fileMustExist: cluster });
+if (cluster && !sqlite.prepare("SELECT 1 FROM users WHERE role='admin'").get()) {
+  sqlite.close();
+  throw new Error('Console bootstrap is incomplete. Check the initContainer logs.');
+}
 
 // Same busy_timeout, WAL and synchronous settings as the API and CLI (#673)
 applySqliteSettings(sqlite);

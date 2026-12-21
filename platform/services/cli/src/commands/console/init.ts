@@ -420,6 +420,11 @@ export async function consoleInitCommand(
   options: ConsoleInitOptions,
   input = stdinInput
 ): Promise<number> {
+  if (process.env.MCCTL_RUNTIME === 'kubernetes') {
+    console.error('Kubernetes uses a separate console database. Configure the admin Secret and run the console initContainer.');
+    return 1;
+  }
+
   // Check all prerequisites (Node.js, Docker, Docker Compose, PM2)
   console.log(colors.cyan('Checking prerequisites...'));
   const prereqReport = checkConsolePrerequisites();
