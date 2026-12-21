@@ -1,0 +1,101 @@
+import { Type, type Static } from '@sinclair/typebox';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import {
+  AuditActionEnum, SERVER_NAME_PATTERN, WORLD_NAME_PATTERN, ServerSpecError, WorldAssignmentError,
+  RuntimeUnavailableError, type KubernetesWorldJobInput, type KubernetesWorldJobResult,
+} from '@minecraft-docker/shared';
+import { managementActor } from '../lib/management-client.js';
+import { writeAuditLog } from '../services/audit-log-service.js';
+import {
+  AssignWorldRequestSchema, AssignWorldResponseSchema, ReleaseWorldResponseSchema,
+  WorldDetailResponseSchema, WorldListResponseSchema, WorldNameParamsSchema,
+  type AssignWorldRequest, type WorldNameParams,
+} from '../schemas/world.js';
+
+const dnsLabel = Type.String({ pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 63 });
+const JobSchema = Type.Object({
+  id: Type.String({ pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 40 }),
+  action: Type.Union([Type.Literal('inspect'), Type.Literal('migrate')]),
+  world: Type.String({ pattern: WORLD_NAME_PATTERN.source, maxLength: 128 }),
+  sourceServer: Type.String({ pattern: SERVER_NAME_PATTERN.source }),
+  sourceClaim: dnsLabel,
+  confirm: Type.Optional(Type.Boolean()),
+  retry: Type.Optional(Type.Boolean()),
+});
+
+async function handle(reply: FastifyReply, task: () => Promise<unknown>) {
+  try {
+    return await task();
+  } catch (error) {
+    if (error instanceof RuntimeUnavailableError) {
+      return reply.code(503).header('Retry-After', '5').send({ error: 'ServiceUnavailable', message: 'Cannot access cluster resources' });
+    }
+    if (error instanceof ServerSpecError || error instanceof WorldAssignmentError) {
+      const status = ['not_found', 'server_not_found'].includes(error.code) ? 404
+        : ['invalid_spec', 'invalid_world'].includes(error.code) ? 400 : 409;
+      return reply.code(status).send({ error: error.code, message: error.message });
+    }
+    throw error;
+  }
+}
+
+function audit(request: FastifyRequest, action: AuditActionEnum, name: string, details: Record<string, string>) {
+  return writeAuditLog({ action, actor: managementActor(request), targetType: 'world',
+    targetName: name, details, status: 'success', errorMessage: null });
+}
+
+export function clusterWorldRoutes(app: FastifyInstance) {
+  const jobs = app.container.worldJobs;
+  if (!jobs) return;
+  const tags = ['worlds'];
+  const list = async () => (await jobs.listWorlds()).map(item => ({
+    name: item.world, path: 'pvc://' + item.claim, isLocked: item.locked,
+    lockedBy: item.locked ? item.server ?? 'Job' : undefined,
+    size: 'unknown', servers: item.server ? [item.server] : [],
+  }));
+
+  app.get('/api/worlds', { schema: { tags, response: { 200: WorldListResponseSchema } } }, async (_, reply) =>
+    handle(reply, async () => {
+      const worlds = await list();
+      return { worlds, total: worlds.length };
+    }));
+
+  app.get<{ Params: WorldNameParams }>('/api/worlds/:name', {
+    schema: { tags, params: WorldNameParamsSchema, response: { 200: WorldDetailResponseSchema } },
+  }, async ({ params }, reply) => handle(reply, async () => {
+    const world = (await list()).find(item => item.name === params.name);
+    if (!world) throw new ServerSpecError('not_found', 'World not found');
+    return { world };
+  }));
+
+  app.post<{ Params: WorldNameParams; Body: AssignWorldRequest }>('/api/worlds/:name/assign', {
+    schema: { tags, params: WorldNameParamsSchema, body: AssignWorldRequestSchema, response: { 200: AssignWorldResponseSchema } },
+  }, async (request, reply) => handle(reply, async () => {
+    const worldName = request.params.name;
+    const { serverName } = request.body;
+    await app.container.worldAssignmentPort().assign(worldName, serverName);
+    await audit(request, AuditActionEnum.WORLD_ASSIGN, worldName, { serverName });
+    return { success: true, worldName, serverName };
+  }));
+
+  app.post<{ Params: WorldNameParams }>('/api/worlds/:name/release', {
+    schema: { tags, params: WorldNameParamsSchema, response: { 200: ReleaseWorldResponseSchema } },
+  }, async (request, reply) => handle(reply, async () => {
+    const worldName = request.params.name;
+    const { server, fallback } = await app.container.worldAssignmentPort().release(worldName);
+    await audit(request, AuditActionEnum.WORLD_RELEASE, worldName, { server });
+    return { success: true, worldName, previousServer: server, fallbackWorld: fallback };
+  }));
+
+  app.post<{ Body: Static<typeof JobSchema> }>('/api/worlds/jobs', {
+    schema: { tags, summary: 'Inspect or migrate a staged Compose world. Repeat the same ID to poll.', body: JobSchema },
+  }, async (request, reply) => handle(reply, async () => {
+    const { id, action, world, sourceServer, sourceClaim, confirm, retry } = request.body;
+    if (action === 'migrate' && !confirm) throw new ServerSpecError('invalid_spec', 'Review the source and confirm migration');
+    const input: KubernetesWorldJobInput = { action, world, sourceServer, sourceClaim,
+      id: action === 'inspect' ? id + '-inspect' : id, ...(retry && { retry }) };
+    const result: KubernetesWorldJobResult = await jobs.run(input);
+    if (result.status === 'running') reply.code(202);
+    return result;
+  }));
+}

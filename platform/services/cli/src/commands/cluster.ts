@@ -1,3 +1,4 @@
+import { runClusterJob } from './cluster-job.js';
 import { createInterface } from 'node:readline';
 import { runtimeCapabilities, type RuntimeCapabilities, type RuntimeFeature } from '@minecraft-docker/shared';
 import { ManagementApi, apiSegment } from '../infrastructure/adapters/ManagementApi.js';
@@ -91,6 +92,30 @@ export async function clusterCommand({ command, subCommand, positional, flags }:
   const request = async (path: string, method = 'GET', data?: unknown) => print(await api.request(path, method, data));
 
   switch (command) {
+    case 'world': {
+      feature('worlds');
+      if (subCommand === 'list' && positional.length === 0) return request('/worlds');
+      if (!serverName) return unsupported();
+      const path = '/worlds/' + apiSegment(serverName);
+      if (subCommand === 'assign' && positional.length === 2) return request(path + '/assign', 'POST', { serverName: positional[1] });
+      if (subCommand === 'release' && positional.length === 1) return request(path + '/release', 'POST');
+      if (subCommand === 'info' && positional.length === 1) return request(path);
+      return unsupported();
+    }
+    case 'migrate': {
+      feature('worlds', 'source-server', 'source-claim', 'id', 'apply', 'yes', 'retry');
+      const sourceServer = stringFlag('source-server', flags['source-server']);
+      const sourceClaim = stringFlag('source-claim', flags['source-claim']);
+      const id = stringFlag('id', flags.id);
+      if (subCommand !== 'cluster' || !id || !sourceServer || !sourceClaim || !serverName || positional.length !== 1) {
+        throw new Error('Usage: mcctl migrate cluster <world> --source-server <name> --source-claim <pvc> --id <id> [--apply --yes]');
+      }
+      if (flags.apply && flags.yes !== true) throw new Error('Review the inspection report and confirm with --apply --yes.');
+      return runClusterJob(api, {
+        id, sourceServer, sourceClaim, world: serverName, action: flags.apply === true ? 'migrate' : 'inspect',
+        ...(flags.apply === true && { confirm: true }), ...(flags.retry === true && { retry: true }),
+      });
+    }
     case 'create': {
       feature('servers', 'type', 'version', 'memory', 'seed', 'world', 'no-start', 'modpack', 'modpack-version', 'mod-loader');
       if (!serverName || positional.length !== 1) throw new Error('Usage: mcctl create <server> [options]');

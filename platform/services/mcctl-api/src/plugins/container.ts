@@ -27,7 +27,7 @@ import {
   ConfigSnapshotUseCaseImpl,
   CreateServerUseCase,
   DeleteServerUseCase,
-  createKubernetesRuntime, KubernetesApiError, KubernetesServerSpecRepository, kubernetesWorldClaim,
+  createKubernetesRuntime, KubernetesWorldJobs, KubernetesApiError, KubernetesServerSpecRepository, kubernetesWorldClaim,
   type IServerSpecRepository,
   DockerComposeRuntimeAdapter,
   DockerRouterStatusAdapter,
@@ -99,6 +99,7 @@ export interface WorldUseCaseOptions {
 }
 
 export interface ApiContainer {
+  readonly worldJobs?: Pick<KubernetesWorldJobs, 'listWorlds' | 'run'>;
   readonly serverSpecs?: IServerSpecRepository;
   readonly gameDomain?: string;
   readonly runtimeKind: 'docker-compose' | 'kubernetes';
@@ -169,6 +170,10 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     domain: gameDomain, storageClass: process.env.MCCTL_STORAGE_CLASS,
     worldSize: process.env.MCCTL_WORLD_SIZE, image: process.env.MCCTL_GAME_IMAGE,
   });
+  const jobImage = process.env.MCCTL_JOB_IMAGE;
+  const worldJobs = cluster && serverSpecs && jobImage ? new KubernetesWorldJobs(cluster.client, serverSpecs, {
+    image: jobImage, storageClass: process.env.MCCTL_STORAGE_CLASS, worldSize: process.env.MCCTL_WORLD_SIZE,
+  }) : undefined;
   const provisioning = cluster && serverSpecs && clusterProvisioning(serverSpecs, cluster.runtime, async level => {
     try {
       await cluster.client.request('persistentvolumeclaims', { name: kubernetesWorldClaim(level) });
@@ -254,7 +259,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
 
   // World paths resolve MCCTL_ROOT on each call (`new Paths()`), as the routes did.
   const container: ApiContainer = {
-    runtimeKind, serverSpecs, gameDomain,
+    runtimeKind, serverSpecs, gameDomain, worldJobs,
     createServerUseCase({ sudoPassword, startTimeoutMs }) {
       if (provisioning) return provisioning.create;
       const paths = new Paths(root());
@@ -296,7 +301,11 @@ export function createApiContainer(): ApiContainer & { close(): void } {
       ),
     serverConsole: () => cluster?.console ?? new DockerServerConsoleAdapter(),
     worldRepository: () => new WorldRepository(new Paths()),
-    worldAssignmentPort: () => new ConfigEnvWorldAssignmentAdapter(new Paths()),
+    worldAssignmentPort: () => {
+      if (!cluster) return new ConfigEnvWorldAssignmentAdapter(new Paths());
+      if (!worldJobs) throw new Error('Cluster world worker is not configured');
+      return worldJobs.assignments;
+    },
     worldManagementUseCase(options) {
       const paths = new Paths();
       const prompt = new ApiPromptAdapter({

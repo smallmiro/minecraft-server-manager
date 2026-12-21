@@ -19,4 +19,4 @@ jobs:
       - working-directory: deploy/kubernetes
         run: |
           helm lint chart
-          python3 -B -m unittest test_chart test_install
+          python3 -B -m unittest test_chart test_install test_stage
