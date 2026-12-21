@@ -9,6 +9,7 @@
 | 배포판 | 설정과 네임스페이스 | 증빙 |
 |---|---|---|
 | k3s v1.37.4+k3s1 | ServiceLB 비활성화, `k3s-ctl`, `k3s-web`, `k3s-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
+| MicroK8s v1.35.6 | RBAC 활성화, Calico, `micro-ctl`, `micro-web`, `micro-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
 
 워커의 전원 차단을 확인한 뒤 운영자가 [out-of-service 테인트](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)를 적용했고 복구 후 해제했습니다. `router.idleAfter`는 차트 기본값 `10m`로 시작하고 복구 시간이 이 값에 가까워지면 늘리세요. k3s에서 시험용으로 80초를 설정했을 때는 첫 대체 Pod가 응답하는 시점에 이미 종료 절차가 진행 중이었습니다. Pod에 삭제 시각이 없고 StatefulSet의 목표 복제본과 준비된 복제본이 모두 1인지 확인하세요.
 

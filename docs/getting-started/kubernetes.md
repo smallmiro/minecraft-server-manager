@@ -9,6 +9,7 @@ The [field test](https://github.com/smallmiro/minecraft-server-manager/issues/10
 | Distribution | Settings and namespaces | Evidence |
 |---|---|---|
 | k3s v1.37.4+k3s1 | ServiceLB disabled, `k3s-ctl`, `k3s-web`, `k3s-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
+| MicroK8s v1.35.6 | RBAC enabled, Calico, `micro-ctl`, `micro-web`, `micro-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
 
 After confirming that the worker was powered off, the operator applied the [out-of-service taint](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown) and removed it after recovery. Start with the chart default of `10m` for `router.idleAfter` and increase it if the measured recovery window approaches that limit. With an 80-second test interval, the first replacement Pod on k3s was already terminating when it answered. Check that the Pod has no deletion timestamp and the StatefulSet has one desired and one ready replica.
 
