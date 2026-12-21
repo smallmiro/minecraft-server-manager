@@ -1,32 +1,40 @@
-# 기존 Kubernetes 클러스터
+# Kubernetes 클러스터에 mcctl 설치 및 관리
 
-기본 런타임은 Docker Compose입니다. 이 미리보기 패키지는 운영자가 설치한 k3s 또는 MicroK8s를 사용합니다. 노드 구성, CNI, DNS, 스토리지와 로드 밸런서는 운영자가 관리합니다. 검증한 버전과 제약은 [실증 기록](https://github.com/smallmiro/minecraft-server-manager/issues/1058)에서 확인하세요.
+[k3s·MicroK8s 사전 준비와 구조도](kubernetes-prerequisites.md)를 먼저 확인하세요. 이 예제에서는 관리자 PC에서 클러스터에 mcctl을 배포하고 `survival` 서버를 만든 뒤 CLI와 웹 콘솔로 관리합니다. 기본 런타임은 Docker Compose입니다.
 
-## 검증한 구성
+## 1. 같은 소스에서 CLI와 이미지 빌드
 
-[실증](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)에는 커밋 `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1(복제본 2개), MetalLB 0.16.2(L2), mc-router 1.57.4, Minecraft Java 1.21.1을 사용했습니다. Windows 한 대의 WSL 2 배포판 두 곳에서 독립된 Ubuntu 24.04 amd64 커널과 디스크를 갖춘 QEMU/KVM 게스트를 한 대씩 실행했습니다. TAP 인터페이스로 두 게스트를 전용 Linux 브리지에 연결하고 워커의 QEMU 프로세스만 강제 종료했습니다. 제어 노드와 라우터를 유지한 채 게임 워커 한 대의 장애를 검증했습니다. 물리 호스트 전체 장애는 시험하지 않았습니다. 게임 접속은 MOTD와 온라인 인증 요청까지 확인했고 플레이어 계정으로 로그인하지 않았습니다.
-
-| 배포판 | 설정과 네임스페이스 | 증빙 |
-|---|---|---|
-| k3s v1.37.4+k3s1 | ServiceLB 비활성화, `k3s-ctl`, `k3s-web`, `k3s-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
-| MicroK8s v1.35.6 | RBAC 활성화, Calico, `micro-ctl`, `micro-web`, `micro-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
-
-워커의 전원 차단을 확인한 뒤 운영자가 [out-of-service 테인트](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)를 적용했고 복구 후 해제했습니다. `router.idleAfter`는 차트 기본값 `10m`로 시작하고 복구 시간이 이 값에 가까워지면 늘리세요. k3s에서 시험용으로 80초를 설정했을 때는 첫 대체 Pod가 응답하는 시점에 이미 종료 절차가 진행 중이었습니다. Pod에 삭제 시각이 없고 StatefulSet의 목표 복제본과 준비된 복제본이 모두 1인지 확인하세요.
-
-## 설치 준비
-
-- 먼저 폐기 가능한 컨텍스트를 선택합니다. Helm 3.18 이상 또는 4, kubectl, PyYAML이 설치된 Python 3, Docker Buildx를 준비합니다. 앱 네임스페이스 세 개를 분리합니다. API가 Job과 StatefulSet을 통해 Pod를 만들 수 있으므로 게임 네임스페이스에는 신뢰한 워크로드만 배포합니다.
-- mcctl 설치 전에 역할 기반 접근 제어(RBAC)가 적용되는지 확인하세요. MicroK8s 실증에서 `AlwaysAllow` 설정은 라우터에 StatefulSet 전체의 수정 권한까지 허용했습니다. 제어 노드에서 `microk8s status`로 점검합니다. RBAC가 꺼져 있다면 기존 워크로드에 미칠 영향을 검토하고 `sudo microk8s enable rbac`로 [RBAC를 활성화](https://canonical.com/microk8s/docs/services-and-ports)합니다. API와 노드가 다시 준비될 때까지 기다립니다. 설치 후 아래 `check_access.py`로 권한을 확인하고 예상과 다른 권한은 모두 해결한 뒤 클라이언트를 연결하거나 터널을 켭니다.
-- 각 노드에 iSCSI, 마운트 전파, NFS 클라이언트를 준비하고 [Longhorn](https://longhorn.io/docs/latest/deploy/install/)을 설치합니다. 서로 다른 노드에 복제본을 두고 임시 RWO 볼륨을 연결해 봅니다. 월드와 임시 복사본을 저장할 공간을 확보합니다. MicroK8s는 CSI 설치 전에 snap의 kubelet 루트 경로를 확인합니다.
-- [MetalLB](https://metallb.io/configuration/)를 쓸 때는 k3s ServiceLB 등 다른 로드 밸런서가 같은 Service를 관리하지 않도록 설정합니다. DHCP 범위 밖에 IPAddressPool을 잡고 L2Advertisement를 연결합니다. LAN에서 도달할 수 있는 고정 IP를 예약하고 게임 호스트명 두 개를 이 주소로 연결합니다.
-- 저장소 루트에서 `PREFIX=registry.example.org/mcctl TAG=lab1 bash deploy/kubernetes/images/build.sh`를 실행합니다. 두 이미지를 노드가 읽을 수 있는 레지스트리에 올리거나 모든 노드에 직접 가져옵니다. arm64에서는 `PLATFORM=linux/arm64`를 지정합니다. 운영 시에는 게임 버전에 맞는 Java 이미지를 포함해 이미지 다이제스트를 고정합니다.
-
-## 설치
-
-저장소 밖에 접근이 제한된 디렉터리를 만들고 `KEYDIR`에 경로를 지정합니다. API 키와 인증용 비밀값은 각각 32바이트 이상의 난수로 생성합니다. 파일 끝에 줄바꿈을 넣지 않습니다. 관리자 이메일과 영문 대소문자와 숫자가 포함된 8~128자 비밀번호를 준비합니다. API 키 사본 두 개는 같아야 하며 인증용 비밀값은 업그레이드 후에도 유지합니다.
+아래 명령은 관리자 PC의 Bash에서 실행합니다. 미리보기 기능은 [실증한 커밋](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)으로 고정합니다. 이 셸에서 `mcctl`은 방금 빌드한 CLI를 가리킵니다. 설치 후에도 이 터미널을 열어 두세요.
 
 ```bash
-export CTX=lab
+git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
+cd mcctl-preview
+git switch --detach cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb
+pnpm install --frozen-lockfile
+pnpm --filter '@minecraft-docker/mcctl...' build
+export MCCTL_SRC="$PWD"
+mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
+mcctl --version
+```
+
+이 커밋의 버전 출력은 `3.5.0`입니다. 미리보기 코드인지 확인하려면 `git rev-parse HEAD`가 위 커밋과 일치하는지 확인하세요.
+
+노드에서 읽을 수 있는 레지스트리에 로그인하고 예시 주소를 변경하세요. 기본 대상은 `linux/amd64`입니다. arm64용 이미지는 빌드 전에 `export PLATFORM=linux/arm64`를 실행하세요. 로컬 이미지를 모든 노드에 직접 가져오는 경우에는 두 push 명령을 생략합니다.
+
+```bash
+export PREFIX=registry.example.org/mcctl TAG=lab1
+bash deploy/kubernetes/images/build.sh
+docker push "$PREFIX/api:$TAG"
+docker push "$PREFIX/console:$TAG"
+```
+
+## 2. 네임스페이스와 인증 정보 준비
+
+저장소 밖에 접근이 제한된 디렉터리를 만들고 `KEYDIR`에 경로를 지정합니다. API 키와 인증용 비밀값은 각각 32바이트 이상의 난수로 생성합니다. 파일 끝에 줄바꿈을 넣지 않습니다. 파일 이름은 `api-key`, `auth-secret`, `email`, `password`입니다. 관리자 이메일과 영문 대소문자와 숫자가 포함된 8~128자 비밀번호를 준비합니다. API 키 사본 두 개는 같아야 하며 인증용 비밀값은 업그레이드 후에도 유지합니다.
+
+```bash
+export KEYDIR="$HOME/.config/mcctl-lab"  # 미리 준비한 파일 네 개의 경로
+export CTX=lab  # 실제 컨텍스트 이름으로 변경
 export NS_CONTROL=mc-control NS_CONSOLE=mc-console NS_SERVERS=mc-servers
 for ns in "$NS_CONTROL" "$NS_CONSOLE" "$NS_SERVERS"; do
   kubectl --context "$CTX" create namespace "$ns"
@@ -39,7 +47,11 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
   --from-file=email="$KEYDIR/email" --from-file=password="$KEYDIR/password"
 ```
 
-다음 내용을 `deploy/kubernetes/site.yaml`로 저장한 뒤 예시 주소와 이미지 이름을 교체합니다. Helm 값에 비밀값을 넣지 마세요. 기본 관리 Service는 ClusterIP로 구성하므로 사설 연결이 필요합니다. 외부 HTTPS로 공개하려면 `management.ingress`를 true로 지정하고 두 HTTPS 주소, DNS, Ingress 컨트롤러, 네임스페이스별 TLS Secret을 준비합니다.
+## 3. 배포 설정과 권한 검사
+
+아래 두 이미지에는 빌드할 때마다 새 태그를 쓰거나 다이제스트를 고정하세요. `router.address`에는 예약한 MetalLB 주소를 지정합니다.
+
+다음 내용을 `deploy/kubernetes/site.yaml`로 저장한 뒤 예시 도메인을 DNS에서 준비한 도메인으로 바꿉니다. Helm 값에 비밀값을 넣지 마세요. 기본 관리 Service는 ClusterIP로 구성하므로 사설 연결이 필요합니다. 외부 HTTPS로 공개하려면 `management.ingress`를 true로 지정하고 두 HTTPS 주소, DNS, Ingress 컨트롤러, 네임스페이스별 TLS Secret을 준비합니다.
 
 ```yaml
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
@@ -55,7 +67,7 @@ management:
 ```
 
 ```bash
-cd deploy/kubernetes
+cd "$MCCTL_SRC/deploy/kubernetes"
 python3 -B install.py --context "$CTX" -f site.yaml
 python3 -B install.py --context "$CTX" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
@@ -65,20 +77,45 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" get deploy,svc,pvc
 kubectl --context "$CTX" -n "$NS_SERVERS" get deploy,svc,pvc
 ```
 
-사전 점검은 컨텍스트, 네임스페이스, 스토리지, Secret 필드와 API 서버 승인 여부를 확인합니다. RBAC 검사에는 서비스 계정 가장 권한이 필요합니다. 콘솔·API·라우터·지도 서비스가 Ready인지 확인합니다. 관리자 PC에서 아래 명령을 각각 다른 터미널에서 실행합니다.
+사전 점검은 컨텍스트, 네임스페이스, 스토리지, Secret 필드와 API 서버 승인 여부를 확인합니다. RBAC 검사에는 서비스 계정 가장 권한이 필요합니다. 콘솔·API·라우터·지도 서비스가 Ready인지 확인합니다.
+
+## 4. 콘솔 로그인과 CLI 연결
+
+권한 검사에서 `Namespace RBAC checks passed`가 출력돼야 합니다. 실패하면 접속을 열기 전에 RBAC를 다시 확인하세요. 다음 두 명령은 관리자 PC에서 터미널을 하나씩 열어 실행합니다. 새 터미널마다 위에서 지정한 `CTX`와 네임스페이스 환경 변수를 다시 설정하세요.
 
 ```bash
 kubectl --context "$CTX" -n "$NS_CONTROL" port-forward svc/mcctl-api 5001:5001
+```
+
+```bash
 kubectl --context "$CTX" -n "$NS_CONSOLE" port-forward svc/mcctl-console 5000:5000
 ```
 
 브라우저로 `http://127.0.0.1:5000/login`에 접속합니다. BFF는 클러스터 내부에서 `http://mcctl-api.mc-control:5001`로 요청합니다. 외부 CLI는 별도 접속 주소와 키를 사용합니다.
 
 ```bash
+# CLI를 빌드한 첫 번째 터미널에서 실행
 export MCCTL_RUNTIME=kubernetes MCCTL_API_URL=http://127.0.0.1:5001
 export MCCTL_API_KEY="$(cat "$KEYDIR/api-key")"
 mcctl audit list --json
 ```
+
+## 5. 첫 서버 만들기
+
+관리자 계정으로 콘솔에 로그인한 뒤 CLI로 서버를 만듭니다. Minecraft EULA를 검토하고 동의한 경우에만 실행하세요. 새 월드가 필요한 경우 아래처럼 시작하고, 기존 월드를 옮길 경우에는 아래 월드 이전 절차를 따르세요.
+
+```bash
+mcctl create survival --type VANILLA --version 1.21.1 --memory 2G --no-start
+mcctl start survival
+mcctl status
+kubectl --context "$CTX" -n "$NS_SERVERS" wait --for=jsonpath='{.status.readyReplicas}'=1 statefulset/mc-survival --timeout=5m
+mcctl logs survival --lines 20
+mcctl exec survival list
+mcctl stop survival
+kubectl --context "$CTX" -n "$NS_SERVERS" get sts,pods,pvc
+```
+
+콘솔의 서버 목록에서 `survival`을 열어 상태와 로그를 확인합니다. `exec` 명령은 RCON으로 현재 플레이어 목록을 조회합니다. 정지 후 `mc-survival`의 목표 복제본은 0이 되고 월드 PVC는 `Bound`로 남습니다. Minecraft Java에서 설정한 호스트명(예시 `survival.games.example.org:25565`)으로 접속하면 해당 서버만 다시 시작됩니다. 콘솔에서도 같은 서버를 시작·정지하고 로그와 RCON 응답을 확인할 수 있습니다.
 
 ## 게임 접속
 
@@ -107,7 +144,7 @@ LAN, Tailscale, playit은 모두 `mc-router:25565`로 연결합니다. 기본 �
 3. 운영자가 복사본을 가진 PC에서 준비 명령을 실행합니다. tar와 kubectl이 필요하며 새 PVC와 임시 Pod 만들기, Pod 명령 실행과 삭제 권한이 있어야 합니다. 준비한 servers와 worlds 디렉터리 전체를 전송합니다. 전송용 Pod가 종료되면 해당 PVC를 읽기 전용 이전 입력으로 등록합니다. 외부 CLI는 인증된 API만 사용합니다. 원본과 대상 PVC가 데이터를 수용할 수 있는지 확인합니다.
 
 ```bash
-cd deploy/kubernetes
+cd "$MCCTL_SRC/deploy/kubernetes"
 python3 stage.py --context "$CTX" --servers "$NS_SERVERS" \
   --claim compose-copy --size 10Gi /private/offline-copy
 mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1
@@ -146,6 +183,17 @@ mcctl start alpine
 ### 복원 후 저장 공간 점검
 
 복원 전후에 데이터 볼륨의 여유 공간을 확인하세요. 준비 파일을 복사한 뒤 10% 이상이 남아야 합니다. 최솟값은 128MiB이며 작은 볼륨에서는 전체의 25%를 넘지 않게 조정합니다. 복구 지점은 이 볼륨에 누적됩니다. 새 월드를 검증한 후 서버를 정지하고 라우터 자동 시작을 막은 뒤 볼륨을 사용하는 Pod·Job이 없는지 확인합니다. 별도 스냅샷을 만들고 이력에서 복원 성공 ID를 대조한 뒤 해당 디렉터리 안에 `complete`가 있는지 확인합니다. 관리자는 확인한 복구 디렉터리를 오프라인 저장소로 옮길 수 있습니다. 미완료 기록과 최근 복구 지점은 보존하세요. 백업과 지도 작업은 같은 월드와 산출물 종류에서 작업 표식이 일치하는 중단된 임시 디렉터리를 다음 실행 때 정리합니다.
+
+## 검증한 구성
+
+[실증](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)에는 커밋 `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1(복제본 2개), MetalLB 0.16.2(L2), mc-router 1.57.4, Minecraft Java 1.21.1을 사용했습니다. Windows 한 대의 WSL 2 배포판 두 곳에서 독립된 Ubuntu 24.04 amd64 커널과 디스크를 갖춘 QEMU/KVM 게스트를 한 대씩 실행했습니다. TAP 인터페이스로 두 게스트를 전용 Linux 브리지에 연결하고 워커의 QEMU 프로세스만 강제 종료했습니다. 제어 노드와 라우터를 유지한 채 게임 워커 한 대의 장애를 검증했습니다. 물리 호스트 전체 장애는 시험하지 않았습니다. 게임 접속은 MOTD와 온라인 인증 요청까지 확인했고 플레이어 계정으로 로그인하지 않았습니다.
+
+| 배포판 | 설정과 네임스페이스 | 증빙 |
+|---|---|---|
+| k3s v1.37.4+k3s1 | ServiceLB 비활성화, `k3s-ctl`, `k3s-web`, `k3s-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
+| MicroK8s v1.35.6 | RBAC 활성화, Calico, `micro-ctl`, `micro-web`, `micro-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
+
+워커의 전원 차단을 확인한 뒤 운영자가 [out-of-service 테인트](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)를 적용했고 복구 후 해제했습니다. `router.idleAfter`는 차트 기본값 `10m`로 시작하고 복구 시간이 이 값에 가까워지면 늘리세요. k3s에서 시험용으로 80초를 설정했을 때는 첫 대체 Pod가 응답하는 시점에 이미 종료 절차가 진행 중이었습니다. Pod에 삭제 시각이 없고 StatefulSet의 목표 복제본과 준비된 복제본이 모두 1인지 확인하세요.
 
 ## 실증 재현 절차
 
