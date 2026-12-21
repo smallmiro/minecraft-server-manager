@@ -98,4 +98,27 @@ describe('management API for the external CLI', () => {
     expect(detail.json()).toMatchObject({ id: snapshot.id, serverName: 'survival' });
     expect((await app.inject({ url: url + '/missing', headers })).statusCode).toBe(404);
   });
+
+  it('authenticates discovery and unsupported routes and attributes server actions', async () => {
+    const { buildApp } = await import('../src/app.js');
+    const start = vi.fn(async () => ({ success: true }));
+    const cluster = await buildApp({ container: {
+      runtimeKind: 'kubernetes',
+      containerRuntime: () => ({ start }) as never,
+    } });
+    try {
+      for (const url of ['/api/capabilities', '/api/router/status']) {
+        expect((await cluster.inject({ url })).statusCode).toBe(401);
+      }
+      expect((await cluster.inject({ url: '/api/capabilities', headers })).statusCode).toBe(200);
+      expect((await cluster.inject({ url: '/api/router/status', headers })).statusCode).toBe(501);
+      const result = await cluster.inject({
+        method: 'POST', url: '/api/servers/probe/start',
+        headers: { ...headers, 'x-mcctl-client': 'cli' },
+      });
+      expect(result.statusCode).toBe(200);
+      const [entry] = await cluster.container.auditLogRepository().findAll({ targetName: 'probe' });
+      expect(entry?.actor).toBe('cli:remote');
+    } finally { await cluster.close(); }
+  });
 });

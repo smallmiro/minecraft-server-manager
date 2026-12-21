@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import {
   serverExistsAsync,
   invalidateContainerStates,
@@ -744,7 +745,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const audit = (status: 'success' | 'failure', errorMessage: string | null) =>
       writeAuditLog({
         action: AuditActionEnum.SERVER_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         status,
@@ -899,7 +900,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.SERVER_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         status: 'success',
@@ -926,7 +927,7 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.SERVER_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         status: 'failure',
