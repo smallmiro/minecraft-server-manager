@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-21
+
+### Added
+
+- **Player connection audit log** (#1036). Joins and leaves on Minecraft servers are recorded as `player.join` and `player.leave`, with the player as the actor (`player:<name>`) and the session length on leave. Filter them with `mcctl audit list --action player.join` or in the console Audit Log. The dashboard Recent Activity feed shows connections, and audit exports include every matching entry.
+- **Tailscale sign-in without an auth key** (#1039). `mcctl tailscale setup --login browser` prints a registration link you can open on any computer. In the console, Tailscale management moves to **Settings → Remote Access (Tailscale)** and offers browser login, an auth key, or a Tailscale OAuth App.
+- **Console update notifications** (#1040). Administrators see **Update available** when npm offers a newer stable version of an installed mcctl package. **Settings → Software updates** lists the installed and published versions of the CLI, API, console and shared packages, including pnpm global installs.
+
+### Fixed
+
+- Live Git backups copy worlds only after the server confirms `save-off` and `save-all flush`. Missing, partial or late replies stop the backup, and automatic saving is always switched back on (#970). The troubleshooting guide covers the vanilla watchdog shutdown during a flush and a stopped-server backup procedure.
+- The Tailscale sidecar keeps its node identity across restarts, and a cancelled login leaves a previously stopped sidecar stopped. Browser setup in the console recreates mc-router only when you opt in (#1039).
+- Configuration snapshot history finds servers that have no container yet (#880).
+
+### Changed
+
+- mc-router 1.57.4 (#1048).
+- Contributor workflows run in both Claude Code and Codex, with shared project instructions in `AGENTS.md` (#1043, #1045). The scheduled E2E suite runs against a disposable stack (#880).
+
 ## [3.4.1] - 2026-12-17
 
 ### Fixed
