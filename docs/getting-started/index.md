@@ -2,6 +2,8 @@
 
 Welcome to Docker Minecraft Server Management Platform. This guide will help you set up and manage multiple Minecraft servers using Docker.
 
+**Already running k3s or MicroK8s?** Review the [Kubernetes prerequisites and architecture](kubernetes-prerequisites.md), then [install and manage mcctl on your cluster](kubernetes.md).
+
 ## What is mcctl?
 
 **mcctl** is a command-line tool for managing Docker-based Minecraft servers. It provides:

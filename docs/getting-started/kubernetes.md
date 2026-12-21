@@ -1,32 +1,40 @@
-# Existing Kubernetes cluster
+# Install and manage mcctl on Kubernetes
 
-Docker Compose remains the default. This preview targets an existing k3s or MicroK8s cluster. The operator maintains its nodes, CNI, DNS, storage and load balancer. Check [field validation](https://github.com/smallmiro/minecraft-server-manager/issues/1058) for the tested versions and limits.
+Start with the [k3s and MicroK8s prerequisites and architecture](kubernetes-prerequisites.md). This walkthrough deploys mcctl from the administrator PC, creates a server named `survival` and manages it from the CLI and web console. Docker Compose remains the default runtime.
 
-## Tested configurations
+## 1. Build the CLI and images together
 
-The [field test](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) used commit `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1 with two replicas, MetalLB 0.16.2 in L2 mode, mc-router 1.57.4 and Minecraft Java 1.21.1. Each of two WSL 2 distributions on one Windows host ran a QEMU/KVM guest with its own Ubuntu 24.04 amd64 kernel and disk. TAP interfaces connected both guests to a private Linux bridge. Stopping the worker meant terminating only its QEMU process. The test covered loss of one game worker while the control plane and router stayed available. It did not cover loss of the physical host. Game probes checked the MOTD and the online authentication request without signing in to a player account.
-
-| Distribution | Settings and namespaces | Evidence |
-|---|---|---|
-| k3s v1.37.4+k3s1 | ServiceLB disabled, `k3s-ctl`, `k3s-web`, `k3s-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
-| MicroK8s v1.35.6 | RBAC enabled, Calico, `micro-ctl`, `micro-web`, `micro-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
-
-After confirming that the worker was powered off, the operator applied the [out-of-service taint](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown) and removed it after recovery. Start with the chart default of `10m` for `router.idleAfter` and increase it if the measured recovery window approaches that limit. With an 80-second test interval, the first replacement Pod on k3s was already terminating when it answered. Check that the Pod has no deletion timestamp and the StatefulSet has one desired and one ready replica.
-
-## Before installation
-
-- Select a disposable context first. Use Helm 3.18+ or 4, kubectl, Python 3 with PyYAML and Docker Buildx. Reserve three distinct application namespaces. Keep untrusted workloads out of the game namespace because the API can create Pods via Jobs and StatefulSets.
-- Require effective role-based access control before installing mcctl. In the MicroK8s test, `AlwaysAllow` let the router patch an entire StatefulSet. Check `microk8s status` on the control node. If RBAC is disabled, review existing workloads and [enable RBAC](https://canonical.com/microk8s/docs/services-and-ports) with `sudo microk8s enable rbac`. Wait for the API and nodes to recover. After installation, run `check_access.py` below and resolve every unexpected permission before connecting clients or enabling tunnels.
-- Prepare [Longhorn](https://longhorn.io/docs/latest/deploy/install/) with iSCSI, mount propagation and NFS clients on every eligible node. Confirm healthy replicas on different nodes and test a disposable RWO claim. Plan capacity for worlds and temporary copies. Check the snap kubelet root on MicroK8s before installing the CSI driver.
-- Disable competing LoadBalancer implementations such as k3s ServiceLB when using [MetalLB](https://metallb.io/configuration/). Supply an IPAddressPool outside DHCP and an L2Advertisement for the pool. Verify reachability from the client LAN. Reserve a fixed IP and map both game hostnames to it.
-- From the repository root, run `PREFIX=registry.example.org/mcctl TAG=lab1 bash deploy/kubernetes/images/build.sh`. Push both tags to a registry the nodes can read or import the images on every node. Select `PLATFORM=linux/arm64` for arm64. Pin immutable image digests in production, including the Minecraft Java image appropriate to the game version.
-
-## Install
-
-Prepare a private directory outside the repository and set `KEYDIR` to its path. Write a random API key and a separate random auth secret (at least 32 bytes each) as single-line files without a trailing newline. Supply the administrator email and a strong password with 8–128 characters including uppercase, lowercase and a digit. Keep the two API key copies identical. Keep the auth secret stable across upgrades.
+Run these commands in Bash on the administrator PC. Pin the preview to the [field-tested commit](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151). The `mcctl` function in this shell selects the CLI you just built. Keep this terminal open for the rest of the guide.
 
 ```bash
-export CTX=lab
+git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
+cd mcctl-preview
+git switch --detach cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb
+pnpm install --frozen-lockfile
+pnpm --filter '@minecraft-docker/mcctl...' build
+export MCCTL_SRC="$PWD"
+mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
+mcctl --version
+```
+
+This checkout reports `3.5.0`. Verify the preview with `git rev-parse HEAD` and compare the hash with the commit above.
+
+Sign in to a registry the nodes can read and replace the example prefix. The default target is `linux/amd64`. For arm64, run `export PLATFORM=linux/arm64` before building. Skip both pushes if you import the local images directly on every node.
+
+```bash
+export PREFIX=registry.example.org/mcctl TAG=lab1
+bash deploy/kubernetes/images/build.sh
+docker push "$PREFIX/api:$TAG"
+docker push "$PREFIX/console:$TAG"
+```
+
+## 2. Prepare namespaces and credentials
+
+Prepare a private directory outside the repository and set `KEYDIR` to its path. Write a random API key and a separate random auth secret (at least 32 bytes each) as single-line files without a trailing newline. Name the files `api-key`, `auth-secret`, `email` and `password`. Supply the administrator email and a strong password with 8–128 characters including uppercase, lowercase and a digit. Keep the two API key copies identical. Keep the auth secret stable across upgrades.
+
+```bash
+export KEYDIR="$HOME/.config/mcctl-lab"  # Directory containing the four files
+export CTX=lab  # Replace with the target context
 export NS_CONTROL=mc-control NS_CONSOLE=mc-console NS_SERVERS=mc-servers
 for ns in "$NS_CONTROL" "$NS_CONSOLE" "$NS_SERVERS"; do
   kubectl --context "$CTX" create namespace "$ns"
@@ -39,7 +47,11 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
   --from-file=email="$KEYDIR/email" --from-file=password="$KEYDIR/password"
 ```
 
-Save the following in `deploy/kubernetes/site.yaml`. Replace the documentation addresses and image references. Keep secrets out of Helm values. The default ClusterIP management services require a private connection. For external HTTPS, set `management.ingress` to true, configure two HTTPS origins, DNS, an Ingress controller and the corresponding TLS secrets in each namespace.
+## 3. Deploy and verify permissions
+
+Use the image tags you built or pin their digests. Set `router.address` to the reserved MetalLB address.
+
+Save the following in `deploy/kubernetes/site.yaml`. Replace the example domain with the domain you configured in DNS. Keep secrets out of Helm values. The default ClusterIP management services require a private connection. For external HTTPS, set `management.ingress` to true, configure two HTTPS origins, DNS, an Ingress controller and the corresponding TLS secrets in each namespace.
 
 ```yaml
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
@@ -55,7 +67,7 @@ management:
 ```
 
 ```bash
-cd deploy/kubernetes
+cd "$MCCTL_SRC/deploy/kubernetes"
 python3 -B install.py --context "$CTX" -f site.yaml
 python3 -B install.py --context "$CTX" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
@@ -65,20 +77,45 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" get deploy,svc,pvc
 kubectl --context "$CTX" -n "$NS_SERVERS" get deploy,svc,pvc
 ```
 
-Preflight checks the context, namespaces, storage, required secret fields and server-side admission. The RBAC test requires impersonation. Confirm the console, API, router and map service are Ready. Run each port forward in a separate terminal on the administrator PC.
+Preflight checks the context, namespaces, storage, required secret fields and server-side admission. The RBAC test requires impersonation. Confirm the console, API, router and map service are Ready.
+
+## 4. Sign in and connect the CLI
+
+Look for `Namespace RBAC checks passed`. Resolve any unexpected access before connecting clients. Run each port forward in a separate terminal on the administrator PC. Set `CTX` and the namespace variables from step 2 in each new shell.
 
 ```bash
 kubectl --context "$CTX" -n "$NS_CONTROL" port-forward svc/mcctl-api 5001:5001
+```
+
+```bash
 kubectl --context "$CTX" -n "$NS_CONSOLE" port-forward svc/mcctl-console 5000:5000
 ```
 
 Open `http://127.0.0.1:5000/login`. The BFF uses `http://mcctl-api.mc-control:5001` internally. The external CLI uses its own origin and key.
 
 ```bash
+# Return to the original shell where you built the CLI
 export MCCTL_RUNTIME=kubernetes MCCTL_API_URL=http://127.0.0.1:5001
 export MCCTL_API_KEY="$(cat "$KEYDIR/api-key")"
 mcctl audit list --json
 ```
+
+## 5. Manage your first server
+
+Sign in to the console with the administrator account. Run the example only after reviewing and accepting the Minecraft EULA. This creates a fresh world. To bring an existing world, follow the migration section below instead.
+
+```bash
+mcctl create survival --type VANILLA --version 1.21.1 --memory 2G --no-start
+mcctl start survival
+mcctl status
+kubectl --context "$CTX" -n "$NS_SERVERS" rollout status statefulset/mc-survival --timeout=5m
+mcctl logs survival --lines 20
+mcctl exec survival list
+mcctl stop survival
+kubectl --context "$CTX" -n "$NS_SERVERS" get sts,pods,pvc
+```
+
+Open `survival` in the console's server list and check its status and logs. The `exec` command lists players through RCON. After stopping, expect zero desired replicas for `mc-survival` and a `Bound` world claim. Connect in Minecraft Java using your configured hostname, such as `survival.games.example.org:25565`. Only that server should start. The console can also start and stop it, display logs and run RCON commands.
 
 ## Game connections
 
@@ -107,7 +144,7 @@ A management API 503 can leave a deletion partially complete. Block new starts a
 3. An operator runs the staging command on the machine holding the copy. It requires tar and kubectl with permission to create a fresh PVC and a temporary Pod, exec into that Pod and delete it. Staging uploads the entire prepared servers and worlds directories. It publishes the claim as a read-only migration source after the transfer Pod exits. The external CLI uses only the authenticated API. Size the source and destination claims for the data.
 
 ```bash
-cd deploy/kubernetes
+cd "$MCCTL_SRC/deploy/kubernetes"
 python3 stage.py --context "$CTX" --servers "$NS_SERVERS" \
   --claim compose-copy --size 10Gi /private/offline-copy
 mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1
@@ -146,6 +183,17 @@ On interruption, check `mcctl world jobs` and repeat the original command with t
 ### Storage checks after a restore
 
 Check the free space on the data volume before and after each restore. After staging, the worker requires 10% free, with a 128 MiB minimum capped at 25% for small volumes. Recovery points accumulate on this volume. After verifying the new world, stop it, prevent router restarts and confirm no Pod or Job is using the claim. Take an independent snapshot, match the Job ID to a successful restore in the journal and verify its `complete` directory. An administrator may then move that completed recovery directory to offline storage. Preserve incomplete journals and the most recent recovery point. A later backup or render reclaims abandoned staging directories with a matching operation marker for that world and artifact type.
+
+## Tested configurations
+
+The [field test](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) used commit `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1 with two replicas, MetalLB 0.16.2 in L2 mode, mc-router 1.57.4 and Minecraft Java 1.21.1. Each of two WSL 2 distributions on one Windows host ran a QEMU/KVM guest with its own Ubuntu 24.04 amd64 kernel and disk. TAP interfaces connected both guests to a private Linux bridge. Stopping the worker meant terminating only its QEMU process. The test covered loss of one game worker while the control plane and router stayed available. It did not cover loss of the physical host. Game probes checked the MOTD and the online authentication request without signing in to a player account.
+
+| Distribution | Settings and namespaces | Evidence |
+|---|---|---|
+| k3s v1.37.4+k3s1 | ServiceLB disabled, `k3s-ctl`, `k3s-web`, `k3s-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
+| MicroK8s v1.35.6 | RBAC enabled, Calico, `micro-ctl`, `micro-web`, `micro-games` | [Results](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7919653044) |
+
+After confirming that the worker was powered off, the operator applied the [out-of-service taint](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown) and removed it after recovery. Start with the chart default of `10m` for `router.idleAfter` and increase it if the measured recovery window approaches that limit. With an 80-second test interval, the first replacement Pod on k3s was already terminating when it answered. Check that the Pod has no deletion timestamp and the StatefulSet has one desired and one ready replica.
 
 ## Repeat the field test
 
