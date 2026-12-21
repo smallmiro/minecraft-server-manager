@@ -1,0 +1,79 @@
+{{- if .Values.playit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: playit-agent, namespace: {{ .Values.namespaces.control }}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: playit-agent}}
+  template:
+    metadata: {labels: {app: playit-agent}}
+    spec:
+      automountServiceAccountToken: false
+      volumes:
+        - name: playit
+          secret: {secretName: {{ .Values.secrets.playit }}}
+      containers:
+        - name: playit
+          image: {{ .Values.images.playit | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL], add: [CHOWN]}
+          env:
+            - {name: SECRET_KEY_FILE, value: /run/secrets/playit/key}
+          volumeMounts:
+            - {name: playit, mountPath: /run/secrets/playit, readOnly: true}
+        - name: router-forwarder
+          image: {{ .Values.images.forwarder | quote }}
+          args: ["TCP4-LISTEN:25565,bind=127.0.0.1,reuseaddr,fork", "TCP4:mc-router:25565"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+{{- end }}
+{{- if .Values.tailscale.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: tailscale, namespace: {{ .Values.namespaces.control }}}
+data:
+  serve.json: |
+    {"TCP":{"25565":{"TCPForward":"mc-router:25565"}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tailscale, namespace: {{ .Values.namespaces.control }}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: tailscale}}
+  template:
+    metadata: {labels: {app: tailscale}}
+    spec:
+      automountServiceAccountToken: false
+      volumes:
+        - name: serve
+          configMap: {name: tailscale}
+        - name: identity
+          persistentVolumeClaim: {claimName: tailscale-state}
+      containers:
+        - name: tailscale
+          image: {{ .Values.images.tailscale | quote }}
+          env:
+            - {name: TS_HOSTNAME, value: {{ .Values.tailscale.hostname | quote }}}
+            - {name: TS_AUTH_ONCE, value: "true"}
+            - {name: TS_KUBE_SECRET, value: ""}
+            - {name: TS_STATE_DIR, value: /var/lib/tailscale}
+            - {name: TS_USERSPACE, value: "true"}
+            - {name: TS_SERVE_CONFIG, value: /config/serve.json}
+            {{- if .Values.tailscale.register }}
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.secrets.tailscale }}, key: auth-key}
+            {{- end }}
+          volumeMounts:
+            - {name: identity, mountPath: /var/lib/tailscale}
+            - {name: serve, mountPath: /config, readOnly: true}
+          readinessProbe:
+            exec: {command: ["tailscale", "ip", "-4"]}
+            timeoutSeconds: 5
+{{- end }}

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: mcctl
+version: 0.1.0
+description: Minecraft Server Manager on an existing Kubernetes cluster

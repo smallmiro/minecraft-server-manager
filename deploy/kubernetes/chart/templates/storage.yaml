@@ -1,0 +1,18 @@
+{{- $n := .Values.namespaces }}
+{{- $s := .Values.storage }}
+{{- $claims := list (list "mcctl-state" $n.control $s.stateSize) (list "mcctl-auth" $n.console $s.authSize) }}
+{{- if .Values.tailscale.enabled }}{{ $claims = append $claims (list "tailscale-state" $n.control "1Gi") }}{{ end }}
+{{- range $claim := $claims }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ index $claim 0 }}
+  namespace: {{ index $claim 1 }}
+  annotations: {helm.sh/resource-policy: keep}
+spec:
+  storageClassName: {{ required "storage.className is required" $s.className | quote }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: {{ index $claim 2 | quote }}}
+{{- end }}

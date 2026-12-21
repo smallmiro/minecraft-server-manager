@@ -1,0 +1,110 @@
+{{- $n := .Values.namespaces }}
+{{- $s := .Values.secrets }}
+{{- range $name := list "mcctl-api" "mcctl-console" "mc-router" }}
+{{- $web := eq $name "mcctl-console" }}
+{{- $api := eq $name "mcctl-api" }}
+{{- $router := eq $name "mc-router" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $name }}, namespace: {{ ternary $n.console $n.control $web }}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: {{ not $web }}
+      {{- if not $router }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: {{ ternary "mcctl-auth" "mcctl-state" $web }}
+        {{- if $web }}
+        - name: bootstrap
+          secret: {secretName: {{ $s.admin }}, optional: true}
+      initContainers:
+        - name: bootstrap
+          image: {{ $.Values.images.console | quote }}
+          command: ["node", "bin/bootstrap.mjs"]
+          env:
+            - {name: MCCTL_RUNTIME, value: kubernetes}
+            - {name: MCCTL_BOOTSTRAP_DIR, value: /run/secrets/console-admin}
+            - {name: DATABASE_URL, value: /var/lib/mcctl-console/mcctl.db}
+          volumeMounts:
+            - {name: state, mountPath: /var/lib/mcctl-console}
+            - {name: bootstrap, mountPath: /run/secrets/console-admin, readOnly: true}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          {{- if $router }}
+          image: {{ $.Values.images.router | quote }}
+          env:
+            - {name: IN_KUBE_CLUSTER, value: "true"}
+            - {name: KUBE_NAMESPACE, value: {{ $n.servers }}}
+            - {name: AUTO_SCALE_UP, value: "true"}
+            - {name: AUTO_SCALE_DOWN, value: "true"}
+            - {name: AUTO_SCALE_DOWN_AFTER, value: {{ $.Values.router.idleAfter | quote }}}
+            - {name: AUTO_SCALE_WAIT_TIMEOUT, value: {{ $.Values.router.waitTimeout | quote }}}
+            - {name: AUTO_SCALE_ASLEEP_MOTD, value: "Server asleep. Join to start."}
+          readinessProbe:
+            tcpSocket: {port: 25565}
+          {{- else }}
+          image: {{ ternary $.Values.images.api $.Values.images.console $api | quote }}
+          volumeMounts:
+            - name: state
+              mountPath: {{ ternary "/var/lib/mcctl" "/var/lib/mcctl-console" $api }}
+          readinessProbe:
+            timeoutSeconds: 4
+            httpGet:
+              port: {{ ternary 5001 5000 $api }}
+              path: {{ ternary "/health" "/login" $api }}
+          env:
+            - {name: MCCTL_RUNTIME, value: kubernetes}
+            - {name: NODE_ENV, value: production}
+            {{- if $api }}
+            - {name: HOST, value: "0.0.0.0"}
+            - {name: PORT, value: "5001"}
+            - {name: MCCTL_ROOT, value: /var/lib/mcctl}
+            - {name: MCCTL_SERVER_NAMESPACE, value: {{ $n.servers }}}
+            - {name: MCCTL_GAME_DOMAIN, value: {{ $.Values.router.domain | quote }}}
+            - {name: MCCTL_ROUTER_ADDRESS, value: {{ $.Values.router.address | quote }}}
+            - {name: MCCTL_GAME_IMAGE, value: {{ $.Values.images.game | quote }}}
+            - {name: MCCTL_STORAGE_CLASS, value: {{ $.Values.storage.className | quote }}}
+            - {name: MCCTL_WORLD_SIZE, value: {{ $.Values.storage.worldSize | quote }}}
+            - {name: MCCTL_TAILSCALE_ENABLED, value: {{ $.Values.tailscale.enabled | quote }}}
+            - {name: MCCTL_TAILSCALE_HOSTNAME, value: {{ $.Values.tailscale.hostname | quote }}}
+            - {name: MCCTL_PLAYIT_ENABLED, value: {{ $.Values.playit.enabled | quote }}}
+            - {name: AUTH_MODE, value: api-key}
+            - name: AUTH_API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $s.api }}, key: api-key}
+            {{- else }}
+            - {name: PORT, value: "5000"}
+            - {name: HOSTNAME, value: "0.0.0.0"}
+            - {name: MCCTL_API_URL, value: "http://mcctl-api.{{ $n.control }}:5001"}
+            - {name: DATABASE_URL, value: /var/lib/mcctl-console/mcctl.db}
+            - {name: BETTER_AUTH_BASE_URL, value: {{ $.Values.management.consoleUrl | quote }}}
+            - name: MCCTL_API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $s.console }}, key: api-key}
+            - name: BETTER_AUTH_SECRET
+              valueFrom:
+                secretKeyRef: {name: {{ $s.console }}, key: auth-secret}
+            {{- end }}
+          {{- end }}
+{{- end }}

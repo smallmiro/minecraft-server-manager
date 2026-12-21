@@ -1,0 +1,22 @@
+name: Kubernetes deployment contract
+on:
+  pull_request:
+    paths:
+      - deploy/kubernetes/**
+      - .github/workflows/kubernetes-chart.yml
+      - platform/services/shared/src/infrastructure/adapters/TailscaleFilesAdapter.ts
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
+      - run: python3 -m pip install PyYAML
+      - working-directory: deploy/kubernetes
+        run: |
+          helm lint chart
+          python3 -B -m unittest test_chart test_install
