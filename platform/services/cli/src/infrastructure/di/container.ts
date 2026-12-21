@@ -55,6 +55,10 @@ import {
   type IConfigSnapshotScheduleUseCase,
 } from '@minecraft-docker/shared';
 import { ModrinthAdapter } from '@minecraft-docker/mod-source-modrinth';
+import { ManagementApi } from '../adapters/ManagementApi.js';
+import {
+  remoteAudit, remoteBackupSchedules, remoteSnapshotSchedules, remoteSnapshots,
+} from '../adapters/RemoteManagement.js';
 // CLI-specific adapter
 import { ClackPromptAdapter } from '../adapters/ClackPromptAdapter.js';
 import { BestEffortAuditLogAdapter } from '../adapters/BestEffortAuditLogAdapter.js';
@@ -69,7 +73,12 @@ export interface ContainerOptions {
  * Manages creation and lifecycle of dependencies
  */
 export class Container {
+  private readonly managementApi = ManagementApi.fromEnv();
   private readonly paths: Paths;
+
+  get usesManagementApi(): boolean {
+    return this.managementApi !== undefined;
+  }
   private readonly sudoPassword?: string;
 
   // Adapters (singleton)
@@ -182,11 +191,13 @@ export class Container {
   }
 
   get auditLogPort(): IAuditLogPort {
+    if (this.managementApi) return (this._auditLogPort ??= remoteAudit(this.managementApi));
     // Command audit writes must not fail the action when the database cannot be opened.
     return (this._auditLogPort ??= new BestEffortAuditLogAdapter(() => this.auditLogRepository));
   }
 
   async syncPlayerSessions(): Promise<void> {
+    if (this.managementApi) return;
     const sessionRepository = new SqlitePlayerSessionRepository(join(this.paths.root, 'data', 'players.db'));
     try {
       const sessions = new PlayerSessionUseCase(sessionRepository, this.auditLogRepository);
@@ -209,6 +220,7 @@ export class Container {
   }
 
   get backupScheduleRepository(): IBackupScheduleRepository {
+    if (this.managementApi) throw new Error('Only the management API may open backup schedules.');
     if (!this._backupScheduleRepo) {
       const dbPath = join(this.paths.root, 'backups', 'meta', 'backup-schedules.db');
       this._backupScheduleRepo = new SqliteBackupScheduleRepository(dbPath);
@@ -217,6 +229,7 @@ export class Container {
   }
 
   get configSnapshotDatabase(): ConfigSnapshotDatabase {
+    if (this.managementApi) throw new Error('Only the management API may open config snapshots.');
     if (!this._configSnapshotDatabase) {
       const dbPath = join(this.paths.root, 'backups', 'meta', 'config-snapshots.db');
       this._configSnapshotDatabase = new ConfigSnapshotDatabase(dbPath);
@@ -225,6 +238,7 @@ export class Container {
   }
 
   get configSnapshotUseCase(): IConfigSnapshotUseCase {
+    if (this.managementApi) return (this._configSnapshotUseCase ??= remoteSnapshots(this.managementApi));
     if (!this._configSnapshotUseCase) {
       const repository = new SqliteConfigSnapshotRepository(
         this.configSnapshotDatabase
@@ -249,6 +263,7 @@ export class Container {
   }
 
   get configSnapshotScheduleUseCase(): IConfigSnapshotScheduleUseCase {
+    if (this.managementApi) return (this._configSnapshotScheduleUseCase ??= remoteSnapshotSchedules(this.managementApi));
     if (!this._configSnapshotScheduleUseCase) {
       const repository = new SqliteConfigSnapshotScheduleRepository(
         this.configSnapshotDatabase
@@ -325,6 +340,7 @@ export class Container {
   }
 
   get backupScheduleUseCase(): IBackupScheduleUseCase {
+    if (this.managementApi) return remoteBackupSchedules(this.managementApi);
     return new BackupScheduleUseCase(this.backupScheduleRepository);
   }
 
@@ -374,7 +390,8 @@ export function getContainer(options?: ContainerOptions | string): Container {
     globalContainerOptions?.rootDir !== normalizedOptions?.rootDir ||
     globalContainerOptions?.sudoPassword !== normalizedOptions?.sudoPassword;
 
-  if (!globalContainer || optionsChanged) {
+  // A process embedding the CLI can change runtime or rotate credentials between commands.
+  if (!globalContainer || optionsChanged || globalContainer.usesManagementApi || process.env.MCCTL_RUNTIME) {
     globalContainer = Container.create(normalizedOptions);
     globalContainerOptions = normalizedOptions;
   }

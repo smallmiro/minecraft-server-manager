@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import { BackupSchedulerService } from '../services/backup-scheduler.js';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { AuditActionEnum } from '@minecraft-docker/shared';
@@ -145,7 +146,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: schedule.name,
         status: 'success',
@@ -159,7 +160,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.body.name ?? 'unknown',
         status: 'failure',
@@ -206,7 +207,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: schedule.name,
         status: 'success',
@@ -219,7 +220,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.params.id,
         status: 'failure',
@@ -276,7 +277,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
         action: enabled
           ? AuditActionEnum.BACKUP_SCHEDULE_ENABLE
           : AuditActionEnum.BACKUP_SCHEDULE_DISABLE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: schedule.name,
         status: 'success',
@@ -291,7 +292,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
         action: request.body.enabled
           ? AuditActionEnum.BACKUP_SCHEDULE_ENABLE
           : AuditActionEnum.BACKUP_SCHEDULE_DISABLE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.params.id,
         status: 'failure',
@@ -342,7 +343,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: scheduleName,
         status: 'success',
@@ -358,7 +359,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.params.id,
         status: 'failure',

@@ -25,12 +25,12 @@ export interface AuditCommandOptions {
 export async function auditCommand(options: AuditCommandOptions): Promise<number> {
   const paths = new Paths(options.root);
 
-  if (!paths.isInitialized()) {
+  const container = getContainer({ rootDir: options.root, sudoPassword: options.sudoPassword });
+  if (!container.usesManagementApi && !paths.isInitialized()) {
     log.error('Platform not initialized. Run: mcctl init');
     return 1;
   }
 
-  const container = getContainer({ rootDir: options.root, sudoPassword: options.sudoPassword });
   const auditLogPort = container.auditLogPort;
 
   if (options.subcommand === 'list' || options.subcommand === 'stats') {
@@ -46,7 +46,7 @@ export async function auditCommand(options: AuditCommandOptions): Promise<number
     case 'list':
       return await listAuditLogs(auditLogPort, options);
     case 'purge':
-      return await purgeAuditLogs(auditLogPort, options);
+      return await purgeAuditLogs(auditLogPort, options, container.usesManagementApi);
     case 'stats':
       return await showAuditStats(auditLogPort, options);
     default:
@@ -129,7 +129,8 @@ async function listAuditLogs(
  */
 async function purgeAuditLogs(
   auditLogPort: any,
-  options: AuditCommandOptions
+  options: AuditCommandOptions,
+  remote: boolean
 ): Promise<number> {
   try {
     let cutoffDate: Date;
@@ -146,24 +147,24 @@ async function purgeAuditLogs(
     }
 
     // Count logs to be deleted
-    const logsToDelete = await auditLogPort.findAll({
-      to: cutoffDate,
-    });
+    const count = remote
+      ? await auditLogPort.count({ to: cutoffDate })
+      : (await auditLogPort.findAll({ to: cutoffDate })).length;
 
-    if (logsToDelete.length === 0) {
+    if (count === 0) {
       console.log(colors.dim('\nNo audit logs to purge.\n'));
       return 0;
     }
 
     if (options.dryRun) {
-      console.log(colors.yellow(`\n[DRY RUN] Would delete ${logsToDelete.length} audit logs older than ${cutoffDate.toISOString()}\n`));
+      console.log(colors.yellow(`\n[DRY RUN] Would delete ${count} audit logs older than ${cutoffDate.toISOString()}\n`));
       return 0;
     }
 
     // Confirm deletion unless --force
     if (!options.force) {
       const confirmed = await p.confirm({
-        message: `Delete ${logsToDelete.length} audit logs older than ${cutoffDate.toLocaleDateString()}?`,
+        message: `Delete ${count} audit logs older than ${cutoffDate.toLocaleDateString()}?`,
         initialValue: false,
       });
 
@@ -175,8 +176,8 @@ async function purgeAuditLogs(
 
     const deletedCount = await auditLogPort.deleteOlderThan(cutoffDate);
 
-    // Log the purge action
-    await auditLogPort.log({
+    // The API's purge endpoint records the action itself.
+    if (!remote) await auditLogPort.log({
       action: AuditActionEnum.AUDIT_PURGE,
       actor: 'cli:local',
       targetType: 'audit',

@@ -1,6 +1,11 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { Type } from '@sinclair/typebox';
 import {
+  ConfigSnapshotSchema,
+  ListSnapshotsQuerySchema,
+  ListSnapshotsResponseSchema,
+  type ListSnapshotsQuery,
   SnapshotDiffParamsSchema,
   SnapshotDiffResponseSchema,
   ErrorResponseSchema,
@@ -21,6 +26,42 @@ interface DiffRoute {
  * Separate from server-scoped routes because diff compares across snapshots
  */
 const configSnapshotDiffPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  // The external CLI knows a snapshot ID but has no local server index.
+  fastify.get<{ Querystring: ListSnapshotsQuery }>('/api/config-snapshots', {
+    schema: {
+      tags: ['config-snapshots'],
+      description: 'List snapshots across all servers',
+      querystring: ListSnapshotsQuerySchema,
+      response: { 200: ListSnapshotsResponseSchema, 500: ErrorResponseSchema },
+    },
+  }, async (request, reply) => {
+    const { limit, offset } = request.query;
+    const useCase = fastify.container.configSnapshotUseCase();
+    try {
+      const entries = await useCase.list(undefined, limit, offset);
+      return reply.send({ snapshots: entries.map(entry => entry.toJSON()), total: await useCase.count() });
+    } catch {
+      return reply.code(500).send({ error: 'InternalServerError', message: 'Failed to list config snapshots' });
+    }
+  });
+
+  fastify.get<{ Params: { id: string } }>('/api/config-snapshots/:id', {
+    schema: {
+      tags: ['config-snapshots'],
+      description: 'Resolve a snapshot ID and its owning server',
+      params: Type.Object({ id: Type.String() }),
+      response: { 200: ConfigSnapshotSchema, 404: ErrorResponseSchema, 500: ErrorResponseSchema },
+    },
+  }, async (request, reply) => {
+    try {
+      const entry = await fastify.container.configSnapshotUseCase().findById(request.params.id);
+      if (!entry) return reply.code(404).send({ error: 'NotFound', message: 'Snapshot not found' });
+      return reply.send(entry.toJSON());
+    } catch {
+      return reply.code(500).send({ error: 'InternalServerError', message: 'Failed to resolve snapshot' });
+    }
+  });
+
   /**
    * GET /api/config-snapshots/:id1/diff/:id2
    * Compare two config snapshots
