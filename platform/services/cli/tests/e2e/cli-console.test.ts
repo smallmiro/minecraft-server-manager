@@ -24,6 +24,21 @@ describe('mcctl console user/api options', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  it.each([
+    ['init'],
+    ['user', 'list', '--json'],
+    ['user', 'add', 'test@example.com', '--password', 'Private123', '--role', 'admin'],
+  ])('blocks Kubernetes console %s before any local setup or database access', async (...args) => {
+    const result = await runCliWithTimeout(['console', ...args], 10000, {
+      env: { MCCTL_ROOT: root, MCCTL_RUNTIME: 'kubernetes' },
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toMatch(/Kubernetes.*console/);
+    expect(result.stderr + result.stdout).not.toContain('Private123');
+    expect(result.stdout).not.toContain('Checking prerequisites');
+    expect(existsSync(join(root, 'data', 'mcctl.db'))).toBe(false);
+  });
+
   it('user add --role --password runs without prompts', async () => {
     const result = await run(['user', 'add', 'a@example.com', '--role', 'user', '--password', '-secret123']);
 
