@@ -49,6 +49,17 @@ describe('GET /api/software-updates', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  it('does not check host software in Kubernetes mode', async () => {
+    vi.stubEnv('MCCTL_RUNTIME', 'kubernetes');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const get = await route();
+    const response = await get();
+    expect(response.status).toBe(501);
+    expect(await response.json()).toMatchObject({ error: 'UnsupportedCapability', capability: 'hostServices' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('uses npm and each installed version, shares concurrent requests, and tolerates a partial failure', async () => {
     const fetchNpm = vi.fn(async (url: string) => {
       const name = decodeURIComponent(new URL(url).pathname.split('/').slice(1, -1).join('/'));

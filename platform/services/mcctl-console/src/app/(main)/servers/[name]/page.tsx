@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import Alert from '@mui/material/Alert';
@@ -79,6 +80,7 @@ function formatState(value?: string) {
 }
 
 export default function ServerDetailPage() {
+  const cluster = useCluster();
   const params = useParams();
   const router = useAppRouter();
   const serverName = decodeURIComponent(params.name as string);
@@ -417,36 +419,40 @@ export default function ServerDetailPage() {
                 autoFocus
                 disabled={deleteServer.isPending}
               />
-              <FormControl sx={{ mt: 2 }} disabled={deleteServer.isPending}>
-                <FormLabel id="delete-world-label">World</FormLabel>
-                <RadioGroup
-                  aria-labelledby="delete-world-label"
-                  value={deleteWorld ? 'delete' : 'keep'}
-                  onChange={(event) => setDeleteWorld(event.target.value === 'delete')}
-                >
-                  <FormControlLabel
-                    value="keep"
-                    control={<Radio />}
-                    label="Keep the world (move to worlds/)"
-                  />
-                  <FormControlLabel
-                    value="delete"
-                    control={<Radio />}
-                    label="Delete the world inside the server too"
-                  />
-                </RadioGroup>
-              </FormControl>
-              <TextField
-                label="Sudo Password"
-                type="password"
-                value={deleteSudoPassword}
-                onChange={(event) => setDeleteSudoPassword(event.target.value)}
-                helperText="Optional. Used to remove the mDNS hostname (avahi); leave empty if sudo needs no password"
-                autoComplete="new-password"
-                disabled={deleteServer.isPending}
-                fullWidth
-                sx={{ mt: 2 }}
-              />
+              {cluster ? (
+                <Alert severity="info" sx={{ mt: 2 }}>The world and settings stay on the persistent volume.</Alert>
+              ) : <>
+                <FormControl sx={{ mt: 2 }} disabled={deleteServer.isPending}>
+                  <FormLabel id="delete-world-label">World</FormLabel>
+                  <RadioGroup
+                    aria-labelledby="delete-world-label"
+                    value={deleteWorld ? 'delete' : 'keep'}
+                    onChange={(event) => setDeleteWorld(event.target.value === 'delete')}
+                  >
+                    <FormControlLabel
+                      value="keep"
+                      control={<Radio />}
+                      label="Keep the world (move to worlds/)"
+                    />
+                    <FormControlLabel
+                      value="delete"
+                      control={<Radio />}
+                      label="Delete the world inside the server too"
+                    />
+                  </RadioGroup>
+                </FormControl>
+                <TextField
+                  label="Sudo Password"
+                  type="password"
+                  value={deleteSudoPassword}
+                  onChange={(event) => setDeleteSudoPassword(event.target.value)}
+                  helperText="Optional. Used to remove the mDNS hostname (avahi); leave empty if sudo needs no password"
+                  autoComplete="new-password"
+                  disabled={deleteServer.isPending}
+                  fullWidth
+                  sx={{ mt: 2 }}
+                />
+              </>}
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>
               <Button onClick={closeDeleteDialog} disabled={deleteServer.isPending}>

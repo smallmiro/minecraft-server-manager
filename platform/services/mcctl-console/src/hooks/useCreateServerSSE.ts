@@ -5,6 +5,7 @@
 
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CreateServerRequest } from '@/ports/api/IMcctlApiClient';
@@ -111,6 +112,7 @@ export function useCreateServerSSE(
   options: UseCreateServerSSEOptions = {}
 ): UseCreateServerSSEReturn {
   const { onSuccess, onError, onProgress } = options;
+  const cluster = useCluster();
   const queryClient = useQueryClient();
 
   const [status, setStatus] = useState<CreateServerStatus>('idle');
@@ -191,18 +193,20 @@ export function useCreateServerSSE(
 
         const result = await response.json();
 
-        // Simulate progress updates for better UX
-        // TODO: Replace with real SSE progress when backend supports it
-        updateProgress('creating', 'Creating server configuration...', 25);
+        if (!cluster) {
+          // Simulate progress updates for better UX
+          // TODO: Replace with real SSE progress when backend supports it
+          updateProgress('creating', 'Creating server configuration...', 25);
 
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        updateProgress('configuring', 'Configuring Docker compose...', 50);
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          updateProgress('configuring', 'Configuring Docker compose...', 50);
 
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        updateProgress('starting', 'Starting server container...', 75);
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          updateProgress('starting', 'Starting server container...', 75);
 
-        await new Promise((resolve) => setTimeout(resolve, 500));
+          await new Promise((resolve) => setTimeout(resolve, 500));
 
+        }
         // Created but not started, or still starting (#675, decision 1): success with
         // the API's warning as the message (it names the server and the next step), no retry
         const startWarning: string | undefined = result?.warning;
@@ -221,7 +225,7 @@ export function useCreateServerSSE(
         onError?.(errorMessage);
       }
     },
-    [status, updateProgress, onSuccess, onError, queryClient]
+    [status, updateProgress, onSuccess, onError, queryClient, cluster]
   );
 
   // Cleanup on unmount

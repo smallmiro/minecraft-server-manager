@@ -1,3 +1,5 @@
+import { cluster } from '@/test/cluster';
+import { ClusterContext } from '@/hooks/useCluster';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ThemeProvider } from '@/theme';
@@ -326,4 +328,17 @@ describe('ServerDetail', () => {
       expect(screen.getByRole('dialog')).toHaveTextContent('Full console');
     });
   });
+});
+
+it('keeps cluster settings and access available while disabling unavailable tabs', () => {
+  renderWithTheme(
+    <ClusterContext.Provider value={cluster}>
+      <ServerDetail server={mockServer} />
+    </ClusterContext.Provider>,
+  );
+  expect(tab('Access')).toBeEnabled();
+  expect(tab('Options')).toBeEnabled();
+  for (const label of ['Files', 'Players', 'Mods', 'Config History', 'World', 'Backups']) {
+    expect(tab(label)).toBeDisabled();
+  }
 });

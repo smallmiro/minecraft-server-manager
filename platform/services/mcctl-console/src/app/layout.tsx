@@ -19,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   noStore(); // read .mcctl.json per request, never bake build-machine values
-  const analytics = getAnalyticsSettings(process.env, new Config());
+  const analytics = process.env.MCCTL_RUNTIME !== 'kubernetes' && getAnalyticsSettings(process.env, new Config());
   return (
     <html lang="en">
       <body>

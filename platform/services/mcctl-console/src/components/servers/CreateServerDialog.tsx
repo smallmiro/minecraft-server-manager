@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { ServerName } from '@minecraft-docker/shared/naming';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme } from '@mui/material/styles';
@@ -87,6 +88,7 @@ export function CreateServerDialog({
   message = '',
   warning = null,
 }: CreateServerDialogProps) {
+  const cluster = useCluster();
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -117,7 +119,7 @@ export function CreateServerDialog({
   const isCreating = status !== 'idle' && status !== 'completed' && status !== 'error';
 
   // World data for "Existing World" option
-  const { data: worldsData, isLoading: worldsLoading } = useWorlds();
+  const { data: worldsData, isLoading: worldsLoading } = useWorlds({ enabled: cluster?.features.worlds });
   const unmappedWorlds = (worldsData?.worlds ?? []).filter(
     (w) => (!w.servers || w.servers.length === 0) && !w.isLocked
   );
@@ -350,7 +352,7 @@ export function CreateServerDialog({
       name: formData.name,
       memory: formData.memory,
       autoStart: formData.autoStart,
-      sudoPassword: formData.sudoPassword,
+      ...(!cluster && { sudoPassword: formData.sudoPassword }),
     };
 
     if (category === 'standard') {
@@ -394,7 +396,7 @@ export function CreateServerDialog({
     }
 
     // An empty sudo password is only valid on hosts with passwordless sudo, so confirm it
-    if (!submitData.sudoPassword?.trim()) {
+    if (!cluster && !submitData.sudoPassword?.trim()) {
       setPendingSubmit(submitData);
       return;
     }
@@ -525,7 +527,7 @@ export function CreateServerDialog({
                   <ToggleButton value="standard" aria-label="Standard Server">
                     Standard Server
                   </ToggleButton>
-                  <ToggleButton value="modpack" aria-label="Modpack">
+                  <ToggleButton value="modpack" aria-label="Modpack" disabled={cluster?.features.mods === false}>
                     Modpack
                   </ToggleButton>
                 </ToggleButtonGroup>
@@ -794,7 +796,7 @@ export function CreateServerDialog({
                   <ToggleButton value="seed" aria-label="Seed">
                     Seed
                   </ToggleButton>
-                  <ToggleButton value="existingWorld" aria-label="Existing World">
+                  <ToggleButton value="existingWorld" aria-label="Existing World" disabled={cluster?.features.worlds === false}>
                     Existing World
                   </ToggleButton>
                 </ToggleButtonGroup>
@@ -862,7 +864,9 @@ export function CreateServerDialog({
                 disabled={isCreating}
               />
 
-              <TextField
+              {cluster ? (
+                <Alert severity="info">Kubernetes provisions server storage and DNS. Only available world and mod options can be selected.</Alert>
+              ) : <TextField
                 label="Sudo Password"
                 type="password"
                 value={formData.sudoPassword || ''}
@@ -872,7 +876,7 @@ export function CreateServerDialog({
                 helperText={errors.sudoPassword || 'Required for mDNS hostname registration (avahi)'}
                 fullWidth
                 disabled={isCreating}
-              />
+              />}
 
               <FormControlLabel
                 control={

@@ -58,6 +58,18 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue(admin as never);
 });
 
+it('blocks host Tailscale operations and OAuth in Kubernetes', async () => {
+  vi.stubEnv('MCCTL_RUNTIME', 'kubernetes');
+  try {
+    expect((await start()).status).toBe(501);
+    expect((await setup(jsonReq({ login: 'oauth' }))).status).toBe(501);
+    expect((await oauthCallback(new Request('http://x/api/tailscale/oauth/callback'))).status).toBe(501);
+    expect(createClient).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 describe('GET /api/tailscale/status', () => {
   it('requires a session only and forwards ASCII-safe X-User + role', async () => {
     client.getTailscaleStatus.mockResolvedValue({ configured: false });

@@ -6,7 +6,7 @@ interface ApiProxyAuth {
 /** Internal mode uses mcctl-api's loopback allowlist instead of an API key. */
 export function getApiProxyAuth(target: string): ApiProxyAuth | null {
   const apiKey = process.env.MCCTL_API_KEY;
-  if (apiKey) return { headers: { 'X-API-Key': apiKey }, redirect: 'follow' };
+  if (apiKey) return { headers: { 'X-API-Key': apiKey }, redirect: process.env.MCCTL_RUNTIME === 'kubernetes' ? 'error' : 'follow' };
 
   let upstream: URL;
   try {

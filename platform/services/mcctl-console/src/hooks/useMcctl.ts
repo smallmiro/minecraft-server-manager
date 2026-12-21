@@ -228,9 +228,10 @@ export function useServerLogs(serverName: string, lines: number = 100, options?:
 /**
  * Hook to fetch all worlds
  */
-export function useWorlds() {
+export function useWorlds(options?: { enabled?: boolean }) {
   return useQuery<WorldListResponse, Error>({
     queryKey: ['worlds'],
+    enabled: options?.enabled !== false,
     queryFn: () => apiFetch<WorldListResponse>('/api/worlds'),
     refetchInterval: 30000, // Auto-refresh every 30 seconds
   });
