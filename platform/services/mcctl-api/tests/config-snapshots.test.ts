@@ -3,11 +3,11 @@
  * Tests CRUD operations for /api/servers/:name/config-snapshots endpoints
  * and /api/config-snapshots/:id1/diff/:id2 endpoint
  *
- * Uses mock services to avoid native module and filesystem dependencies
+ * Uses mock snapshot storage and a configured server in an empty Docker runtime.
  */
 import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vitest';
-import { FastifyInstance } from 'fastify';
-import { mkdirSync, rmSync } from 'fs';
+import type { FastifyInstance } from 'fastify';
+import { mkdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 const TEST_PLATFORM_PATH = join(import.meta.dirname, '.tmp-config-snapshot-test');
@@ -24,16 +24,6 @@ vi.mock('../src/services/audit-log-service.js', () => ({
   writeAuditLog: vi.fn().mockResolvedValue(undefined),
   getAuditLogRepository: vi.fn(),
 }));
-
-// Mock child_process
-vi.mock('child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('child_process')>();
-  return {
-    ...actual,
-    exec: vi.fn(),
-    execFile: vi.fn(),
-  };
-});
 
 // In-memory config snapshot state
 const snapshotStore = new Map<string, {
@@ -64,8 +54,9 @@ function createMockSnapshot(serverName: string, description?: string) {
   return snapshot;
 }
 
-// Mock config-snapshot-service
-vi.mock('../src/services/config-snapshot-service.js', () => ({
+// Keep the real server existence check while mocking snapshot storage.
+vi.mock('../src/services/config-snapshot-service.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/services/config-snapshot-service.js')>(),
   getConfigSnapshotUseCase: vi.fn(() => ({})),
   createSnapshot: vi.fn().mockImplementation(async (serverName: string, description?: string) => {
     const s = createMockSnapshot(serverName, description);
@@ -138,10 +129,6 @@ vi.mock('../src/services/config-snapshot-service.js', () => ({
 
   restoreSnapshot: vi.fn().mockResolvedValue(undefined),
 
-  checkServerExists: vi.fn().mockImplementation(async (serverName: string) => {
-    return serverName === 'testserver' || serverName === 'myserver';
-  }),
-
   isServerRunning: vi.fn().mockImplementation(async (serverName: string) => {
     return serverName === 'running-server';
   }),
@@ -149,14 +136,15 @@ vi.mock('../src/services/config-snapshot-service.js', () => ({
   closeConfigSnapshotDatabase: vi.fn(),
 }));
 
-import { buildApp } from '../src/app.js';
-
 describe('Config Snapshot Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
     mkdirSync(TEST_DATA_DIR, { recursive: true });
-    mkdirSync(TEST_SERVERS_DIR, { recursive: true });
+    const serverDir = join(TEST_SERVERS_DIR, 'testserver');
+    mkdirSync(serverDir, { recursive: true });
+    writeFileSync(join(serverDir, 'config.env'), 'TYPE=PAPER\n');
+    const { buildApp } = await import('../src/app.js');
     app = await buildApp({ logger: false });
     await app.ready();
   });
@@ -180,7 +168,7 @@ describe('Config Snapshot Routes', () => {
   // POST /api/servers/:name/config-snapshots
   // ==========================================================
   describe('POST /api/servers/:name/config-snapshots', () => {
-    it('should create a snapshot and return 201', async () => {
+    it('should create a snapshot for a configured server without a container and return 201', async () => {
       const response = await app.inject({
         method: 'POST',
         url: '/api/servers/testserver/config-snapshots',
