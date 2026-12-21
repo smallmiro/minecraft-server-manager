@@ -1,0 +1,188 @@
+# Development fixture only. smoke.py replaces SUFFIX with a unique run ID.
+# Console/API config and volumes describe the #1061/#1054 boundary. The
+# application images and bootstrap credentials are not needed by this test.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: endpoints, namespace: mc-console-SUFFIX}
+data:
+  MCCTL_API_URL: http://mcctl-api.mc-control-SUFFIX:5001
+  externalConsole: https://console.example.test
+  externalAPI: https://api.example.test
+  bootstrapSecretRef: first-admin
+  bootstrapPolicy: create-only-if-empty
+  authClaim: mcctl-auth
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: mcctl-auth, namespace: mc-console-SUFFIX}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 64Mi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: mcctl-state, namespace: mc-control-SUFFIX}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 64Mi}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: mcctl-api, namespace: mc-control-SUFFIX}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: mc-router, namespace: mc-control-SUFFIX}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: mcctl-api, namespace: mc-servers-SUFFIX}
+subjects:
+  - {kind: ServiceAccount, name: mcctl-api, namespace: mc-control-SUFFIX}
+roleRef: {kind: Role, name: mcctl-api, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: mcctl-api, namespace: mc-servers-SUFFIX}
+rules:
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [get, list, create, patch, delete]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, create, patch, delete]
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    verbs: [get, list, create, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [list, get, create, patch, delete]
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    verbs: [get, update]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: mc-router, namespace: mc-servers-SUFFIX}
+subjects:
+  - {kind: ServiceAccount, name: mc-router, namespace: mc-control-SUFFIX}
+roleRef: {kind: Role, name: mc-router, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: mc-router, namespace: mc-servers-SUFFIX}
+rules:
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [list, watch]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [list, watch]
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    verbs: [get, update]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mc-router, namespace: mc-control-SUFFIX}
+spec:
+  selector:
+    matchLabels: {app: mc-router}
+  template:
+    metadata:
+      labels: {app: mc-router}
+    spec:
+      serviceAccountName: mc-router
+      containers:
+        - name: router
+          image: itzg/mc-router:1.57.4@sha256:5ff8a2a785142c42b4463720463173d8599f0b4dd717249fc5627c4d4e6b12f2
+          env:
+            - {name: IN_KUBE_CLUSTER, value: "true"}
+            - {name: KUBE_NAMESPACE, value: mc-servers-SUFFIX}
+            - {name: AUTO_SCALE_UP, value: "true"}
+            - {name: AUTO_SCALE_DOWN, value: "true"}
+            - {name: AUTO_SCALE_DOWN_AFTER, value: 5s}
+          startupProbe:
+            tcpSocket: {port: 25565}
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata: {name: mc-router, namespace: mc-control-SUFFIX}
+spec:
+  selector: {app: mc-router}
+  ports: [{port: 25565}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mc-demo
+  namespace: mc-servers-SUFFIX
+  labels: {io.mcctl.role: server, io.mcctl.server: demo}
+  annotations:
+    mc-router.itzg.me/externalServerName: demo.test
+    mc-router.itzg.me/autoScaleWaitTimeout: 90s
+spec:
+  selector: {io.mcctl.role: server, io.mcctl.server: demo}
+  ports: [{name: minecraft, port: 25565}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mc-world-example
+  namespace: mc-servers-SUFFIX
+  labels: {io.mcctl.role: world}
+  annotations: {io.mcctl.world: example}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 64Mi}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mc-demo
+  namespace: mc-servers-SUFFIX
+  labels: {io.mcctl.role: server, io.mcctl.server: demo}
+spec:
+  serviceName: mc-demo
+  replicas: 0
+  selector:
+    matchLabels: {io.mcctl.role: server, io.mcctl.server: demo}
+  template:
+    metadata:
+      labels: {io.mcctl.role: server, io.mcctl.server: demo}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      volumes:
+        - name: world
+          persistentVolumeClaim: {claimName: mc-world-example}
+      containers:
+        - name: minecraft
+          image: python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+          volumeMounts:
+            - {name: world, mountPath: /data}
+          command:
+            - python
+            - -c
+            - |
+              import pathlib, socketserver
+              state = pathlib.Path("/data/count")
+              class Backend(socketserver.BaseRequestHandler):
+                  def handle(self):
+                      self.request.settimeout(5)
+                      if not self.request.recv(1024):
+                          return  # readiness check from mc-router
+                      count = int(state.read_text()) + 1 if state.exists() else 1
+                      state.write_text(str(count))
+                      self.request.sendall(str(count).encode())
+              socketserver.TCPServer(("", 25565), Backend).serve_forever()
