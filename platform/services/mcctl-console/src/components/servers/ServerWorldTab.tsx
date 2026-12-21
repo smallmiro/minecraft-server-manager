@@ -1,5 +1,7 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
+import { ClusterWorldDetails } from '../worlds/ClusterWorlds';
 import Alert from '@mui/material/Alert';
 import { WorldInfoPanel } from '../worlds/WorldInfoPanel';
 
@@ -14,6 +16,7 @@ export interface ServerWorldTabProps {
  * Shows the assigned world's info and live player locations.
  */
 export function ServerWorldTab({ serverName, worldName }: ServerWorldTabProps) {
+  const cluster = useCluster();
   // Only render the panel when a world is actually assigned. Falling back to
   // the server name fabricates a world that may not exist and surfaces a
   // misleading "Failed to load world info" error.
@@ -24,5 +27,6 @@ export function ServerWorldTab({ serverName, worldName }: ServerWorldTabProps) {
       </Alert>
     );
   }
+  if (cluster) return <ClusterWorldDetails key={worldName} worldName={worldName} />;
   return <WorldInfoPanel worldName={worldName} serverName={serverName} />;
 }

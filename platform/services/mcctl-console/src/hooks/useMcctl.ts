@@ -506,6 +506,7 @@ export function useReleaseWorld() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['worlds'] });
+      queryClient.invalidateQueries({ queryKey: ['servers'] });
     },
   });
 }

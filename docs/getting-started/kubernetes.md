@@ -80,3 +80,25 @@ LAN, Tailscale and playit end at `mc-router:25565`. Each server has a DNS name u
 Rerun the same install command and values after changing the image digests. Keep the context, release name and namespaces stable. Recreate strategy keeps a single SQLite writer. After the first successful login, the bootstrap Secret can be removed. Use `--initialized` on subsequent runs with the existing console database. Verify login, permissions, server status and the original PVC UIDs. Inspect Pod events and bootstrap logs if readiness fails. A pending LoadBalancer needs a matching pool. Inspect CSI events for stuck attachments before retrying.
 
 Use `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"` and roll back to a compatible revision after checking database compatibility. Stop the game servers and disconnect optional agents before `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`. The chart retains state and identity claims. Game resources are created by the API and remain in the server namespace. Keep all three namespaces, Secrets and retained PVCs for reinstall. Deleting a namespace destroys its claims. Back up the data separately before removal.
+
+## Migrate a world
+
+1. Stop the Compose server, flush saves and take a separate offline copy. Keep the original available for rollback. Do not allow two installations to serve the same world at once.
+2. Prepare a private directory with `servers/<name>/config.env` for each source assignment. Retain only LEVEL, WORLD_NAME and the universe setting from EXTRA_ARGS. Include `servers/global.env` only when the universe is configured there. Under `worlds/<level>` or `servers/<name>/data/<level>`, include level.dat, the region files, DIM-1, DIM1 and any sibling Nether or End folders. Preserve legacy links to the selected world. Include only gameplay settings in `servers/<name>/data/server.properties`. Exclude credentials, operator files, executable plugins and private backups.
+3. An operator runs the staging command on the machine holding the copy. It requires tar and kubectl with permission to create a fresh PVC and a temporary Pod, exec into that Pod and delete it. Staging uploads the entire prepared servers and worlds directories. It publishes the claim as a read-only migration source after the transfer Pod exits. The external CLI uses only the authenticated API. Size the source and destination claims for the data.
+
+```bash
+cd deploy/kubernetes
+python3 stage.py --context "$CTX" --servers "$NS_SERVERS" \
+  --claim compose-copy --size 10Gi /private/offline-copy
+mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1
+# Review location, assignments, conflicts, file count, bytes and downtime before copying.
+mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1 --apply --yes
+mcctl world list
+mcctl create alpine --type VANILLA --version 1.21.1 --world valley --no-start
+mcctl start alpine
+```
+
+Choose a fresh ID for each import. A disconnected client can repeat the same command. Verify the report, then assign the claim to a compatible server. Existing data is never overwritten. Use `mcctl world assign valley alpine` with a stopped server to switch assignments. A release returns the server to the world named after it. A server deletion retains its world. Settings owned by the container, including RCON credentials, are regenerated.
+
+Check the saved location, dimensions and settings before switching DNS. If verification fails, stop the new server, revert the route and restart the original Compose installation. Keep the failed claim isolated. Inspect Job events and retry the same request with `--retry` after correcting an infrastructure failure. For changed input, use a new copy and operation ID. If a failed copy still owns the target name, keep the lock. Check its UID against the operation ConfigMap, verify no server, Pod or active Job references the claim, and snapshot the failed claim. An administrator can then retire only that unassigned failed target before inspecting the new input. Release creates the default claim if the server initially used another world. Never clear a lock or remove a volume while a Pod could be writing.

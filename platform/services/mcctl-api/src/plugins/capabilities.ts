@@ -43,7 +43,7 @@ function featureForRoute(path: string): RuntimeFeature {
 export function registerCapabilities(app: FastifyInstance) {
   const { runtimeKind, gameDomain } = app.container;
   const capabilities = runtimeCapabilities(runtimeKind, runtimeKind === 'kubernetes' ? {
-    gameDomain,
+    gameDomain, worldJobs: !!app.container.worldJobs,
     routerAddress: process.env.MCCTL_ROUTER_ADDRESS,
     tailscaleEnabled: process.env.MCCTL_TAILSCALE_ENABLED === 'true',
     tailscaleHostname: process.env.MCCTL_TAILSCALE_HOSTNAME,
@@ -61,6 +61,12 @@ export function registerCapabilities(app: FastifyInstance) {
   // Authentication runs first. Guard the actual handlers as well as UI/CLI controls.
   app.addHook('preHandler', async (request, reply) => {
     const path = request.routeOptions.url;
+    // Cluster mode registers a narrow set of world handlers. Keep legacy
+    // host-only endpoints explicitly unsupported, even when no route matches.
+    if (!path && request.url.split('?')[0]?.startsWith('/api/worlds/')) {
+      return reply.code(501).send({ error: 'UnsupportedCapability', capability: 'worlds',
+        message: 'Unsupported Kubernetes world operation' });
+    }
     if (!path || path === '/api/capabilities' || !(path.startsWith('/api/') || path.startsWith('/servers/'))) return;
     // API-owned schedule metadata remains available. Host jobs never run in a cluster.
     if (path.startsWith('/api/backup/schedules') || path.startsWith('/api/config-snapshot-schedules')) return;

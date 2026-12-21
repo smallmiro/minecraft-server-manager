@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useCluster } from '@/hooks/useCluster';
+import { useSession } from '@/lib/auth-client';
 import { useSearchParams } from 'next/navigation';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -41,7 +43,10 @@ export default function ServersPage() {
   const router = useAppRouter();
   // The dashboard hero links here with ?create=1 to open the create dialog straight away
   const searchParams = useSearchParams();
-  const createRequested = searchParams.get('create') === '1';
+  const cluster = useCluster();
+  const { data: session } = useSession();
+  const canCreate = !cluster || session?.user.role === 'admin';
+  const createRequested = canCreate && searchParams.get('create') === '1';
   const [createDialogOpen, setCreateDialogOpen] = useState(createRequested);
 
   useEffect(() => {
@@ -129,7 +134,7 @@ export default function ServersPage() {
               label={isConnected ? 'Live' : 'Reconnecting'}
             />
           }
-          actions={
+          actions={canCreate && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -139,7 +144,7 @@ export default function ServersPage() {
             >
               Create Server
             </Button>
-          }
+          )}
           sx={{ gridColumn: '1 / -1' }}
         />
 
@@ -221,7 +226,7 @@ export default function ServersPage() {
               onServerClick={handleServerClick}
               onStart={handleStartServer}
               onStop={handleStopServer}
-              onCreate={() => setCreateDialogOpen(true)}
+              onCreate={canCreate ? () => setCreateDialogOpen(true) : undefined}
               loadingServers={loadingServers}
             />
           )}
@@ -229,7 +234,7 @@ export default function ServersPage() {
       </BentoGrid>
 
       <CreateServerDialog
-        open={createDialogOpen}
+        open={canCreate && createDialogOpen}
         onClose={() => {
           setCreateDialogOpen(false);
           createServer.reset();

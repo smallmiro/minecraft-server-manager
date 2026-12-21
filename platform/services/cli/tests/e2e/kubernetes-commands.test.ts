@@ -11,20 +11,23 @@ describe('external CLI server control', () => {
   const env = { MCCTL_RUNTIME: 'kubernetes', MCCTL_API_KEY: 'fixture-key', MCCTL_API_URL: '', MCCTL_ROOT: '' };
   const calls: Array<{ path: string; body: unknown }> = [];
   let enabled: boolean;
+  let worlds: boolean;
   beforeEach(async () => {
     root = env.MCCTL_ROOT = mkdtempSync(join(tmpdir(), 'mcctl-k8s-'));
     calls.length = 0;
     enabled = true;
+    worlds = false;
     server = createServer(async (req, res) => {
       if (req.headers['x-api-key'] !== env.MCCTL_API_KEY) return res.writeHead(401).end();
       if (req.url === '/api/capabilities') return res.end(JSON.stringify({
         runtime: 'kubernetes',
-        features: { servers: enabled, config: true, hostnames: true, logs: true, rcon: true, worlds: false },
+        features: { servers: enabled, config: true, hostnames: true, logs: true, rcon: true, worlds },
         connections: { gameDomain: 'play.test', routerAddress: '192.0.2.1', tailscale: { configured: true, hostname: 'game' }, playit: { configured: false } },
       }));
       let body = '';
       for await (const data of req) body += data;
       calls.push({ path: req.method + ' ' + req.url, body: body && JSON.parse(body) });
+      if (req.url === '/api/worlds/jobs') return res.end(JSON.stringify({ status: 'succeeded', id: 'batch1' }));
       if (req.url?.includes('follow=true')) {
         res.setHeader('Content-Type', 'text/event-stream');
         res.write('data: {"type":"server-log","data":{"log":"live"}}\n\n');
@@ -92,6 +95,21 @@ describe('external CLI server control', () => {
     expect(calls[4]?.path).toContain('GET /api/servers/factory/logs?lines=5');
     expect(readdirSync(root)).toEqual([]);
   });
+
+  it('inspects first and requires explicit approval to copy data from a staged source', async () => {
+    worlds = true;
+    const args = ['migrate', 'cluster', 'map', '--source-server', 'factory', '--source-claim', 'staged', '--id', 'batch1'];
+    expect((await run(...args)).exitCode).toBe(0);
+    expect((await run(...args, '--apply')).exitCode).toBe(1);
+    expect((await run(...args, '--apply', '--yes')).exitCode).toBe(0);
+    expect((await run('world', 'list')).exitCode).toBe(0);
+    expect((await run('world', 'assign', 'map', 'factory')).exitCode).toBe(0);
+    expect(calls[0]).toMatchObject({ path: 'POST /api/worlds/jobs', body: { action: 'inspect', world: 'map', sourceClaim: 'staged' } });
+    expect(calls[1]).toMatchObject({ path: 'POST /api/worlds/jobs', body: { action: 'migrate', confirm: true } });
+    expect(calls[2]?.path).toBe('GET /api/worlds');
+    expect(calls[3]?.path).toBe('POST /api/worlds/map/assign');
+    expect(readdirSync(root)).toEqual([]);
+  }, 30000);
 
   it('blocks unsupported or destructive operations without local state or mutation', async () => {
     enabled = false;

@@ -21,3 +21,6 @@ export function createKubernetesRuntime(namespace: string, client: KubernetesCli
 }
 export { KubernetesServerSpecRepository } from './server-spec.js';
 export { kubernetesWorldClaim, type KubernetesServerOptions } from './resources.js';
+export { KubernetesWorldJobs } from './world-jobs.js';
+export { KubernetesWorldAssignmentAdapter } from './world-assignment.js';
+export type { KubernetesWorldJobInput, KubernetesWorldJobOptions, KubernetesWorldJobResult } from './world-worker.js';

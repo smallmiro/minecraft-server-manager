@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { clusterWorldRoutes } from './cluster-worlds.js';
 import { join, basename } from 'path';
 import { tmpdir } from 'os';
 import { randomUUID } from 'crypto';
@@ -160,6 +161,9 @@ const WORLD_UPLOAD_MAX_SIZE = Number(process.env['WORLD_UPLOAD_MAX_SIZE']) || 10
  * endpoint is passed directly to request.parts().
  */
 const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  if (fastify.container.runtimeKind === 'kubernetes' && fastify.container.worldJobs) {
+    return clusterWorldRoutes(fastify);
+  }
   /**
    * GET /api/worlds
    * List all worlds with lock status

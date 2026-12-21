@@ -12,6 +12,7 @@ vi.mock('@/lib/auth-utils', () => {
   return { requireAuth: vi.fn(), AuthError };
 });
 
+const mockCreateServer = vi.fn();
 const mockGetServers = vi.fn();
 const mockFindByUser = vi.fn();
 
@@ -21,7 +22,7 @@ vi.mock('@/adapters/McctlApiAdapter', () => {
     error = 'err';
   }
   return {
-    createMcctlApiClient: vi.fn(() => ({ getServers: mockGetServers })),
+    createMcctlApiClient: vi.fn(() => ({ getServers: mockGetServers, createServer: mockCreateServer })),
     McctlApiError,
   };
 });
@@ -35,7 +36,7 @@ vi.mock('@/adapters/UserServerRepository', () => ({
 vi.mock('@/services/UserServerService', () => ({ UserServerService: class {} }));
 
 import { requireAuth } from '@/lib/auth-utils';
-import { GET } from '../route';
+import { GET, POST } from '../route';
 
 const req = (qs = '') => new NextRequest(`http://localhost/api/servers${qs}`);
 const adminSession = { user: { id: 'a', name: 'admin', email: 'a@b.c', role: 'admin' } };
@@ -108,4 +109,21 @@ describe('GET /api/servers (#764)', () => {
 
     expect(body).toEqual({ servers: [expect.objectContaining({ name: 'a' })], total: 1 });
   });
+});
+
+it('reserves Kubernetes creation for admins even when reusing a world implicitly', async () => {
+  vi.stubEnv('MCCTL_RUNTIME', 'kubernetes');
+  try {
+    const create = () => POST(new NextRequest('http://localhost/api/servers', {
+      method: 'POST', body: JSON.stringify({ name: 'alpha' }),
+    }));
+    vi.mocked(requireAuth).mockResolvedValue(userSession as never);
+    expect((await create()).status).toBe(403);
+    expect(mockCreateServer).not.toHaveBeenCalled();
+    vi.mocked(requireAuth).mockResolvedValue(adminSession as never);
+    mockCreateServer.mockResolvedValue({ server: base('alpha') });
+    expect((await create()).status).toBe(201);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
