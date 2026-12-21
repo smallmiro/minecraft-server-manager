@@ -2,6 +2,8 @@
 
 This document describes how the `@minecraft-docker/mcctl` CLI is organized and how to extend it. The CLI follows **Hexagonal Architecture** (Ports & Adapters) with **Clean Architecture** layering, but the domain model, ports, use cases and most adapters live in the shared package, not in the CLI package.
 
+For the optional Kubernetes runtime, see [ADR-0004](adr/0004-kubernetes-runtime.md). The external CLI sends authenticated requests to the API. Docker Compose remains the default.
+
 ## Package Layout
 
 Three packages matter here:
@@ -286,7 +288,11 @@ To add a source: create a package that implements `IModSourcePort`, call `ModSou
 
 ## How the CLI Relates to the Other Packages
 
-- The CLI does **not** call `mcctl-api` over HTTP. Both consume the same shared use cases.
+In Kubernetes mode the external CLI sends supported requests to `MCCTL_API_URL` with `MCCTL_API_KEY`. The API owns shared management SQLite writes. The console owns its own persistent authentication database.
+
+In the default Docker Compose mode, the CLI and API use shared use cases directly.
+
+- The standalone CLI runs without an HTTP connection to `mcctl-api`.
 - `mcctl console ...` manages `mcctl-api` and `mcctl-console` as PM2 processes through `Pm2ServiceManagerAdapter` and `shared/src/infrastructure/config/Pm2EcosystemConfig.ts`.
 - `mcctl console user` writes the console SQLite database directly (`cli/src/lib/console-db.ts`).
 - SQLite stores (better-sqlite3), relative to the platform root: `data/audit.db`, `backups/meta/backup-schedules.db`, `backups/meta/config-snapshots.db`.

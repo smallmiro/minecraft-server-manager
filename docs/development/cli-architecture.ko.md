@@ -2,6 +2,8 @@
 
 이 문서는 `@minecraft-docker/mcctl` CLI의 구성과 확장 방법을 설명합니다. CLI는 **Hexagonal Architecture**(Ports & Adapters)와 **Clean Architecture** 계층 구조를 따르지만, 도메인 모델, 포트, 유스케이스, 대부분의 어댑터는 CLI 패키지가 아니라 shared 패키지에 있습니다.
 
+선택형 Kubernetes 런타임은 [ADR-0004](adr/0004-kubernetes-runtime.md)를 참조하세요. 외부 CLI는 인증된 요청을 API로 보냅니다. 기본 런타임은 Docker Compose입니다.
+
 ## 패키지 구성
 
 관련된 패키지는 세 가지입니다.
@@ -286,7 +288,11 @@ const spin = this.prompt.spinner();
 
 ## CLI와 다른 패키지의 관계
 
-- CLI는 `mcctl-api`를 HTTP로 호출하지 **않습니다**. 둘 다 같은 shared 유스케이스를 사용합니다.
+Kubernetes 모드에서 외부 CLI는 `MCCTL_API_KEY`로 인증하고 지원하는 요청을 `MCCTL_API_URL`로 보냅니다. API가 공유 관리 SQLite 쓰기를 담당합니다. 콘솔은 인증 전용 데이터베이스를 별도로 영속화합니다.
+
+기본 Docker Compose 모드에서는 CLI와 API가 같은 shared 유스케이스를 직접 사용합니다.
+
+- 독립 실행 CLI는 `mcctl-api`와의 HTTP 연결 없이 작동합니다.
 - `mcctl console ...`은 `Pm2ServiceManagerAdapter`와 `shared/src/infrastructure/config/Pm2EcosystemConfig.ts`를 통해 `mcctl-api`, `mcctl-console`을 PM2 프로세스로 관리합니다.
 - `mcctl console user`는 콘솔 SQLite 데이터베이스에 직접 기록합니다(`cli/src/lib/console-db.ts`).
 - SQLite 저장소(better-sqlite3), 플랫폼 루트 기준: `data/audit.db`, `backups/meta/backup-schedules.db`, `backups/meta/config-snapshots.db`.
