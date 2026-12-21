@@ -63,7 +63,7 @@ export class ManagementApi {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let partial = '';
-      while (true) {
+      while (!controller.signal.aborted) {
         const { done, value } = await reader.read();
         if (done) return;
         const lines = (partial + decoder.decode(value, { stream: true })).split('\n');
