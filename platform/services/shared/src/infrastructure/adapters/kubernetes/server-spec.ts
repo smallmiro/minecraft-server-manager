@@ -298,7 +298,20 @@ export class KubernetesServerSpecRepository implements IServerSpecRepository {
       if (!(await this.fence(server, false))) await this.waitForStop(name);
       if (inUse(await volumePods(this.client), source.metadata.name, target.metadata.name)) conflict('World is still mounted');
       if (!same && !target.metadata.labels?.[SERVER_LABEL]) {
-        await this.patch('persistentvolumeclaims', target, { metadata: { labels: { [SERVER_LABEL]: server } } });
+        // The provisioner updates a new fallback during binding. Re-read its
+        // identity, labels and lock before retrying the conditional patch.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await this.patch('persistentvolumeclaims', target, { metadata: { labels: { [SERVER_LABEL]: server } } });
+            break;
+          } catch (error) {
+            if (!(error instanceof KubernetesApiError && error.status === 409) || attempt >= 4) throw error;
+            await delay(100);
+            const refreshed = await this.claim(next, null);
+            if (!refreshed || refreshed.metadata.uid !== target.metadata.uid) conflict('Target world was replaced');
+            target = refreshed;
+          }
+        }
       }
       if (!same && source.metadata.labels?.[SERVER_LABEL]) {
         await this.patch('persistentvolumeclaims', source, { metadata: { labels: { [SERVER_LABEL]: null } } });

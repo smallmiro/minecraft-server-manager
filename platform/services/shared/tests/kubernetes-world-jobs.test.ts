@@ -237,3 +237,19 @@ it('rejects a restaged source during inspect replay and before the first copy', 
   await expect(jobs().run(migration)).rejects.toMatchObject({ code: 'conflict' });
   expect(store.has(key(migration.world))).toBe(false);
 });
+
+it('revalidates the same default PVC when binding changes its resourceVersion', async () => {
+  const { repo, jobs, store, request } = setup();
+  await repo.write(doc('alpha', 'custom'), { create: true });
+  const send = request.getMockImplementation()!;
+  request.mockImplementation(async (resource, options) => {
+    if (resource === 'persistentvolumeclaims' && options?.method === 'POST') {
+      const result = await send(resource, options);
+      store.get(key('alpha')).metadata.resourceVersion = 'bound';
+      return result;
+    }
+    return send(resource, options);
+  });
+  await jobs().assignments.release('custom');
+  expect(store.get(key('alpha')).metadata.labels[owner]).toBe('alpha');
+});
