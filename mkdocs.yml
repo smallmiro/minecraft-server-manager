@@ -53,6 +53,7 @@ plugins:
             Overview: 개요
             Installation: 설치
             Windows setup: Windows 설치
+            Existing Kubernetes cluster: 기존 Kubernetes 클러스터
             Quick Start: 빠른 시작
             Guides: 가이드
             Servers: 서버
@@ -125,6 +126,7 @@ nav:
       - Overview: getting-started/index.md
       - Installation: getting-started/installation.md
       - Windows setup: getting-started/windows.md
+      - Existing Kubernetes cluster: getting-started/kubernetes.md
       - Quick Start: getting-started/quickstart.md
   - Guides:
       - Servers:
