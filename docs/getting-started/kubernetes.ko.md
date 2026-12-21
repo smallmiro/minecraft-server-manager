@@ -2,6 +2,16 @@
 
 기본 런타임은 Docker Compose입니다. 이 미리보기 패키지는 운영자가 설치한 k3s 또는 MicroK8s를 사용합니다. 노드 구성, CNI, DNS, 스토리지와 로드 밸런서는 운영자가 관리합니다. 검증한 버전과 제약은 [실증 기록](https://github.com/smallmiro/minecraft-server-manager/issues/1058)에서 확인하세요.
 
+## 검증한 구성
+
+[실증](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)에는 커밋 `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1(복제본 2개), MetalLB 0.16.2(L2), mc-router 1.57.4, Minecraft Java 1.21.1을 사용했습니다. Windows 한 대의 서로 다른 WSL 2 배포판에서 Ubuntu 24.04 amd64 VM을 한 대씩 실행했습니다. 제어 노드와 라우터를 유지한 채 게임 워커 한 대의 장애를 검증했습니다. 물리 호스트 전체 장애는 시험하지 않았습니다. 게임 접속은 MOTD와 온라인 인증 요청까지 확인했고 플레이어 계정으로 로그인하지 않았습니다.
+
+| 배포판 | 구성 | 증빙 |
+|---|---|---|
+| k3s v1.37.4+k3s1 | ServiceLB 비활성화, `k3s-ctl`, `k3s-web`, `k3s-games` | [결과](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917963974) |
+
+워커의 전원 차단을 확인한 뒤 운영자가 [out-of-service 테인트](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)를 적용했고 복구 후 해제했습니다. `router.idleAfter`는 측정한 복구 시간보다 길게 설정하세요. k3s에서 시험용으로 80초를 설정했을 때는 첫 대체 Pod가 응답하는 시점에 이미 종료 절차가 진행 중이었습니다. Pod에 삭제 시각이 없고 StatefulSet의 목표 복제본과 준비된 복제본이 모두 1인지 확인하세요.
+
 ## 설치 준비
 
 - 먼저 폐기 가능한 컨텍스트를 선택합니다. Helm 3.18 이상 또는 4, kubectl, PyYAML이 설치된 Python 3, Docker Buildx를 준비합니다. 앱 네임스페이스 세 개를 분리합니다. API가 Job과 StatefulSet을 통해 Pod를 만들 수 있으므로 게임 네임스페이스에는 신뢰한 워크로드만 배포합니다.
@@ -50,9 +60,10 @@ python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 kubectl --context "$CTX" -n "$NS_CONTROL" get deploy,svc,pvc
 kubectl --context "$CTX" -n "$NS_CONSOLE" get deploy,svc,pvc
+kubectl --context "$CTX" -n "$NS_SERVERS" get deploy,svc,pvc
 ```
 
-사전 점검은 컨텍스트, 네임스페이스, 스토리지, Secret 필드와 API 서버 승인 여부를 확인합니다. RBAC 검사에는 서비스 계정 가장 권한이 필요합니다. 세 Deployment가 Ready인지 확인합니다. 관리자 PC에서 아래 명령을 각각 다른 터미널에서 실행합니다.
+사전 점검은 컨텍스트, 네임스페이스, 스토리지, Secret 필드와 API 서버 승인 여부를 확인합니다. RBAC 검사에는 서비스 계정 가장 권한이 필요합니다. 콘솔·API·라우터·지도 서비스가 Ready인지 확인합니다. 관리자 PC에서 아래 명령을 각각 다른 터미널에서 실행합니다.
 
 ```bash
 kubectl --context "$CTX" -n "$NS_CONTROL" port-forward svc/mcctl-api 5001:5001
@@ -127,3 +138,23 @@ mcctl start alpine
 ### 복원 후 저장 공간 점검
 
 복원 전후에 데이터 볼륨의 여유 공간을 확인하세요. 준비 파일을 복사한 뒤 10% 이상이 남아야 합니다. 최솟값은 128MiB이며 작은 볼륨에서는 전체의 25%를 넘지 않게 조정합니다. 복구 지점은 이 볼륨에 누적됩니다. 새 월드를 검증한 후 서버를 정지하고 라우터 자동 시작을 막은 뒤 볼륨을 사용하는 Pod·Job이 없는지 확인합니다. 별도 스냅샷을 만들고 이력에서 복원 성공 ID를 대조한 뒤 해당 디렉터리 안에 `complete`가 있는지 확인합니다. 관리자는 확인한 복구 디렉터리를 오프라인 저장소로 옮길 수 있습니다. 미완료 기록과 최근 복구 지점은 보존하세요. 백업과 지도 작업은 같은 월드와 산출물 종류에서 작업 표식이 일치하는 중단된 임시 디렉터리를 다음 실행 때 정리합니다.
+
+## 실증 재현 절차
+
+배포판별로 격리된 클러스터에서 같은 애플리케이션 커밋과 이미지 다이제스트를 사용합니다. 원본 데이터는 각각 따로 복사합니다. 단일 노드 시험만으로는 장애 전환을 입증할 수 없습니다.
+
+1. Git SHA, 이미지 다이제스트, 컨텍스트, 네임스페이스, 노드 버전·아키텍처, 스토리지 클래스, Longhorn 복제본 상태, MetalLB 주소 풀, 라우터 버전을 기록합니다. 오프라인 복사본을 SHA-256 목록과 대조하고 별도 백업을 확인합니다.
+2. 터널 두 개를 끄고 설치한 뒤 위의 권한 검사를 실행합니다. 외부 CLI와 브라우저에서 서버를 하나씩 만듭니다. 각 경로로 서버 시작·정지, 로그 조회, `list` 명령을 확인합니다. 브라우저의 관리 요청이 콘솔 주소로 가는지 확인합니다. 서버 권한을 부여하고 콘솔 Pod를 교체한 뒤 패키지를 재적용하고 설정을 변경해 업그레이드합니다. 다시 로그인해 권한과 관리 PVC UID를 대조합니다.
+3. 월드를 이전하고 대상 PVC UID를 기록합니다. 로드된 청크에 구분하기 쉬운 블록을 놓고 `save-all flush`를 실행합니다. 백업 후 블록을 바꾸고 복원합니다. 지도를 생성해 열어 보고 서버를 삭제합니다. 보존된 월드로 서버를 다시 만들어 UID와 원래 블록을 확인합니다.
+4. 두 서버 모두 복제본이 0인 상태에서 한 호스트로 접속해 고유 MOTD, 로그인 패킷과 복제본 수를 확인합니다. 나머지 서버는 0이어야 합니다. 접속을 종료하고 유휴 시간 후 0으로 돌아오면 다른 호스트도 시험합니다. LAN 고정 IP와 별도 Tailscale 피어에서 각각 반복하고 playit 경로는 따로 확인합니다. 온라인 인증 도달과 실제 게임 계정 입장은 구분해 기록합니다.
+5. 멀티 노드 시험에서는 제어 노드가 계속 작동하도록 다른 워커에 게임을 배치합니다. 서로 다른 노드의 복제본이 정상인지 확인한 뒤 새 표식과 설정을 저장합니다. 시각을 기록하고 격리한 워커만 정지한 뒤 아래 명령으로 상태를 관찰합니다. 장애 노드의 쓰기 중단을 확인하기 전에는 강제 분리나 대체 기동을 하지 마세요. 수동 조치와 자동 장애 전환을 구분해 기록합니다.
+6. 정상 노드에서 게임이 기동하면 **기존 주소**로 다시 접속해 표식·설정과 PVC UID를 확인합니다. 워커를 복구하고 복제본이 정상으로 돌아오는지 확인합니다. 실패하면 대상 서버를 정지한 채 로그와 복구 지점을 보존하고 위 롤백 절차를 따릅니다. 임시 터널은 끄고 시험용 기기 등록을 해제합니다.
+
+```bash
+kubectl --context "$CTX" get nodes -o wide
+kubectl --context "$CTX" -n "$NS_SERVERS" get sts,pods,pvc -o wide
+kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io
+kubectl --context "$CTX" -n "$NS_SERVERS" get events --sort-by=.lastTimestamp
+```
+
+실행별 버전, 명령이나 조작, 예상 결과와 실제 결과, 장애 발생·감지·볼륨 연결·기동·재접속 시각(UTC), 후속 이슈 링크를 기록합니다. [#1058](https://github.com/smallmiro/minecraft-server-manager/issues/1058)에 공유하기 전에 자격 증명, 주소, 플레이어 정보를 가립니다.
