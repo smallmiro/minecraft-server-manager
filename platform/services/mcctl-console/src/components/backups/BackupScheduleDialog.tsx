@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState, useEffect } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -41,6 +42,7 @@ export function BackupScheduleDialog({ open, schedule, onClose }: BackupSchedule
   const createMutation = useCreateBackupSchedule();
   const updateMutation = useUpdateBackupSchedule();
 
+  const cluster = useCluster();
   const isEdit = !!schedule;
 
   const [name, setName] = useState('');
@@ -104,16 +106,16 @@ export function BackupScheduleDialog({ open, schedule, onClose }: BackupSchedule
           data: {
             name: name.trim(),
             cron: cronExpr,
-            ...(maxCount ? { maxCount: parseInt(maxCount, 10) } : {}),
-            ...(maxAgeDays ? { maxAgeDays: parseInt(maxAgeDays, 10) } : {}),
+            ...(!cluster && maxCount ? { maxCount: parseInt(maxCount, 10) } : {}),
+            ...(!cluster && maxAgeDays ? { maxAgeDays: parseInt(maxAgeDays, 10) } : {}),
           },
         });
       } else {
         await createMutation.mutateAsync({
           name: name.trim(),
           cron: cronExpr,
-          ...(maxCount ? { maxCount: parseInt(maxCount, 10) } : {}),
-          ...(maxAgeDays ? { maxAgeDays: parseInt(maxAgeDays, 10) } : {}),
+          ...(!cluster && maxCount ? { maxCount: parseInt(maxCount, 10) } : {}),
+          ...(!cluster && maxAgeDays ? { maxAgeDays: parseInt(maxAgeDays, 10) } : {}),
           enabled: true,
         });
       }
@@ -185,33 +187,41 @@ export function BackupScheduleDialog({ open, schedule, onClose }: BackupSchedule
             />
           )}
 
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 1 }}>
-            Retention Policy (optional)
-          </Typography>
+          {cluster ? (
+            <Alert severity="warning">
+              Scheduled backups stop all servers. Manage archive retention manually.
+            </Alert>
+          ) : (
+            <>
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 1 }}>
+                Retention Policy (optional)
+              </Typography>
 
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            <TextField
-              label="Max Backup Count"
-              type="number"
-              value={maxCount}
-              onChange={(e) => setMaxCount(e.target.value)}
-              fullWidth
-              placeholder="e.g., 10"
-              inputProps={{ min: 1 }}
-              helperText="Keep at most N backups"
-            />
+              <Box sx={{ display: 'flex', gap: 2 }}>
+                <TextField
+                  label="Max Backup Count"
+                  type="number"
+                  value={maxCount}
+                  onChange={(e) => setMaxCount(e.target.value)}
+                  fullWidth
+                  placeholder="e.g., 10"
+                  inputProps={{ min: 1 }}
+                  helperText="Keep at most N backups"
+                />
 
-            <TextField
-              label="Max Age (days)"
-              type="number"
-              value={maxAgeDays}
-              onChange={(e) => setMaxAgeDays(e.target.value)}
-              fullWidth
-              placeholder="e.g., 30"
-              inputProps={{ min: 1 }}
-              helperText="Delete backups older than N days"
-            />
-          </Box>
+                <TextField
+                  label="Max Age (days)"
+                  type="number"
+                  value={maxAgeDays}
+                  onChange={(e) => setMaxAgeDays(e.target.value)}
+                  fullWidth
+                  placeholder="e.g., 30"
+                  inputProps={{ min: 1 }}
+                  helperText="Delete backups older than N days"
+                />
+              </Box>
+            </>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>

@@ -12,6 +12,9 @@ import {
   LogsResponse,
   WorldListResponse,
   WorldDetailResponse,
+  WorldJob,
+  WorldJobRequest,
+  WorldJobResult,
   WorldInfoResponse,
   PlayerLocationsResponse,
   MapStatusResponse,
@@ -268,6 +271,14 @@ export class McctlApiAdapter implements IMcctlApiClient {
     return this.fetch<WorldListResponse>('/api/worlds');
   }
 
+  async getWorldJobs(): Promise<{ jobs: WorldJob[] }> {
+    return this.fetch('/api/worlds/jobs/history', { cache: 'no-store' });
+  }
+
+  async runWorldJob(job: WorldJobRequest): Promise<WorldJobResult> {
+    return this.fetch('/api/worlds/jobs', { method: 'POST', body: JSON.stringify(job) });
+  }
+
   async getWorld(name: string): Promise<WorldDetailResponse> {
     return this.fetch<WorldDetailResponse>(`/api/worlds/${encodeURIComponent(name)}`);
   }
@@ -384,9 +395,10 @@ export class McctlApiAdapter implements IMcctlApiClient {
     return this.fetch<BackupStatusResponse>('/api/backup/status');
   }
 
-  async pushBackup(message?: string, options: { allowMissing?: boolean } = {}): Promise<BackupPushResponse> {
+  async pushBackup(message?: string, options: { allowMissing?: boolean; stop?: true } = {}): Promise<BackupPushResponse> {
     const payload = {
       ...(message ? { message } : {}),
+      ...(options.stop ? { stop: true } : {}),
       ...(options.allowMissing ? { allowMissing: true } : {}),
     };
     const body = Object.keys(payload).length > 0 ? JSON.stringify(payload) : undefined;
@@ -402,10 +414,10 @@ export class McctlApiAdapter implements IMcctlApiClient {
     );
   }
 
-  async restoreBackup(commitHash: string): Promise<BackupRestoreResponse> {
+  async restoreBackup(commitHash: string, confirm?: true): Promise<BackupRestoreResponse> {
     return this.fetch<BackupRestoreResponse>('/api/backup/restore', {
       method: 'POST',
-      body: JSON.stringify({ commitHash }),
+      body: JSON.stringify({ commitHash, confirm }),
     });
   }
 

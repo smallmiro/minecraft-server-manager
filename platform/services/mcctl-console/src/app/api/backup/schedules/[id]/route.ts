@@ -25,7 +25,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await requireAuth(await headers());
+    const session = await (process.env.MCCTL_RUNTIME === 'kubernetes' ? requireAdmin : requireAuth)(await headers());
     const { id } = await params;
 
     const client = createMcctlApiClient(getUserContext(session));

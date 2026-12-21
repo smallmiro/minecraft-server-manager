@@ -1,6 +1,6 @@
 import { managementApiUrl } from '@/lib/management-api';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, AuthError } from '@/lib/auth-utils';
+import { requireAuth, requireAdmin, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import { apiUserHeader } from '@/lib/api-user-header';
 import { getApiProxyAuth } from '@/lib/api-proxy-auth';
@@ -20,7 +20,7 @@ interface RouteParams {
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   let session;
   try {
-    session = await requireAuth(await headers());
+    session = await (process.env.MCCTL_RUNTIME === 'kubernetes' ? requireAdmin : requireAuth)(await headers());
   } catch (error) {
     if (error instanceof AuthError) {
       return NextResponse.json({ error: 'Unauthorized', message: error.message }, { status: error.statusCode });

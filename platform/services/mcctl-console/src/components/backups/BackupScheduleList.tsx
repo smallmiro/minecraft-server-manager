@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState } from 'react';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -57,6 +58,7 @@ interface ScheduleRowProps {
 }
 
 function ScheduleRow({ schedule, onEdit, onDelete, onToggle, toggleLoading }: ScheduleRowProps) {
+  const cluster = useCluster();
   return (
     <Box
       sx={{
@@ -112,7 +114,7 @@ function ScheduleRow({ schedule, onEdit, onDelete, onToggle, toggleLoading }: Sc
         )}
 
         {/* Retention info */}
-        {(schedule.retentionPolicy.maxCount || schedule.retentionPolicy.maxAgeDays) && (
+        {!cluster && (schedule.retentionPolicy.maxCount || schedule.retentionPolicy.maxAgeDays) && (
           <Tooltip
             title={[
               schedule.retentionPolicy.maxCount && `Max ${schedule.retentionPolicy.maxCount} backups`,
