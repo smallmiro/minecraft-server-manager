@@ -2,6 +2,29 @@
 
 mcctl 전체 명령어 레퍼런스입니다.
 
+## 런타임별 기능
+
+기본값은 Docker Compose입니다. 클러스터에서는 `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL`을 설정하고 비공개 경로에서 `MCCTL_API_KEY`를 읽습니다. API 주소에는 HTTPS를 사용하며 루프백만 HTTP를 허용합니다. `mcctl capabilities`는 인증된 API에서 지원 기능과 게임 연결 설정을 조회합니다. Tailscale과 playit의 실제 접속 여부는 플레이어 기기에서 확인합니다.
+
+```bash
+mcctl capabilities --json
+mcctl create alpine --type VANILLA --version 1.21.1 --no-start
+mcctl hostnames alpine set alpine.example.org
+mcctl config alpine MOTD "Alpine"
+mcctl start alpine
+mcctl list --detail
+mcctl status alpine --detail
+mcctl logs alpine -n 40
+mcctl exec alpine list
+mcctl restart alpine
+mcctl stop alpine
+mcctl delete alpine --yes
+```
+
+실행 상태가 된 뒤 RCON 명령을 보냅니다. 로그를 계속 보려면 `mcctl logs alpine -f`를 실행합니다. 설정 변경은 재시작 후 적용됩니다. 서버를 삭제해도 월드 PVC는 남습니다.
+
+콘솔 BFF는 내부 API 주소를 사용합니다. 클러스터 사용자는 콘솔에서 관리합니다. 마운트와 에이전트 설정은 클러스터 도구에서 확인합니다. 호스트 서비스 관리, avahi, sudo, 로컬 파일 변경, 호스트 파일 기반 플레이어 관리와 월드 통계는 클러스터에서 사용할 수 없습니다. 지원하지 않는 기능에는 API가 HTTP 501과 `UnsupportedCapability`를 반환합니다. 월드, 백업, 지도 작업은 먼저 지원 상태를 확인하세요.
+
 ## 플랫폼 명령어
 
 ### mcctl init

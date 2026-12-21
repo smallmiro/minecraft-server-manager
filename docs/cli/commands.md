@@ -2,6 +2,29 @@
 
 Complete reference for all mcctl commands.
 
+## Runtime capabilities
+
+Docker Compose is the default. For a cluster, configure `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` (HTTPS or loopback HTTP) and `MCCTL_API_KEY` from a private source. `mcctl capabilities` queries the authenticated API. Test the configured Tailscale and playit routes from a player device.
+
+```bash
+mcctl capabilities --json
+mcctl create alpine --type VANILLA --version 1.21.1 --no-start
+mcctl hostnames alpine set alpine.example.org
+mcctl config alpine MOTD "Alpine"
+mcctl start alpine
+mcctl list --detail
+mcctl status alpine --detail
+mcctl logs alpine -n 40
+mcctl exec alpine list
+mcctl restart alpine
+mcctl stop alpine
+mcctl delete alpine --yes
+```
+
+Wait for the server to be running before RCON. Use `mcctl logs alpine -f` to follow logs. Config changes apply on restart. Server deletion retains the world PVC.
+
+The console BFF uses the internal API origin. Manage users in the console and inspect mounts and agent settings with cluster tools. Host service management, avahi, sudo, local file edits, player administration via host files and host world statistics are unavailable on Kubernetes. Disabled API operations return HTTP 501 with `UnsupportedCapability`. Check support before starting world, backup or map operations.
+
 ## Platform Commands
 
 ### mcctl init
