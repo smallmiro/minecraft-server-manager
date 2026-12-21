@@ -94,7 +94,7 @@ LAN, Tailscale, playit은 모두 `mc-router:25565`로 연결합니다. 기본 �
 
 `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"`에서 이력을 보고 DB 호환성을 확인한 뒤 호환되는 리비전으로 롤백합니다. 제거 전 게임 서버를 정지하고 에이전트 연결을 해제한 뒤 `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`를 실행합니다. 차트는 관리 및 인증 PVC를 보존합니다. API가 만든 게임 리소스는 서버 네임스페이스에 남습니다. 재설치를 위해 네임스페이스와 Secret, PVC를 유지합니다. 네임스페이스를 삭제하면 PVC도 삭제되므로 제거 전에 데이터를 따로 백업하세요.
 
-클러스터 전체를 끄기 전에 터널 에이전트를 끄고 라우터의 신규 접속을 차단해 자동 시작을 막습니다. 게임 서버를 정지한 뒤 PVC를 사용하는 Job과 Pod가 끝날 때까지 기다립니다. `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`로 볼륨 이름을 PVC에 연결된 PV와 대조합니다. 보관용 공유 서비스가 정지하고 볼륨이 분리됐는지 확인합니다. Helm이 끝난 뒤에도 RWX 공유 서비스가 디스크를 사용 중일 수 있습니다. 분리되지 않은 디스크가 있으면 스토리지 노드를 켜 둔 채 남아 있는 마운트를 조사하세요.
+클러스터 전체를 끄기 전에 터널 에이전트를 끄고 라우터의 신규 접속을 차단해 자동 시작을 막습니다. 예약 작업을 먼저 일시 중지하고 게임 서버를 정지한 뒤 진행 중인 Job이 끝날 때까지 기다립니다. 위 절차로 릴리스를 제거하거나, 일시 종료라면 API·콘솔·라우터·에이전트·지도 Deployment의 복제본을 0으로 조정합니다. PVC를 사용하는 Pod가 없는지 확인하고 재기동 후에는 원래 설정을 복구합니다. `kubectl --context "$CTX" -n longhorn-system get volumes.longhorn.io,sharemanagers.longhorn.io`로 볼륨 이름을 PVC에 연결된 PV와 대조합니다. 보관용 공유 서비스가 정지하고 볼륨이 분리됐는지 확인합니다. Helm이 끝난 뒤에도 RWX 공유 서비스가 디스크를 사용 중일 수 있습니다. 분리되지 않은 디스크가 있으면 스토리지 노드를 켜 둔 채 남아 있는 마운트를 조사하세요.
 
 ### 서버 삭제 중단 시 복구
 
