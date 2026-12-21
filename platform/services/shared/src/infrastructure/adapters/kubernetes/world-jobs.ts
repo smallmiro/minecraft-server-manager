@@ -18,6 +18,7 @@ interface Operation {
 }
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
+const operationName = (id: string) => 'mcctl-op-' + digest(id).slice(0, 32);
 const validName = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(value);
 
@@ -102,7 +103,7 @@ export class KubernetesWorldJobs {
     validate(input);
     const { id, action, world } = input;
     const namespace = this.client.namespace;
-    const name = 'mcctl-op-' + digest(id).slice(0, 32);
+    const name = operationName(id);
     // Stop consent is a control flag. A router race can require consent on a later poll.
     const parameters = Object.entries(input).filter(([key]) => key !== 'stop');
     const fingerprint = digest(JSON.stringify(parameters.sort(([a], [b]) => a.localeCompare(b))));
@@ -113,6 +114,9 @@ export class KubernetesWorldJobs {
       conflict('Job ID is already in use');
     }
     if (op?.data.done) {
+      if (action === 'inspect' && op.data.externalUid !== await this.externalUid(input.sourceClaim!, 'migration-source')) {
+        conflict('Inspected claim has changed. Start a new inspection');
+      }
       const result: KubernetesWorldJobResult = JSON.parse(op.data.outcome!);
       if (result.status === 'succeeded' || !retry) return result;
       op = await this.update(op, {
@@ -125,6 +129,13 @@ export class KubernetesWorldJobs {
       : this.options.archiveClaim ? await this.externalUid(this.options.archiveClaim, 'archives') : '';
     if (op && externalUid !== op.data.externalUid) conflict('Job input or archive claim changed');
 
+    if (!op && action === 'migrate') {
+      // Reject a replacement even in the gap between API inspection and reservation.
+      const inspection = await this.client.request<Operation>('configmaps', {
+        name: operationName(id + '-inspect'),
+      }).catch(absent);
+      if (inspection && inspection.data.externalUid !== externalUid) conflict('Inspected claim has changed');
+    }
     const target = kubernetesWorldClaim(world);
     let claim = action === 'inspect' ? null : await this.client.request<Claim>(PVC, { name: target }).catch(absent);
     const server = claim?.metadata.labels?.[SERVER_LABEL] ?? '';

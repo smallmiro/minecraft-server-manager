@@ -225,3 +225,15 @@ it('omits terminating claims without blocking other worlds', async () => {
   store.get(key('beta')).metadata.deletionTimestamp = '2026-01-01';
   expect(await jobs().listWorlds()).toMatchObject([{ world: 'alpha' }]);
 });
+
+it('rejects a restaged source during inspect replay and before the first copy', async () => {
+  const { jobs, store, finish } = setup();
+  const inspect = { ...migration, action: 'inspect' as const, id: migration.id + '-inspect' };
+  await jobs().run(inspect);
+  finish(true);
+  expect((await jobs().run(inspect)).status).toBe('succeeded');
+  store.get('persistentvolumeclaims/compose').metadata.uid = 'replacement';
+  await expect(jobs().run(inspect)).rejects.toMatchObject({ code: 'conflict' });
+  await expect(jobs().run(migration)).rejects.toMatchObject({ code: 'conflict' });
+  expect(store.has(key(migration.world))).toBe(false);
+});
