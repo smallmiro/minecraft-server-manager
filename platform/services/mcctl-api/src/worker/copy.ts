@@ -9,7 +9,9 @@ export type Tree = { digest: string; files: number; bytes: number };
 
 export interface CopyHooks {
   afterCopy?(stage: string): Promise<void>;
-  afterPublish?(): void;
+  afterPublish?(): void | Promise<void>;
+  afterRetire?(): void | Promise<void>;
+  java?(cwd: string, args: string[]): Promise<void>;
 }
 
 const hash = (bytes: string) => createHash('sha256').update(bytes).digest('hex');
@@ -135,7 +137,7 @@ export async function publish(
       if (ready) await verify(pending, expected);
       await rename(pending, target);
       moved.push(name);
-      hooks.afterPublish?.();
+      await hooks.afterPublish?.();
     }
     await mkdir(complete);
     return false;
