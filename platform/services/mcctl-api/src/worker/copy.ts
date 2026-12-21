@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { directory, MigrationError, stat, type inspectSource, type MigrationJob } from './source.js';
 
 type Source = Awaited<ReturnType<typeof inspectSource>>;
-type Tree = { digest: string; files: number; bytes: number };
+export type Tree = { digest: string; files: number; bytes: number };
 
 export interface CopyHooks {
   afterCopy?(stage: string): Promise<void>;
@@ -16,7 +16,7 @@ const hash = (bytes: string) => createHash('sha256').update(bytes).digest('hex')
 
 // Hash paths, entry kinds, empty directories and file content. Memory usage is
 // independent of region file size. No nested links, devices or external hardlinks.
-async function tree(root: string): Promise<Tree> {
+export async function tree(root: string): Promise<Tree> {
   const digest = createHash('sha256');
   let files = 0, bytes = 0;
   async function visit(path: string, name: string): Promise<void> {
@@ -41,7 +41,7 @@ async function tree(root: string): Promise<Tree> {
   return { digest: digest.digest('hex'), files, bytes };
 }
 
-export async function inventory(source: Source) {
+export async function inventory(source: Pick<Source, 'groups' | 'properties'>) {
   const trees = new Map<string, Tree>();
   for (const [name, path] of source.groups) trees.set(name, await tree(path));
   if (source.properties) {
@@ -58,7 +58,7 @@ export async function inventory(source: Source) {
   return { trees, bytes, files };
 }
 
-async function copyDirectory(source: string, target: string): Promise<void> {
+export async function copyDirectory(source: string, target: string): Promise<void> {
   await mkdir(target);
   for (const name of await readdir(source)) {
     const from = join(source, name), to = join(target, name);
@@ -72,7 +72,7 @@ async function copyDirectory(source: string, target: string): Promise<void> {
   }
 }
 
-async function verify(path: string, expected: Tree) {
+export async function verify(path: string, expected: Tree) {
   if ((await tree(path)).digest !== expected.digest) throw new MigrationError('World verification failed');
 }
 

@@ -41,7 +41,7 @@ export async function directory(path: string) {
   return !!info;
 }
 
-async function textFile(path: string) {
+export async function textFile(path: string) {
   const info = await stat(path);
   if (!info) return undefined;
   if (!info.isFile() || info.nlink !== 1 || info.size > 1024 * 1024) throw new MigrationError('Unsafe configuration file');
@@ -61,7 +61,7 @@ function field(content: string, key: string, inherited = false) {
   return result;
 }
 
-async function serverSettings(path: string) {
+export async function serverSettings(path: string) {
   const text = await textFile(path);
   if (!text) return undefined;
   const allowed = new Map<string, string>();
