@@ -24,3 +24,5 @@ export { kubernetesWorldClaim, type KubernetesServerOptions } from './resources.
 export { KubernetesWorldJobs } from './world-jobs.js';
 export { KubernetesWorldAssignmentAdapter } from './world-assignment.js';
 export type { KubernetesWorldJobInput, KubernetesWorldJobOptions, KubernetesWorldJobResult } from './world-worker.js';
+export type { KubernetesWorldOperation } from './world-journal.js';
+export { KubernetesWorldBackupAdapter } from './world-backup.js';

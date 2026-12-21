@@ -1,3 +1,4 @@
+import { safeReport } from './world-journal.js';
 import { ROLE_LABEL } from '../workloadNames.js';
 import { kubernetesWorldClaim } from './resources.js';
 import type { Metadata } from './runtime.js';
@@ -9,6 +10,8 @@ export interface KubernetesWorldJobInput {
   world: string;
   sourceClaim?: string;
   sourceServer?: string;
+  backupId?: string;
+  message?: string;
   retry?: boolean;
   stop?: boolean;
   [key: string]: unknown;
@@ -31,7 +34,7 @@ export interface KubernetesWorldJobOptions {
 
 export interface WorkerJob {
   metadata: Metadata;
-  status?: { conditions?: { type: string; status: string }[] };
+  status?: { conditions?: { type: string; status: string; reason?: string }[] };
 }
 
 export function workerJob(
@@ -49,7 +52,7 @@ export function workerJob(
   } else if (options.archiveClaim) {
     mount('archives', options.archiveClaim, input.action === 'restore');
   }
-  if (input.action !== 'inspect') mount('data', kubernetesWorldClaim(input.world), input.action === 'backup');
+  if (input.action !== 'inspect') mount('data', kubernetesWorldClaim(input.world), input.action === 'backup' || input.action === 'map');
   const labels = { [ROLE_LABEL]: 'world-job', 'io.mcctl.operation': operationUid };
   return {
     apiVersion: 'batch/v1', kind: 'Job', metadata: { name, namespace, labels },
@@ -86,7 +89,8 @@ export function workerResult(
   }
   const pod = workers.find(p => p.status?.phase === (terminal.type === 'Complete' ? 'Succeeded' : 'Failed'));
   const exit = pod?.status?.containerStatuses?.find(c => c.name === 'worker')?.state?.terminated;
-  const failure = { id, status: 'failed' as const, message: 'Worker failed or verification record was missing' };
+  const failure = { id, status: 'failed' as const, message: terminal.reason === 'DeadlineExceeded'
+    ? 'World Job exceeded its deadline' : 'Worker failed or verification record was missing' };
   let result: Record<string, unknown>;
   try {
     result = JSON.parse(exit?.message ?? '');
@@ -94,6 +98,19 @@ export function workerResult(
     return failure;
   }
   if (result?.id !== id || result.action !== action || result.world !== world) return failure;
+  if (action === 'backup' || action === 'restore' || action === 'map') {
+    if (action === 'restore' && result.backupId !== undefined && result.backupId !== input.backupId) return failure;
+    const clean: Record<string, unknown> = { id, action, world, ...safeReport(result) };
+    if (terminal.type === 'Complete' && exit?.exitCode === 0 && clean.ok === true &&
+        (clean.verified === true || (action === 'backup' && clean.skipped === true))) {
+      return { id, status: 'succeeded', result: clean };
+    }
+    // One Pod cannot vouch for other writers if the controller launched duplicates.
+    if (action === 'restore' && (workers.length !== 1 || clean.ok !== false || terminal.type !== 'Failed' || !exit?.exitCode)) {
+      delete clean.unchanged;
+    }
+    return { ...failure, result: clean, ...(typeof clean.error === 'string' && { message: clean.error }) };
+  }
   if (result.ok === true && (action === 'migrate' || action === 'inspect') &&
       (result.sourceClaim !== input.sourceClaim || result.sourceServer !== input.sourceServer)) return failure;
   if (terminal.type === 'Complete' && exit?.exitCode === 0 && result.ok === true &&

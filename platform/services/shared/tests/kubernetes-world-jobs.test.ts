@@ -18,6 +18,7 @@ function setup() {
   for (const [name, label] of [[sourceClaim, 'migration-source'], ['vault', 'archives']]) {
     c.store.set('persistentvolumeclaims/' + name, {
       metadata: { name, namespace: 'games', uid: name, labels: { [role]: label } },
+      spec: { accessModes: ['ReadWriteMany'] },
     });
   }
   function allJobs() {
@@ -84,15 +85,15 @@ describe('Kubernetes world jobs', () => {
     finish(false);
     expect(await jobs().run(migration)).toMatchObject({ status: 'failed' });
     expect(await jobs().run(migration)).toMatchObject({ status: 'failed' });
-    expect(allJobs()).toHaveLength(1);
+    expect(allJobs()).toHaveLength(0);
     await jobs().run({ ...migration, retry: true });
-    expect(allJobs()).toHaveLength(2);
+    expect(allJobs()).toHaveLength(1);
     finish(true);
     expect(await jobs().run(migration)).toMatchObject({ status: 'succeeded' });
     expect(pvc.metadata.annotations[lock]).toBeUndefined();
     await repo.write(doc('alpha', migration.world), { create: true });
     expect(await jobs().run(migration)).toMatchObject({ status: 'succeeded' });
-    expect(allJobs()).toHaveLength(2);
+    expect(allJobs()).toHaveLength(0);
     expect(pvc.metadata.labels[owner]).toBe('alpha');
   });
 
@@ -119,7 +120,7 @@ describe('Kubernetes world jobs', () => {
 
   it('keeps failed restores fenced until an explicit retry, including a dropped recovery response', async () => {
     const { jobs, repo, finish, store, failNext, allJobs } = setup();
-    const input = { id: 'load', world: 'alpha', action: 'restore' as const };
+    const input = { id: 'load', world: 'alpha', action: 'restore' as const, backupId: 'slot-123' };
     await repo.write(doc(), { create: true });
     await jobs().run(input);
     finish(false);
@@ -131,7 +132,7 @@ describe('Kubernetes world jobs', () => {
     failNext('PATCH persistentvolumeclaims');
     await expect(jobs().run(input)).rejects.toMatchObject({ status: 503 });
     expect(await jobs().run(input)).toMatchObject({ status: 'succeeded' });
-    expect(allJobs()).toHaveLength(2);
+    expect(allJobs()).toHaveLength(0);
     expect(store.get('statefulsets/mc-alpha').spec.replicas).toBe(0);
     expect(store.get(key('alpha')).metadata.annotations[lock]).toBeUndefined();
   });
@@ -252,4 +253,132 @@ it('revalidates the same default PVC when binding changes its resourceVersion', 
   });
   await jobs().assignments.release('custom');
   expect(store.get(key('alpha')).metadata.labels[owner]).toBe('alpha');
+});
+
+describe('Kubernetes archive jobs', () => {
+  const backup = { id: 'archive-1', world: 'alpha', action: 'backup' as const };
+  const restore = { ...backup, id: 'restore-1', backupId: backup.id, action: 'restore' as const };
+
+  it('requires RWX archives, an existing world and a valid restore reference', async () => {
+    const { repo, jobs, client, store, allJobs } = setup();
+    await expect(jobs().run(backup)).rejects.toMatchObject({ code: 'not_found' });
+    await repo.write(doc(), { create: true });
+    for (const backupId of [undefined, '..', '/slot', 'A']) {
+      await expect(jobs().run({ ...restore, backupId })).rejects.toMatchObject({ code: 'invalid_spec' });
+    }
+    const unavailable = new KubernetesWorldJobs(client, repo, { image: 'api:v1', storageClass: 'my-longhorn' });
+    await expect(unavailable.run(backup)).rejects.toMatchObject({ code: 'invalid_spec' });
+    store.get('persistentvolumeclaims/vault').spec.accessModes = ['ReadWriteOnce'];
+    await expect(jobs().run(backup)).rejects.toMatchObject({ code: 'conflict' });
+    expect(allJobs()).toHaveLength(0);
+    expect(store.has('statefulsets/mc-alpha')).toBe(true);
+  });
+
+  it.each(['backup', 'map', 'restore'] as const)('uses read-only source for %s and deletes the owned Job after recording its result', async action => {
+    const { jobs, store, allJobs, finish, repo, request } = setup();
+    await repo.write(doc(), { create: true });
+    const input = action === 'restore' ? restore : { ...backup, action };
+    await jobs().run(input);
+    const pod = allJobs()[0].spec.template.spec;
+    const mount = action === 'restore' ? 'archives' : 'data';
+    expect(pod.volumes.find((v: any) => v.name === mount).persistentVolumeClaim.readOnly).toBe(true);
+    expect(pod.containers[0].volumeMounts).toContainEqual({ name: mount, mountPath: '/' + mount, readOnly: true });
+    expect(await jobs().listOperations()).toMatchObject([{ id: input.id, status: 'running', action, world: 'alpha' }]);
+    finish(true, JSON.stringify({ ...input, ok: true, verified: true, bytes: 321, token: 'hidden', nested: { file: 'private' } }));
+    const record = [...store.values()].find(x => x.metadata.labels?.[role] === 'world-operation');
+    const send = request.getMockImplementation()!;
+    request.mockImplementation(async (resource, options) => {
+      if (resource === 'jobs' && options?.method === 'DELETE') expect(record.data.outcome).toBeTruthy();
+      return send(resource, options);
+    });
+    expect(await jobs().run(input)).toMatchObject({ status: 'succeeded' });
+    expect(allJobs()).toHaveLength(0);
+    const history = await jobs().listOperations();
+    expect(history).toMatchObject([{ id: input.id, status: 'succeeded', action, result: { bytes: 321 } }]);
+    expect(JSON.stringify(history)).not.toMatch(/hidden|private/);
+    expect(JSON.stringify(await jobs().run(input))).not.toContain('hidden');
+    expect(allJobs()).toHaveLength(0);
+  });
+
+  it('filters malformed, foreign and unrelated records and reads older completed CMs newest first', async () => {
+    const { jobs, store, repo, finish } = setup();
+    await repo.write(doc(), { create: true });
+    for (const id of ['first', 'last']) {
+      const input = { ...backup, id };
+      await jobs().run(input);
+      finish(true);
+      await jobs().run(input);
+    }
+    const records = [...store.values()].filter(x => x.metadata.labels?.[role] === 'world-operation');
+    records[0].metadata.creationTimestamp = '2025-01-01T00:00:00Z';
+    for (const k of ['id', 'action', 'world', 'createdAt']) delete records[0].data[k];
+    const foreign = structuredClone(records[0]);
+    foreign.metadata.namespace = 'other';
+    store.set('configmaps/other', foreign);
+    const broken = structuredClone(records[0]);
+    broken.data.outcome = '{';
+    store.set('configmaps/broken', broken);
+    const history = await jobs().listOperations();
+    expect(history.map(x => x.id)).toEqual(['last', 'first']);
+    expect(history[1].createdAt).toBe('2025-01-01T00:00:00.000Z');
+  });
+
+  it('only releases the lock on a positively verified unchanged restore failure', async () => {
+    const { repo, jobs, store, finish } = setup();
+    await repo.write(doc(), { create: true });
+    await jobs().run(restore);
+    finish(false, JSON.stringify({ ...restore, ok: false, unchanged: true, error: 'Invalid archive' }));
+    expect(await jobs().run(restore)).toMatchObject({ status: 'failed', result: { unchanged: true } });
+    expect(store.has('statefulsets/mc-alpha')).toBe(true);
+    expect(store.get(key('alpha')).metadata.annotations[lock]).toBeUndefined();
+    expect(await jobs().listOperations()).toMatchObject([{ backupId: backup.id, status: 'failed' }]);
+  });
+
+  it('retries a transient precondition failure, keeps 403 distinct, and never deletes a replacement Job', async () => {
+    const { jobs, request, repo, allJobs, finish, failNext } = setup();
+    await repo.write(doc(), { create: true });
+    const send = request.getMockImplementation()!;
+    let attempts = 0;
+    request.mockImplementation(async (resource, options) => {
+      if (resource === 'persistentvolumeclaims' && options?.method === 'PATCH' && attempts++ === 0) {
+        throw new KubernetesApiError(409);
+      }
+      return send(resource, options);
+    });
+    await jobs().run(backup);
+    expect(attempts).toBe(2);
+    finish(true);
+    failNext('DELETE jobs');
+    await expect(jobs().run(backup)).rejects.toMatchObject({ status: 503 });
+    allJobs()[0].metadata.uid = 'replacement';
+    await jobs().run(backup);
+    expect(allJobs()).toHaveLength(1);
+    request.mockRejectedValueOnce(new KubernetesApiError(403));
+    await expect(jobs().run(backup)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+it('reports a worker deadline and keeps restore data inaccessible on unverifiable termination', async () => {
+  const { jobs, repo, allJobs, store } = setup();
+  await repo.write(doc(), { create: true });
+  const input = { id: 'recovery', action: 'restore' as const, world: 'alpha', backupId: 'slot' };
+  await jobs().run(input);
+  allJobs()[0].status = { conditions: [{ type: 'Failed', status: 'True', reason: 'DeadlineExceeded' }] };
+  expect(await jobs().run(input)).toMatchObject({ status: 'failed', message: expect.stringMatching(/deadline/i) });
+  expect(store.get(key('alpha')).metadata.annotations[lock]).toBeTruthy();
+  expect(store.has('statefulsets/mc-alpha')).toBe(false);
+});
+
+it('does not use a single failed Pod to unlock a restore with multiple writers', async () => {
+  const { jobs, repo, finish, store } = setup();
+  await repo.write(doc(), { create: true });
+  const input = { id: 'recovery', action: 'restore' as const, world: 'alpha', backupId: 'slot' };
+  await jobs().run(input);
+  finish(false, JSON.stringify({ ...input, ok: false, unchanged: true }));
+  const other = structuredClone([...store.values()].find(x => x.status?.phase === 'Failed'));
+  other.metadata.name = 'other';
+  other.status.containerStatuses = [];
+  store.set('pods/other', other);
+  expect(await jobs().run(input)).toMatchObject({ status: 'failed' });
+  expect(store.get(key('alpha')).metadata.annotations[lock]).toBeTruthy();
 });
