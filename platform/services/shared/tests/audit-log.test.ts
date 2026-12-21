@@ -363,3 +363,32 @@ describe('AuditActionEnum tailscale actions', () => {
     ]);
   });
 });
+
+describe('Idempotent audit inserts', () => {
+  test('preserves the first row for the same explicit ID across connections', async () => {
+    const dir = join(tmpdir(), 'audit-idempotency-' + randomUUID());
+    await mkdir(dir);
+    const path = join(dir, 'audit.db');
+    const first = new SqliteAuditLogRepository(path);
+    const second = new SqliteAuditLogRepository(path);
+    try {
+      const entry = {
+        id: '56aeaae9-878e-4ed1-bade-1ac73d62db0a',
+        action: AuditActionEnum.SERVER_START,
+        actor: 'alice',
+        targetType: 'server',
+        targetName: 'survival',
+        details: null,
+        status: 'success' as const,
+      };
+      await expect(first.logIfAbsent(AuditLog.create(entry))).resolves.toBe(true);
+      await expect(second.logIfAbsent(AuditLog.create({ ...entry, actor: 'bob' }))).resolves.toBe(false);
+      await expect(second.log(entry)).resolves.toBeUndefined();
+      expect((await second.findAll()).map((log) => log.actor)).toEqual(['alice']);
+    } finally {
+      first.close();
+      second.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -33,8 +33,9 @@ export default defineConfig({
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  /* Bound CI retries and leave time for the workflow to collect reports. */
+  retries: process.env.CI ? 1 : 0,
+  globalTimeout: process.env.CI ? 20 * 60 * 1000 : undefined,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */

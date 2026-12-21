@@ -50,8 +50,10 @@ vi.mock('@minecraft-docker/shared', async () => {
 });
 
 // Mock getContainer
+const mockSyncPlayerSessions = vi.fn().mockResolvedValue(undefined);
 const mockGetContainer = vi.fn().mockReturnValue({
   auditLogPort: mockAuditLogPort,
+  syncPlayerSessions: mockSyncPlayerSessions,
 });
 vi.mock('../../../src/infrastructure/di/container.js', () => ({
   getContainer: (...args: any[]) => mockGetContainer(...args),
@@ -103,6 +105,29 @@ describe('audit command', () => {
 
       expect(exitCode).toBe(1);
     });
+  });
+
+  it.each(['list', 'stats'])('synchronizes player audit data before fetching %s', async (subcommand) => {
+    mockFindAll.mockResolvedValue([]);
+    expect(await auditCommand({ subcommand })).toBe(0);
+    expect(mockSyncPlayerSessions).toHaveBeenCalledOnce();
+    expect(mockSyncPlayerSessions.mock.invocationCallOrder[0]).toBeLessThan(
+      mockFindAll.mock.invocationCallOrder[0]!
+    );
+  });
+
+  it.each(['list', 'stats'])('still reads existing audit data for %s when sync fails', async (subcommand) => {
+    mockSyncPlayerSessions.mockRejectedValueOnce(new Error('Docker unavailable'));
+    mockFindAll.mockResolvedValue([]);
+    expect(await auditCommand({ subcommand })).toBe(0);
+    expect(mockSyncPlayerSessions).toHaveBeenCalledOnce();
+    expect(mockFindAll).toHaveBeenCalledOnce();
+  });
+
+  it('does not synchronize players before purging', async () => {
+    mockFindAll.mockResolvedValue([]);
+    await auditCommand({ subcommand: 'purge' });
+    expect(mockSyncPlayerSessions).not.toHaveBeenCalled();
   });
 
   describe('list subcommand', () => {

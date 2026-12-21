@@ -37,9 +37,22 @@ export interface RouterProxyEnv {
  * Tailscale sidecar agent - Outbound Port (#898). The sidecar is the compose
  * service `tailscale` (profile `tailscale`), found by its io.mcctl.role label.
  */
+export interface TailscaleAgentStartOptions {
+  registration?: { mode: 'browser' } | { mode: 'oauth'; token: string };
+  /** Ignore bootstrap credentials and resume from the persisted node state. */
+  reuseNodeState?: boolean;
+  hostname?: string;
+  fixedIPv4?: string;
+}
+
 export interface ITailscaleAgentPort {
+  /** Reserve sidecar changes for this process. Null means a live process owns the reservation. */
+  acquireOperation?(): Promise<(() => Promise<void>) | null>;
   /** Create and start the sidecar. Rejects with the runtime's output when it fails. */
-  start(): Promise<void>;
+  start(options?: TailscaleAgentStartOptions): Promise<void>;
+  /** Restore automatic restarts after a successful interactive setup. */
+  completeRegistration?(): Promise<void>;
+  discardRegistrationToken?(): Promise<void>;
   /** Stop the sidecar. Rejects with the runtime's output when it fails. */
   stop(): Promise<void>;
   /** Rejects with RuntimeUnavailableError when the runtime cannot be asked. */

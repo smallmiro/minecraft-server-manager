@@ -55,9 +55,12 @@ test.describe('Platform settings API', () => {
   test('admin updates a non-secret key and it persists', async ({ request }) => {
     const { res, text } = await get(request);
     expect(res.headers()['cache-control']).toContain('no-store');
-    const { revision } = JSON.parse(text);
-
-    const value = 'Asia/Seoul';
+    const { revision, settings } = JSON.parse(text) as {
+      revision: string;
+      settings: Array<{ key: string; value?: string }>;
+    };
+    const currentTimezone = settings.find(({ key }) => key === 'TZ')?.value;
+    const value = currentTimezone === 'UTC' ? 'Asia/Seoul' : 'UTC';
     const upd = await put(request, { revision, set: { TZ: value }, remove: [] });
     expect(upd.status()).toBe(200);
     const body = await upd.json();
@@ -68,7 +71,7 @@ test.describe('Platform settings API', () => {
     expect(after.revision).toBe(body.revision);
     const tz = after.settings.find((s: { key: string }) => s.key === 'TZ');
     expect(tz.value).toBe(value);
-    expect(readFileSync(ENV_PATH, 'utf8')).toMatch(/^TZ=.*Asia\/Seoul/m);
+    expect(readFileSync(ENV_PATH, 'utf8').split(/\r?\n/)).toContain(`TZ=${value}`);
   });
 
   test('rotating BACKUP_GITHUB_TOKEN never exposes old or new plaintext', async ({ request }) => {

@@ -258,31 +258,19 @@ export function notifyNewAuditLog(entry: AuditLogEntry): void {
   }
 }
 
-/**
- * Write an audit log entry and notify SSE listeners
- */
+/** Persist once and publish precisely the stored entry to SSE. */
+export async function persistAuditLog(repository: SqliteAuditLogRepository, data: AuditLogData): Promise<void> {
+  const log = AuditLog.create(data);
+  if (await repository.logIfAbsent(log)) {
+    notifyNewAuditLog(toEntry(log));
+  }
+}
+
+/** Write an audit log without turning a successful action into an error (#673). */
 export async function writeAuditLog(data: AuditLogData): Promise<void> {
-  // The action being audited has already run: an audit store that cannot be
-  // opened or written must not turn its response into an error (#673).
   try {
-    await getAuditLogRepository().log(data);
+    await persistAuditLog(getAuditLogRepository(), data);
   } catch (error) {
     console.error('Audit log write failed:', error);
-    return;
   }
-
-  // Notify SSE listeners
-  const log = AuditLog.create(data);
-  const json = log.toJSON();
-  notifyNewAuditLog({
-    id: json.id,
-    action: json.action,
-    actor: json.actor,
-    targetType: json.targetType,
-    targetName: json.targetName,
-    details: json.details,
-    status: json.status,
-    errorMessage: json.errorMessage ?? null,
-    timestamp: json.timestamp,
-  });
 }

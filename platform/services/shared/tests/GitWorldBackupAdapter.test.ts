@@ -72,9 +72,18 @@ class FakeEnvironment {
 
 type Handler = (name: string, args: string[], signal?: AbortSignal) => Promise<ConsoleCommandResult> | ConsoleCommandResult;
 
+function acknowledged(args: string[]): ConsoleCommandResult {
+  const stdout = {
+    'save-off': 'Automatic saving is now disabled\n',
+    'save-all': 'Saving the game (this may take a moment!)Saved the game\n',
+    'save-on': 'Automatic saving is now enabled\n',
+  }[args[0]!] ?? '';
+  return { exitCode: 0, stdout, stderr: '' };
+}
+
 class FakeConsole {
   calls: string[] = [];
-  handler: Handler = () => ({ exitCode: 0, stdout: '', stderr: '' });
+  handler: Handler = (_name, args) => acknowledged(args);
   async command(name: string, args: string[], options?: { signal?: AbortSignal }) {
     this.calls.push(`${name} ${args.join(' ')}`);
     return this.handler(name, args, options?.signal);
@@ -229,7 +238,7 @@ describe('push', () => {
     const seen: string[] = [];
     ctx.console.handler = (name, args) => {
       seen.push(`${name} ${args.join(' ')} copied=${copied()}`);
-      return { exitCode: 0, stdout: '', stderr: '' };
+      return acknowledged(args);
     };
     const out = ok(await ctx.adapter.push({ message: 'm' }));
     expect(seen).toEqual([
@@ -243,11 +252,74 @@ describe('push', () => {
     expect(out.flushed).toEqual(['a', 'b']);
   });
 
+  it.each([
+    ['save-off', ''],
+    ['save-all', ''],
+    ['save-all', '   \n'],
+    ['save-all', 'Saving the game (this may take a moment!)'],
+    ['save-all', 'Saving failed'],
+    ['save-all', 'Unknown command: Saved the game'],
+    ['save-all', 'Saved the game\nSaving failed'],
+  ])('refuses exit 0 without a confirmed %s response (%j) (#970)', async (command, stdout) => {
+    await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A1');
+    ctx.runtime.running = ['mc-a', 'mc-b'];
+    ctx.console.handler = (name, args) =>
+      name === 'mc-b' && args[0] === command ? { exitCode: 0, stdout, stderr: '' } : acknowledged(args);
+
+    const result = await ctx.adapter.push();
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'flush_failed', servers: ['b'] } });
+    expect(ctx.console.calls.slice(-2)).toEqual(['mc-a save-on', 'mc-b save-on']);
+    if (command === 'save-off') expect(ctx.console.calls).not.toContain('mc-a save-all flush');
+    expect(existsSync(join(ctx.cache, 'worlds', 'alpha'))).toBe(false);
+    expect(remoteFiles(ctx.bare)).toEqual([]);
+  });
+
+  it('accepts already-on/off replies and a completion on its own line (#970)', async () => {
+    await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A1');
+    ctx.runtime.running = ['mc-a'];
+    const replies: Record<string, string> = {
+      'save-off': 'Saving is already turned off',
+      'save-all flush': 'Saving the game (this may take a moment!)\r\nSaved the game\r\n',
+      'save-on': 'Saving is already turned on',
+    };
+    ctx.console.handler = (_name, args) => ({ exitCode: 0, stdout: replies[args.join(' ')]!, stderr: '' });
+    const out = ok(await ctx.adapter.push());
+    expect(out.flushed).toEqual(['a']);
+    expect(out.warnings).toEqual([]);
+  });
+
+  it('rejects a success reply delivered after the flush deadline (#970)', async () => {
+    await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A1');
+    ctx.runtime.running = ['mc-a'];
+    ctx.console.handler = (_name, args, signal) => {
+      if (args[0] !== 'save-all') return acknowledged(args);
+      return new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve(acknowledged(args)));
+      });
+    };
+    expect(errCode(await ctx.adapter.push())).toBe('flush_failed');
+    expect(ctx.console.calls.at(-1)).toBe('mc-a save-on');
+    expect(remoteFiles(ctx.bare)).toEqual([]);
+  });
+
+  it('accepts a standalone completion and warns if save-on is unanswered (#970)', async () => {
+    await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A1');
+    ctx.runtime.running = ['mc-a'];
+    ctx.console.handler = (_name, args) => {
+      if (args[0] === 'save-off') return acknowledged(args);
+      return { exitCode: 0, stdout: args[0] === 'save-all' ? 'Saved the game\r\n' : '', stderr: '' };
+    };
+    const out = ok(await ctx.adapter.push());
+    expect(out.flushed).toEqual(['a']);
+    expect(out.warnings.join('\n')).toContain('save-on failed for a');
+  });
+
   it('still sends save-on when a flush fails, and commits nothing', async () => {
     await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A1');
     ctx.runtime.running = ['mc-a', 'mc-b'];
     ctx.console.handler = (name, args) =>
-      name === 'mc-b' && args[0] === 'save-all' ? { exitCode: 1, stdout: '', stderr: 'boom' } : { exitCode: 0, stdout: '', stderr: '' };
+      name === 'mc-b' && args[0] === 'save-all' ? { exitCode: 1, stdout: '', stderr: 'boom' } : acknowledged(args);
     const r = await ctx.adapter.push();
     expect(errCode(r)).toBe('flush_failed');
     expect(ctx.console.calls.filter((c) => c.endsWith('save-on'))).toEqual(['mc-a save-on', 'mc-b save-on']);
@@ -260,7 +332,7 @@ describe('push', () => {
     ctx.runtime.running = ['mc-a'];
     let aborted = false;
     ctx.console.handler = (_n, args, signal) => {
-      if (args[0] !== 'save-all') return { exitCode: 0, stdout: '', stderr: '' };
+      if (args[0] !== 'save-all') return acknowledged(args);
       return new Promise((resolve) => {
         signal?.addEventListener('abort', () => {
           aborted = true;
@@ -279,7 +351,7 @@ describe('push', () => {
     const shutdown = new AbortController();
     ctx.console.handler = (name, args) => {
       if (name === 'mc-b' && args[0] === 'save-all') shutdown.abort(); // mcctl-api shutting down mid-flush
-      return { exitCode: 0, stdout: '', stderr: '' };
+      return acknowledged(args);
     };
     const r = await ctx.adapter.push({ signal: shutdown.signal });
     expect(errCode(r)).toBe('aborted');
@@ -293,7 +365,7 @@ describe('push', () => {
     ctx.runtime.running = ['mc-a'];
     const shutdown = new AbortController();
     ctx.console.handler = (_n, args, signal) => {
-      if (args[0] !== 'save-all') return { exitCode: 0, stdout: '', stderr: '' };
+      if (args[0] !== 'save-all') return acknowledged(args);
       setTimeout(() => shutdown.abort(), 10); // shutdown while the server is slow to flush
       return new Promise((resolve) => {
         signal?.addEventListener('abort', () => resolve({ exitCode: 1, stdout: '', stderr: 'interrupted' }));
@@ -341,13 +413,13 @@ describe('push', () => {
     ctx.console.handler = (name, args, signal) => {
       if (args[0] !== 'save-off') {
         seen.push(`${name} ${args[0]}`);
-        return { exitCode: 0, stdout: '', stderr: '' };
+        return acknowledged(args);
       }
       setTimeout(() => shutdown.abort(), 10); // shutdown while save-off is on its way
       return new Promise((resolve) =>
         setTimeout(() => {
           seen.push(`${name} save-off done, interrupted=${signal?.aborted}`);
-          resolve({ exitCode: 0, stdout: '', stderr: '' });
+          resolve(acknowledged(args));
         }, 60)
       );
     };
@@ -362,7 +434,7 @@ describe('push', () => {
     const shutdown = new AbortController();
     ctx.console.handler = (_n, args) => {
       if (args[0] === 'save-on') shutdown.abort();
-      return { exitCode: 0, stdout: '', stderr: '' };
+      return acknowledged(args);
     };
     expect(errCode(await ctx.adapter.push({ signal: shutdown.signal }))).toBe('aborted');
     expect(remoteFiles(ctx.bare)).toEqual([]);
@@ -382,7 +454,7 @@ describe('push', () => {
     });
     const shutdown = new AbortController();
     ctx.console.handler = (_n, args, signal) => {
-      if (args[0] !== 'save-on') return { exitCode: 0, stdout: '', stderr: '' };
+      if (args[0] !== 'save-on') return acknowledged(args);
       setTimeout(() => shutdown.abort(), 10); // a slow save-on, then the API shuts down
       return new Promise((resolve) => {
         signal?.addEventListener('abort', () => resolve({ exitCode: 1, stdout: '', stderr: 'timed out' }));
@@ -401,7 +473,7 @@ describe('push', () => {
     let aAnswered = false;
     const seen: string[] = [];
     ctx.console.handler = (name, args, signal) => {
-      if (args[0] !== 'save-on') return { exitCode: 0, stdout: '', stderr: '' };
+      if (args[0] !== 'save-on') return acknowledged(args);
       if (name === 'mc-a') {
         return new Promise((resolve) => {
           signal?.addEventListener('abort', () => {
@@ -411,7 +483,7 @@ describe('push', () => {
         });
       }
       seen.push(`b save-on, a answered=${aAnswered}`);
-      return { exitCode: 0, stdout: '', stderr: '' };
+      return acknowledged(args);
     };
     const out = ok(await ctx.adapter.push({ message: 'm' }));
     expect(seen).toEqual(['b save-on, a answered=false']);
@@ -424,7 +496,7 @@ describe('push', () => {
     const shutdown = new AbortController();
     ctx.console.handler = (name, args) => {
       if (name === 'mc-a' && args[0] === 'save-off') shutdown.abort();
-      return { exitCode: 0, stdout: '', stderr: '' };
+      return acknowledged(args);
     };
     const r = await ctx.adapter.push({ signal: shutdown.signal });
     expect(errCode(r)).toBe('aborted');
@@ -435,7 +507,7 @@ describe('push', () => {
     await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A1');
     ctx.runtime.running = ['mc-a'];
     ctx.console.handler = (_n, args) =>
-      args[0] === 'save-on' ? { exitCode: 1, stdout: '', stderr: 'nope' } : { exitCode: 0, stdout: '', stderr: '' };
+      args[0] === 'save-on' ? { exitCode: 1, stdout: '', stderr: 'nope' } : acknowledged(args);
     const out = ok(await ctx.adapter.push());
     expect(out.changed).toBe(true);
     expect(out.warnings.join('\n')).toContain('save-on failed for a');
@@ -488,7 +560,7 @@ describe('push', () => {
     await writeWorld(join(ctx.root, 'worlds', 'alpha'), 'A2');
     ctx.runtime.running = ['mc-a'];
     ctx.console.handler = (_n, args) =>
-      args[0] === 'save-on' ? { exitCode: 1, stdout: '', stderr: 'rcon down' } : { exitCode: 0, stdout: '', stderr: '' };
+      args[0] === 'save-on' ? { exitCode: 1, stdout: '', stderr: 'rcon down' } : acknowledged(args);
     const r = await ctx.adapter.push();
     expect(errCode(r)).toBe('git_failed');
     if (!r.ok) {
@@ -503,7 +575,7 @@ describe('push', () => {
     ctx.console.handler = (name, args) => {
       if (name === 'mc-b' && args[0] === 'save-all') return { exitCode: 1, stdout: '', stderr: 'flush boom' };
       if (name === 'mc-a' && args[0] === 'save-on') return { exitCode: 1, stdout: '', stderr: 'rcon down' };
-      return { exitCode: 0, stdout: '', stderr: '' };
+      return acknowledged(args);
     };
     const r = await ctx.adapter.push();
     expect(errCode(r)).toBe('flush_failed');

@@ -13,6 +13,8 @@ export const AuditActionSchema = Type.Union([
   Type.Literal('server.start'),
   Type.Literal('server.stop'),
   Type.Literal('server.restart'),
+  Type.Literal('player.join'),
+  Type.Literal('player.leave'),
   Type.Literal('player.whitelist.add'),
   Type.Literal('player.whitelist.remove'),
   Type.Literal('player.ban'),
@@ -65,7 +67,7 @@ export const AuditLogBriefSchema = Type.Object({
  */
 export const AuditLogListQuerySchema = Type.Object({
   action: Type.Optional(Type.String({ description: 'Action filter (comma-separated for multiple)' })),
-  actor: Type.Optional(Type.String({ description: 'Actor filter (e.g., cli:local, api:admin)' })),
+  actor: Type.Optional(Type.String({ description: 'Actor filter (e.g., cli:local, api:admin, player:Steve)' })),
   targetType: Type.Optional(Type.String({ description: 'Target type filter (server, player)' })),
   targetName: Type.Optional(Type.String({ description: 'Target name filter (partial match)' })),
   status: Type.Optional(Type.String({ description: 'Status filter (success, failure)' })),

@@ -298,8 +298,7 @@ This document defines the requirements for a Docker-based multi-server Minecraft
 ```
 minecraft/
 ├── prd.md                       # This document
-├── AGENTS.md                    # Project guide for coding agents
-├── CLAUDE.md                    # Claude Code additions (imports AGENTS.md)
+├── AGENTS.md                    # Shared project guide and coding agent workflows
 ├── README.md                    # Project overview
 │
 ├── platform/                    # Docker platform (all runtime files)

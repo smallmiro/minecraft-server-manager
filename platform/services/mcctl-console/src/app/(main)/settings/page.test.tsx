@@ -3,6 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SettingsPage from './page';
 import { useSession } from '@/lib/auth-client';
 
+vi.mock('@/hooks/useTailscale', () => ({
+  registrationInProgress: () => false,
+  useTailscaleStatus: () => ({
+    isLoading: false,
+    data: { configured: false, hostname: null, consoleUrl: null },
+  }),
+  useSetupTailscale: () => ({ reset: vi.fn(), isPending: false }),
+  useStartTailscale: () => ({ isPending: false }),
+  useStopTailscale: () => ({ isPending: false }),
+}));
+
 vi.mock('@/lib/auth-client', () => ({ useSession: vi.fn() }));
 
 vi.mock('@/components/settings', () => ({
@@ -23,6 +34,8 @@ vi.mock('@/components/settings', () => ({
   ),
   PlatformSettingsSection: () => <div data-testid="platform-section">Platform content</div>,
 }));
+
+vi.mock('@/hooks/useSoftwareUpdates', () => ({ useSoftwareUpdates: () => ({ isLoading: true }) }));
 
 function asRole(role: string | undefined) {
   vi.mocked(useSession).mockReturnValue({
@@ -66,6 +79,22 @@ describe('SettingsPage', () => {
     expect(platform.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('lets administrators open Tailscale setup from the settings link target', () => {
+    asRole('admin');
+    render(<SettingsPage />);
+
+    expect(document.getElementById('tailscale')).toContainElement(
+      screen.getByRole('button', { name: 'Set up Tailscale' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('keeps Tailscale setup out of regular user settings', () => {
+    render(<SettingsPage />);
+    expect(screen.queryByRole('button', { name: 'Set up Tailscale' })).not.toBeInTheDocument();
+  });
+
   it('preserves success feedback from settings sections', () => {
     render(<SettingsPage />);
 
@@ -78,5 +107,13 @@ describe('SettingsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Password error' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Password failed');
+  });
+
+  it.each(['admin', 'user'])('only administrators can open Software updates as %s', (role) => {
+    asRole(role);
+    render(<SettingsPage />);
+    const panel = document.getElementById('software-updates');
+    if (role === 'admin') expect(panel).toBeInTheDocument();
+    else expect(panel).toBeNull();
   });
 });

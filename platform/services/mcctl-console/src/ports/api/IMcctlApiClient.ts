@@ -602,14 +602,28 @@ export interface TailscaleAgentInfo {
   authUrl?: string;
 }
 
+export interface TailscaleRegistration {
+  id: string;
+  phase: 'starting' | 'waiting_for_login' | 'waiting_for_approval' | 'complete' | 'failed' | 'cancelled' | 'expired';
+  authUrl?: string;
+  result?: TailscaleSetupResult;
+  message?: string;
+}
+
 export interface TailscaleStatus {
   configured: boolean;
   hostname: string | null;
   consoleUrl: string | null;
   agent: TailscaleAgentInfo;
+  registration?: TailscaleRegistration;
+  oauthOrigin?: string;
+  proxyProtocol?: boolean;
+  proxyProtocolPending?: boolean;
+  routing?: { dockerIPv4: string | null; trustedProxies: string | null };
 }
 
 export interface TailscaleSetupRequest {
+  login?: 'browser' | 'oauth';
   authKey?: string;
   hostname?: string;
   proxyProtocol?: boolean;
@@ -1237,7 +1251,9 @@ export interface IMcctlApiClient {
 
   // Tailscale operations
   getTailscaleStatus(): Promise<TailscaleStatus>;
-  setupTailscale(request: TailscaleSetupRequest): Promise<TailscaleSetupResult>;
+  setupTailscale(request: TailscaleSetupRequest): Promise<TailscaleSetupResult | { id: string }>;
+  registerTailscaleOAuth(token: string, options: Omit<TailscaleSetupRequest, 'login' | 'authKey'>): Promise<{ id: string }>;
+  cancelTailscaleRegistration(id: string): Promise<{ cancelled: boolean }>;
   startTailscale(): Promise<TailscaleSyncResult>;
   stopTailscale(): Promise<PlayitActionResponse>;
 

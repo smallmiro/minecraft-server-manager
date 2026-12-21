@@ -21,6 +21,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import CloseIcon from '@mui/icons-material/Close';
 import { AuditLogActionChip } from './AuditLogActionChip';
 import { AuditLogStatusChip } from './AuditLogStatusChip';
+import { PlayerAuditActor } from './PlayerAuditActor';
 import { useAuditLogDetail } from '@/hooks/useAuditLogs';
 import type { AuditLogEntry, AuditLogBrief } from '@/types/audit-log';
 
@@ -192,7 +193,11 @@ export function AuditLogDetail({ log, open, onClose }: AuditLogDetailProps) {
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                 Actor
               </Typography>
-              <Typography variant="body2">{log.actor}</Typography>
+              {log.actor.startsWith('player:') ? (
+                <PlayerAuditActor actor={log.actor} />
+              ) : (
+                <Typography variant="body2">{log.actor}</Typography>
+              )}
             </Box>
 
             <Box sx={{ mb: 3 }}>

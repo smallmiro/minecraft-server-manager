@@ -7,11 +7,24 @@ The audit log records the operations performed on your Minecraft servers, giving
 The CLI and mcctl-api (which also serves the web console) write audit log entries, for example for:
 
 - **Servers**: create, delete, start, stop, restart, configuration and hostname changes
-- **Players**: whitelist, ban/unban, op/deop and OP level, kick
+- **Players**: joins, leaves, whitelist, ban/unban, op/deop and OP level, kick
 - **Worlds, mods and more**: world changes and map renders, mods, playit.gg, Tailscale sidecar changes, router restart, platform settings, file browser actions, backup and config snapshot schedules
 - **Audit maintenance**: log purge operations
 
 Logs are stored in the SQLite database `<root>/data/audit.db` (default `~/minecraft-servers/data/audit.db`). Old entries are deleted only by `mcctl audit purge` or when [automatic cleanup](#configuration) is enabled.
+
+### Player connections
+
+`player.join` and `player.leave` record connections to a Minecraft server. Filter them by the server name or by the recorded actor, such as `player:Steve`.
+
+```bash
+mcctl audit list --action player.join --target survival
+mcctl audit list --action player.leave --actor player:Steve
+```
+
+Both `mcctl audit list` and `mcctl audit stats` try to sync recent container logs before querying the audit database. This also works on CLI-only installs. If Docker or the session database is unavailable, the command still reads existing audit history when the audit database is accessible.
+
+A disconnect uses the container log timestamp and has `cause: "disconnect"`. If the server stops with a session still open after the final log read, it uses the detected stop time and `cause: "server_stop"`. Leave records include `joinedAt` and `durationSeconds` when a matching session exists.
 
 ## Commands
 
@@ -43,7 +56,7 @@ mcctl audit list [options]
 | Prefix | Actions |
 |--------|---------|
 | `server.` | `create`, `delete`, `start`, `stop`, `restart`, `config`, `hostname` |
-| `player.` | `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
+| `player.` | `join`, `leave`, `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
 | `world.` | `create`, `delete`, `assign`, `release`, `map.render` |
 | `mod.` | `add`, `remove` |
 | `playit.` | `start`, `stop` |

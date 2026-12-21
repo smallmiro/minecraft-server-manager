@@ -160,20 +160,9 @@ PR checks against `develop` must pass before merge. `ci.yml` runs on every PR, w
 
 Branch naming, commit rules, versioning, and the release process are described in [Git Workflow](git-workflow.md).
 
-## Developing with Claude Code
+## Developing with Coding Agents {#developing-with-claude-code}
 
-The development rules are in `AGENTS.md`, which Codex and other coding agents read directly. `CLAUDE.md` imports it and adds the Claude Code setup: run `claude` from the repository root and both files plus the subagents, commands, and hooks in `.claude/` are loaded automatically.
-
-| Command | Purpose |
-|---------|---------|
-| `/plan-work` | Plan the work before starting (`--issue <N>`, `--milestone <N>`, `--issues <N1,N2>`). Plans only; does not execute. |
-| `/work` | Run an issue or milestone through to completion: branch, TDD implementation, PR, and code review. |
-| `/write-docs` | Write bilingual (English/Korean) technical documentation. |
-| `/sync-docs` | Sync `AGENTS.md`, `README.md`, and other docs with the code. |
-| `/update-docs` | Refresh `docs/itzg-reference/` from the official documentation. |
-| `/build-kb` | Analyze the source in depth and build an LLM knowledge base. |
-
-A typical flow: describe the change, create an issue from the analysis, plan larger work with `/plan-work --issue <N>`, then run `/work --issue <N>`. See [Agent Collaboration](agent-collaboration.md) for the subagents, the `/work` routing, and how completion is enforced.
+The shared project rules are in `AGENTS.md`. See [Coding Agent Workflows](git-workflow.md#coding-agent-workflows) for the Claude Code and Codex commands for planning, implementation, documentation, and deployment.
 
 ## Architecture Overview
 

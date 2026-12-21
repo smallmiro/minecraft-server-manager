@@ -2492,6 +2492,8 @@ Each request writes a `platform.settings.update` audit entry with key names only
 
 Audit entries are stored in `data/audit.db` under `MCCTL_ROOT`. The CLI and mcctl-api write to the same database.
 
+Player connections use the actions `player.join` and `player.leave`, with `actor: "player:<username>"`, `targetType: "server"` and the server name in `targetName`. Filter by any of these fields. A join has `details.player`. A leave adds `details.cause` (`disconnect` or `server_stop`), plus `joinedAt` and `durationSeconds` when the session is known. Join and disconnect timestamps come from the container log. A `server_stop` timestamp is the time the stop was detected.
+
 ### GET /api/audit-logs
 
 Lists entries, newest first.
@@ -2702,7 +2704,7 @@ Without `dryRun` the message is `<n> audit log entries deleted before <before>`,
 | Area | Actions |
 |------|---------|
 | Servers | `server.create`, `server.delete`, `server.start`, `server.stop`, `server.restart`, `server.config`, `server.hostname` |
-| Players | `player.whitelist.add`, `player.whitelist.remove`, `player.whitelist.toggle`, `player.ban`, `player.unban`, `player.op`, `player.op.level`, `player.deop`, `player.kick` |
+| Players | `player.join`, `player.leave`, `player.whitelist.add`, `player.whitelist.remove`, `player.whitelist.toggle`, `player.ban`, `player.unban`, `player.op`, `player.op.level`, `player.deop`, `player.kick` |
 | Worlds | `world.create`, `world.delete`, `world.assign`, `world.release`, `world.map.render` |
 | Files | `file.read`, `file.write`, `file.delete`, `file.mkdir`, `file.rename`, `file.upload`, `file.download` |
 | Mods | `mod.add`, `mod.remove` |

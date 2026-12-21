@@ -1,7 +1,9 @@
 import type Database from 'better-sqlite3';
 import { LazySqlite } from './sqlite.js';
 import type {
+  AppliedPlayerSessionEvent,
   IPlayerSessionRepository,
+  TimestampedPlayerSessionEvent,
   PlayerSessionSummary,
 } from '../../application/ports/outbound/IPlayerSessionRepository.js';
 import { PlayerSession } from '../../domain/entities/PlayerSession.js';
@@ -57,35 +59,85 @@ export class SqlitePlayerSessionRepository implements IPlayerSessionRepository {
   }
 
   async recordJoin(serverName: string, playerName: string, at: Date): Promise<void> {
-    // Defensive: close any dangling open session first (e.g. a missed leave event).
-    this.db
-      .prepare(
-        `UPDATE player_sessions SET left_at = ?
-         WHERE server_name = ? AND player_name = ? COLLATE NOCASE AND left_at IS NULL`
-      )
-      .run(at.toISOString(), serverName, playerName);
-
-    this.db
-      .prepare(
-        `INSERT INTO player_sessions (server_name, player_name, joined_at, left_at)
-         VALUES (?, ?, ?, NULL)`
-      )
-      .run(serverName, playerName, at.toISOString());
+    const db = this.db;
+    db.transaction(() => this.insertJoin(db, serverName, playerName, at.toISOString())).immediate();
   }
 
-  async recordLeave(serverName: string, playerName: string, at: Date): Promise<void> {
-    this.db
-      .prepare(
-        `UPDATE player_sessions SET left_at = ?
-         WHERE server_name = ? AND player_name = ? COLLATE NOCASE AND left_at IS NULL`
-      )
-      .run(at.toISOString(), serverName, playerName);
+  private insertJoin(db: Database.Database, serverName: string, playerName: string, at: string): void {
+    // Close a dangling session when the corresponding leave was missed.
+    db.prepare(
+      `UPDATE player_sessions SET left_at = ?
+       WHERE server_name = ? AND player_name = ? COLLATE NOCASE AND left_at IS NULL`
+    ).run(at, serverName, playerName);
+    db.prepare(
+      `INSERT INTO player_sessions (server_name, player_name, joined_at, left_at)
+       VALUES (?, ?, ?, NULL)`
+    ).run(serverName, playerName, at);
   }
 
-  async closeOpenSessions(serverName: string, at: Date): Promise<void> {
-    this.db
-      .prepare(`UPDATE player_sessions SET left_at = ? WHERE server_name = ? AND left_at IS NULL`)
-      .run(at.toISOString(), serverName);
+  async recordLeave(serverName: string, playerName: string, at: Date): Promise<PlayerSession | null> {
+    return this.updateLeave(this.db, serverName, playerName, at.toISOString());
+  }
+
+  private updateLeave(
+    db: Database.Database, serverName: string, playerName: string, at: string
+  ): PlayerSession | null {
+    const rows = db.prepare<[string, string, string, string], PlayerSessionRow>(
+      `UPDATE player_sessions SET left_at = ?
+       WHERE server_name = ? AND player_name = ? COLLATE NOCASE
+         AND left_at IS NULL AND joined_at <= ?
+       RETURNING *`
+    ).all(at, serverName, playerName, at);
+    const latest = rows.reduce<PlayerSessionRow | undefined>(
+      (newest, row) => !newest || row.joined_at > newest.joined_at ? row : newest, undefined
+    );
+    return latest ? toPlayerSession(latest) : null;
+  }
+
+  async closeOpenSessions(serverName: string, at: Date): Promise<PlayerSession[]> {
+    const timestamp = at.toISOString();
+    return this.db.prepare<[string, string, string], PlayerSessionRow>(
+      `UPDATE player_sessions SET left_at = ?
+       WHERE server_name = ? AND left_at IS NULL AND joined_at <= ?
+       RETURNING *`
+    ).all(timestamp, serverName, timestamp).map(toPlayerSession);
+  }
+
+  async hasOpenSessions(serverName: string): Promise<boolean> {
+    return this.db.prepare<[string]>(
+      'SELECT 1 FROM player_sessions WHERE server_name = ? AND left_at IS NULL LIMIT 1'
+    ).get(serverName) !== undefined;
+  }
+
+  async applyLogBatch(
+    serverName: string,
+    events: TimestampedPlayerSessionEvent[],
+    latestCursor: string
+  ): Promise<AppliedPlayerSessionEvent[]> {
+    const db = this.db;
+    // Acquire the SQLite write lock before reading the cursor so independent
+    // CLI/API processes cannot both apply the same overlapping log batch.
+    return db.transaction(() => {
+      const stored = this.readCursor(db, serverName);
+      // Legacy cursors consumed the whole millisecond.
+      const cursor = stored?.replace(/(\.\d{3})Z$/, (_, millis: string) => millis + '999999Z');
+      if (cursor && latestCursor <= cursor) return [];
+
+      const applied: AppliedPlayerSessionEvent[] = [];
+      for (const entry of events) {
+        if (cursor && entry.cursor <= cursor) continue;
+        const { event } = entry;
+        let closedSession: PlayerSession | null = null;
+        if (event.type === 'join') {
+          this.insertJoin(db, serverName, event.playerName, event.at.toISOString());
+        } else {
+          closedSession = this.updateLeave(db, serverName, event.playerName, event.at.toISOString());
+        }
+        applied.push({ ...entry, closedSession });
+      }
+      this.writeCursor(db, serverName, latestCursor);
+      return applied;
+    }).immediate();
   }
 
   async listSessions(
@@ -138,21 +190,25 @@ export class SqlitePlayerSessionRepository implements IPlayerSessionRepository {
   }
 
   async getCursor(serverName: string): Promise<Date | null> {
-    const row = this.db
-      .prepare<[string], { last_ts: string }>(
-        `SELECT last_ts FROM player_session_cursors WHERE server_name = ?`
-      )
-      .get(serverName);
-    return row ? new Date(row.last_ts) : null;
+    const cursor = this.readCursor(this.db, serverName);
+    return cursor ? new Date(cursor) : null;
+  }
+
+  private readCursor(db: Database.Database, serverName: string): string | undefined {
+    return db.prepare<[string], { last_ts: string }>(
+      'SELECT last_ts FROM player_session_cursors WHERE server_name = ?'
+    ).get(serverName)?.last_ts;
   }
 
   async setCursor(serverName: string, at: Date): Promise<void> {
-    this.db
-      .prepare(
-        `INSERT INTO player_session_cursors (server_name, last_ts) VALUES (?, ?)
-         ON CONFLICT(server_name) DO UPDATE SET last_ts = excluded.last_ts`
-      )
-      .run(serverName, at.toISOString());
+    this.writeCursor(this.db, serverName, at.toISOString());
+  }
+
+  private writeCursor(db: Database.Database, serverName: string, timestamp: string): void {
+    db.prepare(
+      `INSERT INTO player_session_cursors (server_name, last_ts) VALUES (?, ?)
+       ON CONFLICT(server_name) DO UPDATE SET last_ts = excluded.last_ts`
+    ).run(serverName, timestamp);
   }
 
   /** Close the database connection. */

@@ -13,6 +13,13 @@ export { WorldInfoUseCase } from './WorldInfoUseCase.js';
 export { WorldStatsUseCase } from './WorldStatsUseCase.js';
 export { PlayerManagementUseCase } from './PlayerManagementUseCase.js';
 export { PlayerSessionUseCase } from './PlayerSessionUseCase.js';
+export {
+  PlayerSessionCollectorService,
+  COLLECTOR_TICK_INTERVAL_MS,
+  runtimeLogFetcher,
+  type LogFetcher,
+  type PlayerSessionCollectorLogger,
+} from './PlayerSessionCollectorService.js';
 export { GetServerSummariesUseCase, type GetServerSummariesOptions } from './GetServerSummariesUseCase.js';
 export {
   autoBackupOnStop,
@@ -31,6 +38,7 @@ export {
   type TailscaleErrorCode,
   type TailscaleDeps,
   type TailscaleSetupInput,
+  type TailscaleRegistrationOptions,
   type TailscaleStartInput,
   type TailscaleSetupResult,
   type TailscaleSyncResult,

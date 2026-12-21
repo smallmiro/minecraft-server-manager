@@ -88,7 +88,7 @@ describe('mcctl tailscale', () => {
         routerHasProxyEnv: () => true,
         loadConfig: () => ({ tailscaleEnabled: true }),
       },
-      setup: { execute: (i: unknown) => setupImpl(i) },
+      setup: { execute: (i: unknown, progress?: unknown) => setupImpl({ ...i as object, ...(progress ? { progress } : {}) }) },
       start: { execute: (i: unknown) => startImpl(i) },
     })) as never);
   });
@@ -96,6 +96,19 @@ describe('mcctl tailscale', () => {
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
     vi.restoreAllMocks();
+  });
+
+  it('prints the remote browser link when browser setup supplies it', async () => {
+    const authUrl = 'https://login.tailscale.com/a/browser-cli';
+    setupImpl = async ({ login, progress }) => {
+      expect(login).toBe('browser');
+      progress.onStatus({ ...RUNNING, backendState: 'NeedsLogin', authUrl });
+      return syncResult();
+    };
+
+    expect(await tailscaleCommand({ root, subCommand: 'setup', login: 'browser' })).toBe(0);
+    expect(out).toContain(authUrl);
+    expect(prompts.password).not.toHaveBeenCalled();
   });
 
   it('setup passes the flags to the use case and prints URL, node and IPv4', async () => {

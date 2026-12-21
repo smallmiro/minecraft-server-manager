@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import Button from '@mui/material/Button';
+
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
@@ -15,6 +18,7 @@ interface RouterResolverCardProps {
   resolver?: RouterResolver;
   avahi?: AvahiInfo;
   tailscale?: RouterTailscale;
+  showTailscaleSettings?: boolean;
   /** Server used in the nip.io example; a generic placeholder is shown when omitted. */
   serverName?: string;
 }
@@ -34,7 +38,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function RouterResolverCard({ resolver, avahi, tailscale, serverName }: RouterResolverCardProps) {
+export function RouterResolverCard({ resolver, avahi, tailscale, showTailscaleSettings, serverName }: RouterResolverCardProps) {
   const hostIp = resolver?.hostIp;
   const hostIps = resolver?.hostIps ?? [];
   const nipExample = hostIp ? `${serverName ?? '<server>'}.${hostIp}.nip.io` : undefined;
@@ -81,23 +85,24 @@ export function RouterResolverCard({ resolver, avahi, tailscale, serverName }: R
             )}
           </Box>
 
-          {tailscale && (
+          {(tailscale || showTailscaleSettings) && (
             <Box>
               <SectionLabel>Tailscale</SectionLabel>
-              <Stack spacing={0.5} aria-label="Tailscale summary">
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <Chip
-                    label={tailscale.running ? 'running' : 'stopped'}
-                    size="small"
-                    color={tailscale.running ? 'success' : 'default'}
-                    variant="outlined"
-                  />
-                  {tailscale.tailnetIPv4 && (
-                    <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                      {tailscale.tailnetIPv4}
-                    </Typography>
-                  )}
-                </Stack>
+              {tailscale && (
+                <Stack spacing={0.5} aria-label="Tailscale summary">
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Chip
+                      label={tailscale.running ? 'running' : 'stopped'}
+                      size="small"
+                      color={tailscale.running ? 'success' : 'default'}
+                      variant="outlined"
+                    />
+                    {tailscale.tailnetIPv4 && (
+                      <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                        {tailscale.tailnetIPv4}
+                      </Typography>
+                    )}
+                  </Stack>
                 {tailscale.consoleUrl && (
                   <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-word' }}>
@@ -107,6 +112,12 @@ export function RouterResolverCard({ resolver, avahi, tailscale, serverName }: R
                   </Box>
                 )}
               </Stack>
+              )}
+              {showTailscaleSettings && (
+                <Button component={Link} href="/settings#tailscale" size="small">
+                  Open Tailscale settings
+                </Button>
+              )}
             </Box>
           )}
 

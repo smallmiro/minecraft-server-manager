@@ -12,7 +12,7 @@ import { apiUserHeader } from '@/lib/api-user-header';
 export async function tailscaleRoute(
   admin: boolean,
   label: string,
-  call: (client: IMcctlApiClient) => Promise<unknown>
+  call: (client: IMcctlApiClient, session: Awaited<ReturnType<typeof requireAuth>>) => Promise<unknown>
 ): Promise<NextResponse> {
   try {
     const h = await headers();
@@ -21,7 +21,7 @@ export async function tailscaleRoute(
       username: apiUserHeader(session.user),
       role: session.user.role || 'user',
     });
-    return NextResponse.json(await call(client));
+    return NextResponse.json(await call(client, session), { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     if (error instanceof AuthError) {
       return NextResponse.json(

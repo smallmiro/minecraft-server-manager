@@ -12,6 +12,8 @@ export type AuditAction =
   | 'server.start'
   | 'server.stop'
   | 'server.restart'
+  | 'player.join'
+  | 'player.leave'
   | 'player.whitelist.add'
   | 'player.whitelist.remove'
   | 'player.ban'
@@ -164,6 +166,8 @@ export const AUDIT_ACTION_COLORS: Record<string, 'success' | 'error' | 'info' | 
   'server.start': 'info',
   'server.stop': 'warning',
   'server.restart': 'secondary',
+  'player.join': 'success',
+  'player.leave': 'secondary',
   'player.whitelist.add': 'success',
   'player.whitelist.remove': 'warning',
   'player.ban': 'error',
@@ -190,6 +194,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'server.start': 'Start',
   'server.stop': 'Stop',
   'server.restart': 'Restart',
+  'player.join': 'Player Join',
+  'player.leave': 'Player Leave',
   'player.whitelist.add': 'Whitelist Add',
   'player.whitelist.remove': 'Whitelist Remove',
   'player.ban': 'Ban',
@@ -216,6 +222,8 @@ export const ALL_AUDIT_ACTIONS: AuditAction[] = [
   'server.start',
   'server.stop',
   'server.restart',
+  'player.join',
+  'player.leave',
   'player.whitelist.add',
   'player.whitelist.remove',
   'player.ban',
@@ -237,6 +245,8 @@ export const ALL_AUDIT_ACTIONS: AuditAction[] = [
  * Server-related actions
  */
 export const SERVER_ACTIONS: AuditAction[] = [
+  'player.join',
+  'player.leave',
   'server.create',
   'server.delete',
   'server.start',
@@ -248,6 +258,8 @@ export const SERVER_ACTIONS: AuditAction[] = [
  * Player-related actions
  */
 export const PLAYER_ACTIONS: AuditAction[] = [
+  'player.join',
+  'player.leave',
   'player.whitelist.add',
   'player.whitelist.remove',
   'player.ban',
@@ -256,3 +268,8 @@ export const PLAYER_ACTIONS: AuditAction[] = [
   'player.deop',
   'player.kick',
 ];
+
+/** Display the name without the source prefix used by the audit filters and API. */
+export function formatAuditActor(actor: string): string {
+  return actor.replace(/^(?:api|cli|player):/, '');
+}

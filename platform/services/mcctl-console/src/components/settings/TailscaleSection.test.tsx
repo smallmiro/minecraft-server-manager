@@ -3,7 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { TailscaleSection } from './TailscaleSection';
 import * as hooks from '@/hooks/useTailscale';
 
-vi.mock('@/hooks/useTailscale');
+vi.mock('@/hooks/useTailscale', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useTailscale')>();
+  return { ...actual, useTailscaleStatus: vi.fn(), useSetupTailscale: vi.fn(), useStartTailscale: vi.fn(), useStopTailscale: vi.fn(), useCancelTailscaleRegistration: vi.fn() };
+});
 
 const agent = {
   containerStatus: 'running',
@@ -59,6 +62,7 @@ describe('TailscaleSection', () => {
     it('admin opens the setup dialog with defaults and submits', () => {
       render(<TailscaleSection isAdmin />);
       fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Use auth key' }));
       expect(screen.getByLabelText('Auth key')).toHaveAttribute('type', 'password');
       expect(screen.getByLabelText('Hostname')).toHaveValue('mcctl');
       expect(screen.getByLabelText('Enable PROXY protocol (real player IPs)')).toBeChecked();
@@ -76,6 +80,7 @@ describe('TailscaleSection', () => {
     it('sends the hostname only when the user changed it', () => {
       render(<TailscaleSection isAdmin />);
       fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Use auth key' }));
       fireEvent.change(screen.getByLabelText('Hostname'), { target: { value: 'newname' } });
       fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
       expect(setupMutate).toHaveBeenCalledWith(expect.objectContaining({ hostname: 'newname' }), expect.any(Object));
@@ -96,10 +101,45 @@ describe('TailscaleSection', () => {
     });
   });
 
+  it('offers browser signup for an unconfigured node and does not ask for a key', () => {
+    mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: null });
+    render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    expect(screen.getByRole('radio', { name: 'Browser login' })).toBeChecked();
+    expect(screen.queryByLabelText('Auth key')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Recreate mc-router now/)).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Create login link' }));
+    expect(setupMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ login: 'browser', recreateRouter: false }),
+      expect.any(Object),
+    );
+  });
+
+  it('offers the OAuth App flow on its configured console origin', () => {
+    mockStatus({ configured: false, hostname: null, consoleUrl: null, agent: null, oauthOrigin: window.location.origin });
+    render(<TailscaleSection isAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'OAuth App' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Tailscale' }));
+    expect(setupMutate).toHaveBeenCalledWith(expect.objectContaining({ login: 'oauth' }), expect.any(Object));
+  });
+
+  it('shows the sign-in link on return to Settings while registration is pending', () => {
+    const authUrl = 'https://login.tailscale.com/a/browser-console';
+    mockStatus({
+      configured: false, hostname: null, consoleUrl: null, agent: null,
+      registration: { id: 'test', phase: 'waiting_for_login', authUrl },
+    });
+    vi.mocked(hooks.useCancelTailscaleRegistration).mockReturnValue({ mutate: vi.fn(), isPending: false } as never);
+    render(<TailscaleSection isAdmin />);
+    expect(screen.getByRole('link', { name: 'Open login link' })).toHaveAttribute('href', authUrl);
+    expect(screen.queryByRole('button', { name: 'Set up Tailscale' })).not.toBeInTheDocument();
+  });
+
   describe('running', () => {
     it('shows the status rows, console URL and PROXY state', () => {
-      mockStatus(configured());
-      render(<TailscaleSection isAdmin proxyProtocol />);
+      mockStatus({ ...configured(), proxyProtocol: true });
+      render(<TailscaleSection isAdmin />);
       expect(screen.getByText('https://mcctl.tail1234.ts.net')).toBeInTheDocument();
       expect(screen.getByText('100.100.1.2')).toBeInTheDocument();
       expect(screen.getByText('mcctl.tail1234.ts.net')).toBeInTheDocument();
@@ -108,16 +148,16 @@ describe('TailscaleSection', () => {
     });
 
     it('shows Waiting for mc-router while PROXY is pending', () => {
-      mockStatus(configured());
-      render(<TailscaleSection isAdmin proxyProtocol={false} proxyProtocolPending />);
+      mockStatus({ ...configured(), proxyProtocol: false, proxyProtocolPending: true });
+      render(<TailscaleSection isAdmin />);
       expect(screen.getByText('Waiting for mc-router')).toBeInTheDocument();
       expect(screen.queryByText('On')).not.toBeInTheDocument();
       expect(screen.getByText('mcctl tailscale start')).toBeInTheDocument();
     });
 
     it('shows Off when PROXY is neither on nor pending', () => {
-      mockStatus(configured());
-      render(<TailscaleSection isAdmin proxyProtocol={false} />);
+      mockStatus({ ...configured(), proxyProtocol: false, proxyProtocolPending: false });
+      render(<TailscaleSection isAdmin />);
       expect(screen.getByText('Off')).toBeInTheDocument();
       expect(screen.queryByText('Waiting for mc-router')).not.toBeInTheDocument();
     });
@@ -187,6 +227,7 @@ describe('TailscaleSection', () => {
       render(<TailscaleSection isAdmin />);
       fireEvent.click(screen.getByRole('button', { name: 'Set up again' }));
       expect(screen.getByLabelText('Hostname')).toHaveValue('myhost');
+      fireEvent.click(screen.getByRole('radio', { name: 'Use auth key' }));
       fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
       expect(setupMutate).toHaveBeenCalledWith(expect.objectContaining({ hostname: undefined }), expect.any(Object));
     });
@@ -227,6 +268,7 @@ describe('TailscaleSection', () => {
       );
       render(<TailscaleSection isAdmin />);
       fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Use auth key' }));
       fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
       expect(screen.getByText('cert pending')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'survival', hidden: true })).toHaveAttribute('href', '/servers/survival');
@@ -246,6 +288,7 @@ describe('TailscaleSection', () => {
     );
     render(<TailscaleSection isAdmin />);
     fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Use auth key' }));
     fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
     expect(screen.getAllByText('same')).toHaveLength(2);
     expect(spy).not.toHaveBeenCalledWith(expect.stringContaining('same key'), expect.anything(), expect.anything());
@@ -263,6 +306,7 @@ describe('TailscaleSection', () => {
     );
     render(<TailscaleSection isAdmin />);
     fireEvent.click(screen.getByRole('button', { name: 'Set up Tailscale' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Use auth key' }));
     fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
     expect(screen.getByText(/PROXY protocol turns on after mc-router is recreated/)).toHaveTextContent(
       "tick 'Recreate mc-router now' and run setup again, or run `mcctl tailscale start --recreate-router`."

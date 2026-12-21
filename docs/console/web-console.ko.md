@@ -127,7 +127,9 @@ v2.28.0부터 대시보드 최상단에 플랫폼 상태를 요약하는 상태 
 
 ### 최근 업데이트 피드
 
-**Recent Updates** 카드는 GitHub `main` 브랜치에 있는 프로젝트 `CHANGELOG.md`의 최신 릴리스를 보여줍니다. 버전, 날짜, **Added**, **Fixed**, **Changed** 항목이 표시됩니다. 그 버전이 설치된 콘솔보다 새로우면 **Update available** 칩이 나타나고, **View all**은 GitHub의 전체 변경 로그를 엽니다.
+**Recent Updates** 카드는 GitHub `main` 브랜치에 있는 프로젝트 `CHANGELOG.md`의 최신 릴리스를 보여줍니다. 버전, 날짜, **Added**, **Fixed**, **Changed** 항목이 표시됩니다. **View all**은 GitHub의 전체 변경 로그를 엽니다.
+
+관리자에게는 npm의 안정 버전이 설치 버전보다 새로운 패키지가 있을 때 **Update available** 링크가 표시됩니다. **Settings → Software updates**에서 mcctl CLI, mcctl-api, mcctl-console, shared의 버전과 확인 시각을 볼 수 있습니다. 레지스트리 조회가 실패하면 마지막 확인 버전과 시각을 표시합니다. 관리 호스트에서 `mcctl update --check`로 확인하고 `mcctl update`로 설치하는 절차는 [업그레이드 런북](../advanced/upgrade-runbook.ko.md)을 참조하세요.
 
 콘솔 서버가 변경 로그를 직접(`GET /api/changelog`를 통해) 가져와 1시간 동안 캐시합니다. GitHub에 연결할 수 없으면 마지막으로 가져온 내용을 계속 보여주고, 가져온 내용이 없으면 카드에 "Unable to load updates"가 표시됩니다.
 
@@ -801,16 +803,6 @@ Routing 페이지는 플레이어가 mc-router를 거쳐 서버에 접속하는 
 
 playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩니다. 사용하려면 `PLAYIT_SECRET_KEY`를 설정하세요(예: `mcctl playit setup`).
 
-### 원격 접속 (Tailscale)
-
-**Remote Access (Tailscale)** 카드에서 [Tailscale 사이드카](../advanced/networking.ko.md#tailscale-사이드카-권장)를 관리합니다. 사이드카는 tailnet에 별도 노드로 참여하는 독립 컨테이너로, 콘솔을 HTTPS로, mc-router를 포트 `25565`로 공개합니다. 호스트의 tailscaled는 건드리지 않습니다. 카드는 누구나 볼 수 있고, 아래 버튼은 관리자용입니다. 다른 역할이 같은 호출을 하면 API가 거부합니다.
-
-- **Not configured** -- **Set up Tailscale**을 누르면 대화상자가 열립니다. tailnet 설정(MagicDNS와 HTTPS Certificates 켜기)과 auth key를 만드는 페이지로 가는 링크가 있습니다(태그가 붙은 키를 권장). 입력 항목은 **Auth key**(쓰기 전용, 한 번만 쓰이고 다시 표시되지 않음. 노드 ID가 이미 저장돼 있으면 비워 둘 수 있음), **Hostname**(tailnet 이름, 기본값 `mcctl`), **Enable PROXY protocol (real player IPs)**(기본 켜짐), **Recreate mc-router now (players are dropped for a few seconds)**(여기서는 기본 켜짐. API의 기본값은 꺼짐이고, CLI는 터미널에서 묻고(기본 yes) 터미널이 없으면 `--recreate-router`가 필요)입니다. 설정은 노드가 로그인할 때까지(최대 약 75초) 기다린 뒤 경고, 시작하지 않고 재생성한 서버, tailnet 호스트명을 받으려면 `mcctl stop <name> && mcctl start <name>`이 필요한 실행 중 서버를 알려 줍니다
-- **Configured** -- 표에 **Container**, **Backend State**, **Node**, **Tailnet IPv4**, **MagicDNS Name**, **Console URL**, **PROXY Protocol**이 표시됩니다(PROXY Protocol은 `ROUTER_RECEIVE_PROXY_PROTOCOL` 값이며 라우터가 이미 받아들이는지를 뜻하지는 않음). **Stop**(확인 후 실행: tailnet 플레이어의 연결이 끊기고 HTTPS 주소가 동작하지 않음)과 **Start**로 사이드카를 제어하며, **Tailnet Admin**은 Tailscale machines 페이지를 엽니다
-- **Backend State**가 `NeedsLogin` -- 노드가 로그인하지 않은 상태입니다. 경고에 유효한 auth key로 다시 설정하는 **Set up again**이 나오고, 노드가 로그인 링크를 알려 주면 관리자에게는 **open the login link** 링크도 나옵니다. auth key가 없으면 사이드카는 약 60초 뒤 로그인 대기를 포기하므로, 새 auth key를 쓰는 것이 확실한 방법입니다
-- **PROXY protocol 대기** -- PROXY를 원하지만 실행 중인 mc-router가 아직 받아들이지 않으면 결과에 그렇게 표시됩니다. **Recreate mc-router now**를 선택해 다시 설정하거나 `mcctl tailscale start --recreate-router`를 실행하세요. 오래된 설치는 먼저 `mcctl upgrade`가 필요합니다
-
-콘솔은 `https://<name>.<tailnet>.ts.net`(**Console URL**)에서 여세요. 이 주소에서는 `BETTER_AUTH_BASE_URL`을 바꾸지 않아도 로그인됩니다. [로그인 실패](#로그인-실패)를 참조하세요.
 
 ---
 
@@ -874,6 +866,25 @@ playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩�
 
 서버별 값은 각 서버의 **Options** 탭에 그대로 있습니다. 서버의 `config.env`는 해당 서버에 한해 플랫폼 값을 덮어쓰며, UI는 서버 런타임 키에 이를 안내합니다. 전체 분류는 [환경 변수](../configuration/environment.md#설정-분류)를 참고하세요.
 
+### 원격 접속 (Tailscale)
+
+**Settings → Remote Access (Tailscale)**에서 관리자는 사이드카의 상태와 PROXY protocol 상태를 보고, 시작·정지하거나 **Set up Tailscale**을 실행할 수 있습니다. **Routing → Hostname Resolver**에는 tailnet IP와 콘솔 주소가 표시됩니다.
+
+| 인증 방식 | 설정 방법 |
+|----------|-----------|
+| **Browser login** | **Create login link**를 누르고 새 탭에서 링크를 엽니다. 다른 PC로 링크를 복사해 로그인해도 됩니다. 기기 승인이 필요한 tailnet에서는 관리자가 Tailscale에서 새 노드를 승인합니다. |
+| **Use auth key** | 기존 방식대로 Tailscale auth key를 입력합니다. 태그 기반 서버에는 태그가 붙은 키를 사용합니다. |
+| **OAuth App** | 아래 HTTPS 콜백을 구성한 콘솔 주소에서 **Continue to Tailscale**을 누릅니다. 동의 후 같은 브라우저가 콘솔로 돌아옵니다. |
+
+기존 노드의 상태는 사이드카 재시작 시 재사용됩니다. **Stop**을 확인하면 tailnet의 콘솔 주소와 게임 접속이 사이드카를 다시 시작할 때까지 끊깁니다. PROXY protocol의 로그인 후 상태 및 mc-router 재생성 절차는 [네트워킹 가이드](../advanced/networking.ko.md#tailscale-사이드카-권장)를 참조하세요.
+
+#### OAuth App 구성
+
+1. 기존에 접속 가능한 콘솔 HTTPS 주소에 `/api/tailscale/oauth/callback`을 붙인 URI를 Tailscale OAuth App에 등록합니다. 권한은 `auth_keys:create:once`를 사용합니다. 인증할 PC에서 이 주소에 접속할 수 있어야 합니다. 신규 사이드카의 MagicDNS 주소는 등록이 끝난 후에 사용할 수 있습니다.
+2. 콘솔 호스트에서 운영 사용자만 읽을 수 있는 파일에 앱의 클라이언트 비밀값을 보관합니다. 프로젝트 백업 대상이 아닌 위치와 파일 권한 `0600`을 사용합니다.
+3. 콘솔 프로세스 환경 또는 플랫폼의 `.env`에 `MCCTL_TAILSCALE_OAUTH_CLIENT_ID`, `MCCTL_TAILSCALE_OAUTH_CLIENT_SECRET_FILE`(절대 경로), `MCCTL_TAILSCALE_OAUTH_REDIRECT_URI`(등록된 HTTPS URI)를 지정합니다. 역방향 프록시를 사용하면 콜백의 쿼리 문자열을 접근 로그에서 제외하세요.
+4. 등록한 HTTPS 콘솔 주소에서 관리자 세션으로 **OAuth App**을 선택합니다. 동의에 사용한 Tailscale 계정은 앱을 등록한 tailnet의 구성원이어야 합니다. [Tailscale OAuth App 기기 등록](https://tailscale.com/docs/features/oauth-apps/device-provisioning)
+
 ### 변경 사항 저장 및 적용
 
 ![저장하지 않은 변경 사항 바](../images/platform-settings-save-bar.png)
@@ -887,7 +898,7 @@ playit.gg가 설정되지 않았다면 카드에 "Not configured"가 표시됩�
 | Servers | 각 서버를 **stop 후 start** (Servers 페이지 또는 `mcctl stop <name> && mcctl start <name>`). **Restart는 `.env`를 다시 읽지 않습니다.** mc-router auto-scale은 기존 컨테이너를 이전 환경 그대로 깨우므로, start를 통한 재생성이 필요합니다 |
 | Router | `mcctl router start` (`restart`가 아님) |
 | playit | Routing 페이지에서 playit 에이전트를 stop 후 start하거나 `mcctl playit stop && mcctl playit start` |
-| Tailscale | Routing 페이지(**Remote Access (Tailscale)**)에서 사이드카를 stop 후 start하거나 `mcctl tailscale stop && mcctl tailscale start`로 컨테이너를 재생성 |
+| Tailscale | Settings의 **Remote Access (Tailscale)** 카드에서 사이드카를 stop 후 start하거나 `mcctl tailscale stop && mcctl tailscale start`로 컨테이너를 재생성 |
 | API | `mcctl console service restart --api`. mcctl-api가 사용하는 설정은 재시작 전까지 "restart pending" 칩이 표시됩니다 |
 | Console | `mcctl console service restart --console` (mcctl-api도 함께 재시작됩니다). 세션 시크릿을 바꾸지 않았다면 아무도 로그아웃되지 않습니다 |
 | Next create | 이 변경 이후 생성하는 서버에 적용됩니다. 기존 서버의 호스트명은 바뀌지 않습니다 |

@@ -1,11 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import { AuditActionEnum, RuntimeUnavailableError, TailscaleError, type TailscaleErrorCode } from '@minecraft-docker/shared';
+import { AuditActionEnum, RuntimeUnavailableError, TailscaleError, tailscaleProxyState, type TailscaleErrorCode, type TailscaleSetupResult } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { sendRuntimeUnavailable } from '../lib/runtime-unavailable.js';
 import {
   ErrorResponseSchema,
   TailscaleSetupRequestSchema,
+  TailscaleRegistrationAcceptedSchema,
+  TailscaleOAuthRegistrationRequestSchema,
+  type TailscaleOAuthRegistrationRequest,
+  type TailscaleRegistration,
   TailscaleSetupResponseSchema,
   TailscaleStartRequestSchema,
   TailscaleStartResponseSchema,
@@ -23,6 +28,8 @@ const STATUS_BY_CODE: Record<TailscaleErrorCode, number> = {
   not_set_up: 409,
   compose_refused: 409,
   login_timeout: 504,
+  login_cancelled: 409,
+  busy: 409,
   start_failed: 502,
 };
 
@@ -57,9 +64,11 @@ function actorOf(request: FastifyRequest): string {
 const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // ponytail: in-process only (one API instance); a second API process would need a lock file
   let busy = false;
+  let registration: { actor: string; view: TailscaleRegistration; controller?: AbortController } | undefined;
+  fastify.addHook('onClose', async () => { registration?.controller?.abort(); });
   /** Setup, start and stop edit the same files and compose service: one at a time. */
   async function exclusive(reply: FastifyReply, run: () => Promise<FastifyReply>): Promise<FastifyReply> {
-    if (busy) {
+    if (busy || registration?.controller) {
       return reply.code(409).send({ error: 'busy', message: 'Another Tailscale operation is running; try again when it finishes' });
     }
     busy = true;
@@ -103,9 +112,55 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     if (unavailable) return unavailable;
     if (error instanceof TailscaleError) {
       const code = STATUS_BY_CODE[error.code] ?? 500;
-      return reply.code(code).send({ error: ERROR_NAME[code] ?? 'InternalServerError', message });
+      return reply.code(code).send({ error: error.code === 'busy' ? 'busy' : ERROR_NAME[code] ?? 'InternalServerError', message });
     }
     return reply.code(500).send({ error: 'InternalServerError', message: 'Tailscale request failed' });
+  }
+
+  function setupDetails(result: TailscaleSetupResult) {
+    const { consoleUrl, recreateNeeded, recreated, routerRecreateNeeded, routerRecreated, proxyProtocol, proxyProtocolPending } = result;
+    return { consoleUrl, recreateNeeded, recreated, routerRecreateNeeded, routerRecreated, proxyProtocol, proxyProtocolPending };
+  }
+
+  function beginRegistration(
+    request: FastifyRequest,
+    input: TailscaleSetupRequest,
+    details: Record<string, unknown>,
+    provisioningToken?: string,
+  ): string {
+    const id = randomUUID();
+    const controller = new AbortController();
+    const job: NonNullable<typeof registration> = { actor: actorOf(request), view: { id, phase: 'starting' }, controller };
+    registration = job;
+    void (async () => {
+      try {
+        const result = await fastify.container.setupTailscaleUseCase().execute(input, {
+          signal: controller.signal,
+          ...(provisioningToken ? { provisioningToken } : {}),
+          onStatus(status) {
+            if (status.backendState === 'NeedsMachineAuth') {
+              job.view = { id, phase: 'waiting_for_approval' };
+            } else if (!provisioningToken && status.authUrl) {
+              job.view = { id, phase: 'waiting_for_login', authUrl: status.authUrl };
+            }
+          },
+        });
+        job.view = { id, phase: 'complete', result };
+        await audit(request, AuditActionEnum.TAILSCALE_SETUP, { ...details, ...setupDetails(result) });
+      } catch (error) {
+        const code = error instanceof TailscaleError ? error.code : undefined;
+        const phase = code === 'login_cancelled' ? 'cancelled' : code === 'login_timeout' ? 'expired' : 'failed';
+        const message =
+          error instanceof TailscaleError ? error.message
+          : error instanceof RuntimeUnavailableError ? 'The container runtime is not answering'
+          : 'Tailscale registration failed';
+        job.view = { id, phase, message };
+        await audit(request, AuditActionEnum.TAILSCALE_SETUP, details, message);
+      } finally {
+        job.controller = undefined;
+      }
+    })().catch(() => fastify.log.error('Could not record the Tailscale registration result'));
+    return id;
   }
 
   fastify.get('/api/tailscale/status', {
@@ -117,12 +172,27 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
   }, async (request, reply) => {
     try {
       const files = fastify.container.tailscaleFiles();
-      const { authUrl, ...rest } = await fastify.container.tailscaleAgent().status();
+      const sidecar = fastify.container.tailscaleAgent();
+      const status = await sidecar.status();
+      const { authUrl, ...rest } = status;
       // The login URL lets whoever holds it register the node: admins only
-      const agent = request.headers['x-role'] === 'admin' && authUrl ? { ...rest, authUrl } : rest;
+      const isAdmin = request.headers['x-role'] === 'admin';
+      const agent = isAdmin && authUrl ? { ...rest, authUrl } : rest;
       const env = files.readEnv();
-      return reply.send({
-        configured: files.loadConfig()?.tailscaleEnabled === true,
+      const configured = files.loadConfig()?.tailscaleEnabled === true;
+      const proxy = configured
+        ? await tailscaleProxyState({ agent: sidecar, files }, status)
+        : { proxyProtocol: false, proxyProtocolPending: false };
+      return reply.header('Cache-Control', 'no-store').send({
+        configured,
+        ...(isAdmin && registration?.actor === actorOf(request) ? { registration: registration.view } : {}),
+        ...proxy,
+        ...(isAdmin ? {
+          routing: {
+            dockerIPv4: env.get('TAILSCALE_IPV4') || null,
+            trustedProxies: env.get('ROUTER_TRUSTED_PROXIES') || null,
+          },
+        } : {}),
         hostname: env.get('TAILSCALE_HOSTNAME') || null,
         consoleUrl: env.get('TAILSCALE_CONSOLE_URL') || null,
         agent,
@@ -142,28 +212,51 @@ const tailscalePlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       description: 'Set up the Tailscale sidecar: write files, start it, wait for login, sync hosts (admin only)',
       tags: ['tailscale'],
       body: TailscaleSetupRequestSchema,
-      response: { 200: TailscaleSetupResponseSchema, ...errorResponses },
+      response: { 200: TailscaleSetupResponseSchema, 202: TailscaleRegistrationAcceptedSchema, ...errorResponses },
     },
   }, (request, reply) => exclusive(reply, async () => {
     const { authKey, hostname, proxyProtocol = true, recreateRouter = false } = request.body;
     const details = { authKeyProvided: Boolean(authKey), hostname: hostname ?? null, proxyProtocol, recreateRouter };
+    if (request.body.login === 'browser') {
+      if (authKey) {
+        return reply.code(400).send({ error: 'BadRequest', message: 'Choose browser login or an auth key' });
+      }
+      const id = beginRegistration(request, { login: 'browser', hostname, proxyProtocol, recreateRouter }, { ...details, login: 'browser' });
+      return reply.header('Cache-Control', 'no-store').code(202).send({ id });
+    }
     try {
       const result = await fastify.container.setupTailscaleUseCase().execute({ authKey, hostname, proxyProtocol, recreateRouter });
-      await audit(request, AuditActionEnum.TAILSCALE_SETUP, {
-        ...details,
-        consoleUrl: result.consoleUrl,
-        recreateNeeded: result.recreateNeeded,
-        recreated: result.recreated,
-        routerRecreateNeeded: result.routerRecreateNeeded,
-        routerRecreated: result.routerRecreated,
-        proxyProtocol: result.proxyProtocol,
-        proxyProtocolPending: result.proxyProtocolPending,
-      });
+      await audit(request, AuditActionEnum.TAILSCALE_SETUP, { ...details, ...setupDetails(result) });
       return reply.send(result);
     } catch (error) {
       return fail(request, reply, AuditActionEnum.TAILSCALE_SETUP, details, error);
     }
   }));
+
+  fastify.post<{ Body: TailscaleOAuthRegistrationRequest }>('/api/tailscale/setup/oauth', {
+    preValidation: requireAdmin,
+    schema: {
+      description: 'Register a sidecar using a one-time token supplied by the Console backend after OAuth consent',
+      tags: ['tailscale'],
+      body: TailscaleOAuthRegistrationRequestSchema,
+      response: { 202: TailscaleRegistrationAcceptedSchema, ...errorResponses },
+    },
+  }, (request, reply) => exclusive(reply, async () => {
+    const { provisioningToken, hostname, proxyProtocol, recreateRouter } = request.body;
+    const details = { login: 'oauth', hostname: hostname ?? null, proxyProtocol, recreateRouter };
+    const id = beginRegistration(request, { hostname, proxyProtocol, recreateRouter }, details, provisioningToken);
+    return reply.header('Cache-Control', 'no-store').code(202).send({ id });
+  }));
+
+  fastify.post<{ Params: { id: string } }>('/api/tailscale/setup/:id/cancel', {
+    preValidation: requireAdmin,
+  }, async (request, reply) => {
+    if (!registration?.controller || registration.view.id !== request.params.id || registration.actor !== actorOf(request)) {
+      return reply.code(404).send({ error: 'NotFound', message: 'No active Tailscale registration' });
+    }
+    registration.controller.abort();
+    return reply.send({ cancelled: true });
+  });
 
   fastify.post<{ Querystring: TailscaleStartRequest }>('/api/tailscale/start', {
     preValidation: requireAdmin,

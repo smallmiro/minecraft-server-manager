@@ -694,11 +694,22 @@ export class McctlApiAdapter implements IMcctlApiClient {
     return this.fetch<TailscaleStatus>('/api/tailscale/status');
   }
 
-  async setupTailscale(request: TailscaleSetupRequest): Promise<TailscaleSetupResult> {
-    return this.fetch<TailscaleSetupResult>('/api/tailscale/setup', {
+  async setupTailscale(request: TailscaleSetupRequest): Promise<TailscaleSetupResult | { id: string }> {
+    return this.fetch<TailscaleSetupResult | { id: string }>('/api/tailscale/setup', {
       method: 'POST',
       body: JSON.stringify(request),
     });
+  }
+
+  async registerTailscaleOAuth(token: string, options: Omit<TailscaleSetupRequest, 'login' | 'authKey'>): Promise<{ id: string }> {
+    return this.fetch('/api/tailscale/setup/oauth', {
+      method: 'POST',
+      body: JSON.stringify({ ...options, provisioningToken: token }),
+    });
+  }
+
+  async cancelTailscaleRegistration(id: string): Promise<{ cancelled: boolean }> {
+    return this.fetch(`/api/tailscale/setup/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   }
 
   async startTailscale(): Promise<TailscaleSyncResult> {

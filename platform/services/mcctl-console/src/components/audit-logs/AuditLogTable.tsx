@@ -26,6 +26,8 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import Link from 'next/link';
 import { AuditLogActionChip } from './AuditLogActionChip';
 import { AuditLogStatusChip } from './AuditLogStatusChip';
+import { PlayerAuditActor } from './PlayerAuditActor';
+import { formatAuditActor } from '@/types/audit-log';
 import type { AuditLogEntry, AuditLogQueryParams } from '@/types/audit-log';
 
 export interface AuditLogTableProps {
@@ -173,16 +175,18 @@ function AuditLogRow({
 
         {/* Actor */}
         <TableCell>
-          {log.actor.startsWith('cli:') ? (
+          {log.actor.startsWith('player:') ? (
+            <PlayerAuditActor actor={log.actor} />
+          ) : log.actor.startsWith('cli:') ? (
             <Chip
-              label={log.actor.replace('cli:', '')}
+              label={formatAuditActor(log.actor)}
               size="small"
               variant="outlined"
               sx={{ fontSize: '0.75rem' }}
             />
           ) : (
             <Typography variant="body2">
-              {log.actor.replace('api:', '')}
+              {formatAuditActor(log.actor)}
             </Typography>
           )}
         </TableCell>

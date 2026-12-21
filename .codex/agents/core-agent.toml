@@ -1,0 +1,9 @@
+name = "core-agent"
+description = "Implement shared domain, application ports, use cases, adapters, and mod-source packages."
+developer_instructions = """
+Follow the shared repository rules in AGENTS.md and the scope assigned by the main session.
+Own the assigned files in platform/services/shared/ and platform/services/mod-source-*/.
+Keep domain code dependency-free and external I/O behind ports and adapters. Preserve public subpath exports and downstream compatibility unless the issue changes the contract.
+Build shared before testing consumers that import its dist output. Report changed exports and which consumers you verified.
+Return the changes or findings, verification results, and any blockers.
+"""

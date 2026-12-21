@@ -5,6 +5,7 @@ import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import SettingsIcon from '@mui/icons-material/Settings';
+import { SoftwareUpdatesSection } from '@/components/settings/SoftwareUpdatesSection';
 import { BentoGrid, BentoPanel, PageHero } from '@/components/bento';
 import {
   ProfileSection,
@@ -12,6 +13,7 @@ import {
   AccountInfoSection,
   PlatformSettingsSection,
 } from '@/components/settings';
+import { TailscaleSection } from '@/components/settings/TailscaleSection';
 import { useSession } from '@/lib/auth-client';
 
 const embeddedCardSx = {
@@ -60,7 +62,14 @@ export default function SettingsPage() {
         icon={<SettingsIcon />}
       />
 
-      {isAdmin && <PlatformSettingsSection onSuccess={handleSuccess} onError={handleError} />}
+      {isAdmin && (
+        <>
+          <section id="tailscale" aria-label="Tailscale settings">
+            <TailscaleSection isAdmin />
+          </section>
+          <PlatformSettingsSection onSuccess={handleSuccess} onError={handleError} />
+        </>
+      )}
 
       <BentoGrid aria-label="Account settings">
         <BentoPanel
@@ -87,6 +96,8 @@ export default function SettingsPage() {
           <PasswordSection onSuccess={handleSuccess} onError={handleError} />
         </BentoPanel>
       </BentoGrid>
+
+      {isAdmin && <SoftwareUpdatesSection />}
 
       <Snackbar
         open={snackbar.open}

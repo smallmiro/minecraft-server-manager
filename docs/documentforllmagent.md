@@ -1,7 +1,7 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.4.1
-> **Last Updated**: 2026-12-17
+> **Version**: 3.5.0
+> **Last Updated**: 2026-12-21
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
 ---
@@ -3126,7 +3126,10 @@ A: A record of operations from the CLI, mcctl-api and the web console (servers, 
 A: Cleanup is on by default; `AUDIT_RETENTION_DAYS` (default 90) and `AUDIT_AUTO_CLEANUP=false` (to disable) in `.env`, read by mcctl-api (the CLI reads only its shell environment). Cleanup runs while logs are written (every 100 entries or 24 hours). Or run `mcctl audit purge --days <n>`.
 
 **Q: What actions are tracked?**
-A: `server.` create, delete, start, stop, restart, config, hostname; `player.` whitelist.add, whitelist.remove, whitelist.toggle, ban, unban, op, op.level, deop, kick; `world.` create, delete, assign, release, map.render; `mod.` add, remove; `playit.` start, stop; `tailscale.` setup, start, stop; `router.restart`; `platform.settings.update`; `file.` read, write, delete, mkdir, rename, upload, download; `backup.schedule.` create, update, delete, enable, disable, run; `config.snapshot.` create, delete, restore; `config.snapshot.schedule.` create, update, delete, enable, disable; `audit.purge`. Filter with the full name, e.g. `mcctl audit list --action player.ban`.
+A: `server.` create, delete, start, stop, restart, config, hostname; `player.` join, leave, whitelist.add, whitelist.remove, whitelist.toggle, ban, unban, op, op.level, deop, kick; `world.` create, delete, assign, release, map.render; `mod.` add, remove; `playit.` start, stop; `tailscale.` setup, start, stop; `router.restart`; `platform.settings.update`; `file.` read, write, delete, mkdir, rename, upload, download; `backup.schedule.` create, update, delete, enable, disable, run; `config.snapshot.` create, delete, restore; `config.snapshot.schedule.` create, update, delete, enable, disable; `audit.purge`. Filter with the full name, e.g. `mcctl audit list --action player.ban`.
+
+**Q: How are player connections recorded?**
+A: The shared player-session collector reads timestamped container logs every 30 seconds in mcctl-api and on demand for `mcctl audit list` and `mcctl audit stats`. It records `player.join` and `player.leave` with `actor: "player:<username>"` and the server as the target. Disconnects and joins use the log timestamp. After the final log read on server exit, any still-open sessions are closed with `cause: "server_stop"`. Audit inserts are idempotent and mcctl-api sends newly inserted entries to audit SSE subscribers. Filter with `mcctl audit list --action player.leave --actor player:Steve`.
 
 **Q: Where is the audit database stored?**
 A: SQLite database at `~/minecraft-servers/data/audit.db` using WAL mode for concurrent read/write.
@@ -3214,6 +3217,14 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 ---
 
 ## 16. Version History
+
+### Version 3.5.0 (2026-12-21)
+
+- Player connection audit log: `player.join` and `player.leave` record connections with the actor `player:<name>`, session length (`joinedAt`, `durationSeconds`) and leave cause. Filter with `mcctl audit list --action player.join` or in the console Audit Log (#1036).
+- Tailscale setup without an auth key: `mcctl tailscale setup --login browser`. The console moves Tailscale to Settings → Remote Access (Tailscale) with browser login, auth key or Tailscale OAuth App (`MCCTL_TAILSCALE_OAUTH_CLIENT_ID`, `MCCTL_TAILSCALE_OAUTH_CLIENT_SECRET_FILE`, `MCCTL_TAILSCALE_OAUTH_REDIRECT_URI`). The sidecar keeps its node identity across restarts (#1039).
+- Console update notifications: administrators see Update available when npm has a newer stable version of an installed mcctl package; Settings → Software updates lists installed and published versions (#1040).
+- Live Git backups require confirmed `save-off` and `save-all flush` replies before copying worlds and always re-enable saving (#970).
+- Configuration snapshot history finds servers without a container (#880). mc-router 1.57.4 (#1048).
 
 ### Version 3.4.1 (2026-12-17)
 
@@ -3781,4 +3792,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.4.1.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.5.0.*

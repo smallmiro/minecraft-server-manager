@@ -38,9 +38,9 @@ const GUIDANCE: Record<Exclude<RestartScope, 'none'>, Guidance> = {
   },
   tailscale: {
     title: 'Tailscale sidecar',
-    text: 'Stop, then start the Tailscale sidecar so the container is recreated: Routing page → Tailscale → Stop/Start.',
+    text: 'Stop, then start the Tailscale sidecar so the container is recreated in Settings → Remote Access (Tailscale).',
     cli: 'mcctl tailscale stop && mcctl tailscale start',
-    link: { href: '/routing', label: 'Open Routing' },
+    link: { href: '/settings#tailscale', label: 'Open Tailscale settings' },
   },
   api: {
     title: 'mcctl-api',

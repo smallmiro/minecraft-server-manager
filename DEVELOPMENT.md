@@ -189,13 +189,13 @@ Do not edit `docs/itzg-reference/` directly; it is synced from the official docu
 
 ## 7. Developing with Claude Code
 
-The development rules are in `AGENTS.md`, which Codex and other coding agents read directly. `CLAUDE.md` imports it and adds the Claude Code subagents and skills. Run `claude` from the repository root and both files plus the subagents and commands in `.claude/` are loaded automatically. There is nothing extra to install.
+Start `claude` from the repository root to load the project rules in `AGENTS.md` and the Claude Code subagents and skills in `.claude/`. See [Coding Agent Workflows](docs/development/git-workflow.md#coding-agent-workflows) for Claude Code version requirements, project instruction settings, and commands for both clients.
 
 ### 7.1 Setup
 
 - Install Claude Code and sign in.
 - Run `gh auth login` (used for issues and PRs), then `gh repo set-default smallmiro/minecraft-server-manager` so `gh` reads issues from and sends PRs to the original repository.
-- `/work` uses `/code-review:code-review` for code review. Install the `code-review` plugin.
+- `/work` uses `/code-review:code-review` when the `code-review` plugin is available. The main session reviews the diff otherwise.
 
 ### 7.2 Commands
 
@@ -245,7 +245,7 @@ To hand a specific area to one agent, name it directly:
 
 ### 7.5 What `/work` does
 
-Running `/work` is your approval to carry that work through to the end. The steps are:
+Running `/work --issue <N>` for an issue already shared with you approves work through merge. Context mode shares the issue for approval before implementation. The steps are:
 
 1. Read the issue and create a branch from `develop`.
 2. Implement with TDD. At each checkpoint it makes a commit that references the issue and updates the issue's checkboxes.

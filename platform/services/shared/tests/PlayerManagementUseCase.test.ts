@@ -286,6 +286,7 @@ describe('PlayerManagementUseCase', () => {
           ingestLogLines: vi.fn(),
           markServerStopped: vi.fn(),
           getCursor: vi.fn().mockResolvedValue(null),
+          hasOpenSessions: vi.fn().mockResolvedValue(false),
           getSessionHistory: vi.fn().mockResolvedValue(history),
         };
         const useCase = new PlayerManagementUseCase(makeRepo([steve]), undefined, playerSessions);
@@ -300,6 +301,7 @@ describe('PlayerManagementUseCase', () => {
           ingestLogLines: vi.fn(),
           markServerStopped: vi.fn(),
           getCursor: vi.fn().mockResolvedValue(null),
+          hasOpenSessions: vi.fn().mockResolvedValue(false),
           getSessionHistory: vi.fn().mockResolvedValue(history),
         };
         const useCase = new PlayerManagementUseCase(makeRepo([steve]), undefined, playerSessions);

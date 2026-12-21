@@ -1,6 +1,6 @@
 # Orchestrator Workflow
 
-작업 접수부터 완료까지의 워크플로우를 상세히 설명합니다. 접수와 조율은 메인 세션이 orchestrator 프로토콜로 수행하고, 3개 이상 모듈에 걸친 작업은 `orchestrator-agent`에 조율을 맡길 수 있습니다.
+Claude Code의 작업 접수부터 완료까지의 워크플로우입니다. Codex 사용법은 [코딩 에이전트 워크플로우](development/git-workflow.md#coding-agent-workflows)를 참고하세요. 접수와 조율은 메인 세션이 orchestrator 프로토콜로 수행하고, 3개 이상 모듈에 걸친 작업은 `orchestrator-agent`에 조율을 맡길 수 있습니다.
 
 에이전트 정의: [`.claude/agents/orchestrator-agent.md`](https://github.com/smallmiro/minecraft-server-manager/blob/develop/.claude/agents/orchestrator-agent.md)
 에이전트 협업 가이드: [`agent-collaboration.md`](development/agent-collaboration.md)
@@ -332,7 +332,7 @@
 
 ## Phase 3C: `/work` 실행 (범용 실행기)
 
-`/work`는 단일 파일 수정 같은 간단한 작업만 위한 명령이 아니라, 이슈와 마일스톤을 완료까지 진행하는 범용 실행기입니다. `/work`를 호출하는 것이 브랜치 생성부터 머지까지에 대한 승인이며, `disable-model-invocation: true`이므로 사용자만 시작할 수 있습니다. 메인 세션이 오케스트레이터 역할을 하며, 이슈의 `Files to Modify`로 담당 에이전트를 정하고 티어(T0~T4)로 처리 방식을 정합니다.
+`/work`는 단일 파일 수정 같은 간단한 작업만 위한 명령이 아니라, 이슈와 마일스톤을 완료까지 진행하는 범용 실행기입니다. 공유된 이슈에 `/work --issue <N>`을 호출하면 브랜치 생성부터 머지까지 승인합니다. 이슈 번호 없이 호출하면 이슈를 공유하고 승인을 받은 뒤 구현합니다. `disable-model-invocation: true` 설정으로 사용자만 시작할 수 있습니다. 메인 세션이 오케스트레이터 역할을 하며, 이슈의 `Files to Modify`로 담당 에이전트를 정하고 티어(T0~T4)로 처리 방식을 정합니다.
 
 ```
 ┌──────────────────────────────────────────────────────────┐

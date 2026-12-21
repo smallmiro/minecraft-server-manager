@@ -46,7 +46,14 @@ export class SqliteAuditLogRepository implements IAuditLogPort {
     this.sqlite = new LazySqlite(dbPath, (db) => {
       this.migrate(db);
       if (this.autoCleanupEnabled) {
-        db.prepare('DELETE FROM audit_logs WHERE timestamp < ?').run(this.retentionCutoff(Date.now()).toISOString());
+        try {
+          db.prepare('DELETE FROM audit_logs WHERE timestamp < ?').run(this.retentionCutoff(Date.now()).toISOString());
+        } catch (error) {
+          // Retention needs a write lock, but audit readers can still use WAL.
+          // Retry maintenance on the next successful audit write.
+          this.lastCleanupTime = 0;
+          console.warn('Audit log cleanup deferred:', error);
+        }
       }
     });
   }
@@ -90,15 +97,18 @@ export class SqliteAuditLogRepository implements IAuditLogPort {
    * Log an audit entry
    */
   async log(entry: AuditLogData): Promise<void> {
-    // Create AuditLog entity to ensure id and timestamp are set
-    const log = AuditLog.create(entry);
+    await this.logIfAbsent(AuditLog.create(entry));
+  }
 
+  /** Persist the supplied entity once and report whether a new row was inserted. */
+  async logIfAbsent(log: AuditLog): Promise<boolean> {
     const stmt = this.db.prepare(`
       INSERT INTO audit_logs (id, action, actor, target_type, target_name, details, status, error_message, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO NOTHING
     `);
 
-    stmt.run(
+    const { changes } = stmt.run(
       log.id,
       log.action,
       log.actor,
@@ -113,6 +123,7 @@ export class SqliteAuditLogRepository implements IAuditLogPort {
     // Increment call count and check if cleanup is needed
     this.logCallCount++;
     this.checkAndRunAutoCleanup();
+    return changes > 0;
   }
 
   /**

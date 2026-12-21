@@ -67,7 +67,7 @@ Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a 
 Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
 ```powershell
-$Version = '3.4.1'
+$Version = '3.5.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1127,6 +1127,10 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.5.0] - 2026-12-21
+
+The audit log records player joins and leaves, Tailscale can be set up from a browser login or OAuth App, and the console shows when an mcctl update is available. Live backups wait for a confirmed save. [Audit log](docs/cli/audit-log.md) · [Web console](docs/console/web-console.md)
 
 ### [3.4.1] - 2026-12-17
 

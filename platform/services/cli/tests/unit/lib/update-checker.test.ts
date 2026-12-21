@@ -85,6 +85,15 @@ describe('update-checker', () => {
       assert.strictEqual(isUpdateAvailable('1.6.13', '1.6.15'), true);
     });
 
+    it('recognizes the stable release after a prerelease of the same version', () => {
+      assert.strictEqual(isUpdateAvailable('3.4.1-rc.2', '3.4.1'), true);
+    });
+
+    it('does not offer a prerelease or invalid version as a stable update', () => {
+      assert.strictEqual(isUpdateAvailable('3.4.0', '3.5.0-rc.1'), false);
+      assert.strictEqual(isUpdateAvailable('broken', '3.5.0'), false);
+    });
+
     it('should return false when current is same or newer', () => {
       assert.strictEqual(isUpdateAvailable('1.0.0', '1.0.0'), false);
       assert.strictEqual(isUpdateAvailable('1.0.1', '1.0.0'), false);
