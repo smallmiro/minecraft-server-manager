@@ -48,6 +48,38 @@ describe('offline archive worker', () => {
     expect((await run('backup')).ok).toBe(false);
   });
 
+  it('reclaims validated unfinished archives only in this world and operation kind', async () => {
+    await run('backup');
+    const local = join(archives, 'backups', world);
+    async function stale(parent: string, id: string, marker = id) {
+      const path = join(parent, '.mcctl-stage-' + id + '.abcdef');
+      await mkdir(path, { recursive: true });
+      await writeFile(join(path, '.operation'), marker);
+      await writeFile(join(path, 'payload'), 'keep');
+      return path;
+    }
+    const old = await stale(local, 'expired');
+    const otherWorld = await stale(join(archives, 'backups', 'another'), 'expired');
+    const otherKind = await stale(join(archives, 'maps', world), 'expired');
+    const wrongMarker = await stale(local, 'mismatch', 'someone-else');
+    const recovery = await stale(local, 'recovery');
+    await mkdir(join(recovery, 'previous'));
+    await writeFile(join(recovery, 'previous/level.dat'), 'original');
+    await symlink(otherWorld, join(local, '.mcctl-stage-expired.xyz123'));
+    const linked = await stale(local, 'linked');
+    await rm(join(linked, '.operation'));
+    await writeFile(join(root, 'outside'), 'linked');
+    await symlink(join(root, 'outside'), join(linked, '.operation'));
+    await symlink(otherWorld, join(old, 'nested'));
+    expect((await run('backup', { id: 'next' })).ok).toBe(true);
+    expect(await readdir(local)).not.toContain('.mcctl-stage-expired.abcdef');
+    expect(await read(backup, world + '/level.dat')).toBe('before');
+    for (const path of [otherWorld, otherKind, wrongMarker, recovery, linked]) {
+      expect(await read(path, 'payload')).toBe('keep');
+    }
+    expect(await read(recovery, 'previous/level.dat')).toBe('original');
+  });
+
   it('skips a never-started world but refuses missing primary data with surviving dimensions', async () => {
     await rm(join(data, world), { recursive: true });
     expect((await run('backup')).ok).toBe(false);
@@ -77,6 +109,44 @@ describe('offline archive worker', () => {
     expect(await read(data, '.mcctl-restore-repair/previous/' + world + '/level.dat')).toBe('newer');
     expect((await restore()).ok).toBe(true);
     expect(await read(data, '.mcctl-restore-repair/previous/' + world + '_the_end/level.dat')).toBe('later');
+  });
+
+  it.each([
+    [4096, 409, false], [4096, 410, true],
+    [1024, 127, false], [1024, 128, true],
+    [128, 31, false], [128, 32, true], [0, 0, false],
+  ])('checks post-staging runtime headroom on %i MiB with %i MiB free', async (size, free, expected) => {
+    await run('backup');
+    await save(world, 'original');
+    const events: string[] = [];
+    const result = await restore({
+      afterCopy() { events.push('copied'); },
+      async capacity(path: string) {
+        events.push(path);
+        return { bsize: 1048576n, blocks: BigInt(size), bavail: BigInt(free) };
+      },
+      afterRetire() { events.push('retired'); },
+    });
+    expect(result.ok).toBe(expected);
+    expect(events).toEqual(expected ? ['copied', data, 'retired'] : ['copied', data]);
+    if (!expected) {
+      expect(result.unchanged).toBe(true);
+      expect(await read(data, world + '/level.dat')).toBe('original');
+      expect(await readdir(data)).not.toContain('.mcctl-restore-repair');
+    }
+  });
+
+  it('refuses unknown capacity and retains older recovery points', async () => {
+    await run('backup');
+    await save(world, 'older');
+    await restore();
+    await save(world, 'current');
+    const result = await run('restore', { id: 'another', backupId: 'daily' }, {
+      async capacity() { throw Error('/private/volume'); },
+    });
+    expect(result).toMatchObject({ ok: false, unchanged: true });
+    expect(await read(data, world + '/level.dat')).toBe('current');
+    expect(await read(data, '.mcctl-restore-repair/previous/' + world + '/level.dat')).toBe('older');
   });
 
   it('rejects a corrupt archive or staged copy with a safe release indicator', async () => {

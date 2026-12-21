@@ -23,7 +23,25 @@ export async function archiveArea(archives: string, kind: 'backups' | 'maps', wo
     }
     if (!(await directory(folder))) throw new MigrationError('Archive not found');
   }
+  if (create) await reclaimArchiveStages(folder);
   return folder;
+}
+
+// The controller holds this world's exclusive Job lock. An archive publication
+// renames an unpublished stage to a DNS label, so only hidden, marked stages in
+// this one kind/world can be abandoned. Restore uses its own per-ID cleanup.
+async function reclaimArchiveStages(folder: string) {
+  for (const name of await readdir(folder)) {
+    const id = /^\.mcctl-stage-([a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?)\.[a-zA-Z0-9]{6}$/.exec(name)?.[1];
+    if (!id) continue;
+    const path = join(folder, name);
+    if (!(await stat(path))?.isDirectory() || await stat(join(path, 'previous'))) continue;
+    const marker = join(path, '.operation');
+    const info = await stat(marker);
+    if (!info?.isFile() || info.nlink !== 1 || info.size !== id.length || await textFile(marker) !== id) continue;
+    // fs.rm unlinks a nested symlink without traversing its target.
+    await rm(path, { recursive: true });
+  }
 }
 
 // Retries are serialized by the PVC lock. Never remove another operation's

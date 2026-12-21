@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rename, rm, rmdir, statfs, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { archiveArea, createStage, dimensions, manifest, readBackup, settings, stageCopy } from './archive.js';
 import { tree, type CopyHooks } from './copy.js';
@@ -121,8 +121,23 @@ async function rollback(root: string, data: string, plan: Plan) {
   await rm(discarded, { recursive: true });
 }
 
+type Capacity = (path: string) => Promise<{ blocks: bigint; bsize: bigint; bavail: bigint }>;
+
+// Keep 10% of the filesystem free for the game, at least 128 MiB. Bound
+// the floor at 25% on small PVCs. Recovery points require operator cleanup.
+async function reserveRuntimeSpace(data: string, capacity: Capacity = path => statfs(path, { bigint: true })) {
+  const { blocks, bsize, bavail } = await capacity(data);
+  if (blocks <= 0n || bsize <= 0n || bavail < 0n || bavail > blocks) {
+    throw new MigrationError('Cannot determine data volume capacity');
+  }
+  const total = blocks * bsize, free = bavail * bsize;
+  if (free * 10n < total || (free < 128n * 1024n * 1024n && free * 4n < total)) {
+    throw new MigrationError('Insufficient free space after staging. Expand the volume or review retained recovery points.');
+  }
+}
+
 export async function restore(
-  job: Restore, data: string, archives: string, hooks: CopyHooks, state: { unchanged?: boolean },
+  job: Restore, data: string, archives: string, hooks: CopyHooks & { capacity?: Capacity }, state: { unchanged?: boolean },
 ) {
   const journal = '.mcctl-restore-' + job.id, root = join(data, journal);
   check(await directory(data));
@@ -143,6 +158,7 @@ export async function restore(
   state.unchanged = true;
   try {
     const { plan, bytes, files } = await prepare(data, job, stage, archives, hooks);
+    await reserveRuntimeSpace(data, hooks.capacity);
     delete state.unchanged;
     await rename(stage, root);
     try {
