@@ -2705,7 +2705,7 @@
 <p>Use this path if you want to run Minecraft Java servers on an existing Kubernetes (K8s) cluster. You can start with either <strong>k3s</strong> or <strong>MicroK8s</strong>. For a single Docker host, follow <a href="../quickstart/">Quick Start</a> or <a href="../windows/">Windows setup</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Requires mcctl 3.6.0 or later</p>
-<p>The Kubernetes runtime ships with mcctl <strong>3.6.0</strong>. Build the API and console images from the release tag that matches your CLI, such as <a href="https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0"><code>v3.6.0</code></a>. For step-by-step k3s commands, see <a href="../../usage/kubernetes/">the k3s guide</a>. The Windows installer sets up Docker Compose. Cluster installation and node enrollment are operator tasks.</p>
+<p>The Kubernetes runtime ships with mcctl <strong>3.6.0</strong>. From <strong>3.6.2</strong>, each release publishes the API and console images and the Helm chart on GitHub Container Registry, so you install without cloning or building. For 3.6.0 and 3.6.1, build the images from the release tag. For step-by-step k3s commands, see <a href="../../usage/kubernetes/">the k3s guide</a>. The Windows installer sets up Docker Compose. Cluster installation and node enrollment are operator tasks.</p>
 </div>
 <h2 id="how-requests-reach-a-world">How requests reach a world<a class="headerlink" href="#how-requests-reach-a-world" title="Permanent link">&para;</a></h2>
 <p><img alt="The browser reaches mcctl-api through mcctl-console. Players reach the game server through mc-router." src="../../assets/images/kubernetes-architecture.png" /></p>
@@ -2748,7 +2748,7 @@
 <li>Configure <a href="https://metallb.io/configuration/">MetalLB in L2 mode</a> with an <code>IPAddressPool</code> outside DHCP and an <code>L2Advertisement</code> for that pool. Reserve one free address from it. Point <code>survival.games.example.org</code> and <code>creative.games.example.org</code> at that address using your own domain. Allow TCP 25565 from the intended clients. Keep RCON private.</li>
 </ul>
 <h2 id="3-check-the-administrator-pc">3. Check the administrator PC<a class="headerlink" href="#3-check-the-administrator-pc" title="Permanent link">&para;</a></h2>
-<p>Use a Linux or WSL Bash shell with a kubeconfig for the target cluster. You need kubectl, Helm 3.18+ or 4, Python 3 with PyYAML, Git, Node.js 22, pnpm 9 and Docker Buildx for the images. You need permission to install namespaced resources and impersonate the service accounts during verification.</p>
+<p>Use a Linux or WSL Bash shell with a kubeconfig for the target cluster. You need kubectl, Helm 3.18+ or 4, Python 3 with PyYAML, curl and Node.js 22 for the npm CLI. You need permission to install namespaced resources and impersonate the service accounts during verification.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>config<span class="w"> </span>get-contexts
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CTX</span><span class="o">=</span>lab<span class="w">  </span><span class="c1"># Replace with the target context.</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
@@ -2758,7 +2758,7 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>metallb-system<span class="w"> </span>get<span class="w"> </span>ipaddresspools,l2advertisements
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>helm<span class="w"> </span>version<span class="w"> </span>--short
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import yaml'</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>docker<span class="w"> </span>buildx<span class="w"> </span>version
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>node<span class="w"> </span>--version
 </code></pre></div>
 <p>Proceed when nodes are Ready, the network and DNS Pods are healthy, Longhorn can schedule replicas, and the address pool and advertisement match. The examples use the default infrastructure namespaces. Adjust them for your cluster.</p>
 <p><a href="../kubernetes/">Next — Install and manage mcctl on Kubernetes</a></p>

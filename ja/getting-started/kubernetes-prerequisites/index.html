@@ -2705,7 +2705,7 @@
 <p>既存の Kubernetes（K8s）クラスタで Minecraft Java 版のサーバーを運用する手順です。<strong>k3s</strong> と <strong>MicroK8s</strong> のどちらでも始められます。Docker ホスト 1 台で運用する場合は、<a href="../quickstart/">クイックスタート</a>または <a href="../windows/">Windows のセットアップ</a>をご覧ください。</p>
 <div class="admonition note">
 <p class="admonition-title">mcctl 3.6.0 以降が必要</p>
-<p>Kubernetes ランタイムは mcctl <strong>3.6.0</strong> から利用できます。API とコンソールのイメージは、CLI と同じリリースタグ（例: <a href="https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0"><code>v3.6.0</code></a>）からビルドします。k3s の手順をコマンド付きで確認するには <a href="../../usage/kubernetes/">k3s ガイド</a> を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。</p>
+<p>Kubernetes ランタイムは mcctl <strong>3.6.0</strong> から利用できます。<strong>3.6.2</strong> からは、リリースごとに API とコンソールのイメージと Helm チャートを GitHub Container Registry に公開しているため、リポジトリの取得やビルドなしでインストールできます。3.6.0 と 3.6.1 では、リリースタグからイメージをビルドしてください。k3s の手順をコマンド付きで確認するには <a href="../../usage/kubernetes/">k3s ガイド</a> を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。</p>
 </div>
 <h2 id="管理操作とゲーム接続の経路">管理操作とゲーム接続の経路<a class="headerlink" href="#管理操作とゲーム接続の経路" title="Permanent link">&para;</a></h2>
 <p><img alt="ブラウザーからは mcctl-console を経由して mcctl-api に、プレイヤーからは mc-router を経由してゲームサーバーに接続します。" src="../../../assets/images/kubernetes-architecture.png" /></p>
@@ -2748,7 +2748,7 @@
 <li><a href="https://metallb.io/configuration/">MetalLB を L2 モードで構成</a>します。DHCP の配布範囲外に <code>IPAddressPool</code> を作り、対応する <code>L2Advertisement</code> を設定します。未使用のアドレスを 1 つ予約し、<code>survival.games.example.org</code> と <code>creative.games.example.org</code> を自分のドメインに置き換えて、両方の名前が予約したアドレスを指すようにします。対象クライアントからの TCP 25565 を許可し、RCON は外部に公開しないでください。</li>
 </ul>
 <h2 id="3-管理用-pc-を確認する">3. 管理用 PC を確認する<a class="headerlink" href="#3-管理用-pc-を確認する" title="Permanent link">&para;</a></h2>
-<p>Linux または WSL の Bash で、対象クラスタの kubeconfig を使います。kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、Git、Node.js 22、pnpm 9、イメージ作成用の Docker Buildx が必要です。名前空間内にリソースを作成する権限と、検証時にサービスアカウントとして操作する権限も必要です。</p>
+<p>Linux または WSL の Bash で、対象クラスタの kubeconfig を使います。kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、curl、npm CLI 用の Node.js 22 が必要です。名前空間内にリソースを作成する権限と、検証時にサービスアカウントとして操作する権限も必要です。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>config<span class="w"> </span>get-contexts
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CTX</span><span class="o">=</span>lab<span class="w">  </span><span class="c1"># 対象のコンテキストに置き換えてください。</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
@@ -2758,7 +2758,7 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>metallb-system<span class="w"> </span>get<span class="w"> </span>ipaddresspools,l2advertisements
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>helm<span class="w"> </span>version<span class="w"> </span>--short
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import yaml'</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>docker<span class="w"> </span>buildx<span class="w"> </span>version
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>node<span class="w"> </span>--version
 </code></pre></div>
 <p>ノードが Ready で、ネットワークと DNS の Pod が正常に動作し、Longhorn がレプリカを配置でき、アドレスプールと広告設定が一致していれば次に進めます。例ではインフラ用の既定の名前空間を使っています。クラスタに合わせて変更してください。</p>
 <p><a href="../kubernetes/">次へ — Kubernetes に mcctl をインストールして管理する</a></p>

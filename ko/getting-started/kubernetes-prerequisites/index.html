@@ -2705,7 +2705,7 @@
 <p>Minecraft Java 서버를 기존 Kubernetes(K8s) 클러스터에서 운영하려면 <strong>k3s</strong>와 <strong>MicroK8s</strong> 중 하나를 선택하세요. Docker 호스트 한 대에서 시작하려면 <a href="../quickstart/">빠른 시작</a>이나 <a href="../windows/">Windows 설치</a>를 참고하세요.</p>
 <div class="admonition note">
 <p class="admonition-title">mcctl 3.6.0 이상 필요</p>
-<p>Kubernetes 런타임은 mcctl <strong>3.6.0</strong>부터 포함됩니다. API·콘솔 이미지는 CLI와 같은 릴리스 태그(예: <a href="https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0"><code>v3.6.0</code></a>)에서 빌드합니다. k3s 명령을 단계별로 보려면 <a href="../../usage/kubernetes/">k3s 가이드</a>를 참고하세요. Windows 설치 프로그램은 Docker Compose 환경을 구성합니다. 클러스터 설치와 노드 가입은 운영자가 진행합니다.</p>
+<p>Kubernetes 런타임은 mcctl <strong>3.6.0</strong>부터 포함됩니다. <strong>3.6.2</strong>부터는 릴리스마다 API·콘솔 이미지와 Helm 차트를 GitHub Container Registry에 발행하므로 레포를 받거나 빌드하지 않고 설치합니다. 3.6.0과 3.6.1은 릴리스 태그에서 이미지를 빌드해야 합니다. k3s 명령을 단계별로 보려면 <a href="../../usage/kubernetes/">k3s 가이드</a>를 참고하세요. Windows 설치 프로그램은 Docker Compose 환경을 구성합니다. 클러스터 설치와 노드 가입은 운영자가 진행합니다.</p>
 </div>
 <h2 id="관리-요청과-게임-접속-경로">관리 요청과 게임 접속 경로<a class="headerlink" href="#관리-요청과-게임-접속-경로" title="Permanent link">&para;</a></h2>
 <p><img alt="브라우저는 mcctl-console을 통해 mcctl-api에 연결하고 플레이어는 mc-router를 통해 게임 서버에 접속합니다." src="../../../assets/images/kubernetes-architecture.png" /></p>
@@ -2748,7 +2748,7 @@
 <li><a href="https://metallb.io/configuration/">MetalLB의 L2 모드</a>에서 DHCP 범위 밖의 <code>IPAddressPool</code>과 해당 풀의 <code>L2Advertisement</code>를 구성합니다. 풀에서 사용하지 않는 IP 하나를 예약합니다. 보유한 도메인으로 <code>survival.games.example.org</code>와 <code>creative.games.example.org</code>처럼 이름 두 개를 만들어 같은 IP를 가리키도록 설정하세요. 허용할 클라이언트에 TCP 25565를 열고 RCON은 내부에서만 사용합니다.</li>
 </ul>
 <h2 id="3-관리자-pc-점검">3. 관리자 PC 점검<a class="headerlink" href="#3-관리자-pc-점검" title="Permanent link">&para;</a></h2>
-<p>대상 클러스터의 kubeconfig를 준비하고 Linux 또는 WSL의 Bash에서 실행하세요. kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, Git, Node.js 22, pnpm 9, 이미지 빌드용 Docker Buildx가 필요합니다. 네임스페이스 리소스를 설치하고 권한 검사에서 서비스 계정을 가장할 수 있어야 합니다.</p>
+<p>대상 클러스터의 kubeconfig를 준비하고 Linux 또는 WSL의 Bash에서 실행하세요. kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, curl, npm CLI용 Node.js 22가 필요합니다. 네임스페이스 리소스를 설치하고 권한 검사에서 서비스 계정을 가장할 수 있어야 합니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>config<span class="w"> </span>get-contexts
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CTX</span><span class="o">=</span>lab<span class="w">  </span><span class="c1"># 대상 컨텍스트 이름으로 바꾸세요.</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
@@ -2758,7 +2758,7 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>metallb-system<span class="w"> </span>get<span class="w"> </span>ipaddresspools,l2advertisements
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>helm<span class="w"> </span>version<span class="w"> </span>--short
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import yaml'</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>docker<span class="w"> </span>buildx<span class="w"> </span>version
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>node<span class="w"> </span>--version
 </code></pre></div>
 <p>노드가 Ready이고 네트워크와 DNS Pod가 정상인지 확인합니다. Longhorn이 복제본을 배치할 수 있고 MetalLB의 주소 풀과 광고 설정이 연결돼 있으면 다음 단계로 진행하세요. 예제는 기본 인프라 네임스페이스를 사용하므로 환경에 맞게 조정하세요.</p>
 <p><a href="../kubernetes/">다음 단계 — Kubernetes 클러스터에 mcctl 설치 및 관리</a></p>
