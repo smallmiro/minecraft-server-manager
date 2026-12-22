@@ -41,7 +41,7 @@ bash upgrade-v3.sh --dry-run
 | 단계 | 하는 일 | 종류(기본 답) |
 |---|---|---|
 | 0 사전 점검 | 루트 파일, `which -a mcctl`과 첫 번째가 `npm prefix -g` 아래인지, PM2와 셸의 Node 메이저, 백업용 git 2.31, `scripts/*.sh`·`player lookup\|uuid`를 부르는 cron·타이머, macOS의 `mcctl console` 안내 | 자동(읽기 전용) |
-| 1 백업 | [1단계](#1-백업)의 파일과 `<root>/scripts`를 `<root>/backups/upgrade-v3-<시각>/`에 복사. 선택: `mcctl backup push` | 선택(예, push는 아니요) |
+| 1 백업 | [1단계](#1-백업)의 파일과 `<root>/scripts`를 `<root>/backups/upgrade-v3-<time>/`에 복사. 선택: `mcctl backup push` | 선택(예, push는 아니요) |
 | 2 업데이트 | `mcctl update --yes`(서버 이미지도 받음) 후 버전이 3.x인지 확인 | 선택(예) |
 | 3 업그레이드 | `mcctl upgrade --dry-run`을 보여 주고 `mcctl upgrade --non-interactive` 실행 | 선택(예) |
 | 4 `<root>/scripts` | 폴더 유지 또는 삭제(백업한 뒤에만, 링크면 링크만 제거) | 선택(유지) |
@@ -60,13 +60,13 @@ v2 CLI에서 드라이런하면 `mcctl upgrade --dry-run` 미리보기는 지금
 
 5단계는 `ecosystem.config.cjs`를 `node`로 읽어(PM2처럼 파일을 실행합니다) 판단하고, mcctl-api의 `name:` 줄이 한 줄에 `name: 'mcctl-api',`만 있을 때만 수정합니다. 수정 뒤 다시 읽어 결과를 확인하고, 어긋나면 원본으로 되돌리며 재시작하지 않습니다. 심볼릭 링크이거나 앱 객체가 한 줄이면 수정하지 않고 직접 추가할 내용을 안내합니다. 재시작에는 `--console`을 붙입니다. `--console`이나 `--api`가 없으면 CLI가 재시작할 서비스를 묻는데, 스크립트는 명령에 입력을 주지 않기 때문입니다.
 
-7b단계가 있는 이유: mc-router는 중지된 서버를 `docker start`로 띄우므로 컨테이너를 만들 때의 이미지를 그대로 씁니다. 다시 만들어도 월드와 설정은 유지되고(바인드 마운트와 볼륨) 서버는 중지 상태로 남지만, 새 이미지에 회귀가 있으면 다음 기동 때 바로 드러나므로 기본값은 아니요입니다(`--yes`도 같음). 다시 만들지 않으면 요약이 중지된 서버마다 플랫폼 디렉터리에서 실행할 `docker compose up --no-start --no-deps mc-<server>`를 보여 줍니다. 그 전까지 auto-scale은 옛 이미지로 깨웁니다. 다시 만들었으면 요약이 서버마다 되돌리는 명령 `docker tag <이전 이미지 ID> <이미지> && docker compose up --no-start --no-deps mc-<server>`를 보여 줍니다.
+7b단계가 있는 이유: mc-router는 중지된 서버를 `docker start`로 띄우므로 컨테이너를 만들 때의 이미지를 그대로 씁니다. 다시 만들어도 월드와 설정은 유지되고(바인드 마운트와 볼륨) 서버는 중지 상태로 남지만, 새 이미지에 회귀가 있으면 다음 기동 때 바로 드러나므로 기본값은 아니요입니다(`--yes`도 같음). 다시 만들지 않으면 요약이 중지된 서버마다 플랫폼 디렉터리에서 실행할 `docker compose up --no-start --no-deps mc-<server>`를 보여 줍니다. 그 전까지 auto-scale은 옛 이미지로 깨웁니다. 다시 만들었으면 요약이 서버마다 되돌리는 명령 `docker tag <old image ID> <image> && docker compose up --no-start --no-deps mc-<server>`를 보여 줍니다.
 
 **스크립트가 하지 않는 일**(요약에도 다시 나옵니다):
 
 - **실행 중인 서버 재시작.** 한가한 때 `mcctl stop <server> && mcctl start <server>`로 하세요.
 - **cron·타이머·직접 만든 스크립트 교체.** `<root>/scripts/*.sh`를 부르는 곳은 경고만 합니다. [3-1의 대응표](#v300-scripts)로 바꾸세요.
-- **롤백.** 요약이 [8단계](#8-롤백)를 이번 실행의 값으로 보여 줍니다. 백업 폴더에서 되돌릴 파일(이어서 `docker compose up -d router`), `npm install -g @minecraft-docker/mcctl@<이전 버전>`, `.services/`(옛 설치는 루트)에서 설치된 mcctl-api·mcctl-console·shared의 이전 버전 `npm install`, `mcctl console service restart --console --force`입니다.
+- **롤백.** 요약이 [8단계](#8-롤백)를 이번 실행의 값으로 보여 줍니다. 백업 폴더에서 되돌릴 파일(이어서 `docker compose up -d router`), `npm install -g @minecraft-docker/mcctl@<old version>`, `.services/`(옛 설치는 루트)에서 설치된 mcctl-api·mcctl-console·shared의 이전 버전 `npm install`, `mcctl console service restart --console --force`입니다.
 
 테스트용 환경 변수: `MCCTL_UPGRADE_TTY`는 `/dev/tty`를 대신합니다(읽을 수 있는 파일이면 그 내용이 답, 열 수 없는 경로면 "터미널 없음").
 
@@ -120,7 +120,7 @@ hash -r && mcctl --version    # = $NEW
 - `Updated (restart manually)`가 보이면 4단계를 수행합니다.
 - `mcctl update`가 서버 compose의 이미지 태그를 바꾸면 `⚠ <server>: A → B` 출력을 기록합니다. 고정한 태그는 유지합니다. 릴리스 버전으로 시작하는 태그(예: `2026.10.0-java21`)나 다이제스트(`java21@sha256:…`)는 `- <server>: <tag> - pinned tag, keeping`을 출력하고, 그 Java가 `VERSION`에 필요한 것보다 낮으면 `⚠ <server>: <tag> is pinned, but VERSION=<version> needs <tag> - keeping`을 출력합니다. mc-router auto-scale은 기존 컨테이너를 `docker start`만 하고 다시 만들지 않으므로, 중지된 서버는 컨테이너를 다시 만들기 전까지 옛 이미지로 뜹니다. `mcctl update`를 시작한 CLI가 v3.0.1 이상이면 중지된 서버의 컨테이너를 다시 만들지 묻습니다(기본 No, `--yes`면 건너뜀, 5단계 참고).
 
-**롤백 지점:** `npm install -g @minecraft-docker/mcctl@<이전버전>` 후 `mcctl console service restart --console --force`.
+**롤백 지점:** `npm install -g @minecraft-docker/mcctl@<previous>` 후 `mcctl console service restart --console --force`.
 
 ## 3. 설정 마이그레이션
 
@@ -135,10 +135,10 @@ mcctl upgrade                 # 새 .env 변수는 기본값 수락, compose 적
 mcctl upgrade --non-interactive   # 프롬프트 없이 기본값 적용(자동화용)
 ```
 
-- `.env`에 새 변수가 추가되고(`DOCKER_GID` 등), `docker-compose.yml.bak-<타임스탬프>`가 생성되며, router가 변경되면 `docker compose up -d router`가 자동 실행됩니다.
+- `.env`에 새 변수가 추가되고(`DOCKER_GID` 등), `docker-compose.yml.bak-<timestamp>`가 생성되며, router가 변경되면 `docker compose up -d router`가 자동 실행됩니다.
 - `servers/_template/*`가 덮어써지고 `.mcctl.json`의 `templateVersion`이 갱신됩니다.
 - (v2.32.0 이상) `servers/global.env`가 없으면 만들고, 기존 서버의 `- ../../.env`를 `- ../global.env`로 바꿔 플랫폼 시크릿이 서버 컨테이너로 넘어가지 않게 합니다. 컨테이너는 다시 만들 때까지 옛 환경 변수를 유지하므로 5단계에서 서버마다 stop 후 start합니다. [환경 변수](../configuration/environment.ko.md) 참고.
-- (v2.33.0 이상) `ecosystem.config.cjs`가 아직 `BETTER_AUTH_SECRET` / `BETTER_AUTH_BASE_URL`을 정의하고 있으면 두 값을 `.env`로 옮기고(시크릿은 그대로라 세션 유지), ecosystem 파일에서 키를 제거하며, 같은 위치에 `ecosystem.config.cjs.bak-<타임스탬프>`를 만듭니다. 4단계의 `mcctl console service restart --console`로 적용됩니다. `--dry-run`은 보여주기만 하고, 두 번째 실행은 아무것도 바꾸지 않습니다(#699).
+- (v2.33.0 이상) `ecosystem.config.cjs`가 아직 `BETTER_AUTH_SECRET` / `BETTER_AUTH_BASE_URL`을 정의하고 있으면 두 값을 `.env`로 옮기고(시크릿은 그대로라 세션 유지), ecosystem 파일에서 키를 제거하며, 같은 위치에 `ecosystem.config.cjs.bak-<timestamp>`를 만듭니다. 4단계의 `mcctl console service restart --console`로 적용됩니다. `--dry-run`은 보여주기만 하고, 두 번째 실행은 아무것도 바꾸지 않습니다(#699).
 - `.mcctl.json`에 `installId`가 없으면 한 번 추가합니다 (기존 값은 유지). 웹 콘솔이 익명 사용 통계에 사용하며, 끄려면 `.mcctl.json`에 `"telemetry": false`를 설정합니다 ([사용 통계](../console/web-console.ko.md) 참고).
 - **router 이미지가 태그 없는 `itzg/mc-router`이면 `mcctl upgrade`가 image를 올리지 않습니다.** `docker-compose.yml`의 `image:`를 릴리즈 노트가 지정한 버전으로 직접 고정한 뒤 `docker compose config -q && docker compose up -d router`를 실행합니다.
 
@@ -234,7 +234,7 @@ API나 콘솔에서 정지하면 자동 백업이 백그라운드에서 돌고, 
 
 ```bash
 cd $ROOT
-grep -n "kill_timeout" ecosystem.config.cjs || echo "없음: 추가하세요"
+grep -n "kill_timeout" ecosystem.config.cjs || echo "missing: add it"
 # mcctl-api 앱의 max_memory_restart 옆에 다음 줄을 추가:
 #       kill_timeout: 130000,
 mcctl console service restart --console --force     # 파일에서 앱을 다시 등록
@@ -248,7 +248,7 @@ mcctl console service restart --console --force     # 파일에서 앱을 다시
 
 이 릴리스 전에 `internal` 접근 모드(`AUTH_MODE: 'ip-whitelist'`, `AUTH_IP_WHITELIST`에 루프백 주소만)로 `mcctl console init`을 실행한 호스트에서 한 번만 합니다. 권장합니다.
 
-`internal`은 호스트 자신의 클라이언트만 허용하므로 mcctl-api가 다른 인터페이스에서 대기할 필요가 없습니다. 이제 `mcctl console init`은 이 모드에서 mcctl-api에 `HOST: '127.0.0.1'`을 쓰고(다른 모드는 `0.0.0.0` 유지), 콘솔에는 `MCCTL_API_URL: 'http://127.0.0.1:<API 포트>'`를 씁니다. `mcctl update`와 `mcctl upgrade`는 `ecosystem.config.cjs`를 다시 쓰지 않습니다.
+`internal`은 호스트 자신의 클라이언트만 허용하므로 mcctl-api가 다른 인터페이스에서 대기할 필요가 없습니다. 이제 `mcctl console init`은 이 모드에서 mcctl-api에 `HOST: '127.0.0.1'`을 쓰고(다른 모드는 `0.0.0.0` 유지), 콘솔에는 `MCCTL_API_URL: 'http://127.0.0.1:<api port>'`를 씁니다. `mcctl update`와 `mcctl upgrade`는 `ecosystem.config.cjs`를 다시 쓰지 않습니다.
 
 ```bash
 cd $ROOT
@@ -267,7 +267,7 @@ mcctl console service restart --console --force     # 파일에서 앱을 다시
 
 ## 5. 서버 이미지 반영
 
-중지된 서버는 기동만으로는 새 이미지가 적용되지 않습니다. auto-scale은 기존 컨테이너를 `docker start`만 하므로 옛 이미지로 뜹니다. 이미지를 받은 뒤 `mcctl update`는 중지된 서버를 하나씩 확인합니다. 컨테이너가 이미 받은 로컬 이미지를 쓰는 서버는 `up to date`로 보고하고, 나머지는 아직 옛 이미지를 쓰는 서버로 나열한 뒤 터미널에서는 컨테이너를 (기동하지 않고) 다시 만들지 묻습니다. 새 이미지가 회귀일 수 있어 기본값은 No이고, `--yes`이거나 터미널이 없으면 다시 만들지 않고 명령만 출력합니다. Yes이면 서버별로 `recreated`(이전 이미지 ID 포함), `up to date`, 실패 사유를 보고하고 되돌리는 명령 `docker tag <이전 이미지 ID> <이미지> && docker compose up --no-start --no-deps mc-<server>`를 출력합니다. 다시 만든 서버는 시작하기 전까지 `created`로 표시됩니다. 업데이트 전체는 `mcctl update`를 시작한 CLI 프로세스에서 실행되므로, 그 CLI가 v3.0.1보다 낮았다면(v3.0.0 → v3.0.1 포함) 이 단계는 실행되지 않았습니다. 터미널에서 `mcctl update`를 한 번 더 실행해 Yes로 답하거나, 플랫폼 디렉터리에서 아직 옛 이미지를 쓰는 중지된 서버마다 직접 실행합니다.
+중지된 서버는 기동만으로는 새 이미지가 적용되지 않습니다. auto-scale은 기존 컨테이너를 `docker start`만 하므로 옛 이미지로 뜹니다. 이미지를 받은 뒤 `mcctl update`는 중지된 서버를 하나씩 확인합니다. 컨테이너가 이미 받은 로컬 이미지를 쓰는 서버는 `up to date`로 보고하고, 나머지는 아직 옛 이미지를 쓰는 서버로 나열한 뒤 터미널에서는 컨테이너를 (기동하지 않고) 다시 만들지 묻습니다. 새 이미지가 회귀일 수 있어 기본값은 No이고, `--yes`이거나 터미널이 없으면 다시 만들지 않고 명령만 출력합니다. Yes이면 서버별로 `recreated`(이전 이미지 ID 포함), `up to date`, 실패 사유를 보고하고 되돌리는 명령 `docker tag <old image ID> <image> && docker compose up --no-start --no-deps mc-<server>`를 출력합니다. 다시 만든 서버는 시작하기 전까지 `created`로 표시됩니다. 업데이트 전체는 `mcctl update`를 시작한 CLI 프로세스에서 실행되므로, 그 CLI가 v3.0.1보다 낮았다면(v3.0.0 → v3.0.1 포함) 이 단계는 실행되지 않았습니다. 터미널에서 `mcctl update`를 한 번 더 실행해 Yes로 답하거나, 플랫폼 디렉터리에서 아직 옛 이미지를 쓰는 중지된 서버마다 직접 실행합니다.
 
 ```bash
 docker compose up --no-start --no-deps mc-<server>
@@ -355,7 +355,7 @@ cp $B/.mcctl.json .mcctl.json
 rm -rf servers/_template && cp -r $B/_template servers/_template
 docker compose up -d router
 [ -f $B/ecosystem.config.cjs ] && cp $B/ecosystem.config.cjs ecosystem.config.cjs   # 4-1단계에서 바꾼 경우
-[ -n "$(ls ecosystem.config.cjs.bak-* 2>/dev/null)" ] && echo "3단계에서 BETTER_AUTH_*를 옮겼다면 최신 ecosystem.config.cjs.bak-*를 복원"
+[ -n "$(ls ecosystem.config.cjs.bak-* 2>/dev/null)" ] && echo "restore the latest ecosystem.config.cjs.bak-* if step 3 moved BETTER_AUTH_*"
 # 패키지를 이전 버전 OLD로 (PM2 Node 셸에서)
 npm install -g @minecraft-docker/mcctl@$OLD
 cd $ROOT/.services 2>/dev/null || cd $ROOT     # mcctl-api·mcctl-console 설치 위치

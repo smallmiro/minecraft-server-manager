@@ -8,9 +8,9 @@ RCON (Remote Console)을 통해 서버 관리자는 마인크래프트 서버 �
 
 | 명령어 | 모드 | 설명 |
 |--------|------|------|
-| `mcctl rcon <서버>` | 대화형 | RCON 콘솔 세션 열기 |
-| `mcctl console <서버>` | 대화형 | `mcctl rcon`과 같은 세션 |
-| `mcctl exec <서버> <명령>` | 비대화형 | 단일 명령 실행 |
+| `mcctl rcon <server>` | 대화형 | RCON 콘솔 세션 열기 |
+| `mcctl console <server>` | 대화형 | `mcctl rcon`과 같은 세션 |
+| `mcctl exec <server> <cmd>` | 비대화형 | 단일 명령 실행 |
 
 ### 사용 시점
 
@@ -36,8 +36,8 @@ $ mcctl rcon survival
 
 > list
 There are 2 of a max of 20 players online: Steve, Alex
-> say 서버 점검 10분 전입니다!
-[Server: 서버 점검 10분 전입니다!]
+> say Server maintenance in 10 minutes!
+[Server: Server maintenance in 10 minutes!]
 > tp Steve 0 100 0
 Teleported Steve to 0.0, 100.0, 0.0
 > exit
@@ -52,8 +52,8 @@ $ mcctl exec survival list
 There are 2 of a max of 20 players online: Steve, Alex
 
 # 스크립트에서 사용
-$ mcctl exec myserver say "백업 시작..."
-[Server: 백업 시작...]
+$ mcctl exec myserver say "Backup starting..."
+[Server: Backup starting...]
 
 # 스크립트 예시
 PLAYERS=$(mcctl exec myserver list)
@@ -69,16 +69,16 @@ fi
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
 | `list` | 온라인 플레이어 표시 | `list` |
-| `kick <플레이어> [사유]` | 플레이어 추방 | `kick Steve 장기 AFK` |
-| `ban <플레이어> [사유]` | 플레이어 영구 밴 | `ban Griefer 스폰 그리핑` |
-| `ban-ip <IP> [사유]` | IP 주소 밴 | `ban-ip 192.168.1.100 VPN` |
-| `pardon <플레이어>` | 밴 해제 | `pardon Steve` |
-| `pardon-ip <IP>` | IP 밴 해제 | `pardon-ip 192.168.1.100` |
+| `kick <player> [reason]` | 플레이어 추방 | `kick Steve AFK too long` |
+| `ban <player> [reason]` | 플레이어 영구 밴 | `ban Griefer Griefing spawn` |
+| `ban-ip <ip> [reason]` | IP 주소 밴 | `ban-ip 192.168.1.100 VPN` |
+| `pardon <player>` | 밴 해제 | `pardon Steve` |
+| `pardon-ip <ip>` | IP 밴 해제 | `pardon-ip 192.168.1.100` |
 | `banlist [players\|ips]` | 밴 목록 표시 | `banlist players` |
-| `op <플레이어>` | 관리자 권한 부여 | `op Steve` |
-| `deop <플레이어>` | 관리자 권한 해제 | `deop Steve` |
-| `whitelist add <플레이어>` | 화이트리스트 추가 | `whitelist add Steve` |
-| `whitelist remove <플레이어>` | 화이트리스트 제거 | `whitelist remove Steve` |
+| `op <player>` | 관리자 권한 부여 | `op Steve` |
+| `deop <player>` | 관리자 권한 해제 | `deop Steve` |
+| `whitelist add <player>` | 화이트리스트 추가 | `whitelist add Steve` |
+| `whitelist remove <player>` | 화이트리스트 제거 | `whitelist remove Steve` |
 | `whitelist list` | 화이트리스트 표시 | `whitelist list` |
 | `whitelist on` | 화이트리스트 활성화 | `whitelist on` |
 | `whitelist off` | 화이트리스트 비활성화 | `whitelist off` |
@@ -89,11 +89,11 @@ fi
 
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
-| `say <메시지>` | 전체 공지 | `say 서버 재시작 5분 전` |
-| `tell <플레이어> <메시지>` | 귓속말 | `tell Steve 인벤토리 확인해` |
-| `tellraw <플레이어> <json>` | JSON 포맷 메시지 전송 | `tellraw @a {"text":"안녕","color":"gold"}` |
-| `title <플레이어> <동작>` | 화면에 타이틀 표시 | `title @a title {"text":"환영합니다!"}` |
-| `me <동작>` | 액션 메시지 표시 | `me 서버를 재시작합니다` |
+| `say <message>` | 전체 공지 | `say Server restart in 5 minutes` |
+| `tell <player> <message>` | 귓속말 | `tell Steve Check your inventory` |
+| `tellraw <player> <json>` | JSON 포맷 메시지 전송 | `tellraw @a {"text":"Hello","color":"gold"}` |
+| `title <player> <action>` | 화면에 타이틀 표시 | `title @a title {"text":"Welcome!"}` |
+| `me <action>` | 액션 메시지 표시 | `me is restarting the server` |
 
 ---
 
@@ -101,10 +101,10 @@ fi
 
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
-| `tp <플레이어> <x> <y> <z>` | 좌표로 텔레포트 | `tp Steve 0 100 0` |
-| `tp <플레이어> <대상>` | 다른 플레이어에게 텔레포트 | `tp Steve Alex` |
+| `tp <player> <x> <y> <z>` | 좌표로 텔레포트 | `tp Steve 0 100 0` |
+| `tp <player> <target>` | 다른 플레이어에게 텔레포트 | `tp Steve Alex` |
 | `tp @a <x> <y> <z>` | 모든 플레이어 텔레포트 | `tp @a 0 100 0` |
-| `spawnpoint <플레이어>` | 스폰 지점 설정 | `spawnpoint Steve 100 64 100` |
+| `spawnpoint <player>` | 스폰 지점 설정 | `spawnpoint Steve 100 64 100` |
 | `setworldspawn <x> <y> <z>` | 월드 스폰 설정 | `setworldspawn 0 64 0` |
 
 ### 대상 선택자
@@ -123,9 +123,9 @@ fi
 
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
-| `give <플레이어> <아이템> [수량]` | 아이템 지급 | `give Steve diamond 64` |
-| `clear <플레이어> [아이템] [수량]` | 인벤토리에서 제거 | `clear Steve dirt` |
-| `item replace <대상> <슬롯>` | 슬롯의 아이템 교체 | `item replace entity Steve armor.head with diamond_helmet` |
+| `give <player> <item> [count]` | 아이템 지급 | `give Steve diamond 64` |
+| `clear <player> [item] [count]` | 인벤토리에서 제거 | `clear Steve dirt` |
+| `item replace <target> <slot>` | 슬롯의 아이템 교체 | `item replace entity Steve armor.head with diamond_helmet` |
 
 ### 자주 사용하는 아이템 ID
 
@@ -148,17 +148,17 @@ fi
 | `time set night` | 밤으로 설정 (13000) | `time set night` |
 | `time set noon` | 정오로 설정 (6000) | `time set noon` |
 | `time set midnight` | 자정으로 설정 (18000) | `time set midnight` |
-| `time set <틱>` | 특정 틱으로 설정 | `time set 0` |
-| `time add <틱>` | 시간 추가 | `time add 1000` |
+| `time set <ticks>` | 특정 틱으로 설정 | `time set 0` |
+| `time add <ticks>` | 시간 추가 | `time add 1000` |
 | `time query daytime` | 현재 시간 표시 | `time query daytime` |
 
 ### 날씨
 
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
-| `weather clear [지속시간]` | 맑은 날씨 | `weather clear 1000000` |
-| `weather rain [지속시간]` | 비 시작 | `weather rain` |
-| `weather thunder [지속시간]` | 천둥번개 시작 | `weather thunder` |
+| `weather clear [duration]` | 맑은 날씨 | `weather clear 1000000` |
+| `weather rain [duration]` | 비 시작 | `weather rain` |
+| `weather thunder [duration]` | 천둥번개 시작 | `weather thunder` |
 
 ### 난이도
 
@@ -213,7 +213,7 @@ keepInventory = false
 | `save-on` | 자동 저장 활성화 | `save-on` |
 | `seed` | 월드 시드 표시 | `seed` |
 | `list` | 온라인 플레이어 표시 | `list` |
-| `setidletimeout <분>` | AFK 추방 시간 설정 | `setidletimeout 30` |
+| `setidletimeout <minutes>` | AFK 추방 시간 설정 | `setidletimeout 30` |
 
 ### 백업 워크플로우
 
@@ -234,11 +234,11 @@ Automatic saving is now enabled
 
 | 명령어 | 설명 |
 |--------|------|
-| `gamemode survival <플레이어>` | 서바이벌 모드 |
-| `gamemode creative <플레이어>` | 크리에이티브 모드 |
-| `gamemode adventure <플레이어>` | 어드벤처 모드 |
-| `gamemode spectator <플레이어>` | 관전 모드 |
-| `defaultgamemode <모드>` | 신규 플레이어 기본 모드 설정 |
+| `gamemode survival <player>` | 서바이벌 모드 |
+| `gamemode creative <player>` | 크리에이티브 모드 |
+| `gamemode adventure <player>` | 어드벤처 모드 |
+| `gamemode spectator <player>` | 관전 모드 |
+| `defaultgamemode <mode>` | 신규 플레이어 기본 모드 설정 |
 
 ```bash
 > gamemode creative Steve
@@ -254,8 +254,8 @@ The default game mode is now Survival Mode
 
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
-| `effect give <플레이어> <효과> [지속시간] [레벨]` | 효과 적용 | `effect give Steve speed 600 2` |
-| `effect clear <플레이어> [효과]` | 효과 제거 | `effect clear Steve` |
+| `effect give <player> <effect> [duration] [level]` | 효과 적용 | `effect give Steve speed 600 2` |
+| `effect clear <player> [effect]` | 효과 제거 | `effect clear Steve` |
 
 ### 주요 효과
 
@@ -283,11 +283,11 @@ The default game mode is now Survival Mode
 
 | 명령어 | 설명 | 예시 |
 |--------|------|------|
-| `xp add <플레이어> <양>` | 경험치 포인트 추가 | `xp add Steve 1000` |
-| `xp add <플레이어> <양> levels` | 경험치 레벨 추가 | `xp add Steve 30 levels` |
-| `xp set <플레이어> <양>` | 경험치 포인트 설정 | `xp set Steve 0` |
-| `xp query <플레이어> points` | XP 포인트 조회 | `xp query Steve points` |
-| `xp query <플레이어> levels` | XP 레벨 조회 | `xp query Steve levels` |
+| `xp add <player> <amount>` | 경험치 포인트 추가 | `xp add Steve 1000` |
+| `xp add <player> <amount> levels` | 경험치 레벨 추가 | `xp add Steve 30 levels` |
+| `xp set <player> <amount>` | 경험치 포인트 설정 | `xp set Steve 0` |
+| `xp query <player> points` | XP 포인트 조회 | `xp query Steve points` |
+| `xp query <player> levels` | XP 레벨 조회 | `xp query Steve levels` |
 
 ---
 
@@ -299,13 +299,13 @@ The default game mode is now Survival Mode
 
 ```bash
 # 다른 플레이어로 실행
-> execute as Steve run say Steve가 보낸 메시지!
+> execute as Steve run say Hello from Steve!
 
 # 특정 위치에서 실행
 > execute positioned 0 64 0 run summon lightning_bolt
 
 # 조건 충족 시 실행
-> execute if entity @a[distance=..10] run say 누군가 근처에 있습니다!
+> execute if entity @a[distance=..10] run say Someone is nearby!
 ```
 
 ### Scoreboard
@@ -345,8 +345,8 @@ The default game mode is now Survival Mode
 | 명령어 | 설명 |
 |--------|------|
 | `help` | 사용 가능한 모든 명령어 목록 |
-| `help <명령어>` | 특정 명령어 사용법 표시 |
-| `help <페이지>` | 도움말 페이지 표시 (1-8) |
+| `help <command>` | 특정 명령어 사용법 표시 |
+| `help <page>` | 도움말 페이지 표시 (1-8) |
 
 ```bash
 > help tp

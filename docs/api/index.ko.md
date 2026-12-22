@@ -118,7 +118,7 @@ mcctl-api는 `AUTH_EXCLUDE_PATHS`(기본값 `/health`)에 있는 경로를 제�
 | `disabled` | 없음 (개발용) | - |
 | `api-key` | `AUTH_API_KEY` | `X-API-Key: <key>` |
 | `ip-whitelist` | 연결의 출발지 주소가 `AUTH_IP_WHITELIST`에 있음(리버스 프록시 뒤에서는 프록시의 주소) | - |
-| `basic` | `AUTH_USERS`에 있는 사용자 | `Authorization: Basic <user:password의 base64>` |
+| `basic` | `AUTH_USERS`에 있는 사용자 | `Authorization: Basic <base64 of user:password>` |
 | `combined` | API 키와 IP 화이트리스트를 모두 확인 | `X-API-Key: <key>` |
 
 ```bash
@@ -140,7 +140,7 @@ API 키는 `X-API-Key` 헤더에서만 읽습니다. `Authorization: Bearer` 헤
 | `AUTH_MODE` | 위 모드 중 하나입니다. 비어 있거나 알 수 없는 값이면 `NODE_ENV=production`일 때 `api-key`, 그 밖에는 `disabled`입니다 |
 | `AUTH_API_KEY` | `X-API-Key`와 비교하는 키입니다. `api-key`, `combined`에 필요합니다 |
 | `AUTH_IP_WHITELIST` | 쉼표로 구분한 주소 또는 CIDR 범위입니다(예: `127.0.0.1,192.168.1.0/24`). `ip-whitelist`, `combined`에 필요합니다 |
-| `AUTH_USERS` | `{"username": "...", "passwordHash": "<bcrypt 해시>"}`의 JSON 배열입니다. `basic`에 필요합니다 |
+| `AUTH_USERS` | `{"username": "...", "passwordHash": "<bcrypt hash>"}`의 JSON 배열입니다. `basic`에 필요합니다 |
 | `AUTH_EXCLUDE_PATHS` | 인증을 건너뛰는 경로를 쉼표로 구분해 적습니다. 기본값은 `/health,/health/`입니다 |
 
 선택한 모드에 필요한 변수가 없으면 mcctl-api가 시작하지 않습니다.
