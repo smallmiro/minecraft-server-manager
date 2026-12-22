@@ -3,7 +3,7 @@
 Use this path if you want to run Minecraft Java servers on an existing Kubernetes (K8s) cluster. You can start with either **k3s** or **MicroK8s**. For a single Docker host, follow [Quick Start](quickstart.md) or [Windows setup](windows.md).
 
 !!! note "Requires mcctl 3.6.0 or later"
-    The Kubernetes runtime ships with mcctl **3.6.0**. Build the API and console images from the release tag that matches your CLI, such as [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0). For step-by-step k3s commands, see [the k3s guide](../usage/kubernetes.md). The Windows installer sets up Docker Compose. Cluster installation and node enrollment are operator tasks.
+    The Kubernetes runtime ships with mcctl **3.6.0**. From **3.6.2**, each release publishes the API and console images and the Helm chart on GitHub Container Registry, so you install without cloning or building. For 3.6.0 and 3.6.1, build the images from the release tag. For step-by-step k3s commands, see [the k3s guide](../usage/kubernetes.md). The Windows installer sets up Docker Compose. Cluster installation and node enrollment are operator tasks.
 
 ## How requests reach a world
 
@@ -35,7 +35,7 @@ Changing authorization or replacing a load balancer affects other workloads. Che
 
 ## 3. Check the administrator PC
 
-Use a Linux or WSL Bash shell with a kubeconfig for the target cluster. You need kubectl, Helm 3.18+ or 4, Python 3 with PyYAML, Git, Node.js 22, pnpm 9 and Docker Buildx for the images. You need permission to install namespaced resources and impersonate the service accounts during verification.
+Use a Linux or WSL Bash shell with a kubeconfig for the target cluster. You need kubectl, Helm 3.18+ or 4, Python 3 with PyYAML, curl and Node.js 22 for the npm CLI. You need permission to install namespaced resources and impersonate the service accounts during verification.
 
 ```bash
 kubectl config get-contexts
@@ -47,7 +47,7 @@ kubectl --context "$CTX" -n longhorn-system get nodes.longhorn.io
 kubectl --context "$CTX" -n metallb-system get ipaddresspools,l2advertisements
 helm version --short
 python3 -c 'import yaml'
-docker buildx version
+node --version
 ```
 
 Proceed when nodes are Ready, the network and DNS Pods are healthy, Longhorn can schedule replicas, and the address pool and advertisement match. The examples use the default infrastructure namespaces. Adjust them for your cluster.

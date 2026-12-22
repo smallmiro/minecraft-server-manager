@@ -34,7 +34,7 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.4+k3s1 \
 
 서버에서 `sudo k3s kubectl get nodes -o wide`를 실행해 모든 노드가 `Ready`가 될 때까지 기다립니다.
 
-**관리자 PC.** kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, Node.js 22, Docker Buildx를 갖춘 Linux 또는 WSL Bash 셸을 사용합니다. 서버의 kubeconfig는 root만 읽을 수 있으므로 임시 파일을 거쳐 복사합니다. 서버 노드에서 실행합니다.
+**관리자 PC.** kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, Node.js 22, curl을 갖춘 Linux 또는 WSL Bash 셸을 사용합니다. 서버의 kubeconfig는 root만 읽을 수 있으므로 임시 파일을 거쳐 복사합니다. 서버 노드에서 실행합니다.
 
 ```bash
 sudo install -m 600 -o "$USER" /etc/rancher/k3s/k3s.yaml ~/k3s.yaml
@@ -86,20 +86,19 @@ EOF
 
 ## 2. mcctl 설치와 연결 {#k3s-install-mcctl}
 
-CLI와 이미지에는 같은 mcctl 버전을 사용합니다. 릴리스 태그에서 API와 콘솔 이미지를 빌드해 노드가 읽을 수 있는 레지스트리에 푸시하고, CLI는 npm에서 설치합니다.
+mcctl 3.6.2부터는 릴리스마다 API·콘솔 이미지(amd64, arm64)와 Helm 차트를 GitHub Container Registry에 발행하므로 레포를 받거나 빌드할 필요가 없습니다. CLI는 npm에서 설치하고, 같은 버전의 설치 스크립트 세 개를 내려받습니다. 차트는 자기 버전의 이미지를 고정하므로 CLI와 차트의 버전을 맞추세요.
 
 ```bash
-git clone --branch v3.6.0 --depth 1 https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
-cd mcctl-k8s
-export MCCTL_SRC="$PWD" PREFIX=registry.example.org/mcctl TAG=3.6.0
-bash deploy/kubernetes/images/build.sh
-docker push "$PREFIX/api:$TAG"
-docker push "$PREFIX/console:$TAG"
-npm install -g @minecraft-docker/mcctl@3.6.0
+export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
+install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"
+for f in install.py check_access.py stage.py; do
+  curl -fsSLO "https://raw.githubusercontent.com/smallmiro/minecraft-server-manager/v$MCCTL_VERSION/deploy/kubernetes/$f"
+done
 ```
 
-arm64 노드라면 빌드 전에 `export PLATFORM=linux/arm64`를 실행합니다. 레지스트리가 없으면 푸시를 건너뛰고 `docker save -o mcctl-images.tar "$PREFIX/api:$TAG" "$PREFIX/console:$TAG"`를 실행한 뒤, 파일을 모든 노드에 복사해 각 노드에서 `sudo k3s ctr images import mcctl-images.tar`를 실행합니다.
+노드는 인증 없이 `ghcr.io/smallmiro/mcctl/api`와 `ghcr.io/smallmiro/mcctl/console`을 받습니다. 사설 레지스트리나 오프라인 클러스터라면 릴리스 태그에서 `deploy/kubernetes/images/build.sh`로 이미지를 빌드해 레지스트리에 푸시하고 `site.yaml`에 `images.api`와 `images.console`을 지정하세요. mcctl 3.6.0과 3.6.1은 이미지와 차트를 발행하지 않았습니다. 이 버전은 릴리스 태그를 받아 이미지를 빌드하고 `deploy/kubernetes`에서 `install.py`를 실행해야 합니다.
 
 인증 정보와 네임스페이스를 만듭니다. 각 파일은 끝에 줄바꿈이 없는 한 줄이어야 합니다. 콘솔 비밀번호는 8~128자이며 대문자, 소문자, 숫자를 포함해야 합니다. auth secret은 업그레이드해도 바꾸지 말고 유지하세요.
 
@@ -126,18 +125,15 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 사이트 값을 작성하고 차트를 설치합니다. `router.address`는 예약한 MetalLB 주소이고 `router.domain`은 그 주소를 가리키게 한 DNS 영역입니다. 첫 번째 `install.py` 실행은 사전 점검이며 `--apply`를 붙이면 설치합니다. `check_access.py`는 `Namespace RBAC checks passed`를 출력하며 끝나야 합니다.
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
+cd "$MCCTL_DIR"
 cat > site.yaml <<'EOF'
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
 storage: {className: longhorn, worldSize: 10Gi}
-images:
-  api: registry.example.org/mcctl/api:3.6.0
-  console: registry.example.org/mcctl/console:3.6.0
 router: {address: 192.0.2.12, domain: games.example.org, idleAfter: 10m}
 management: {ingress: false, apiUrl: http://127.0.0.1:5001, consoleUrl: http://127.0.0.1:5000}
 EOF
-python3 -B install.py --context "$CTX" -f site.yaml
-python3 -B install.py --context "$CTX" -f site.yaml --apply
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 ```

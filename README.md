@@ -32,7 +32,7 @@ The table below covers the default Docker Compose setup. For an existing cluster
 
 ## Kubernetes
 
-Already running **k3s or MicroK8s**? From **mcctl 3.6.0**, use the [`v3.6.0` release](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
+Already running **k3s or MicroK8s**? The Kubernetes runtime ships with **mcctl 3.6.0**. From **3.6.2**, each release publishes the Helm chart and images on GitHub Container Registry, so you deploy the console, management API and game router with Helm without cloning or building. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
 
 | Get started | English | 한국어 | 日本語 |
 |---|---|---|---|

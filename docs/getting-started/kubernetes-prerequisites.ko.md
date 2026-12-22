@@ -3,7 +3,7 @@
 Minecraft Java 서버를 기존 Kubernetes(K8s) 클러스터에서 운영하려면 **k3s**와 **MicroK8s** 중 하나를 선택하세요. Docker 호스트 한 대에서 시작하려면 [빠른 시작](quickstart.md)이나 [Windows 설치](windows.md)를 참고하세요.
 
 !!! note "mcctl 3.6.0 이상 필요"
-    Kubernetes 런타임은 mcctl **3.6.0**부터 포함됩니다. API·콘솔 이미지는 CLI와 같은 릴리스 태그(예: [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0))에서 빌드합니다. k3s 명령을 단계별로 보려면 [k3s 가이드](../usage/kubernetes.ko.md)를 참고하세요. Windows 설치 프로그램은 Docker Compose 환경을 구성합니다. 클러스터 설치와 노드 가입은 운영자가 진행합니다.
+    Kubernetes 런타임은 mcctl **3.6.0**부터 포함됩니다. **3.6.2**부터는 릴리스마다 API·콘솔 이미지와 Helm 차트를 GitHub Container Registry에 발행하므로 레포를 받거나 빌드하지 않고 설치합니다. 3.6.0과 3.6.1은 릴리스 태그에서 이미지를 빌드해야 합니다. k3s 명령을 단계별로 보려면 [k3s 가이드](../usage/kubernetes.ko.md)를 참고하세요. Windows 설치 프로그램은 Docker Compose 환경을 구성합니다. 클러스터 설치와 노드 가입은 운영자가 진행합니다.
 
 ## 관리 요청과 게임 접속 경로
 
@@ -35,7 +35,7 @@ Minecraft Java 서버를 기존 Kubernetes(K8s) 클러스터에서 운영하려�
 
 ## 3. 관리자 PC 점검
 
-대상 클러스터의 kubeconfig를 준비하고 Linux 또는 WSL의 Bash에서 실행하세요. kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, Git, Node.js 22, pnpm 9, 이미지 빌드용 Docker Buildx가 필요합니다. 네임스페이스 리소스를 설치하고 권한 검사에서 서비스 계정을 가장할 수 있어야 합니다.
+대상 클러스터의 kubeconfig를 준비하고 Linux 또는 WSL의 Bash에서 실행하세요. kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, curl, npm CLI용 Node.js 22가 필요합니다. 네임스페이스 리소스를 설치하고 권한 검사에서 서비스 계정을 가장할 수 있어야 합니다.
 
 ```bash
 kubectl config get-contexts
@@ -47,7 +47,7 @@ kubectl --context "$CTX" -n longhorn-system get nodes.longhorn.io
 kubectl --context "$CTX" -n metallb-system get ipaddresspools,l2advertisements
 helm version --short
 python3 -c 'import yaml'
-docker buildx version
+node --version
 ```
 
 노드가 Ready이고 네트워크와 DNS Pod가 정상인지 확인합니다. Longhorn이 복제본을 배치할 수 있고 MetalLB의 주소 풀과 광고 설정이 연결돼 있으면 다음 단계로 진행하세요. 예제는 기본 인프라 네임스페이스를 사용하므로 환경에 맞게 조정하세요.

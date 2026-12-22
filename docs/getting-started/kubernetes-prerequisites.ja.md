@@ -3,7 +3,7 @@
 既存の Kubernetes（K8s）クラスタで Minecraft Java 版のサーバーを運用する手順です。**k3s** と **MicroK8s** のどちらでも始められます。Docker ホスト 1 台で運用する場合は、[クイックスタート](quickstart.md)または [Windows のセットアップ](windows.md)をご覧ください。
 
 !!! note "mcctl 3.6.0 以降が必要"
-    Kubernetes ランタイムは mcctl **3.6.0** から利用できます。API とコンソールのイメージは、CLI と同じリリースタグ（例: [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)）からビルドします。k3s の手順をコマンド付きで確認するには [k3s ガイド](../usage/kubernetes.md) を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。
+    Kubernetes ランタイムは mcctl **3.6.0** から利用できます。**3.6.2** からは、リリースごとに API とコンソールのイメージと Helm チャートを GitHub Container Registry に公開しているため、リポジトリの取得やビルドなしでインストールできます。3.6.0 と 3.6.1 では、リリースタグからイメージをビルドしてください。k3s の手順をコマンド付きで確認するには [k3s ガイド](../usage/kubernetes.md) を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。
 
 ## 管理操作とゲーム接続の経路
 
@@ -35,7 +35,7 @@
 
 ## 3. 管理用 PC を確認する
 
-Linux または WSL の Bash で、対象クラスタの kubeconfig を使います。kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、Git、Node.js 22、pnpm 9、イメージ作成用の Docker Buildx が必要です。名前空間内にリソースを作成する権限と、検証時にサービスアカウントとして操作する権限も必要です。
+Linux または WSL の Bash で、対象クラスタの kubeconfig を使います。kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、curl、npm CLI 用の Node.js 22 が必要です。名前空間内にリソースを作成する権限と、検証時にサービスアカウントとして操作する権限も必要です。
 
 ```bash
 kubectl config get-contexts
@@ -47,7 +47,7 @@ kubectl --context "$CTX" -n longhorn-system get nodes.longhorn.io
 kubectl --context "$CTX" -n metallb-system get ipaddresspools,l2advertisements
 helm version --short
 python3 -c 'import yaml'
-docker buildx version
+node --version
 ```
 
 ノードが Ready で、ネットワークと DNS の Pod が正常に動作し、Longhorn がレプリカを配置でき、アドレスプールと広告設定が一致していれば次に進めます。例ではインフラ用の既定の名前空間を使っています。クラスタに合わせて変更してください。

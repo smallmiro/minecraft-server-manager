@@ -1,6 +1,8 @@
 name: Kubernetes images
 
 on:
+  push:
+    tags: ['v*']
   pull_request:
     branches: [develop, main]
     paths:
@@ -15,6 +17,10 @@ on:
       - 'platform/services/mcctl-api/**'
       - 'platform/services/mcctl-console/**'
   workflow_dispatch:
+    inputs:
+      version:
+        description: Publish this released version again from its tag, for example 3.6.2. Leave empty to only build.
+        required: false
 
 permissions:
   contents: read
@@ -30,15 +36,84 @@ jobs:
         include:
           - runner: ubuntu-24.04
             platform: linux/amd64
+            arch: amd64
           - runner: ubuntu-24.04-arm
             platform: linux/arm64
+            arch: arm64
     env:
       PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
       - name: Build local images
         run: bash deploy/kubernetes/images/build.sh
       - name: Check API
         run: bash deploy/kubernetes/images/check.sh api mc641/api:dev
       - name: Check console and administrator bootstrap
         run: bash deploy/kubernetes/images/check.sh console mc641/console:dev
+      - name: Save the tested images for publishing
+        if: github.ref_type == 'tag' || inputs.version
+        run: docker save mc641/api:dev mc641/console:dev | gzip > images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag' || inputs.version
+        with:
+          name: images-${{ matrix.arch }}
+          path: images.tar.gz
+          retention-days: 1
+
+  # Release tags publish the smoke-tested images of both architectures and the chart that pins them.
+  publish:
+    name: Publish images and chart to GHCR
+    needs: build
+    if: github.ref_type == 'tag' || inputs.version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+      REGISTRY: ghcr.io/smallmiro
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: images-*
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
+      - name: Push images
+        run: |
+          VERSION=${VERSION#v}
+          for arch in amd64 arm64; do
+            gunzip -c "images-$arch/images.tar.gz" | docker load
+            for app in api console; do
+              docker tag "mc641/$app:dev" "$REGISTRY/mcctl/$app:$VERSION-$arch"
+              docker push "$REGISTRY/mcctl/$app:$VERSION-$arch"
+            done
+          done
+          for app in api console; do
+            docker buildx imagetools create -t "$REGISTRY/mcctl/$app:$VERSION" \
+              --annotation "index:org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+              "$REGISTRY/mcctl/$app:$VERSION-amd64" "$REGISTRY/mcctl/$app:$VERSION-arm64"
+          done
+      - name: Push chart
+        run: |
+          VERSION=${VERSION#v}
+          values=deploy/kubernetes/chart/values.yaml
+          sed -i -e "s|mc641/api:dev|$REGISTRY/mcctl/api:$VERSION|" \
+            -e "s|mc641/console:dev|$REGISTRY/mcctl/console:$VERSION|" "$values"
+          grep -q "api: $REGISTRY/mcctl/api:$VERSION$" "$values"
+          grep -q "console: $REGISTRY/mcctl/console:$VERSION$" "$values"
+          helm package deploy/kubernetes/chart --version "$VERSION" --app-version "$VERSION"
+          echo "$TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "mcctl-$VERSION.tgz" "oci://$REGISTRY/charts"

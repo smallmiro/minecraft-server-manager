@@ -34,7 +34,7 @@
 
 ## Kubernetes
 
-이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? **mcctl 3.6.0**부터 [`v3.6.0` 릴리스](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)를 사용해 Helm으로 콘솔, 관리 API, 게임 라우터를 배포하십시오. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
+이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? Kubernetes 런타임은 **mcctl 3.6.0**부터 포함됩니다. **3.6.2**부터는 릴리스마다 Helm 차트와 이미지를 GitHub Container Registry에 발행하므로, 레포를 받거나 빌드하지 않고 Helm으로 콘솔, 관리 API, 게임 라우터를 배포할 수 있습니다. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
 
 | 시작하기 | English | 한국어 | 日本語 |
 |---|---|---|---|
