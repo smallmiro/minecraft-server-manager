@@ -20,7 +20,7 @@
 
 ## 시스템 요구 사항
 
-아래 표는 기본 Docker Compose 구성 기준입니다. 기존 클러스터를 사용하는 경우 [Kubernetes 프리뷰](#kubernetes-preview)를 참고하십시오.
+아래 표는 기본 Docker Compose 구성 기준입니다. 기존 클러스터를 사용하는 경우 [Kubernetes](#kubernetes)를 참고하십시오.
 
 | 구성 요소 | 최소 버전 | 권장 | 비고 |
 |-----------|-----------------|-------------|-------|
@@ -30,9 +30,9 @@
 | **PM2** | >= 6.0.0 | 최신 | `mcctl console init` 전에 전역 설치(`npm install -g pm2`), 콘솔 서비스를 실행 |
 | **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [WSL 2를 통한 Windows 설정(프리뷰)](docs/getting-started/windows.ko.md) |
 
-<a id="kubernetes-preview"></a>
+<a id="kubernetes"></a>
 
-## Kubernetes 프리뷰
+## Kubernetes
 
 이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? **mcctl 3.6.0**부터 [`v3.6.0` 릴리스](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)를 사용해 Helm으로 콘솔, 관리 API, 게임 라우터를 배포하십시오. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
 
@@ -388,7 +388,7 @@ mcctl stop myserver && mcctl start myserver
 | Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md) | WSL 2로 설치, LAN 접속, 설정 실패 복구 |
 | [빠른 시작](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/quickstart/) | 첫 서버 생성 |
 | [Kubernetes 사전 요구 사항](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/kubernetes-prerequisites/) | k3s 또는 MicroK8s 준비 및 아키텍처 이해 |
-| [Kubernetes 설치 및 관리](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/kubernetes/) | 프리뷰 배포, 서버 관리, 월드 마이그레이션 |
+| [Kubernetes 설치 및 관리](https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/kubernetes/) | 클러스터 배포, 서버 관리, 월드 마이그레이션 |
 | [CLI 명령](https://minecraft-server-manager.readthedocs.io/en/latest/ko/cli/commands/) | 전체 명령 참조 |
 
 ### 설정
@@ -1165,7 +1165,7 @@ cat /etc/avahi/hosts
 
 ### [3.6.0] - 2026-12-22
 
-Kubernetes 런타임 미리보기: 콘솔, 관리 API, mc-router를 k3s나 MicroK8s에서 실행하고 클러스터 API를 통해 CLI나 콘솔로 서버, 월드, 백업, 지도를 관리합니다. 기본 런타임은 계속 Docker Compose입니다. [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) · [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md)
+Kubernetes 런타임: 콘솔, 관리 API, mc-router를 k3s나 MicroK8s에서 실행하고 클러스터 API를 통해 CLI나 콘솔로 서버, 월드, 백업, 지도를 관리합니다. 기본 런타임은 계속 Docker Compose입니다. [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) · [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md)
 
 ### [3.5.0] - 2026-12-21
 

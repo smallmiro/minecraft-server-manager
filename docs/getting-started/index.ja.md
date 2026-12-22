@@ -53,7 +53,7 @@ Docker Minecraft Server Management Platform へようこそ。このガイドで
 
     **ワーカー障害からの復旧**　Pod とレプリカの実際の配置を確認してください。ノード A でゲームを再開するには、コントロールプレーンが稼働し、ノード A に Pod を配置できる空きリソースがあり、ボリュームを再接続できる必要があります。2 台だけで高可用性が保証されるわけではありません。
 
-ソースからビルドするプレビュー版については、[Kubernetes の事前準備](kubernetes-prerequisites.md)を確認してから、[クラスターへのインストールと管理](kubernetes.md)に進んでください。
+mcctl 3.6.0 以降では、[Kubernetes の事前準備](kubernetes-prerequisites.md)を確認してから、[クラスターへのインストールと管理](kubernetes.md)に進んでください。
 
 ## 主な機能
 

@@ -7,8 +7,8 @@
 아래 명령은 관리자 PC의 Bash에서 실행합니다. mcctl 3.6.0 이상을 사용하고 같은 릴리스 태그를 체크아웃합니다. `v3.6.0`에는 [실증한](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) 애플리케이션 코드가 그대로 들어 있습니다. 이 셸에서 `mcctl`은 방금 빌드한 CLI를 가리킵니다. 설치 후에도 이 터미널을 열어 두세요.
 
 ```bash
-git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
-cd mcctl-preview
+git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
+cd mcctl-k8s
 git switch --detach v3.6.0
 pnpm install --frozen-lockfile
 pnpm --filter '@minecraft-docker/mcctl...' build

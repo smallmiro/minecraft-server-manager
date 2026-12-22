@@ -284,7 +284,7 @@ Player connects → mc-router detects → Docker container starts → Player joi
 ## Kubernetes（k3s） {#kubernetes-k3s}
 
 !!! info "mcctl 3.6.0 以降が必要"
-    Kubernetes ランタイムは mcctl **3.6.0** から利用できます。それより前のバージョンが管理できるのは Docker Compose のみです。このランタイムはプレビュー版で、k3s と MicroK8s で実地テストしています。このセクションでは k3s を使います。デフォルトは引き続き Docker Compose です。
+    Kubernetes ランタイムは mcctl **3.6.0** から利用できます。それより前のバージョンが管理できるのは Docker Compose のみです。k3s と MicroK8s で実地テストしています。このセクションでは k3s を使います。デフォルトは引き続き Docker Compose です。
 
 Kubernetes では管理 API がクラスタ内で動作し、すべての `mcctl` コマンドはこの API を経由します。mc-router は Deployment として動作し、各 Minecraft サーバーはレプリカ数が 0 と 1 の間で切り替わる StatefulSet で、ワールドはそれぞれ Longhorn ボリュームに残ります。アーキテクチャとノードのサイジングについては [Kubernetes の導入前の準備](../getting-started/kubernetes-prerequisites.md) を参照してください。
 

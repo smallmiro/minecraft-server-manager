@@ -4,7 +4,7 @@ CLI tool for managing Docker Minecraft servers with mc-router.
 
 ## What's new in 3.6.0
 
-**Run mcctl on Kubernetes (preview).** Install the console, management API and mc-router on an existing k3s or MicroK8s cluster with the Helm chart from the `v3.6.0` tag. This CLI then manages servers, logs, RCON, worlds, backups and maps through the cluster API: set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY`, and run `mcctl capabilities`. Docker Compose stays the default. See the [k3s setup guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s).
+**Run mcctl on Kubernetes.** Install the console, management API and mc-router on an existing k3s or MicroK8s cluster with the Helm chart from the `v3.6.0` tag. This CLI then manages servers, logs, RCON, worlds, backups and maps through the cluster API: set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY`, and run `mcctl capabilities`. Docker Compose stays the default. See the [k3s setup guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s).
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
@@ -110,7 +110,7 @@ Docker Compose remains the default. Set `MCCTL_RUNTIME=kubernetes` on the admini
 
 ### v3.6.0 (2026-12-22)
 
-- Kubernetes runtime preview for k3s and MicroK8s: Helm chart, cluster API, console and mc-router (#1050–#1058, #1061).
+- Kubernetes runtime for k3s and MicroK8s: Helm chart, cluster API, console and mc-router (#1050–#1058, #1061).
 - `MCCTL_RUNTIME=kubernetes` sends CLI commands to the cluster API; `mcctl capabilities` shows what is supported (#1051, #1055).
 - World migration, assignments, backups, restores and BlueMap renders as Kubernetes Jobs (#1056, #1057).
 
