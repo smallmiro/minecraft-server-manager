@@ -1,12 +1,12 @@
 # Minecraft Server Manager (mcctl)
 
-> mcctl puts every Minecraft Java Edition server you host behind a single port (25565). A server starts when the first player connects and stops after it goes idle, leaving mc-router running (about 40 MB of RAM for the router alone). Servers run in Docker using itzg/minecraft-server, with itzg/mc-router for hostname routing. Manage everything from the CLI or a web console. Open source, Apache-2.0.
+> mcctl is an open-source (Apache-2.0) tool for self-hosting Minecraft Java Edition servers. It is built on Docker Compose and managed with a CLI or a web console. Small and medium deployments can run on k3s or MicroK8s, and large ones on a Kubernetes (K8s) cluster. Tailscale support is built in (preview). mcctl puts every server behind a single port (25565). A server starts when the first player connects and stops after it goes idle, leaving mc-router running (about 40 MB of RAM for the router alone). Servers run in Docker using itzg/minecraft-server, with itzg/mc-router for hostname routing.
 
 - Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. Run `npm install -g @minecraft-docker/mcctl`, `mcctl init`, `mcctl router start`, `mcctl create`, then `mcctl status` for the connection address.
 - Windows 11 22H2+ (WSL 2 preview) uses the versioned `@minecraft-docker/mcctl-wsl` launcher or the verified PowerShell ZIP from the same release. Setup provisions Docker inside WSL 2 and opens the dashboard. Minecraft and dashboard LAN access are separate options.
 - Connect by hostname: nip.io (`<server>.<host-ip>.nip.io:25565`), mDNS (`<server>.local`), or playit.gg for external access without port forwarding
-- Tailscale remote access (preview, v3.2.0): `mcctl tailscale setup` runs a Tailscale sidecar; invited friends join `<server>.<tailnet-ip>.nip.io:25565` and open the console at `https://<name>.<tailnet>.ts.net`, with nothing exposed to the internet
-- Kubernetes (mcctl 3.6.0+): run the web console, management API and mc-router on an existing k3s or MicroK8s cluster with Longhorn and MetalLB; the CLI manages it through the API with `MCCTL_RUNTIME=kubernetes`
+- Built-in Tailscale support (preview, v3.2.0): `mcctl tailscale setup` runs a Tailscale sidecar; invited friends join `<server>.<tailnet-ip>.nip.io:25565` and open the console at `https://<name>.<tailnet>.ts.net`, with nothing exposed to the internet
+- Kubernetes (mcctl 3.6.0+): run the web console, management API and mc-router on an existing cluster with Longhorn and MetalLB: k3s or MicroK8s for small and medium deployments, Kubernetes (K8s) for large ones (field-tested on k3s and MicroK8s); the CLI manages it through the API with `MCCTL_RUNTIME=kubernetes`
 - Server types: Paper, Vanilla, Forge, NeoForge, Fabric; mods and modpacks from Modrinth, CurseForge, Spiget
 - Management Console: web UI (port 5000) and REST API (port 5001). On Linux and macOS install PM2 6+ before `mcctl console init`
 - Backups: world backup to private GitHub repositories, cron-based scheduling
@@ -21,7 +21,7 @@
 
 ### What is Minecraft Server Manager (mcctl)?
 
-A free, open-source (Apache-2.0) CLI and web console for running Minecraft Java Edition servers in Docker. Each server runs in its own `itzg/minecraft-server` container, and `itzg/mc-router` puts them all behind port 25565.
+A free, open-source (Apache-2.0) tool for self-hosting Minecraft Java Edition servers. It is built on Docker Compose, and you manage everything with a CLI or a web console. For small and medium deployments it also runs on k3s or MicroK8s, and for large ones on a Kubernetes (K8s) cluster. Tailscale support is built in for private remote access (preview). Each server runs in its own `itzg/minecraft-server` container, and `itzg/mc-router` puts them all behind port 25565.
 
 ### How do I run multiple Minecraft servers on one port?
 
@@ -41,7 +41,7 @@ No. It supports Minecraft Java Edition only.
 
 ### Can friends outside my home network join without port forwarding?
 
-Yes. playit.gg tunneling gives your servers a public address without opening ports on your router. To keep them private, run mcctl's Tailscale sidecar (preview) and invite friends into your tailnet. Another VPN mesh such as ZeroTier also works.
+Yes. playit.gg tunneling gives your servers a public address without opening ports on your router. To keep them private, use mcctl's built-in Tailscale support (preview): it runs a Tailscale sidecar, and you invite friends into your tailnet. Another VPN mesh such as ZeroTier also works.
 
 ### Is there a web interface?
 
@@ -53,7 +53,7 @@ Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+.
 
 ### Can I run it on Kubernetes?
 
-Yes, from mcctl 3.6.0. The web console, management API and mc-router install on an existing k3s or MicroK8s cluster with a Helm chart. Worlds live on Longhorn volumes, and MetalLB gives mc-router a LAN address. The CLI manages the cluster through the API with `MCCTL_RUNTIME=kubernetes`. Docker Compose on one host remains the default.
+Yes, from mcctl 3.6.0. The web console, management API and mc-router install on an existing cluster with a Helm chart: k3s or MicroK8s for small and medium deployments, Kubernetes (K8s) for large ones. It is field-tested on k3s and MicroK8s. Worlds live on Longhorn volumes, and MetalLB gives mc-router a LAN address. The CLI manages the cluster through the API with `MCCTL_RUNTIME=kubernetes`. Docker Compose on one host remains the default.
 
 ### Do I need Docker Desktop on Windows?
 
