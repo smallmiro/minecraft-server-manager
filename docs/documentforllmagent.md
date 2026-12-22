@@ -1,7 +1,7 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.5.0
-> **Last Updated**: 2026-12-21
+> **Version**: 3.6.0
+> **Last Updated**: 2026-12-22
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
 ---
@@ -3218,6 +3218,13 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.6.0 (2026-12-22)
+
+- Kubernetes runtime preview for k3s and MicroK8s (requires mcctl 3.6.0 or later). The Helm chart in `deploy/kubernetes` installs mcctl-api, mcctl-console and mc-router into three namespaces (control, console, servers). `install.py` runs a preflight, `--apply` installs, and `check_access.py` verifies RBAC. Each server is a StatefulSet scaled 0↔1 by mc-router (`router.idleAfter`, default 10m); each world is a Longhorn PVC. Field-tested on k3s v1.37.4+k3s1 and MicroK8s v1.35.6 with Longhorn 1.13.1 and MetalLB 0.16.2 (#1050–#1058, #1061).
+- Remote CLI: `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` (HTTPS, or HTTP on loopback) and `MCCTL_API_KEY` route `create`, `start`, `stop`, `restart`, `status`, `logs`, `exec`/`rcon`, `config`, `hostnames`, `delete --yes`, `world`, `migrate cluster`, `backup` and `audit` through the API. `mcctl capabilities` lists supported features. `up`, `down`, `router`, `start --all` and `console init/user` are not available on Kubernetes (#1051, #1055).
+- Kubernetes world migration (`stage.py`, `mcctl migrate cluster`), exclusive assignments (`mcctl world assign/release`), backups, checksum-verified restores and BlueMap renders as Jobs (#1056, #1057).
+- Docs: k3s cluster setup and mcctl connection in the Start & Stop guide (`usage/server-management/#kubernetes-k3s`), Kubernetes guides under Getting Started, full Korean and Japanese guides (#1074, #1077, #1080, #1083, #1086).
+
 ### Version 3.5.0 (2026-12-21)
 
 - Player connection audit log: `player.join` and `player.leave` record connections with the actor `player:<name>`, session length (`joinedAt`, `durationSeconds`) and leave cause. Filter with `mcctl audit list --action player.join` or in the console Audit Log (#1036).
@@ -3792,4 +3799,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.5.0.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.6.0.*

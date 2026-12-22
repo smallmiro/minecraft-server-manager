@@ -88,7 +88,7 @@ Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a 
 Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
 ```powershell
-$Version = '3.5.0'
+$Version = '3.6.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1150,6 +1150,10 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.6.0] - 2026-12-22
+
+Kubernetes runtime preview: run the console, management API and mc-router on k3s or MicroK8s, and manage servers, worlds, backups and maps from the CLI or console through the cluster API. Docker Compose stays the default. [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) · [Install and manage](docs/getting-started/kubernetes.md)
 
 ### [3.5.0] - 2026-12-21
 

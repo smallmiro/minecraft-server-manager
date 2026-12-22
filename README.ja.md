@@ -92,7 +92,7 @@
 [番号付きの Windows ターミナルプレビューリリース](https://github.com/smallmiro/minecraft-server-manager/releases)を選択し、インストールとメンテナンスには同じバージョンを使用してください。Windows に Node.js 18 以降がインストールされている状態で、PowerShell で以下のコマンドを実行します。新規セットアップでは、インストーラーが Ubuntu WSL 2 ディストリビューション `minecraft-os` を作成します。
 
 ```powershell
-$Version = '3.5.0'
+$Version = '3.6.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 変更履歴
+
+### [3.6.0] - 2026-12-22
+
+Kubernetes ランタイムのプレビュー: コンソール、管理 API、mc-router を k3s または MicroK8s で実行し、クラスタ API を通じて CLI やコンソールからサーバー、ワールド、バックアップ、マップを管理できます。デフォルトのランタイムは引き続き Docker Compose です。[Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) · [導入と管理](docs/getting-started/kubernetes.ja.md)
 
 ### [3.5.0] - 2026-12-21
 
