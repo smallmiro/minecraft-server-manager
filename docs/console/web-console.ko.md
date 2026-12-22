@@ -193,8 +193,8 @@ v2.28.0부터 대시보드 최상단에 플랫폼 상태를 요약하는 상태 
 - 현재 상태(예: `Running`, `Exited`), 헬스(예: `Healthy`, `Unhealthy`, 컨테이너에 헬스 체크가 없으면 `Unknown`), 서버 유형, Minecraft 버전을 나타내는 칩과, 실시간 연결 복구 중에 표시되는 **Reconnecting** 칩
 - 호스트명(복사 버튼과 추가 호스트명 수 포함)과 가동 시간(Uptime)
 - 중지된 서버에는 **Start**, 실행 중인 서버에는 **Stop**과 **Restart** 버튼
-- **⋮** 메뉴의 **Delete Server**. 확인 다이얼로그에서 서버 이름을 직접 입력해야 하며, 삭제는 되돌릴 수 없습니다. 실행 중인 서버는 중지된 뒤 제거됩니다. 다이얼로그에서 월드 처리 방식도 선택합니다. 기본값인 **Keep the world (move to worlds/)** 는 서버 내부 월드를 `worlds/`로 옮기고(이미 `worlds/`에 있는 월드는 할당만 해제), **Delete the world inside the server too** 는 서버 내부 월드까지 삭제합니다. `worlds/`의 월드는 삭제되지 않습니다. 삭제가 실패하면(예: `worlds/<이름> already exists`) 아무것도 삭제되지 않으며 오류가 화면에 표시됩니다
-- 삭제 다이얼로그에는 선택 입력인 **Sudo Password** 필드가 있으며, `/etc/avahi/hosts`에서 서버의 `<이름>.local` 항목을 지울 때 사용합니다. sudo가 비밀번호를 묻지 않는 호스트에서는 비워 두세요. 비밀번호는 이 요청에만 사용되고 다이얼로그를 닫으면 지워집니다. 호스트명 항목이나 일부 파일을 지우지 못하면 다이얼로그가 **Server deleted**로 바뀌어 경고를 보여주며, **Close**를 누르면 서버 목록으로 돌아갑니다
+- **⋮** 메뉴의 **Delete Server**. 확인 다이얼로그에서 서버 이름을 직접 입력해야 하며, 삭제는 되돌릴 수 없습니다. 실행 중인 서버는 중지된 뒤 제거됩니다. 다이얼로그에서 월드 처리 방식도 선택합니다. 기본값인 **Keep the world (move to worlds/)** 는 서버 내부 월드를 `worlds/`로 옮기고(이미 `worlds/`에 있는 월드는 할당만 해제), **Delete the world inside the server too** 는 서버 내부 월드까지 삭제합니다. `worlds/`의 월드는 삭제되지 않습니다. 삭제가 실패하면(예: `worlds/<name> already exists`) 아무것도 삭제되지 않으며 오류가 화면에 표시됩니다
+- 삭제 다이얼로그에는 선택 입력인 **Sudo Password** 필드가 있으며, `/etc/avahi/hosts`에서 서버의 `<name>.local` 항목을 지울 때 사용합니다. sudo가 비밀번호를 묻지 않는 호스트에서는 비워 두세요. 비밀번호는 이 요청에만 사용되고 다이얼로그를 닫으면 지워집니다. 호스트명 항목이나 일부 파일을 지우지 못하면 다이얼로그가 **Server deleted**로 바뀌어 경고를 보여주며, **Close**를 누르면 서버 목록으로 돌아갑니다
 
 #### 탐색 탭
 
@@ -237,7 +237,7 @@ Overview 탭의 핵심은 **Console** 패널로, 서버의 실시간 로그 출�
 - **명령어 입력** -- 콘솔 하단의 `>` 프롬프트 뒤에 명령어(예: `say Hello!`, `gamemode creative Player1`, `time set day`)를 입력하고 Enter를 누르거나 **Send**를 클릭하면 RCON으로 실행됩니다. 입력 필드 아래의 칩(`/list`, `/tps`, `/save-all`, `/say`, `/whitelist list`)을 누르면 해당 명령어가 입력 필드에 들어갑니다. 명령어에 대한 RCON 응답은 표시되지 않으며, 콘솔에는 서버가 로그에 기록한 내용만 보입니다. 서버가 실행 중이 아니거나 로그 스트림이 연결 중 또는 재연결 중이면 입력 필드가 비활성화되고, 그 이유가 아래에 표시됩니다. 요청이 실패하면 오류가 입력 필드 아래에 표시됩니다.
 - **도구 모음** -- 패널 헤더에 **Jump to latest**(위로 스크롤했을 때 표시), **Download logs**(콘솔에 있는 로그 줄을 `<server>-console.log`로 저장), **Clear console (screen only)**, **Expand console**이 있습니다.
 - **자동 스크롤** -- 맨 아래에 있는 동안 콘솔은 새 로그 항목을 따라갑니다. 위로 스크롤하면 이전 로그를 읽을 수 있고, **Jump to latest**로 다시 내려갑니다.
-- **확장 콘솔** -- **Expand console**을 누르면 전체 화면 **Console - `<서버>`** 다이얼로그가 열립니다. 로그 레벨 필터(**ALL**, **INFO**, **WARN**, **ERROR**), **Auto-scroll** 및 **Hide RCON** 체크박스, 로그 지우기 버튼, 연결이 끊겼을 때의 **Reconnect** 버튼, **Quick** 명령 버튼(`say`, `give`, `tp`, `gamemode`), 그리고 **Enter command...** 입력창과 **Send** 버튼이 제공됩니다. 입력창에서 위/아래 화살표 키로 다이얼로그에서 보낸 명령어를 다시 불러올 수 있습니다. 이 다이얼로그도 RCON 응답은 표시하지 않습니다.
+- **확장 콘솔** -- **Expand console**을 누르면 전체 화면 **Console - `<server>`** 다이얼로그가 열립니다. 로그 레벨 필터(**ALL**, **INFO**, **WARN**, **ERROR**), **Auto-scroll** 및 **Hide RCON** 체크박스, 로그 지우기 버튼, 연결이 끊겼을 때의 **Reconnect** 버튼, **Quick** 명령 버튼(`say`, `give`, `tp`, `gamemode`), 그리고 **Enter command...** 입력창과 **Send** 버튼이 제공됩니다. 입력창에서 위/아래 화살표 키로 다이얼로그에서 보낸 명령어를 다시 불러올 수 있습니다. 이 다이얼로그도 RCON 응답은 표시하지 않습니다.
 
 !!! tip "콘솔 명령어"
     콘솔은 모든 표준 Minecraft 서버 명령어를 지원합니다. 명령어 앞에 `/`를 붙일 필요 없이, 명령어 이름과 인수를 직접 입력하면 됩니다 (예: `whitelist add Player1`).
@@ -706,7 +706,7 @@ Backups 페이지에서 월드 백업, 자동 백업 스케줄, 서버 구성 �
 
 #### 수동 백업
 
-페이지 헤더의 **Push Backup** 버튼을 클릭하면 모든 월드를 구성된 Git 리포지토리로 즉시 수동 백업합니다. 다이얼로그에서 선택 사항인 **Commit Message**(`Backup <날짜>`로 미리 채워짐)를 입력한 뒤 **Push**를 클릭합니다.
+페이지 헤더의 **Push Backup** 버튼을 클릭하면 모든 월드를 구성된 Git 리포지토리로 즉시 수동 백업합니다. 다이얼로그에서 선택 사항인 **Commit Message**(`Backup <date>`로 미리 채워짐)를 입력한 뒤 **Push**를 클릭합니다.
 
 마지막 백업에 있던 월드가 사라졌으면 푸시가 중단되므로, 실수로 지운 월드가 백업에서 빠지지 않습니다. 일부러 지운 월드라면 **Push**를 누르기 전에 **Remove worlds I deleted on purpose from the backup**을 체크하세요(`mcctl backup push --allow-missing`과 같습니다).
 

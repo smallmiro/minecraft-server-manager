@@ -216,7 +216,7 @@ mcctl stop myserver && mcctl start myserver
 `mcctl init`은 `.env`에 무작위 24자 `RCON_PASSWORD`를 씁니다. 2.32.0 이전에 만든 설치에는 아직 `changeme`가 남아 있을 수 있으니 바꾸세요:
 
 ```bash
-RCON_PASSWORD=매우-안전한-비밀번호-여기에
+RCON_PASSWORD=your-very-secure-password-here
 ```
 
 서버는 컨테이너가 만들어질 때 `servers/global.env`를 통해 이 값을 받으므로 서버마다 컨테이너를 다시 만듭니다:

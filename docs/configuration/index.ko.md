@@ -14,7 +14,7 @@ mcctl config myserver
 mcctl config myserver MOTD
 
 # 설정 변경
-mcctl config myserver MOTD "내 서버에 오신 것을 환영합니다!"
+mcctl config myserver MOTD "Welcome to my server!"
 mcctl config myserver MAX_PLAYERS 50
 mcctl config myserver MEMORY 8G
 

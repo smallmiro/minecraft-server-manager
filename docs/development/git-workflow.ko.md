@@ -126,7 +126,7 @@ Codex는 `.agents/skills/`와 `.codex/agents/`를 사용합니다. `$work`는 �
 
 ## Semantic Versioning {#semantic-versioning}
 
-[Semantic Versioning 2.0.0](https://semver.org/)을 따릅니다. npm 패키지 다섯 개(`@minecraft-docker/shared`, `mod-source-modrinth`, `mcctl`, `mcctl-api`, `mcctl-console`)와 루트 `package.json`은 같은 버전을 씁니다.
+[Semantic Versioning 2.0.0](https://semver.org/)을 따릅니다. npm 패키지 6개(`@minecraft-docker/shared`, `mod-source-modrinth`, `mcctl`, `mcctl-api`, `mcctl-console`, `mcctl-wsl`)와 루트 `package.json`은 같은 버전을 씁니다.
 
 | 자리 | 올리는 경우 | 예시 |
 |------|-------------|------|
@@ -141,18 +141,39 @@ MAJOR를 올리면 MINOR와 PATCH를 0으로, MINOR를 올리면 PATCH를 0으�
 릴리즈는 메인테이너가 수행하며, 보통 `release-manager` 에이전트로 진행합니다.
 
 1. **브랜치**: `develop`에서 `release/<version>`을 만듭니다.
-2. **준비**: `chore(release): bump version to v<version>` 커밋 하나에서 루트와 패키지 다섯 개의 `package.json` 버전을 올리고, `CHANGELOG.md`에 새 버전을 추가해 `platform/services/cli/CHANGELOG.md`로 복사하고, `platform/services/cli/README.md`의 Changelog 섹션(npm 페이지에 표시됨)을 갱신하고, 필요하면 `README.md`와 `docs/documentforllmagent.md`도 갱신합니다.
+2. **준비**: 하나의 `chore(release): bump version to v<version>` 커밋에서 루트와 6개 패키지의 모든 `package.json` 파일 버전을 올리고, `CHANGELOG.md`에 해당 버전을 추가하여 `platform/services/cli/CHANGELOG.md`에 복사하고, `platform/services/cli/README.md`의 Changelog 섹션(npm 페이지에 표시됨)을 업데이트하며, 필요에 따라 `README.md`와 `docs/documentforllmagent.md`를 업데이트합니다.
 
-    bump 커밋 전에 열려 있는 Dependabot docker PR을 머지하고 `node scripts/pin-images.mjs <version>`을 실행합니다. 레지스트리만 조회하여 `image-pins.json`에 있는 모든 이미지의 digest와 플랫폼을 갱신하고, 릴리즈 노트용 표를 출력합니다. 이미지에 `linux/arm64`나 `linux/amd64`가 없거나, `platform/docker/bluemap/Dockerfile`의 `FROM` 줄에 digest가 없거나 레지스트리보다 뒤처지면 종료 코드 1로 끝나며, 이때는 릴리즈를 보류합니다. 갱신된 `image-pins.json`은 bump 커밋에 포함하고 표는 릴리즈 노트에 붙입니다.
-3. **머지와 태그**: 릴리즈 브랜치를 `develop`에 머지한 뒤 annotated 태그를 만들어 푸시합니다.
+    `platform/services/cli/README.md`의 변경 로그뿐 아니라 첫 부분의 “What's new” 섹션도 업데이트합니다. 제목, Windows 런처 예시, 릴리즈 링크를 새 패키지 버전에 맞춥니다. 태그를 만들기 전에 `platform/services/cli`에서 `npm pack --ignore-scripts`를 실행하고 tarball 안의 `package/README.md`를 검사합니다. 게시 후 [공개 npm 페이지](https://www.npmjs.com/package/@minecraft-docker/mcctl)에서 버전과 첫 번째 제목을 확인합니다.
+
+    버전 올림 커밋 전에 열려 있는 Dependabot docker PR을 모두 병합한 다음 `node scripts/pin-images.mjs <version>`을 실행합니다. 이 스크립트는 레지스트리만 읽어 `image-pins.json`에 있는 모든 이미지의 다이제스트와 플랫폼을 업데이트하고 릴리즈 노트용 표를 출력합니다. 이미지에 `linux/arm64` 또는 `linux/amd64`가 없거나, `platform/docker/bluemap/Dockerfile`의 `FROM` 줄에 다이제스트가 없거나 레지스트리보다 오래된 다이제스트가 있으면 종료 코드 1로 종료합니다. 이 경우 릴리즈를 보류합니다. 업데이트된 `image-pins.json`을 버전 올림 커밋에 포함하고 표를 릴리즈 노트에 붙여 넣습니다.
+3. **병합 및 태그**: 릴리즈 브랜치를 `develop`에 병합한 다음 주석 태그(annotated tag)를 생성하고 푸시합니다.
 
     ```bash
     git tag -a v2.30.0 -m "Release v2.30.0"
     git push origin v2.30.0
     ```
 
-4. **CI**: `v*` 태그가 `.github/workflows/release.yml`을 실행합니다. 워크스페이스를 빌드하고, 패키지 다섯 개를 npm에 발행하고, GitHub Release를 만들고, MkDocs 사이트를 GitHub Pages에 배포합니다.
-5. **확인**: 다섯 패키지 모두 `npm view <package> version`이 새 버전인지 확인합니다. CI가 커밋 목록으로 릴리즈 노트를 만들기 때문에, 직접 정리한 노트는 CI가 끝난 뒤에 적용합니다(`gh release edit v<version> --notes-file ...`).
+4. **CI**: `v*` 태그가 `.github/workflows/release.yml`을 트리거하며, 이 워크플로는 워크스페이스를 빌드하고, 5개의 게스트 패키지와 Windows 런처를 npm에 게시하고, GitHub Release를 생성하고, MkDocs 사이트를 GitHub Pages에 배포합니다.
+5. **확인**: 6개 패키지 모두에 대해 `npm view <package> version`이 새 버전을 반환하는지 확인합니다. CI는 커밋 목록에서 릴리즈 노트를 생성하므로, 정리한 노트는 CI가 완료된 후에만 적용합니다(`gh release edit v<version> --notes-file ...`).
+
+### 릴리즈를 Read the Docs에 반영하기
+
+[기본 문서 사이트](https://minecraft-server-manager.readthedocs.io/)는 `main`에서 빌드한 `latest`를 엽니다. `stable`은 릴리즈 태그를 따릅니다. GitHub Pages 작업은 별도로 `gh-pages`를 갱신합니다.
+
+1. 숫자 버전의 릴리즈가 공개되면 성공한 릴리즈 실행의 커밋과 태그 커밋이 같은지 확인합니다. `develop`에 새 커밋이 생겼더라도 태그 커밋에서 시작합니다. 예를 들어 v3.4.0을 반영하려면 작업 트리가 깨끗한 상태에서 다음 명령을 실행합니다.
+
+    ```bash
+    git fetch origin main --tags
+    git rev-parse 'v3.4.0^{commit}'
+    git switch -c release/3.4.0-main v3.4.0
+    git merge --no-ff --no-commit origin/main
+    git diff --cached HEAD
+    ```
+
+2. 태그와의 차이를 검토합니다. `main`에서 이미 승인된 문서 수정 사항은 유지하고, 중복된 메뉴와 번역을 정리합니다. 애플리케이션 코드가 태그와 달라지면 중단합니다. `mkdocs build --strict`를 실행하고 세 언어의 Windows 안내를 모두 확인합니다. 검토가 끝난 머지가 남아 있으면 커밋합니다.
+3. 브랜치를 푸시하고 `main`을 대상으로 PR을 엽니다. CLI JSON 테스트를 포함한 CI가 통과해야 합니다. 릴리즈 이력을 보존하려면 머지 커밋을 사용합니다. `main`에만 있는 가이드 수정 사항은 리뷰를 거친 PR로 `develop`에도 반영합니다.
+4. [Read the Docs 빌드 목록](https://app.readthedocs.org/projects/minecraft-server-manager/builds/)에서 성공한 `latest` 빌드가 머지된 `main` 커밋을, `stable`이 릴리즈 커밋을 가리키는지 확인합니다. 새 브라우저에서 기본 사이트를 엽니다. 두 버전 모두 `/en/<version>/` 아래의 `getting-started/windows/`, `ko/getting-started/windows/`, `ja/getting-started/windows/`에서 npm 명령, ZIP 체크섬 검증 방법, 시작 명령을 확인합니다. 릴리즈 PR에 두 빌드 링크와 커밋 ID를 기록합니다.
+5. 이전 빌드가 표시되면 버전 연결 설정과 웹훅을 확인하고 해당 커밋으로 다시 빌드합니다. 내용 수정은 리뷰를 거친 PR로 반영하고 다시 검증합니다. 릴리즈 태그와 배포한 npm 패키지는 그대로 둡니다.
 
 ### 의존성 업데이트
 

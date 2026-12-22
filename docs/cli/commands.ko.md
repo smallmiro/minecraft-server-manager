@@ -515,7 +515,7 @@ mcctl create [name] [options]
 |--------|-------|-------------|
 | `--type` | `-t` | 서버 타입 (기본값 `PAPER`): PAPER, VANILLA, FORGE, NEOFORGE, FABRIC, SPIGOT, BUKKIT, PURPUR, QUILT, LEAF, FOLIA, PUFFERFISH, MODRINTH, AUTO_CURSEFORGE |
 | `--version` | `-v` | 마인크래프트 버전: `-v 1.21.1`, `--version 1.21.1` 또는 `--version=1.21.1` (기본값 `LATEST`, 모드팩 타입은 모드팩의 버전 사용) |
-| `--seed` | `-s` | 월드 생성 시드. 음수 시드도 됩니다(`-s -123`). `--seed=<값>`은 어떤 값이든 받습니다 |
+| `--seed` | `-s` | 월드 생성 시드. 음수 시드도 됩니다(`-s -123`). `--seed=<value>`는 어떤 값이든 받습니다 |
 | `--world-url` | `-u` | ZIP URL에서 월드 다운로드 |
 | `--world` | `-w` | worlds/ 디렉토리의 기존 월드 사용 |
 | `--modpack <slug>` | | 모드팩 slug. `-t MODRINTH` 또는 `-t AUTO_CURSEFORGE`에서 필수 |
@@ -532,7 +532,7 @@ mcctl create [name] [options]
 새 서버는 메모리 4G(모드팩 타입은 6G)와 `VERSION`에 맞는 `itzg/minecraft-server` 태그로 만들어집니다. 예를 들어 1.16.5는 `java8`, 1.21.1은 `java21`이고, `LATEST`, `-v` 없는 모드팩, 스냅샷은 `java25`입니다([Java 버전과 이미지 태그](../configuration/server-types.ko.md#java-버전과-이미지-태그) 참고). 대화형 `mcctl create`는 메모리를 묻고, 생성 후에는 `mcctl config <name> MEMORY <size>`로 바꿉니다. 모드팩에 대한 자세한 내용은 [모드팩](../mods-and-plugins/modpacks.ko.md)에 있습니다.
 
 !!! info "create가 쓰는 파일"
-    `mcctl create`는 `servers/<이름>/server.yaml`을 쓰고, 그 파일에서 `config.env`, `docker-compose.yml`, `servers/compose.yml` 항목을 만듭니다([서버 정의](../configuration/server-yaml.md)). 서버가 만들어지기 전에 실패하면 아무것도 남기지 않으므로 같은 명령을 다시 실행하면 됩니다. 서버는 만들어졌지만 시작하지 못하면 서버는 그대로 두고 원인과 함께 종료 코드 1로 끝납니다. `mcctl start <이름>`으로 시작하세요.
+    `mcctl create`는 `servers/<name>/server.yaml`을 쓰고, 그 파일에서 `config.env`, `docker-compose.yml`, `servers/compose.yml` 항목을 만듭니다([서버 정의](../configuration/server-yaml.md)). 서버가 만들어지기 전에 실패하면 아무것도 남기지 않으므로 같은 명령을 다시 실행하면 됩니다. 서버는 만들어졌지만 시작하지 못하면 서버는 그대로 두고 원인과 함께 종료 코드 1로 끝납니다. `mcctl start <이름>`으로 시작하세요.
 
 !!! info "월드 하나는 서버 하나"
     다른 서버가 이미 사용 중인 월드는 `--world`(그리고 새 서버의 기본 월드 `<name>`)로 지정할 수 없습니다. [월드 할당 규칙](#world-assignment-rules)을 참고하세요.
@@ -1057,7 +1057,7 @@ mcctl server-backup <server> [options]
 
 ```bash
 # 메시지와 함께 백업
-mcctl server-backup survival -m "업그레이드 전"
+mcctl server-backup survival -m "Before upgrade"
 
 # 모든 백업 목록
 mcctl server-backup survival --list
@@ -1304,7 +1304,7 @@ mcctl ban <server> ip <action> [ip] [reason]
 mcctl ban survival list
 
 # 사유와 함께 플레이어 밴
-mcctl ban survival add Griefer "스폰 지역 그리핑"
+mcctl ban survival add Griefer "Griefing spawn area"
 
 # 플레이어 밴 해제
 mcctl ban survival remove Griefer
@@ -1313,7 +1313,7 @@ mcctl ban survival remove Griefer
 mcctl ban survival ip list
 
 # IP 밴
-mcctl ban survival ip add 192.168.1.100 "스팸"
+mcctl ban survival ip add 192.168.1.100 "Spam"
 ```
 
 **출력 예시 (list):**
@@ -1342,7 +1342,7 @@ mcctl kick <server> <player> [reason]
 mcctl kick myserver Steve
 
 # 사유와 함께 강퇴
-mcctl kick myserver Steve "AFK 너무 오래됨"
+mcctl kick myserver Steve "AFK too long"
 ```
 
 ---
@@ -1468,7 +1468,7 @@ mcctl world new [name] [options]
 
 | 옵션 | 단축 | 설명 |
 |--------|-------|-------------|
-| `--seed` | `-s` | 월드 생성 시드. 음수 시드도 됩니다(`-s -123`). `--seed=<값>`은 어떤 값이든 받습니다 |
+| `--seed` | `-s` | 월드 생성 시드. 음수 시드도 됩니다(`-s -123`). `--seed=<value>`는 어떤 값이든 받습니다 |
 | `--server` | | 월드를 할당할 서버 (`LEVEL`을 설정하고, 시드가 있으면 `SEED`도 설정). 서버가 중지되어 있어야 함 |
 | `--no-start` | | 대화형 모드: 서버 시작 여부를 묻지 않고, 시작하지도 않음 |
 | `--json` | | 결과를 JSON으로 출력 |
@@ -1813,7 +1813,7 @@ mcctl backup push [options]
 
 === "CLI 모드"
     ```bash
-    mcctl backup push -m "서버 업그레이드 전"
+    mcctl backup push -m "Before server upgrade"
     ```
 
 ---
@@ -1883,7 +1883,7 @@ mcctl backup restore [commit] [--force]
 | `commit` | 커밋 해시 (선택사항, 제공하지 않으면 목록 표시) |
 | `--force` | 확인을 묻지 않습니다 |
 
-모든 서버가 중지되어 있어야 합니다. 결과는 그 커밋과 정확히 같고, `worlds/.locks`는 남으며, 교체된 데이터는 `backups/restore-previous/<시각>/`에 남습니다. [백업 가이드](../advanced/backup.md#백업에서-복원)를 참조하세요.
+모든 서버가 중지되어 있어야 합니다. 결과는 그 커밋과 정확히 같고, `worlds/.locks`는 남으며, 교체된 데이터는 `backups/restore-previous/<timestamp>/`에 남습니다. [백업 가이드](../advanced/backup.md#백업에서-복원)를 참조하세요.
 
 **예제:**
 
@@ -2183,11 +2183,11 @@ mcctl migrate worlds [options]
 
 ### mcctl migrate spec
 
-서버를 정의 파일 `servers/<이름>/server.yaml`로 가져오고, 그 파일에서 만드는 파일(`config.env`, `docker-compose.yml`, `servers/compose.yml` 항목)을 씁니다. [서버 정의](../configuration/server-yaml.md)를 참고하세요.
+서버를 정의 파일 `servers/<name>/server.yaml`로 가져오고, 그 파일에서 만드는 파일(`config.env`, `docker-compose.yml`, `servers/compose.yml` 항목)을 씁니다. [서버 정의](../configuration/server-yaml.md)를 참고하세요.
 
 ```bash
-mcctl migrate spec <서버> [옵션]
-mcctl migrate spec --all [옵션]
+mcctl migrate spec <server> [options]
+mcctl migrate spec --all [options]
 ```
 
 **옵션:**

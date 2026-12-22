@@ -606,7 +606,7 @@ flowchart TD
 mcctl create survival -t PAPER -v 1.21.1
 
 # 설정
-mcctl config survival MOTD "서바이벌 서버 - 행운을 빕니다!"
+mcctl config survival MOTD "Survival Server - Good luck!"
 mcctl config survival DIFFICULTY hard
 mcctl config survival MODE survival
 mcctl config survival USE_AIKAR_FLAGS true

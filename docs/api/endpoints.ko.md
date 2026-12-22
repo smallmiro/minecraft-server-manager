@@ -2364,7 +2364,7 @@ auth key는 절대 반환하지 않습니다. **오류:** `500`, `503`.
 | 필드 | 설명 |
 |------|------|
 | `status` | 위 `agent`와 같은 사이드카 상태 |
-| `consoleUrl` | `https://<MagicDNS 이름>` |
+| `consoleUrl` | `https://<MagicDNS name>` |
 | `hostIps` | 동기화 후의 `HOST_IPS`(사이드카의 tailnet IP가 추가됨) |
 | `rerendered`, `failed` | 파일을 다시 렌더링한 서버, 실패한 서버(`reason` 포함) |
 | `recreateNeeded` | 라우터 호스트명에 사이드카 주소가 없는 실행 중 서버. 자동으로 재생성하지 않으므로 `mcctl stop <name> && mcctl start <name>`을 실행해야 합니다 |

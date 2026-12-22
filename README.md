@@ -1,5 +1,7 @@
 # Docker Minecraft Server Manager
 
+**English** · [한국어](README.ko.md) · [日本語](README.ja.md)
+
 [![npm version](https://img.shields.io/npm/v/@minecraft-docker/mcctl)](https://www.npmjs.com/package/@minecraft-docker/mcctl)
 [![npm downloads](https://img.shields.io/npm/dm/@minecraft-docker/mcctl)](https://www.npmjs.com/package/@minecraft-docker/mcctl)
 [![GitHub issues](https://img.shields.io/github/issues/smallmiro/minecraft-server-manager)](https://github.com/smallmiro/minecraft-server-manager/issues)
@@ -32,10 +34,10 @@ The table below covers the default Docker Compose setup. For an existing cluster
 
 Already running **k3s or MicroK8s**? Use the [tested source revision](https://github.com/smallmiro/minecraft-server-manager/tree/cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
 
-| Get started | English | 한국어 |
-|---|---|---|
-| 1. Check RBAC, Longhorn and MetalLB | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) |
-| 2. Deploy and run your first server | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) |
+| Get started | English | 한국어 | 日本語 |
+|---|---|---|---|
+| 1. Check RBAC, Longhorn and MetalLB | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) | [事前準備と構成図](docs/getting-started/kubernetes-prerequisites.ja.md) |
+| 2. Deploy and run your first server | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) | [導入と管理](docs/getting-started/kubernetes.ja.md) |
 
 <details>
 <summary>How administrators and players reach the cluster</summary>
