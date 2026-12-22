@@ -118,4 +118,5 @@ jobs:
           grep -q "console: $REGISTRY/mcctl/console:$VERSION$" "$values"
           helm package deploy/kubernetes/chart --version "$VERSION" --app-version "$VERSION"
           echo "$TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-          helm push "mcctl-$VERSION.tgz" "oci://$REGISTRY/charts"
+          for try in 1 2 3 4 5; do helm push "mcctl-$VERSION.tgz" "oci://$REGISTRY/charts" && exit 0; sleep $((try * 10)); done
+          exit 1
