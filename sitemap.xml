@@ -545,6 +545,14 @@
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/troubleshooting/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/usage/kubernetes/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/usage/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/usage/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/usage/kubernetes/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/usage/server-management/</loc>
         <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
@@ -1097,6 +1105,14 @@
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/troubleshooting/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ko/usage/kubernetes/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/usage/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/usage/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/usage/kubernetes/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/usage/server-management/</loc>
         <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
@@ -1647,6 +1663,14 @@
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/troubleshooting/"/>
+    </url>
+    <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ja/usage/kubernetes/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/usage/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/usage/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/usage/kubernetes/"/>
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/usage/server-management/</loc>

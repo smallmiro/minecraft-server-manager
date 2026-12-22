@@ -11,10 +11,10 @@
         <link rel="canonical" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes-prerequisites/">
       
       
-        <link rel="prev" href="../quickstart/">
+        <link rel="prev" href="../../advanced/upgrade-runbook/">
       
       
-        <link rel="next" href="../kubernetes/">
+        <link rel="next" href="../../usage/kubernetes/">
       
       
         
@@ -255,12 +255,10 @@
   
   
   
-    
-  
   
     
     
-      <li class="md-tabs__item md-tabs__item--active">
+      <li class="md-tabs__item">
         <a href="../../" class="md-tabs__link">
           
   
@@ -279,6 +277,8 @@
   
   
   
+    
+  
   
     
     
@@ -286,10 +286,12 @@
   
   
   
+    
+  
   
     
     
-      <li class="md-tabs__item">
+      <li class="md-tabs__item md-tabs__item--active">
         <a href="../../usage/server-management/" class="md-tabs__link">
           
   
@@ -416,8 +418,6 @@
       
   
   
-    
-  
   
   
     
@@ -435,27 +435,20 @@
       
         
       
-        
-      
-        
-      
     
     
     
-      
-        
-        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -477,13 +470,13 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_1">
             <span class="md-nav__icon md-icon"></span>
             
@@ -608,153 +601,6 @@
 
               
             
-              
-                
-  
-  
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes の事前準備（k3s、MicroK8s）
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes の事前準備（k3s、MicroK8s）
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="目次">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      目次
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#管理操作とゲーム接続の経路" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        管理操作とゲーム接続の経路
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#1-ディストリビューションを選ぶ" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. ディストリビューションを選ぶ
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#2-ストレージとゲーム接続先を準備する" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. ストレージとゲーム接続先を準備する
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-管理用-pc-を確認する" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. 管理用 PC を確認する
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes への導入と管理
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -766,10 +612,14 @@
       
   
   
+    
+  
   
   
     
     
+      
+        
       
         
       
@@ -789,16 +639,19 @@
     
     
       
+        
+        
+      
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -820,13 +673,13 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_2">
             <span class="md-nav__icon md-icon"></span>
             
@@ -860,10 +713,13 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
@@ -889,7 +745,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_2_1" id="__nav_2_1_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -1001,10 +857,13 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
@@ -1030,7 +889,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -1222,10 +1081,13 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
@@ -1251,7 +1113,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_2_3" id="__nav_2_3_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -1381,17 +1243,20 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
         
           
-          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="">
             
   
   
@@ -1507,10 +1372,13 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
@@ -1536,7 +1404,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_2_5" id="__nav_2_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -1598,6 +1466,254 @@
     
   
     アップグレード手順
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Kubernetes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes の事前準備（k3s、MicroK8s）
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes の事前準備（k3s、MicroK8s）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目次">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目次
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#管理操作とゲーム接続の経路" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        管理操作とゲーム接続の経路
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-ディストリビューションを選ぶ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. ディストリビューションを選ぶ
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-ストレージとゲーム接続先を準備する" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. ストレージとゲーム接続先を準備する
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-管理用-pc-を確認する" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 管理用 PC を確認する
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    k3s ガイド
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes への導入と管理
   
 
     
@@ -2588,8 +2704,8 @@
 <h1 id="k3s-と-microk8s-の導入前の準備">k3s と MicroK8s の導入前の準備<a class="headerlink" href="#k3s-と-microk8s-の導入前の準備" title="Permanent link">&para;</a></h1>
 <p>既存の Kubernetes（K8s）クラスタで Minecraft Java 版のサーバーを運用する手順です。<strong>k3s</strong> と <strong>MicroK8s</strong> のどちらでも始められます。Docker ホスト 1 台で運用する場合は、<a href="../quickstart/">クイックスタート</a>または <a href="../windows/">Windows のセットアップ</a>をご覧ください。</p>
 <div class="admonition note">
-<p class="admonition-title">mcctl 3.6.0 以降が必要（プレビュー）</p>
-<p>Kubernetes ランタイムは mcctl <strong>3.6.0</strong> から利用できます。API とコンソールのイメージは、CLI と同じリリースタグ（例: <a href="https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0"><code>v3.6.0</code></a>）からビルドします。k3s の手順をコマンド付きで確認するには <a href="../../usage/server-management/#kubernetes-k3s">Kubernetes (k3s)</a> を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。</p>
+<p class="admonition-title">mcctl 3.6.0 以降が必要</p>
+<p>Kubernetes ランタイムは mcctl <strong>3.6.0</strong> から利用できます。API とコンソールのイメージは、CLI と同じリリースタグ（例: <a href="https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0"><code>v3.6.0</code></a>）からビルドします。k3s の手順をコマンド付きで確認するには <a href="../../usage/kubernetes/">k3s ガイド</a> を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。</p>
 </div>
 <h2 id="管理操作とゲーム接続の経路">管理操作とゲーム接続の経路<a class="headerlink" href="#管理操作とゲーム接続の経路" title="Permanent link">&para;</a></h2>
 <p><img alt="ブラウザーからは mcctl-console を経由して mcctl-api に、プレイヤーからは mc-router を経由してゲームサーバーに接続します。" src="../../../assets/images/kubernetes-architecture.png" /></p>
