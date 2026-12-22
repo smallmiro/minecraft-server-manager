@@ -11,8 +11,12 @@ import yaml
 CHART = Path(__file__).resolve().parent / "chart"
 
 
-def defaults():
-    return yaml.safe_load((CHART / "values.yaml").read_text())
+def defaults(chart=CHART, version=None):
+    if Path(chart).is_dir():
+        return yaml.safe_load((Path(chart) / "values.yaml").read_text())
+    if not version:
+        raise ValueError("Pass --version with a published chart")
+    return yaml.safe_load(subprocess.check_output(["helm", "show", "values", chart, "--version", version], text=True))
 
 
 def merge(base, overrides):
@@ -60,11 +64,13 @@ def credentials(v, initialized):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--context", required=True)
+    parser.add_argument("--chart", default=str(CHART), help="Chart directory or oci:// reference")
+    parser.add_argument("--version", help="Chart version, required with an oci:// reference")
     parser.add_argument("-f", "--values", required=True, type=Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--initialized", action="store_true", help="Existing console DB, bootstrap secret removed")
     args = parser.parse_args()
-    v = defaults()
+    v = defaults(args.chart, args.version)
     merge(v, yaml.safe_load(args.values.read_text()) or {})
     n, m = v["namespaces"], v["management"]
     origins(m["apiUrl"], m["consoleUrl"], m["ingress"])
@@ -74,7 +80,8 @@ def main():
         return subprocess.run(["kubectl", "--context", args.context, *cmd], input=stdin,
                               capture_output=True, text=True, check=True).stdout.strip()
 
-    release = ["mcctl", str(CHART), "--namespace", n["control"], "--values", str(args.values)]
+    chart = [args.chart, *(["--version", args.version] if args.version else [])]
+    release = ["mcctl", *chart, "--namespace", n["control"], "--values", str(args.values)]
     manifests = subprocess.check_output(["helm", "template", *release], text=True)
     print("Checking", args.context, n, v["storage"]["className"], v["router"]["address"])
     kubectl("get", "storageclass", v["storage"]["className"], "-o", "name")
