@@ -92,7 +92,7 @@
 [番号付きの Windows ターミナルプレビューリリース](https://github.com/smallmiro/minecraft-server-manager/releases)を選択し、インストールとメンテナンスには同じバージョンを使用してください。Windows に Node.js 18 以降がインストールされている状態で、PowerShell で以下のコマンドを実行します。新規セットアップでは、インストーラーが Ubuntu WSL 2 ディストリビューション `minecraft-os` を作成します。
 
 ```powershell
-$Version = '3.6.0'
+$Version = '3.6.1'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 変更履歴
+
+### [3.6.1] - 2026-12-22
+
+Kubernetes ランタイムのプレビュー表記を外し、Kubernetes のドキュメントをガイドの下に移して k3s ガイドを新設し、ランディングページで紹介するようにしました。ドキュメントのみの変更です。[k3s ガイド](docs/usage/kubernetes.ja.md)
 
 ### [3.6.0] - 2026-12-22
 
