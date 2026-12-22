@@ -1,6 +1,6 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.6.0
+> **Version**: 3.6.1
 > **Last Updated**: 2026-12-22
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
@@ -3218,6 +3218,10 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.6.1 (2026-12-22)
+
+- Documentation only. The Kubernetes runtime is no longer labeled preview; it is available from mcctl 3.6.0 (#1090). The landing page introduces it with an FAQ entry (#1092).
+
 ### Version 3.6.0 (2026-12-22)
 
 - Kubernetes runtime for k3s and MicroK8s (requires mcctl 3.6.0 or later). The Helm chart in `deploy/kubernetes` installs mcctl-api, mcctl-console and mc-router into three namespaces (control, console, servers). `install.py` runs a preflight, `--apply` installs, and `check_access.py` verifies RBAC. Each server is a StatefulSet scaled 0↔1 by mc-router (`router.idleAfter`, default 10m); each world is a Longhorn PVC. Field-tested on k3s v1.37.4+k3s1 and MicroK8s v1.35.6 with Longhorn 1.13.1 and MetalLB 0.16.2 (#1050–#1058, #1061).
@@ -3799,4 +3803,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.6.0.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.6.1.*

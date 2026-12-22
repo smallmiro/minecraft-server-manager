@@ -92,7 +92,7 @@
 [버전 번호가 있는 Windows 터미널 프리뷰 릴리즈](https://github.com/smallmiro/minecraft-server-manager/releases)를 선택하고 설치와 유지 관리에 같은 버전을 사용하십시오. Windows에 Node.js 18 이상이 설치되어 있다면 PowerShell에서 다음 명령을 실행하십시오. 새로 설치하는 경우 설치 프로그램이 Ubuntu WSL 2 배포판 `minecraft-os`를 생성합니다.
 
 ```powershell
-$Version = '3.6.0'
+$Version = '3.6.1'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 변경 로그
+
+### [3.6.1] - 2026-12-22
+
+Kubernetes 런타임의 미리보기 표기를 해제하고 랜딩 페이지에 소개를 추가했습니다. 문서만 바뀌었습니다. [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s)
 
 ### [3.6.0] - 2026-12-22
 
