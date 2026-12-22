@@ -83,6 +83,7 @@
         "World backup to private GitHub repositories with cron scheduling",
         "External access without port forwarding through playit.gg",
         "Private remote access for invited friends through a Tailscale sidecar (preview)",
+        "Kubernetes runtime for k3s and MicroK8s with Longhorn and MetalLB (mcctl 3.6.0+)",
         "Audit logs stored in SQLite"
       ]
     },
@@ -153,6 +154,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The Windows 11 22H2+ preview requires hardware virtualization and an administrator account. Players need Minecraft Java Edition."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run it on Kubernetes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, from mcctl 3.6.0. The web console, management API and mc-router install on an existing k3s or MicroK8s cluster with a Helm chart. Worlds live on Longhorn volumes, and MetalLB gives mc-router a LAN address. The CLI manages the cluster through the API with MCCTL_RUNTIME=kubernetes. Docker Compose on one host remains the default."
           }
         },
         {
@@ -1117,6 +1126,58 @@ modded               <span class="g">running</span>      healthy    modded.local
           <ul><li><span class="v">:5001</span> mcctl-api</li><li><span class="g">:5000</span> mcctl-console</li></ul>
         </div>
       </div>
+
+      <!-- Kubernetes (#1092) -->
+      <div class="tsx" id="kubernetes">
+        <span class="eyebrow">v3.6.0 · Kubernetes</span>
+        <h3><span class="en">Outgrow one machine? Run the same setup on k3s.</span><span class="ko">한 대로 부족해지면, 같은 구성을 k3s에서.</span><span class="ja">1 台で足りなくなったら、同じ構成を k3s で。</span></h3>
+        <p class="sub"><span class="en">From mcctl 3.6.0, the web console, management API and mc-router also run on an existing k3s or MicroK8s cluster. Each server becomes a StatefulSet that mc-router scales between zero and one replica, and each world stays on its own Longhorn volume, replicated across nodes. After a worker fails, the game can be recovered on a surviving node.</span><span class="ko">mcctl 3.6.0부터 웹 콘솔, 관리 API, mc-router를 기존 k3s나 MicroK8s 클러스터에서도 실행할 수 있습니다. 서버마다 StatefulSet이 되어 mc-router가 복제본을 0과 1 사이에서 조절하고, 월드는 노드 사이에 복제되는 서버별 Longhorn 볼륨에 남습니다. 워커 노드가 멈춰도 남은 노드에서 게임을 복구할 수 있습니다.</span><span class="ja">mcctl 3.6.0 からは、Web コンソール、管理 API、mc-router を既存の k3s または MicroK8s クラスターでも動かせます。サーバーごとに StatefulSet となり、mc-router がレプリカを 0 と 1 の間で切り替えます。ワールドはノード間で複製されるサーバーごとの Longhorn ボリュームに残ります。ワーカーノードが止まっても、残ったノードでゲームを復旧できます。</span></p>
+        <div class="cmp">
+          <div><b>Docker Compose</b> — <span class="en">one host, the default. <code>mcctl up</code> starts everything.</span><span class="ko">호스트 한 대, 기본 구성. <code>mcctl up</code>으로 전부 시작합니다.</span><span class="ja">ホスト 1 台、デフォルトの構成。<code>mcctl up</code> ですべて起動します。</span></div>
+          <div><b>Kubernetes</b> — <span class="en">k3s or MicroK8s with Longhorn and MetalLB. The same <code>mcctl</code> commands go through the cluster API.</span><span class="ko">Longhorn·MetalLB를 갖춘 k3s 또는 MicroK8s. 같은 <code>mcctl</code> 명령이 클러스터 API를 거칩니다.</span><span class="ja">Longhorn と MetalLB を備えた k3s または MicroK8s。同じ <code>mcctl</code> コマンドがクラスター API を通ります。</span></div>
+        </div>
+        <div class="tsx-grid">
+          <div>
+            <h4><span class="en">Prepare the cluster</span><span class="ko">클러스터 준비</span><span class="ja">クラスターを準備する</span></h4>
+            <ol class="steps">
+              <li><code>curl -sfL https://get.k3s.io | sh -s - server --disable=servicelb</code><p><span class="en">Install k3s on the first node, then join the other nodes with its token.</span><span class="ko">첫 노드에 k3s를 설치하고, 나머지 노드는 그 토큰으로 참여시킵니다.</span><span class="ja">最初のノードに k3s をインストールし、残りのノードはそのトークンで参加させます。</span></p></li>
+              <li><code>helm install longhorn … · helm install metallb …</code><p><span class="en">Longhorn keeps each world on a replicated volume. MetalLB gives mc-router one LAN address.</span><span class="ko">Longhorn은 월드를 복제된 볼륨에 보관하고, MetalLB는 mc-router에 LAN 주소 하나를 줍니다.</span><span class="ja">Longhorn はワールドを複製されたボリュームに保存し、MetalLB は mc-router に LAN アドレスをひとつ割り当てます。</span></p></li>
+              <li><code>python3 install.py --context k3s -f site.yaml --apply</code><p><span class="en">Install the console, API and mc-router from the <code>v3.6.0</code> tag.</span><span class="ko"><code>v3.6.0</code> 태그에서 콘솔, API, mc-router를 설치합니다.</span><span class="ja"><code>v3.6.0</code> タグからコンソール、API、mc-router をインストールします。</span></p></li>
+            </ol>
+          </div>
+          <div>
+            <h4><span class="en">Manage from your PC</span><span class="ko">내 PC에서 관리</span><span class="ja">自分の PC から管理する</span></h4>
+            <ol class="steps cont">
+              <li><code>export MCCTL_RUNTIME=kubernetes</code><p><span class="en">Point mcctl at the cluster with <code>MCCTL_API_URL</code> and <code>MCCTL_API_KEY</code>, then run <code>mcctl capabilities</code>.</span><span class="ko"><code>MCCTL_API_URL</code>과 <code>MCCTL_API_KEY</code>로 mcctl이 클러스터를 가리키게 한 뒤 <code>mcctl capabilities</code>를 실행합니다.</span><span class="ja"><code>MCCTL_API_URL</code> と <code>MCCTL_API_KEY</code> で mcctl の接続先をクラスターにし、<code>mcctl capabilities</code> を実行します。</span></p></li>
+              <li><code>mcctl create survival --type VANILLA --version 1.21.1</code><p><span class="en">Create, start and stop servers with the usual commands or from the web console.</span><span class="ko">평소 명령이나 웹 콘솔로 서버를 만들고 시작·정지합니다.</span><span class="ja">いつものコマンドか Web コンソールで、サーバーを作成・起動・停止します。</span></p></li>
+              <li><code>survival.games.example.org</code><p><span class="en">Players join through the MetalLB address. mc-router starts the server and scales it back to zero when idle.</span><span class="ko">플레이어는 MetalLB 주소로 접속합니다. mc-router가 서버를 시작하고, 유휴 상태가 되면 다시 0으로 줄입니다.</span><span class="ja">プレイヤーは MetalLB のアドレスから接続します。mc-router がサーバーを起動し、アイドルになれば 0 に戻します。</span></p></li>
+            </ol>
+          </div>
+          <div class="tunnel" aria-label="Connection path on Kubernetes">
+            <div class="tnode friend"><b><span class="en">Player</span><span class="ko">플레이어</span><span class="ja">プレイヤー</span></b><span class="v">survival.games.example.org</span></div>
+            <div class="tline" aria-hidden="true"></div>
+            <div class="tnode"><b>MetalLB</b><span><span class="en">LAN address · :25565</span><span class="ko">LAN 주소 · :25565</span><span class="ja">LAN アドレス · :25565</span></span></div>
+            <div class="tline" aria-hidden="true"></div>
+            <div class="home">
+              <span class="lbl"><span class="en">k3s cluster</span><span class="ko">k3s 클러스터</span><span class="ja">k3s クラスター</span></span>
+              <div class="tnode"><b>mc-router</b><span class="g">:25565</span></div>
+              <div class="tline" aria-hidden="true"></div>
+              <div class="tnode"><b>mc-survival</b><span>StatefulSet 0 ↔ 1</span></div>
+              <div class="tline" aria-hidden="true"></div>
+              <div class="tnode"><b>Longhorn</b><span><span class="en">world volume · replicated</span><span class="ko">월드 볼륨 · 복제</span><span class="ja">ワールドボリューム · 複製</span></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="ext-note"><span class="en">Field-tested on two-node k3s and MicroK8s clusters with Longhorn and MetalLB, including powering off a worker. Docker Compose on one host remains the default and the simplest way to start. Host commands such as <code>mcctl up</code> and <code>mcctl router</code> stay Compose-only.</span><span class="ko">Longhorn과 MetalLB를 갖춘 노드 두 대짜리 k3s·MicroK8s 클러스터에서 워커 전원 차단까지 실증했습니다. 기본 구성이자 가장 쉬운 시작은 여전히 호스트 한 대의 Docker Compose입니다. <code>mcctl up</code>, <code>mcctl router</code> 같은 호스트 명령은 Compose에서만 씁니다.</span><span class="ja">Longhorn と MetalLB を備えた 2 ノードの k3s・MicroK8s クラスターで、ワーカーの電源断まで実地テストしました。デフォルトで最も手軽な構成は、引き続き 1 台のホストでの Docker Compose です。<code>mcctl up</code> や <code>mcctl router</code> などのホスト向けコマンドは Compose 専用です。</span></p>
+        <div class="links">
+          <a class="btn ghost en" href="https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s">k3s setup guide <svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="btn ghost ko" href="https://minecraft-server-manager.readthedocs.io/en/latest/ko/usage/server-management/#kubernetes-k3s">k3s 구성 가이드 <svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="btn ghost ja" href="https://minecraft-server-manager.readthedocs.io/en/latest/ja/usage/server-management/#kubernetes-k3s">k3s 構築ガイド <svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="btn ghost en" href="https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/">Install and manage on Kubernetes <svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="btn ghost ko" href="https://minecraft-server-manager.readthedocs.io/en/latest/ko/getting-started/kubernetes/">Kubernetes 설치 및 관리 <svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="btn ghost ja" href="https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/kubernetes/">Kubernetes への導入と管理 <svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1344,6 +1405,10 @@ modded               <span class="g">running</span>      healthy    modded.local
         <details>
           <summary><span class="en">What do I need to run it?</span><span class="ko">실행하려면 무엇이 필요한가요?</span><span class="ja">動かすには何が必要ですか?</span></summary>
           <p><span class="en">Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The Windows 11 22H2+ preview requires hardware virtualization and an administrator account. Players need Minecraft Java Edition.</span><span class="ko">Linux와 macOS에서는 Node.js 18 이상, Docker Engine 24 이상, Docker Compose 2.20 이상이 필요합니다. Windows 11 프리뷰는 22H2 이상에서 하드웨어 가상화를 켜고 관리자 계정으로 설치하세요. 플레이어는 마인크래프트 자바 에디션이 필요합니다.</span><span class="ja">Linux と macOS では Node.js 18 以上、Docker Engine 24 以上、Docker Compose 2.20 以上が必要です。Windows 11 プレビューでは 22H2 以降でハードウェア仮想化を有効にし、管理者アカウントで導入してください。プレイヤーには Minecraft Java 版が必要です。</span></p>
+        </details>
+        <details>
+          <summary><span class="en">Can I run it on Kubernetes?</span><span class="ko">Kubernetes에서도 실행할 수 있나요?</span><span class="ja">Kubernetes でも動かせますか?</span></summary>
+          <p><span class="en">Yes, from mcctl 3.6.0. The web console, management API and mc-router install on an existing k3s or MicroK8s cluster with a Helm chart. Worlds live on Longhorn volumes, and MetalLB gives mc-router a LAN address. The CLI manages the cluster through the API with <code>MCCTL_RUNTIME=kubernetes</code>. Docker Compose on one host remains the default.</span><span class="ko">네, mcctl 3.6.0부터 가능합니다. 웹 콘솔, 관리 API, mc-router를 Helm 차트로 기존 k3s나 MicroK8s 클러스터에 설치합니다. 월드는 Longhorn 볼륨에 저장되고, MetalLB가 mc-router에 LAN 주소를 줍니다. CLI는 <code>MCCTL_RUNTIME=kubernetes</code>로 API를 통해 클러스터를 관리합니다. 기본 구성은 여전히 호스트 한 대의 Docker Compose입니다.</span><span class="ja">はい、mcctl 3.6.0 から対応しています。Web コンソール、管理 API、mc-router を Helm チャートで既存の k3s または MicroK8s クラスターにインストールします。ワールドは Longhorn ボリュームに保存され、MetalLB が mc-router に LAN アドレスを割り当てます。CLI は <code>MCCTL_RUNTIME=kubernetes</code> で API を通じてクラスターを管理します。デフォルトは引き続き 1 台のホストでの Docker Compose です。</span></p>
         </details>
         <details>
           <summary><span class="en">Do I need Docker Desktop on Windows?</span><span class="ko">Windows에서 Docker Desktop이 필요한가요?</span><span class="ja">Windows で Docker Desktop は必要ですか?</span></summary>

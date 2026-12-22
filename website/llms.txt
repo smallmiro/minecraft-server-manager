@@ -6,6 +6,7 @@
 - Windows 11 22H2+ (WSL 2 preview) uses the versioned `@minecraft-docker/mcctl-wsl` launcher or the verified PowerShell ZIP from the same release. Setup provisions Docker inside WSL 2 and opens the dashboard. Minecraft and dashboard LAN access are separate options.
 - Connect by hostname: nip.io (`<server>.<host-ip>.nip.io:25565`), mDNS (`<server>.local`), or playit.gg for external access without port forwarding
 - Tailscale remote access (preview, v3.2.0): `mcctl tailscale setup` runs a Tailscale sidecar; invited friends join `<server>.<tailnet-ip>.nip.io:25565` and open the console at `https://<name>.<tailnet>.ts.net`, with nothing exposed to the internet
+- Kubernetes (mcctl 3.6.0+): run the web console, management API and mc-router on an existing k3s or MicroK8s cluster with Longhorn and MetalLB; the CLI manages it through the API with `MCCTL_RUNTIME=kubernetes`
 - Server types: Paper, Vanilla, Forge, NeoForge, Fabric; mods and modpacks from Modrinth, CurseForge, Spiget
 - Management Console: web UI (port 5000) and REST API (port 5001). On Linux and macOS install PM2 6+ before `mcctl console init`
 - Backups: world backup to private GitHub repositories, cron-based scheduling
@@ -50,6 +51,10 @@ Yes. On Linux and macOS, install PM2 6+ with `npm install -g pm2` before running
 
 Linux and macOS require Node.js 18+, Docker Engine 24+ and Docker Compose 2.20+. The Windows 11 22H2+ preview requires hardware virtualization and an administrator account. Players need Minecraft Java Edition.
 
+### Can I run it on Kubernetes?
+
+Yes, from mcctl 3.6.0. The web console, management API and mc-router install on an existing k3s or MicroK8s cluster with a Helm chart. Worlds live on Longhorn volumes, and MetalLB gives mc-router a LAN address. The CLI manages the cluster through the API with `MCCTL_RUNTIME=kubernetes`. Docker Compose on one host remains the default.
+
 ### Do I need Docker Desktop on Windows?
 
 No. The Windows 11 preview sets up Docker Engine inside WSL 2. Use Windows PowerShell 5.1 with the versioned npm launcher (Node.js 18+) or verify the PowerShell ZIP against SHA256SUMS to install without Windows Node.js.
@@ -72,6 +77,8 @@ mcctl can push worlds to a private GitHub repository, and backups can run on a c
 - [Console Setup Guide](https://minecraft-server-manager.readthedocs.io/en/latest/console/setup-guide/): install the web console and REST API
 - [External Access](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/external-access/): playit.gg tunneling
 - [Tailscale Sidecar](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended): private remote access through a Tailscale sidecar (preview)
+- [Kubernetes (k3s)](https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s): set up a k3s cluster and connect mcctl (3.6.0+)
+- [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/): Helm install, migration, backups and upgrades
 - [REST API](https://minecraft-server-manager.readthedocs.io/en/latest/api/): API reference
 - [Troubleshooting](https://minecraft-server-manager.readthedocs.io/en/latest/troubleshooting/)
 
