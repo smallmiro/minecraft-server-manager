@@ -16,16 +16,20 @@ Docker Minecraft Server Management Platform へようこそ。このガイドで
 
 ## アーキテクチャの概要
 
-![プレイヤーはポート 25565 の mc-router を経由して Paper または Vanilla に接続します。各サーバーはワールドを個別に保存し、管理者は mcctl でサーバーを管理します。](../assets/images/compose-architecture.png)
+[![mc-router がプレイヤーを Paper または Vanilla に接続します。ホストの CLI とオプションの PM2 サービスが Docker コンテナを管理します。](../assets/images/compose-runtime.png)](../assets/images/compose-runtime.png)
 
-**接続とルーティング**　既定の Docker Compose 構成では、プレイヤーは Minecraft Java 版でホスト名を入力します。次のどちらのアドレスも TCP 25565 の `mc-router` に接続します。ルーターは指定されたサーバーだけを起動し、一定時間プレイヤーがいなければ停止できます。
+**単一ホストの Docker Compose 構成** · [構成図を原寸で開く](../assets/images/compose-runtime.png)
+
+**ゲーム接続**　どちらのホスト名も同じホストを指します。TCP 25565 で接続を受けた `mc-router` は、Minecraft のハンドシェイクに含まれるホスト名を Docker の `mc-router.host` ラベルと照合し、`minecraft-net` 経由で該当するコンテナに接続を転送します。 自動スケーリングが有効な場合、接続時に該当するサーバーを起動し、プレイヤーがいない状態が設定時間続くと停止します。
 
 | プレイヤーが入力するアドレス | コンテナ | ゲームサーバー |
 |---|---|---|
 | `myserver.192.168.1.100.nip.io:25565` | `mc-myserver` | Paper 1.21.1 |
 | `creative.192.168.1.100.nip.io:25565` | `mc-creative` | Vanilla 1.20.4 |
 
-**サーバーとストレージ**　各コンテナは別々のワールドを使います。サーバーを停止してもワールドのデータはホストに残ります。点線は管理者が `mcctl` CLI または Web コンソールからコンテナを管理する経路です。プレイヤーはルーター経由で接続します。
+**管理**　ホスト上の `mcctl` CLI は Docker Compose を直接操作します。オプションの Web コンソールを使う場合、ブラウザーは `mcctl-console` のポート 5000 に接続し、コンソールは `mcctl-api` のポート 5001 を呼び出します。どちらのサービスもホスト上で PM2 が実行します。
+
+**ストレージ**　各サーバーは固有の `servers/<name>/data` をコンテナの `/data` にマウントします。既定の構成では、全サーバーがホストの `worlds/` を `/worlds` にマウントして共有します。各サーバーの `LEVEL` で使用するワールドのフォルダー `worlds/<LEVEL>` を指定します。コンテナを停止してもファイルはホストに残ります。
 
 ## 主な機能
 
