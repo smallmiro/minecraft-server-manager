@@ -3,7 +3,7 @@
 Use this path if you want to run Minecraft Java servers on an existing Kubernetes (K8s) cluster. You can start with either **k3s** or **MicroK8s**. For a single Docker host, follow [Quick Start](quickstart.md) or [Windows setup](windows.md).
 
 !!! note "Requires mcctl 3.6.0 or later"
-    The Kubernetes runtime ships with mcctl **3.6.0**. Build the API and console images from the release tag that matches your CLI, such as [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0). For step-by-step k3s commands, see [Kubernetes (k3s)](../usage/server-management.md#kubernetes-k3s). The Windows installer sets up Docker Compose. Cluster installation and node enrollment are operator tasks.
+    The Kubernetes runtime ships with mcctl **3.6.0**. Build the API and console images from the release tag that matches your CLI, such as [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0). For step-by-step k3s commands, see [the k3s guide](../usage/kubernetes.md). The Windows installer sets up Docker Compose. Cluster installation and node enrollment are operator tasks.
 
 ## How requests reach a world
 

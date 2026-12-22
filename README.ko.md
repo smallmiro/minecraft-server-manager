@@ -40,7 +40,7 @@
 |---|---|---|---|
 | 1. RBAC, Longhorn, MetalLB 확인 | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) | [事前準備と構成図](docs/getting-started/kubernetes-prerequisites.ja.md) |
 | 2. 배포 및 첫 서버 실행 | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) | [導入と管理](docs/getting-started/kubernetes.ja.md) |
-| k3s 클러스터 구성과 mcctl 연결 | [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) |
+| k3s 클러스터 구성과 mcctl 연결 | [k3s guide](docs/usage/kubernetes.md) | [k3s 가이드](docs/usage/kubernetes.ko.md) | [k3s ガイド](docs/usage/kubernetes.ja.md) |
 
 <details>
 <summary>관리자와 플레이어가 클러스터에 접근하는 방식</summary>

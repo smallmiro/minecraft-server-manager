@@ -3,7 +3,7 @@
 Minecraft Java 서버를 기존 Kubernetes(K8s) 클러스터에서 운영하려면 **k3s**와 **MicroK8s** 중 하나를 선택하세요. Docker 호스트 한 대에서 시작하려면 [빠른 시작](quickstart.md)이나 [Windows 설치](windows.md)를 참고하세요.
 
 !!! note "mcctl 3.6.0 이상 필요"
-    Kubernetes 런타임은 mcctl **3.6.0**부터 포함됩니다. API·콘솔 이미지는 CLI와 같은 릴리스 태그(예: [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0))에서 빌드합니다. k3s 명령을 단계별로 보려면 [Kubernetes (k3s)](../usage/server-management.ko.md#kubernetes-k3s)를 참고하세요. Windows 설치 프로그램은 Docker Compose 환경을 구성합니다. 클러스터 설치와 노드 가입은 운영자가 진행합니다.
+    Kubernetes 런타임은 mcctl **3.6.0**부터 포함됩니다. API·콘솔 이미지는 CLI와 같은 릴리스 태그(예: [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0))에서 빌드합니다. k3s 명령을 단계별로 보려면 [k3s 가이드](../usage/kubernetes.ko.md)를 참고하세요. Windows 설치 프로그램은 Docker Compose 환경을 구성합니다. 클러스터 설치와 노드 가입은 운영자가 진행합니다.
 
 ## 관리 요청과 게임 접속 경로
 
