@@ -31,6 +31,30 @@ Docker Minecraft Server Management Platform へようこそ。このガイドで
 
 **ストレージ**　各サーバーは固有の `servers/<name>/data` をコンテナの `/data` にマウントします。既定の構成では、全サーバーがホストの `worlds/` を `/worlds` にマウントして共有します。各サーバーの `LEVEL` で使用するワールドのフォルダー `worlds/<LEVEL>` を指定します。コンテナを停止してもファイルはホストに残ります。
 
+## k3s と MicroK8s のクラスター構成 {#kubernetes-clusters}
+
+クラスターには **k3s** と **MicroK8s** のどちらかを選びます。どちらの構成でも、プレイヤーは MetalLB が `mc-router` Service に割り当てた仮想 IP（VIP）の TCP ポート 25565 に接続します。ルーターはホスト名でゲームサーバーを選びます。CLI と Web コンソールはどちらも `mcctl-api` を介してサーバーを管理します。
+
+=== "単一ノード"
+
+    [![ノード A でコントロールプレーン、ルーター、管理サービス、Minecraft Pod を実行し、Longhorn のレプリカを 1 つ保存します。](../assets/images/kubernetes-single-node.png)](../assets/images/kubernetes-single-node.png)
+
+    [構成図を原寸で開く](../assets/images/kubernetes-single-node.png)
+
+    1 台でインストールを試す場合に適しています。ノード A でコントロールプレーンとすべてのワークロードを実行します。この例ではワールドボリュームのレプリカがこのノードにしかないため、ノードが停止するとゲームにもワールドデータにもアクセスできなくなります。
+
+=== "マルチノード（2 台の例）"
+
+    [![ノード A のルーターがノード B の Minecraft Pod に接続を転送します。各ノードに同じワールドボリュームのレプリカを 1 つずつ保存します。](../assets/images/kubernetes-multi-node.png)](../assets/images/kubernetes-multi-node.png)
+
+    [構成図を原寸で開く](../assets/images/kubernetes-multi-node.png)
+
+    この例ではノード A でコントロールプレーン、ルーター、管理サービスを実行します。ノード B では StatefulSet が管理する Minecraft Pod が 1 つ動作します。Longhorn は同じワールドボリュームのレプリカを各ノードに 1 つずつ保存します。稼働するゲームサーバーは 1 台です。
+
+    **ワーカー障害からの復旧**　Pod とレプリカの実際の配置を確認してください。ノード A でゲームを再開するには、コントロールプレーンが稼働し、ノード A に Pod を配置できる空きリソースがあり、ボリュームを再接続できる必要があります。2 台だけで高可用性が保証されるわけではありません。
+
+ソースからビルドするプレビュー版については、[Kubernetes の事前準備](kubernetes-prerequisites.md)を確認してから、[クラスターへのインストールと管理](kubernetes.md)に進んでください。
+
 ## 主な機能
 
 ### nip.io によるホスト名ベースのルーティング
