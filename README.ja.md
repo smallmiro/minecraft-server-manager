@@ -40,7 +40,7 @@
 |---|---|---|---|
 | 1. RBAC、Longhorn、MetalLB を確認 | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) | [事前準備と構成図](docs/getting-started/kubernetes-prerequisites.ja.md) |
 | 2. デプロイして最初のサーバーを実行 | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) | [導入と管理](docs/getting-started/kubernetes.ja.md) |
-| k3s クラスタの構築と mcctl の接続 | [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) |
+| k3s クラスタの構築と mcctl の接続 | [k3s guide](docs/usage/kubernetes.md) | [k3s 가이드](docs/usage/kubernetes.ko.md) | [k3s ガイド](docs/usage/kubernetes.ja.md) |
 
 <details>
 <summary>管理者とプレイヤーがクラスターにアクセスする仕組み</summary>
@@ -92,7 +92,7 @@
 [番号付きの Windows ターミナルプレビューリリース](https://github.com/smallmiro/minecraft-server-manager/releases)を選択し、インストールとメンテナンスには同じバージョンを使用してください。Windows に Node.js 18 以降がインストールされている状態で、PowerShell で以下のコマンドを実行します。新規セットアップでは、インストーラーが Ubuntu WSL 2 ディストリビューション `minecraft-os` を作成します。
 
 ```powershell
-$Version = '3.6.0'
+$Version = '3.6.1'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 変更履歴
+
+### [3.6.1] - 2026-12-22
+
+Kubernetes ランタイムのプレビュー表記を外し、Kubernetes のドキュメントをガイドの下に移して k3s ガイドを新設し、ランディングページで紹介するようにしました。ドキュメントのみの変更です。[k3s ガイド](docs/usage/kubernetes.ja.md)
 
 ### [3.6.0] - 2026-12-22
 

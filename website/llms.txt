@@ -77,7 +77,7 @@ mcctl can push worlds to a private GitHub repository, and backups can run on a c
 - [Console Setup Guide](https://minecraft-server-manager.readthedocs.io/en/latest/console/setup-guide/): install the web console and REST API
 - [External Access](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/external-access/): playit.gg tunneling
 - [Tailscale Sidecar](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended): private remote access through a Tailscale sidecar (preview)
-- [Kubernetes (k3s)](https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s): set up a k3s cluster and connect mcctl (3.6.0+)
+- [k3s guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/kubernetes/): set up a k3s cluster and connect mcctl (3.6.0+)
 - [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/): Helm install, migration, backups and upgrades
 - [REST API](https://minecraft-server-manager.readthedocs.io/en/latest/api/): API reference
 - [Troubleshooting](https://minecraft-server-manager.readthedocs.io/en/latest/troubleshooting/)

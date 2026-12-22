@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-22
+
+> **Upgrade notes.** Documentation-only release. The CLI, API, console and container images behave as in 3.6.0. `mcctl update` installs it; no `mcctl upgrade` step is needed.
+
+### Changed
+
+- The Kubernetes runtime for k3s and MicroK8s is no longer labeled preview. The guides, READMEs and npm README describe it as available from mcctl 3.6.0 (#1090).
+
+### Documentation
+
+- Read the Docs lists the Kubernetes pages under **Guides → Kubernetes**: prerequisites, a new k3s guide (cluster setup, connecting mcctl and the commands that differ from Docker Compose) and installation and management. The k3s content moves out of Start & Stop, which keeps a short pointer (#1097).
+- The landing page introduces the Kubernetes runtime with a k3s setup outline, the connection path and an FAQ entry (#1092).
+
 ## [3.6.0] - 2026-12-22
 
 > **Upgrade notes.** Docker Compose installations need no changes. Run `mcctl update`, then `mcctl upgrade` as usual. The Kubernetes runtime is opt-in and requires mcctl 3.6.0 or later for the CLI, API and console images.
