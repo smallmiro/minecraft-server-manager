@@ -2,8 +2,8 @@
 
 既存の Kubernetes（K8s）クラスタで Minecraft Java 版のサーバーを運用する手順です。**k3s** と **MicroK8s** のどちらでも始められます。Docker ホスト 1 台で運用する場合は、[クイックスタート](quickstart.md)または [Windows のセットアップ](windows.md)をご覧ください。
 
-!!! note "ソースからビルドするプレビュー版"
-    [動作確認済みのコミット](https://github.com/smallmiro/minecraft-server-manager/tree/cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb)から CLI、API、コンソールをビルドします。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。
+!!! note "mcctl 3.6.0 以降が必要（プレビュー）"
+    Kubernetes ランタイムは mcctl **3.6.0** から利用できます。API とコンソールのイメージは、CLI と同じリリースタグ（例: [`v3.6.0`](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)）からビルドします。k3s の手順をコマンド付きで確認するには [Kubernetes (k3s)](../usage/server-management.md#kubernetes-k3s) を参照してください。Windows インストーラーは Docker Compose 環境を構築します。クラスタの構築とノードの参加は管理者が行ってください。
 
 ## 管理操作とゲーム接続の経路
 

@@ -34,12 +34,13 @@
 
 ## Kubernetes プレビュー
 
-すでに **k3s または MicroK8s** を運用している場合は、[検証済みのソースリビジョン](https://github.com/smallmiro/minecraft-server-manager/tree/cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb)を使用して、コンソール、管理 API、ゲームルーターを Helm でデプロイできます。CLI は管理者 PC で実行します。プレイヤーは TCP 25565 の 1 つのアドレスに接続します。ルーターはホスト名に応じて要求されたサーバーを起動し、Pod が停止してもワールドは Longhorn に保持されます。
+すでに **k3s または MicroK8s** を運用している場合は、**mcctl 3.6.0** 以降では、[`v3.6.0` リリース](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)を使用して、コンソール、管理 API、ゲームルーターを Helm でデプロイできます。CLI は管理者 PC で実行します。プレイヤーは TCP 25565 の 1 つのアドレスに接続します。ルーターはホスト名に応じて要求されたサーバーを起動し、Pod が停止してもワールドは Longhorn に保持されます。
 
 | はじめに | English | 한국어 | 日本語 |
 |---|---|---|---|
 | 1. RBAC、Longhorn、MetalLB を確認 | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) | [事前準備と構成図](docs/getting-started/kubernetes-prerequisites.ja.md) |
 | 2. デプロイして最初のサーバーを実行 | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) | [導入と管理](docs/getting-started/kubernetes.ja.md) |
+| k3s クラスタの構築と mcctl の接続 | [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) |
 
 <details>
 <summary>管理者とプレイヤーがクラスターにアクセスする仕組み</summary>

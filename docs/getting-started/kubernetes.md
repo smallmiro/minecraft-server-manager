@@ -4,12 +4,12 @@ Start with the [k3s and MicroK8s prerequisites and architecture](kubernetes-prer
 
 ## 1. Build the CLI and images together
 
-Run these commands in Bash on the administrator PC. Pin the preview to the [field-tested commit](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151). The `mcctl` function in this shell selects the CLI you just built. Keep this terminal open for the rest of the guide.
+Run these commands in Bash on the administrator PC. Use mcctl 3.6.0 or later and check out the matching release tag. `v3.6.0` contains the [field-tested](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) application code. The `mcctl` function in this shell selects the CLI you just built. Keep this terminal open for the rest of the guide.
 
 ```bash
 git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
 cd mcctl-preview
-git switch --detach cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb
+git switch --detach v3.6.0
 pnpm install --frozen-lockfile
 pnpm --filter '@minecraft-docker/mcctl...' build
 export MCCTL_SRC="$PWD"
@@ -17,7 +17,7 @@ mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
 mcctl --version
 ```
 
-This checkout reports `3.5.0`. Verify the preview with `git rev-parse HEAD` and compare the hash with the commit above.
+This checkout reports `3.6.0`. The CLI from npm (`npm install -g @minecraft-docker/mcctl@3.6.0`) works the same way when its version matches the images.
 
 Sign in to a registry the nodes can read and replace the example prefix. The default target is `linux/amd64`. For arm64, run `export PLATFORM=linux/arm64` before building. Skip both pushes if you import the local images directly on every node.
 
@@ -186,7 +186,7 @@ Check the free space on the data volume before and after each restore. After sta
 
 ## Tested configurations
 
-The [field test](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) used commit `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1 with two replicas, MetalLB 0.16.2 in L2 mode, mc-router 1.57.4 and Minecraft Java 1.21.1. Each of two WSL 2 distributions on one Windows host ran a QEMU/KVM guest with its own Ubuntu 24.04 amd64 kernel and disk. TAP interfaces connected both guests to a private Linux bridge. Stopping the worker meant terminating only its QEMU process. The test covered loss of one game worker while the control plane and router stayed available. It did not cover loss of the physical host. Game probes checked the MOTD and the online authentication request without signing in to a player account.
+The [field test](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) used commit `cf0a5ff4` (the application code released as v3.6.0), Helm 4.3.3, Longhorn 1.13.1 with two replicas, MetalLB 0.16.2 in L2 mode, mc-router 1.57.4 and Minecraft Java 1.21.1. Each of two WSL 2 distributions on one Windows host ran a QEMU/KVM guest with its own Ubuntu 24.04 amd64 kernel and disk. TAP interfaces connected both guests to a private Linux bridge. Stopping the worker meant terminating only its QEMU process. The test covered loss of one game worker while the control plane and router stayed available. It did not cover loss of the physical host. Game probes checked the MOTD and the online authentication request without signing in to a player account.
 
 | Distribution | Settings and namespaces | Evidence |
 |---|---|---|

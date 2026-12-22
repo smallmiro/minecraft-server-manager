@@ -4,12 +4,12 @@
 
 ## 1. 같은 소스에서 CLI와 이미지 빌드
 
-아래 명령은 관리자 PC의 Bash에서 실행합니다. 미리보기 기능은 [실증한 커밋](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)으로 고정합니다. 이 셸에서 `mcctl`은 방금 빌드한 CLI를 가리킵니다. 설치 후에도 이 터미널을 열어 두세요.
+아래 명령은 관리자 PC의 Bash에서 실행합니다. mcctl 3.6.0 이상을 사용하고 같은 릴리스 태그를 체크아웃합니다. `v3.6.0`에는 [실증한](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) 애플리케이션 코드가 그대로 들어 있습니다. 이 셸에서 `mcctl`은 방금 빌드한 CLI를 가리킵니다. 설치 후에도 이 터미널을 열어 두세요.
 
 ```bash
 git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
 cd mcctl-preview
-git switch --detach cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb
+git switch --detach v3.6.0
 pnpm install --frozen-lockfile
 pnpm --filter '@minecraft-docker/mcctl...' build
 export MCCTL_SRC="$PWD"
@@ -17,7 +17,7 @@ mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
 mcctl --version
 ```
 
-이 커밋의 버전 출력은 `3.5.0`입니다. 미리보기 코드인지 확인하려면 `git rev-parse HEAD`가 위 커밋과 일치하는지 확인하세요.
+이 체크아웃의 버전 출력은 `3.6.0`입니다. 이미지와 버전이 같다면 npm으로 설치한 CLI(`npm install -g @minecraft-docker/mcctl@3.6.0`)도 똑같이 사용할 수 있습니다.
 
 노드에서 읽을 수 있는 레지스트리에 로그인하고 예시 주소를 변경하세요. 기본 대상은 `linux/amd64`입니다. arm64용 이미지는 빌드 전에 `export PLATFORM=linux/arm64`를 실행하세요. 로컬 이미지를 모든 노드에 직접 가져오는 경우에는 두 push 명령을 생략합니다.
 
@@ -186,7 +186,7 @@ mcctl start alpine
 
 ## 검증한 구성
 
-[실증](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)에는 커밋 `cf0a5ff4`, Helm 4.3.3, Longhorn 1.13.1(복제본 2개), MetalLB 0.16.2(L2), mc-router 1.57.4, Minecraft Java 1.21.1을 사용했습니다. Windows 한 대의 WSL 2 배포판 두 곳에서 독립된 Ubuntu 24.04 amd64 커널과 디스크를 갖춘 QEMU/KVM 게스트를 한 대씩 실행했습니다. TAP 인터페이스로 두 게스트를 전용 Linux 브리지에 연결하고 워커의 QEMU 프로세스만 강제 종료했습니다. 제어 노드와 라우터를 유지한 채 게임 워커 한 대의 장애를 검증했습니다. 물리 호스트 전체 장애는 시험하지 않았습니다. 게임 접속은 MOTD와 온라인 인증 요청까지 확인했고 플레이어 계정으로 로그인하지 않았습니다.
+[실증](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)에는 커밋 `cf0a5ff4`(v3.6.0으로 릴리스된 애플리케이션 코드), Helm 4.3.3, Longhorn 1.13.1(복제본 2개), MetalLB 0.16.2(L2), mc-router 1.57.4, Minecraft Java 1.21.1을 사용했습니다. Windows 한 대의 WSL 2 배포판 두 곳에서 독립된 Ubuntu 24.04 amd64 커널과 디스크를 갖춘 QEMU/KVM 게스트를 한 대씩 실행했습니다. TAP 인터페이스로 두 게스트를 전용 Linux 브리지에 연결하고 워커의 QEMU 프로세스만 강제 종료했습니다. 제어 노드와 라우터를 유지한 채 게임 워커 한 대의 장애를 검증했습니다. 물리 호스트 전체 장애는 시험하지 않았습니다. 게임 접속은 MOTD와 온라인 인증 요청까지 확인했고 플레이어 계정으로 로그인하지 않았습니다.
 
 | 배포판 | 설정과 네임스페이스 | 증빙 |
 |---|---|---|
