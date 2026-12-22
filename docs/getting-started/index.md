@@ -31,6 +31,30 @@ Welcome to Docker Minecraft Server Management Platform. This guide will help you
 
 **Storage.** Each server mounts its own `servers/<name>/data` at `/data`. By default, all servers mount the same `worlds/` directory at `/worlds`. Each server uses the folder `worlds/<LEVEL>` selected by its `LEVEL` setting. Stopping the container leaves these files on the host.
 
+## k3s and MicroK8s clusters {#kubernetes-clusters}
+
+Choose either **k3s** or **MicroK8s** for the cluster. In both examples, players connect to the virtual IP (VIP) that MetalLB assigns to the `mc-router` Service on TCP 25565. The router uses the hostname to select the game server. The CLI and web console both call `mcctl-api` to manage servers.
+
+=== "Single node"
+
+    [![Node A runs the control plane, router, management services and Minecraft Pod with one Longhorn replica.](../assets/images/kubernetes-single-node.png)](../assets/images/kubernetes-single-node.png)
+
+    [Open the full-size diagram](../assets/images/kubernetes-single-node.png)
+
+    Use one machine to test the installation. Node A runs the control plane and all workloads. With one Longhorn replica of the world volume on that machine, a node outage takes both the game and its data offline.
+
+=== "Multi-node (2 nodes)"
+
+    [![The router on node A forwards traffic to one Minecraft Pod on node B. Each node stores a replica of the same world volume.](../assets/images/kubernetes-multi-node.png)](../assets/images/kubernetes-multi-node.png)
+
+    [Open the full-size diagram](../assets/images/kubernetes-multi-node.png)
+
+    In this example, node A runs the control plane, router and management services. Node B runs one Minecraft Pod managed by a StatefulSet. Longhorn stores one replica of the same world volume on each node. Only one game server runs.
+
+    **Recovery after a worker failure.** Check actual Pod and replica placement. To restart the game on node A, the control plane must remain available, node A must have capacity to schedule the Pod, and the volume must be able to reattach. Two nodes alone do not guarantee high availability.
+
+For the source preview, check the [Kubernetes prerequisites](kubernetes-prerequisites.md), then [install and manage mcctl on your cluster](kubernetes.md).
+
 ## Key Features
 
 ### Hostname-based Routing with nip.io
