@@ -1165,7 +1165,7 @@ cat /etc/avahi/hosts
 
 ### [3.6.1] - 2026-12-22
 
-Kubernetes 런타임의 미리보기 표기를 해제하고 랜딩 페이지에 소개를 추가했습니다. 문서만 바뀌었습니다. [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s)
+Kubernetes 런타임의 미리보기 표기를 해제하고, Kubernetes 문서를 가이드 아래로 옮겨 k3s 가이드를 새로 만들었으며, 랜딩 페이지에 소개를 추가했습니다. 문서만 바뀌었습니다. [k3s 가이드](docs/usage/kubernetes.ko.md)
 
 ### [3.6.0] - 2026-12-22
 

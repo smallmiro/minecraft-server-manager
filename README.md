@@ -1153,7 +1153,7 @@ cat /etc/avahi/hosts
 
 ### [3.6.1] - 2026-12-22
 
-The Kubernetes runtime is no longer labeled preview, and the landing page introduces it. Documentation only. [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s)
+The Kubernetes runtime is no longer labeled preview, the Kubernetes docs move under Guides with a new k3s guide, and the landing page introduces it. Documentation only. [k3s guide](docs/usage/kubernetes.md)
 
 ### [3.6.0] - 2026-12-22
 

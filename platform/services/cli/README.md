@@ -110,7 +110,7 @@ Docker Compose remains the default. Set `MCCTL_RUNTIME=kubernetes` on the admini
 
 ### v3.6.1 (2026-12-22)
 
-- The Kubernetes runtime is no longer labeled preview; the landing page introduces it (#1090, #1092). Documentation only.
+- The Kubernetes runtime is no longer labeled preview. The docs list a new k3s guide under Guides → Kubernetes, and the landing page introduces it (#1090, #1092, #1097). Documentation only.
 
 ### v3.6.0 (2026-12-22)
 

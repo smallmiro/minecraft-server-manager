@@ -1165,7 +1165,7 @@ cat /etc/avahi/hosts
 
 ### [3.6.1] - 2026-12-22
 
-Kubernetes ランタイムのプレビュー表記を外し、ランディングページで紹介するようにしました。ドキュメントのみの変更です。[Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s)
+Kubernetes ランタイムのプレビュー表記を外し、Kubernetes のドキュメントをガイドの下に移して k3s ガイドを新設し、ランディングページで紹介するようにしました。ドキュメントのみの変更です。[k3s ガイド](docs/usage/kubernetes.ja.md)
 
 ### [3.6.0] - 2026-12-22
 

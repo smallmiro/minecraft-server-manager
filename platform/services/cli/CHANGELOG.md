@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- Read the Docs lists the Kubernetes pages under **Guides → Kubernetes**: prerequisites, a new k3s guide (cluster setup, connecting mcctl and the commands that differ from Docker Compose) and installation and management. The k3s content moves out of Start & Stop, which keeps a short pointer (#1097).
 - The landing page introduces the Kubernetes runtime with a k3s setup outline, the connection path and an FAQ entry (#1092).
 
 ## [3.6.0] - 2026-12-22

@@ -3220,7 +3220,7 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ### Version 3.6.1 (2026-12-22)
 
-- Documentation only. The Kubernetes runtime is no longer labeled preview; it is available from mcctl 3.6.0 (#1090). The landing page introduces it with an FAQ entry (#1092).
+- Documentation only. The Kubernetes runtime is no longer labeled preview; it is available from mcctl 3.6.0 (#1090). Read the Docs lists the Kubernetes pages under Guides → Kubernetes, including a new k3s guide at `usage/kubernetes/` (#1097). The landing page introduces it with an FAQ entry (#1092).
 
 ### Version 3.6.0 (2026-12-22)
 
