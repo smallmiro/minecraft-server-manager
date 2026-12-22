@@ -16,26 +16,16 @@ Docker Minecraft Server 관리 플랫폼에 오신 것을 환영합니다. 이 �
 
 ## 아키텍처 개요
 
-```mermaid
-flowchart TB
-    subgraph clients["Minecraft 클라이언트"]
-        C1["myserver.192.168.1.100.nip.io:25565"]
-        C2["creative.192.168.1.100.nip.io:25565"]
-    end
+![플레이어는 25565 포트의 mc-router를 거쳐 Paper 또는 Vanilla 서버에 접속합니다. 각 서버는 월드를 따로 저장하며 관리자는 mcctl로 서버를 관리합니다.](../assets/images/compose-architecture.png)
 
-    subgraph router["mc-router (:25565)"]
-        R["호스트네임 기반 라우팅 + 자동 스케일링"]
-    end
+**접속과 라우팅** — 기본 Docker Compose 환경에서 플레이어는 Minecraft Java에 호스트 이름을 입력합니다. 아래 두 주소는 모두 TCP 25565 포트의 `mc-router`로 연결됩니다. 라우터는 요청한 서버만 시작하고, 일정 시간 아무도 접속하지 않으면 서버를 중지할 수 있습니다.
 
-    subgraph servers["Minecraft 서버"]
-        S1["mc-myserver<br/>(Paper 1.21.1)"]
-        S2["mc-creative<br/>(Vanilla 1.20.4)"]
-    end
+| 플레이어가 입력하는 주소 | 컨테이너 | 게임 서버 |
+|---|---|---|
+| `myserver.192.168.1.100.nip.io:25565` | `mc-myserver` | Paper 1.21.1 |
+| `creative.192.168.1.100.nip.io:25565` | `mc-creative` | Vanilla 1.20.4 |
 
-    clients --> router
-    router --> S1
-    router --> S2
-```
+**서버와 저장소** — 컨테이너마다 별도 월드를 사용합니다. 서버를 중지해도 월드 데이터는 호스트에 남습니다. 점선은 관리자가 `mcctl` CLI나 웹 콘솔로 컨테이너를 관리하는 경로입니다. 플레이어는 라우터를 통해 접속합니다.
 
 ## 주요 기능
 
@@ -94,7 +84,7 @@ mcctl logs myserver -f
 mcctl console myserver
 
 # 백업 및 복원
-mcctl backup push -m "업그레이드 전"
+mcctl backup push -m "Before upgrade"
 mcctl backup restore
 ```
 

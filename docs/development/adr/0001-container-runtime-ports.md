@@ -388,7 +388,7 @@ Config files: `platform/services/{shared,cli,mcctl-api}/.eslintrc.json` (ESLint 
 
 ## Alignment with #715 (Script Removal)
 
-#715 says it will not add new ports and will use the M2 ports. Coverage check:
+\#715 says it will not add new ports and will use the M2 ports. Coverage check:
 
 | Script | What it does | Covered by D1 ports | Deferred (reason) |
 |--------|--------------|---------------------|-------------------|

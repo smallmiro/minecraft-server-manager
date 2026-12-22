@@ -34,20 +34,20 @@ mcctl audit list --action player.leave --actor player:Steve
 
 **문법:**
 ```bash
-mcctl audit list [옵션]
+mcctl audit list [options]
 ```
 
 **옵션:**
 
 | 옵션 | 타입 | 설명 |
 |------|------|------|
-| `--limit <숫자>` | number | 표시할 최대 로그 수 (기본값: 50) |
-| `--action <액션>` | string | 액션 타입으로 필터링 |
-| `--actor <액터>` | string | 작업을 수행한 주체로 필터링 |
-| `--target <이름>` | string | 대상 서버/플레이어 이름으로 필터링 |
-| `--status <상태>` | success\|failure | 작업 상태로 필터링 |
-| `--from <날짜>` | ISO date | 시작 날짜 (예: 2026-01-01) |
-| `--to <날짜>` | ISO date | 종료 날짜 |
+| `--limit <number>` | number | 표시할 최대 로그 수 (기본값: 50) |
+| `--action <action>` | string | 액션 타입으로 필터링 |
+| `--actor <actor>` | string | 작업을 수행한 주체로 필터링 |
+| `--target <name>` | string | 대상 서버/플레이어 이름으로 필터링 |
+| `--status <status>` | success\|failure | 작업 상태로 필터링 |
+| `--from <date>` | ISO date | 시작 날짜 (예: 2026-01-01) |
+| `--to <date>` | ISO date | 종료 날짜 |
 
 **액션 타입:**
 
@@ -160,15 +160,15 @@ By Actor:
 
 **문법:**
 ```bash
-mcctl audit purge [옵션]
+mcctl audit purge [options]
 ```
 
 **옵션:**
 
 | 옵션 | 타입 | 설명 |
 |------|------|------|
-| `--days <숫자>` | number | N일보다 오래된 로그 삭제 (기본값: 90) |
-| `--before <날짜>` | ISO date | 특정 날짜 이전의 로그 삭제 |
+| `--days <number>` | number | N일보다 오래된 로그 삭제 (기본값: 90) |
+| `--before <date>` | ISO date | 특정 날짜 이전의 로그 삭제 |
 | `--dry-run` | boolean | 실제로 삭제하지 않고 미리보기 |
 | `--force` | boolean | 확인 프롬프트 건너뛰기 |
 

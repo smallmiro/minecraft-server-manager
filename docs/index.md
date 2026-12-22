@@ -73,19 +73,9 @@ mcctl status
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph router["mc-router (:25565)"]
-        direction LR
-        R[Hostname Routing]
-    end
+![Players connect to mc-router on port 25565. It selects Paper or Vanilla, each with its own world data. Administrators manage the servers with mcctl.](assets/images/compose-architecture.png)
 
-    C1[server1.local] --> router
-    C2[server2.local] --> router
-
-    router --> S1[mc-server1]
-    router --> S2[mc-server2]
-```
+With Docker Compose, `server1.local` and `server2.local` can share port 25565. The router uses the hostname to select a game server. The CLI and web console let you manage the servers independently of player connections. [See how the layers work](getting-started/index.md).
 
 ## Documentation
 
