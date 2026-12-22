@@ -64,6 +64,17 @@ src/
 | `MCCTL_API_KEY` | API Key for authentication | (required) |
 | `NEXT_PUBLIC_APP_URL` | App base URL | `http://localhost:5000` |
 
+## Kubernetes console authentication
+
+Run one console replica with the Recreate strategy and a dedicated ReadWriteOnce claim in the console namespace. Keep the API's management claim separate. The initializer and server must use the same UID and writable directory.
+
+1. Set `MCCTL_RUNTIME=kubernetes` and `DATABASE_URL=/var/lib/mcctl-console/mcctl.db` in both containers. Mount the console claim at `/var/lib/mcctl-console`.
+2. Mount a read-only Secret in the init container only. Set `MCCTL_BOOTSTRAP_DIR` to that absolute directory. Supply `email` and `password` files. The password must contain 8–128 characters with uppercase and lowercase letters and a digit.
+3. Run `node bin/bootstrap.mjs` from the console package with its runtime dependencies installed. Exit code 0 means the administrator was created or already exists. Existing accounts, credentials, sessions and server permissions are preserved. An invalid Secret on first use, a database error or an existing user database without an administrator returns 1. Resolve the reported condition before starting the console.
+4. Give the application a stable `BETTER_AUTH_SECRET` from a separate Secret and set `BETTER_AUTH_BASE_URL` to the external console URL. Sign in there and manage users through the web console. External `mcctl console init` and `mcctl console user` commands are disabled in this mode.
+
+Back up the claim and signing secret before upgrades. Changing the bootstrap Secret does not reset an existing password.
+
 ## Documentation
 
 - [Website](https://www.mirolab.dev/mcctl/)

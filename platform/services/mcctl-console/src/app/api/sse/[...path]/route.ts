@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 /**
  * SSE Proxy Route
  * BFF layer for the mcctl-api stream endpoints the console hooks open (GET only).
@@ -50,7 +51,7 @@ function resolveStream(path: string[]): StreamTarget | null {
  * and always force follow=true.
  */
 function buildTargetUrl(request: NextRequest, path: string): string {
-  const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+  const apiUrl = managementApiUrl();
   const target = new URL(`${apiUrl}/api/${path}`);
   request.nextUrl.searchParams.forEach((value, key) => {
     if (key !== 'follow') target.searchParams.append(key, value);

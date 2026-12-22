@@ -30,6 +30,7 @@ import { createConfigService } from '../../services/ConfigService.js';
 import { worldFailure } from '../../lib/world-use-case.js';
 import { serverSpecFailure, serverSpecRepositories } from '../../lib/server-spec.js';
 import { sendRuntimeUnavailable } from '../../lib/runtime-unavailable.js';
+import { clusterSettings } from './cluster-settings.js';
 
 // ============================================================
 // Types
@@ -65,17 +66,22 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
    */
   fastify.get<GetConfigRoute>('/api/servers/:name/config', {
     schema: {
-      description: 'Get server configuration from config.env',
+      description: 'Get server configuration from the selected runtime',
       tags: ['servers', 'config'],
       params: ServerNameParamsSchema,
       response: {
         200: ServerConfigResponseSchema,
         404: ErrorResponseSchema,
+        409: ErrorResponseSchema,
+        503: ErrorResponseSchema,
         500: ErrorResponseSchema,
       },
     },
   }, async (request: FastifyRequest<GetConfigRoute>, reply: FastifyReply) => {
     const { name } = request.params;
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      return clusterSettings(request, reply, name, { kind: 'config' });
+    }
 
     try {
       // Check if server exists
@@ -145,6 +151,9 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   }, async (request: FastifyRequest<UpdateConfigRoute>, reply: FastifyReply) => {
     const { name } = request.params;
     const updates = request.body;
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      return clusterSettings(request, reply, name, { kind: 'config', updates });
+    }
 
     try {
       // Check if server exists
@@ -350,6 +359,9 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     },
   }, async (request: FastifyRequest<WorldResetRoute>, reply: FastifyReply) => {
     const { name } = request.params;
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      return reply.code(409).send({ error: 'Conflict', message: 'Kubernetes world reset is disabled to preserve server data' });
+    }
     const containerName = `mc-${name}`;
 
     try {

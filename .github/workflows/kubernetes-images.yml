@@ -1,0 +1,44 @@
+name: Kubernetes images
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/kubernetes-images.yml'
+      - 'deploy/kubernetes/images/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - 'platform/services/shared/**'
+      - 'platform/services/mod-source-modrinth/**'
+      - 'platform/services/mcctl-api/**'
+      - 'platform/services/mcctl-console/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and smoke-test ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build local images
+        run: bash deploy/kubernetes/images/build.sh
+      - name: Check API
+        run: bash deploy/kubernetes/images/check.sh api mc641/api:dev
+      - name: Check console and administrator bootstrap
+        run: bash deploy/kubernetes/images/check.sh console mc641/console:dev

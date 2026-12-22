@@ -22,6 +22,7 @@ import { ErrorResponseSchema, ServerNameParamsSchema, type ServerNameParams } fr
 import { config } from '../../config/index.js';
 import { createHostnameService } from '../../services/HostnameService.js';
 import { serverSpecFailure } from '../../lib/server-spec.js';
+import { clusterSettings } from './cluster-settings.js';
 
 // ============================================================
 // Types
@@ -59,11 +60,16 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       response: {
         200: HostnameResponseSchema,
         404: ErrorResponseSchema,
+        409: ErrorResponseSchema,
+        503: ErrorResponseSchema,
         500: ErrorResponseSchema,
       },
     },
   }, async (request: FastifyRequest<GetHostnamesRoute>, reply: FastifyReply) => {
     const { name } = request.params;
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      return clusterSettings(request, reply, name, { kind: 'hostnames' });
+    }
 
     try {
       if (!(await serverExistsAsync(name))) {
@@ -109,6 +115,7 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       body: UpdateCustomHostnamesRequestSchema,
       response: {
         200: UpdateHostnamesResponseSchema,
+        503: ErrorResponseSchema,
         400: ErrorResponseSchema,
         404: ErrorResponseSchema,
         409: ErrorResponseSchema,
@@ -118,6 +125,9 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
   }, async (request: FastifyRequest<UpdateHostnamesRoute>, reply: FastifyReply) => {
     const { name } = request.params;
     const { customHostnames } = request.body;
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      return clusterSettings(request, reply, name, { kind: 'hostnames', hosts: customHostnames });
+    }
 
     try {
       if (!(await serverExistsAsync(name))) {
@@ -213,17 +223,23 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
    */
   fastify.post<GetHostnamesRoute>('/api/servers/:name/hostnames/apply', {
     schema: {
-      description: 'Apply saved hostnames to mc-router by recreating the server container (a running server restarts)',
+      description: 'Reconcile routing in Kubernetes or recreate the server container in Docker Compose',
       tags: ['servers', 'hostnames'],
       params: ServerNameParamsSchema,
       response: {
         200: ApplyHostnamesResponseSchema,
+        400: ErrorResponseSchema,
+        409: ErrorResponseSchema,
+        503: ErrorResponseSchema,
         404: ErrorResponseSchema,
         500: ErrorResponseSchema,
       },
     },
   }, async (request: FastifyRequest<GetHostnamesRoute>, reply: FastifyReply) => {
     const { name } = request.params;
+    if (fastify.container.runtimeKind === 'kubernetes') {
+      return clusterSettings(request, reply, name, { kind: 'apply' });
+    }
     if (!(await serverExistsAsync(name))) {
       return reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
     }

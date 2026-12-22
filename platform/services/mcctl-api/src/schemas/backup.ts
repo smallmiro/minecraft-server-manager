@@ -11,6 +11,7 @@ export const BackupStatusResponseSchema = Type.Object({
 
 // Backup push request
 export const BackupPushRequestSchema = Type.Object({
+  stop: Type.Optional(Type.Boolean()),
   message: Type.Optional(Type.String()),
   /** Consent to drop worlds that are in the last backup but missing now (#732). */
   allowMissing: Type.Optional(Type.Boolean()),
@@ -39,6 +40,7 @@ export const BackupHistoryResponseSchema = Type.Object({
 
 // Backup restore request
 export const BackupRestoreRequestSchema = Type.Object({
+  confirm: Type.Optional(Type.Boolean()),
   commitHash: Type.String({ minLength: 7 }),
 });
 

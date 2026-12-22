@@ -32,12 +32,13 @@ The table below covers the default Docker Compose setup. For an existing cluster
 
 ## Kubernetes preview
 
-Already running **k3s or MicroK8s**? Use the [tested source revision](https://github.com/smallmiro/minecraft-server-manager/tree/cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
+Already running **k3s or MicroK8s**? From **mcctl 3.6.0**, use the [`v3.6.0` release](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
 
 | Get started | English | 한국어 | 日本語 |
 |---|---|---|---|
 | 1. Check RBAC, Longhorn and MetalLB | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) | [事前準備と構成図](docs/getting-started/kubernetes-prerequisites.ja.md) |
 | 2. Deploy and run your first server | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) | [導入と管理](docs/getting-started/kubernetes.ja.md) |
+| Build a k3s cluster and connect mcctl | [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) |
 
 <details>
 <summary>How administrators and players reach the cluster</summary>
@@ -87,7 +88,7 @@ Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a 
 Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
 ```powershell
-$Version = '3.5.0'
+$Version = '3.6.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1149,6 +1150,10 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.6.0] - 2026-12-22
+
+Kubernetes runtime preview: run the console, management API and mc-router on k3s or MicroK8s, and manage servers, worlds, backups and maps from the CLI or console through the cluster API. Docker Compose stays the default. [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) · [Install and manage](docs/getting-started/kubernetes.md)
 
 ### [3.5.0] - 2026-12-21
 

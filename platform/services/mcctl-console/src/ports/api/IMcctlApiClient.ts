@@ -1,3 +1,4 @@
+import type { RuntimeCapabilities } from '@minecraft-docker/shared';
 /**
  * API Client Interface for mcctl-api communication
  * Port interface for the BFF proxy layer
@@ -142,6 +143,30 @@ export interface World {
     nether: boolean;
     end: boolean;
   };
+}
+
+export interface WorldJobRequest {
+  id: string;
+  action: 'backup' | 'restore' | 'map';
+  world: string;
+  backupId?: string;
+  confirm?: true;
+  stop?: true;
+  retry?: true;
+}
+
+export interface WorldJobResult {
+  id: string;
+  status: 'running' | 'succeeded' | 'failed';
+  message?: string;
+  result?: { skipped?: boolean; error?: string; recovery?: string; backupId?: string };
+}
+
+export interface WorldJob extends WorldJobResult {
+  action: WorldJobRequest['action'];
+  world: string;
+  createdAt: string;
+  backupId?: string;
 }
 
 export interface WorldListResponse {
@@ -438,6 +463,7 @@ export interface HostnameInfo {
 }
 
 export interface HostnameResponse {
+  playitDomain?: string | null;
   serverName: string;
   hostnames: string[];
   systemHostnames: HostnameInfo[];
@@ -1164,6 +1190,7 @@ export interface ToggleConfigSnapshotScheduleRequest {
  * Defines the contract for API communication
  */
 export interface IMcctlApiClient {
+  getCapabilities(): Promise<RuntimeCapabilities>;
   // Server operations
   getServers(options?: { include?: 'summary' }): Promise<ServerListResponse>;
   getServer(name: string): Promise<ServerDetailResponse>;
@@ -1177,6 +1204,8 @@ export interface IMcctlApiClient {
 
   // World operations
   getWorlds(): Promise<WorldListResponse>;
+  getWorldJobs(): Promise<{ jobs: WorldJob[] }>;
+  runWorldJob(job: WorldJobRequest): Promise<WorldJobResult>;
   getWorld(name: string): Promise<WorldDetailResponse>;
   createWorld(request: CreateWorldRequest): Promise<CreateWorldResponse>;
   assignWorld(worldName: string, serverName: string): Promise<AssignWorldResponse>;
@@ -1194,9 +1223,9 @@ export interface IMcctlApiClient {
 
   // Backup operations
   getBackupStatus(): Promise<BackupStatusResponse>;
-  pushBackup(message?: string, options?: { allowMissing?: boolean }): Promise<BackupPushResponse>;
+  pushBackup(message?: string, options?: { allowMissing?: boolean; stop?: true }): Promise<BackupPushResponse>;
   getBackupHistory(limit?: number): Promise<BackupHistoryResponse>;
-  restoreBackup(commitHash: string): Promise<BackupRestoreResponse>;
+  restoreBackup(commitHash: string, confirm?: true): Promise<BackupRestoreResponse>;
 
   // Backup schedule operations
   getBackupSchedules(): Promise<BackupScheduleListResponse>;

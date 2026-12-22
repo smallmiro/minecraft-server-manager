@@ -17,6 +17,12 @@ export async function tailscaleRoute(
   try {
     const h = await headers();
     const session = admin ? await requireAdmin(h) : await requireAuth(h);
+    if (process.env.MCCTL_RUNTIME === 'kubernetes') {
+      return NextResponse.json({
+        error: 'UnsupportedCapability', capability: 'hostServices',
+        message: 'Manage host services through the Kubernetes deployment.',
+      }, { status: 501 });
+    }
     const client = createMcctlApiClient({
       username: apiUserHeader(session.user),
       role: session.user.role || 'user',

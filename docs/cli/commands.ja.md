@@ -2,6 +2,29 @@
 
 すべての mcctl コマンドの完全なリファレンスです。
 
+## ランタイムの機能
+
+デフォルトは Docker Compose です。クラスタの場合は、`MCCTL_RUNTIME=kubernetes`、`MCCTL_API_URL`（HTTPS またはループバックの HTTP）、および非公開のソースから取得した `MCCTL_API_KEY` を設定します。`mcctl capabilities` は認証済みの API に問い合わせます。設定した Tailscale と playit のルートは、プレイヤーのデバイスからテストしてください。
+
+```bash
+mcctl capabilities --json
+mcctl create alpine --type VANILLA --version 1.21.1 --no-start
+mcctl hostnames alpine set alpine.example.org
+mcctl config alpine MOTD "Alpine"
+mcctl start alpine
+mcctl list --detail
+mcctl status alpine --detail
+mcctl logs alpine -n 40
+mcctl exec alpine list
+mcctl restart alpine
+mcctl stop alpine
+mcctl delete alpine --yes
+```
+
+RCON を使う前に、サーバーが実行中になるまで待ってください。ログを追跡するには `mcctl logs alpine -f` を使用します。設定の変更は再起動時に反映されます。サーバーを削除してもワールドの PVC は保持されます。
+
+コンソールの BFF は内部 API のオリジンを使用します。ユーザーはコンソールで管理し、マウントとエージェントの設定はクラスタツールで確認してください。ホストのサービス管理、avahi、sudo、ローカルファイルの編集、ホストファイルによるプレイヤー管理、ホストのワールド統計は Kubernetes では利用できません。無効化された API 操作は `UnsupportedCapability` とともに HTTP 501 を返します。ワールド、バックアップ、マップの操作を開始する前に、サポート状況を確認してください。
+
 ## プラットフォームコマンド
 
 ### mcctl init

@@ -1,0 +1,43 @@
+namespaces:
+  console: mc-console
+  control: mc-control
+  servers: mc-servers
+storage:
+  className: longhorn
+  stateSize: 2Gi
+  authSize: 1Gi
+  worldSize: 10Gi
+  archiveSize: 20Gi
+images:
+  api: mc641/api:dev
+  console: mc641/console:dev
+  game: itzg/minecraft-server:java21
+  router: itzg/mc-router:1.57.4
+  tailscale: tailscale/tailscale:v1.106.4
+  playit: ghcr.io/playit-cloud/playit-agent@sha256:aa410c5bc0df8228d32c41adcd20572e9702ba08fcabf55b40aeafac5c1d0958
+  forwarder: alpine/socat:1.8.0.3
+router:
+  address: ""
+  domain: mc.local
+  idleAfter: 10m
+  waitTimeout: 5m
+management:
+  ingress: false
+  ingressClass: ""
+  apiUrl: http://127.0.0.1:5001
+  consoleUrl: http://127.0.0.1:5000
+  apiTLS: mcctl-api-tls
+  consoleTLS: mcctl-console-tls
+secrets:
+  api: mcctl-api
+  console: mcctl-console
+  admin: mcctl-admin
+  playit: mcctl-playit
+  tailscale: mcctl-tailscale
+playit:
+  enabled: false
+tailscale:
+  enabled: false
+  hostname: mcctl
+  # Use an existing identity PVC without a new registration key.
+  register: true

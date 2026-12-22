@@ -1,0 +1,53 @@
+{{- $n := .Values.namespaces }}
+{{- $m := .Values.management }}
+{{- range $app := list (list "mcctl-api" $n.control 5001 $m.apiUrl $m.apiTLS) (list "mcctl-console" $n.console 5000 $m.consoleUrl $m.consoleTLS) }}
+{{- $name := index $app 0 }}
+{{- $ns := index $app 1 }}
+{{- $port := index $app 2 }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $name }}, namespace: {{ $ns }}}
+spec:
+  selector: {app: {{ $name }}}
+  ports: [{name: http, port: {{ $port }}}]
+{{- if $m.ingress }}
+{{- if not (regexMatch "^https://[A-Za-z0-9.-]+$" (index $app 3)) }}{{ fail "Ingress requires an HTTPS origin for each application" }}{{ end }}
+{{- $host := trimPrefix "https://" (index $app 3) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: {{ $name }}, namespace: {{ $ns }}}
+spec:
+  {{- with $m.ingressClass }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  tls:
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ index $app 4 }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port: {number: {{ $port }}}
+{{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mc-router
+  namespace: {{ $n.control }}
+  {{- with .Values.router.address }}
+  annotations:
+    metallb.io/loadBalancerIPs: {{ . | quote }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  selector: {app: mc-router}
+  ports: [{name: minecraft, port: 25565, protocol: TCP}]

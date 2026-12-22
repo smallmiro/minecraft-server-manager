@@ -52,6 +52,7 @@ import { ShellExecutor } from './lib/shell.js';
 import { checkForUpdates } from './lib/update-checker.js';
 import { readFileSync } from 'fs';
 import { getContainer } from './infrastructure/di/container.js';
+import { clusterCommand, delegatedManagementCommand } from './commands/cluster.js';
 
 // Read version from package.json
 function getVersion(): string {
@@ -165,6 +166,10 @@ ${colors.cyan('Commands:')}
   ${colors.bold('rcon')} <server>              Interactive RCON console
   ${colors.bold('exec')} <server> <cmd...>     Execute single RCON command
   ${colors.bold('config')} <server> [key] [val]  View/set server config
+  ${colors.bold('capabilities')} [--json]       Show runtime features and configured game routes
+  ${colors.bold('list')} [--detail]             List Kubernetes servers
+  ${colors.bold('restart')} <server>           Restart a Kubernetes server
+  ${colors.bold('hostnames')} <server> [set <domain> ... | clear]  Read or replace Kubernetes hostnames
 
 ${colors.cyan('Config Shortcuts:')}
   --cheats, --no-cheats      Enable/disable cheats (ALLOW_CHEATS)
@@ -453,8 +458,19 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
+  const remote = process.env.MCCTL_RUNTIME !== undefined && process.env.MCCTL_RUNTIME !== 'docker-compose';
+  if (command === 'capabilities' || (remote && !delegatedManagementCommand(parsed))) {
+    try {
+      await clusterCommand(parsed);
+    } catch (error) {
+      log.error(error instanceof Error ? error.message : 'Management API operation failed');
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   // Keep machine-readable stdout free of the update notice.
-  if (flags['json'] !== true) {
+  if (!remote && flags['json'] !== true) {
     await checkForUpdates();
   }
 

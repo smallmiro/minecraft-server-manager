@@ -1,0 +1,43 @@
+{{- $n := .Values.namespaces }}
+{{- if ne (len (uniq (list $n.control $n.console $n.servers))) 3 }}{{ fail "Use three distinct namespaces" }}{{ end }}
+{{- range $ns := list $n.control $n.console $n.servers }}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$" $ns) }}{{ fail "Invalid namespace" }}{{ end }}
+{{- end }}
+{{- if not (regexMatch "^([a-z0-9]([-a-z0-9]*[a-z0-9])?[.])+[a-z][a-z0-9-]*$" .Values.router.domain) }}{{ fail "Invalid router.domain" }}{{ end }}
+{{- range $name := list "mc-router" "mcctl-api" "mcctl-console" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: {{ $name }}, namespace: {{ ternary $n.console $n.control (eq $name "mcctl-console") }}}
+automountServiceAccountToken: false
+{{- end }}
+{{- range $name := list "mc-router" "mcctl-api" }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: {{ $name }}, namespace: {{ $n.servers }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $name }}}
+subjects:
+  - {kind: ServiceAccount, name: {{ $name }}, namespace: {{ $n.control }}}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: mc-router, namespace: {{ $n.servers }}}
+rules:
+  - {apiGroups: [""], resources: [services], verbs: [list, watch]}
+  - {apiGroups: [apps], resources: [statefulsets], verbs: [list, watch]}
+  - {apiGroups: [apps], resources: [statefulsets/scale], verbs: [get, update]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: mcctl-api, namespace: {{ $n.servers }}}
+rules:
+  - {apiGroups: [""], resources: [pods], verbs: [get, list, delete]}
+  - {apiGroups: [""], resources: [pods/log], verbs: [get]}
+  - {apiGroups: [""], resources: [configmaps], verbs: [get, list, create, patch, delete]}
+  - {apiGroups: [""], resources: [services], verbs: [get, create, patch, delete]}
+  - {apiGroups: [""], resources: [secrets], verbs: [get, create, delete]}
+  - {apiGroups: [""], resources: [persistentvolumeclaims], verbs: [get, list, create, patch]}
+  - {apiGroups: [apps], resources: [statefulsets], verbs: [get, list, create, patch, delete]}
+  - {apiGroups: [batch], resources: [jobs], verbs: [get, list, create, delete]}

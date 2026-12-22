@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createMcctlApiClient, McctlApiError, UserContext } from '@/adapters/McctlApiAdapter';
-import { requireAuth, AuthError } from '@/lib/auth-utils';
+import { requireAuth, requireAdmin, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import { apiUserHeader } from '@/lib/api-user-header';
 
@@ -23,7 +23,7 @@ function getUserContext(session: { user: { name?: string | null; email: string; 
  */
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
-    const session = await requireAuth(await headers());
+    const session = await (process.env.MCCTL_RUNTIME === 'kubernetes' ? requireAdmin : requireAuth)(await headers());
     const { name } = await params;
     const client = createMcctlApiClient(getUserContext(session));
     const data = await client.getWorldMapStatus(name);

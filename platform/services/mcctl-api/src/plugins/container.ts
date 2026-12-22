@@ -10,6 +10,7 @@
  *   SQLite handle opens on the first query (#673), so a database that cannot
  *   be opened fails only that feature, and `close()` releases it.
  */
+import { ClusterMapRenderer } from '../services/cluster-map-renderer.js';
 import { join } from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
@@ -27,6 +28,8 @@ import {
   ConfigSnapshotUseCaseImpl,
   CreateServerUseCase,
   DeleteServerUseCase,
+  createKubernetesRuntime, KubernetesWorldBackupAdapter, KubernetesWorldJobs, KubernetesApiError, KubernetesServerSpecRepository, kubernetesWorldClaim,
+  type IServerSpecRepository,
   DockerComposeRuntimeAdapter,
   DockerRouterStatusAdapter,
   DockerPlayitAgentAdapter,
@@ -85,6 +88,7 @@ import {
 import { config, childProcessEnv } from '../config/index.js';
 import { resolveBlueMapDockerDir } from '../lib/docker-dir.js';
 import { persistAuditLog } from '../services/audit-log-service.js';
+import { clusterProvisioning } from '../services/ClusterProvisioning.js';
 import { serverSpecRepositories } from '../lib/server-spec.js';
 
 /** Request-specific values for the world use case's prompt adapter. */
@@ -96,6 +100,13 @@ export interface WorldUseCaseOptions {
 }
 
 export interface ApiContainer {
+  readonly archivesEnabled?: boolean;
+  readonly mapOrigin?: string;
+  readonly operationHistory?: KubernetesWorldJobs['listOperations'];
+  readonly worldJobs?: Pick<KubernetesWorldJobs, 'listWorlds' | 'run'>;
+  readonly serverSpecs?: IServerSpecRepository;
+  readonly gameDomain?: string;
+  readonly runtimeKind: 'docker-compose' | 'kubernetes';
   /** POST /api/servers: the request's sudo password goes to avahi as an adapter option, never an env var. */
   createServerUseCase(options: { sudoPassword?: string; startTimeoutMs?: number }): ICreateServerUseCase;
   /** DELETE /api/servers/:name, with the request's sudo password as in create. */
@@ -148,10 +159,39 @@ function once<T>(build: () => T): { get: () => T; value: () => T | undefined } {
 
 /** The production container. `close()` releases the SQLite handles it opened. */
 export function createApiContainer(): ApiContainer & { close(): void } {
+  const runtimeKind = process.env.MCCTL_RUNTIME ?? 'docker-compose';
+  if (runtimeKind !== 'kubernetes' && runtimeKind !== 'docker-compose') {
+    throw new Error('MCCTL_RUNTIME must be docker-compose or kubernetes');
+  }
+  const namespace = process.env.MCCTL_SERVER_NAMESPACE ?? '';
+  if (runtimeKind === 'kubernetes' &&
+      (namespace.length > 63 || !/^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?$/.test(namespace))) {
+    throw new Error('Kubernetes requires a valid MCCTL_SERVER_NAMESPACE');
+  }
+  const cluster = runtimeKind === 'kubernetes' ? createKubernetesRuntime(namespace) : undefined;
+  const gameDomain = process.env.MCCTL_GAME_DOMAIN || 'mc.local';
+  const serverSpecs = cluster && new KubernetesServerSpecRepository(cluster.client, {
+    domain: gameDomain, storageClass: process.env.MCCTL_STORAGE_CLASS,
+    worldSize: process.env.MCCTL_WORLD_SIZE, image: process.env.MCCTL_GAME_IMAGE,
+  });
+  const archiveClaim = process.env.MCCTL_ARCHIVE_CLAIM;
+  const jobImage = process.env.MCCTL_JOB_IMAGE;
+  const worldJobs = cluster && serverSpecs && jobImage ? new KubernetesWorldJobs(cluster.client, serverSpecs, {
+    image: jobImage, archiveClaim, storageClass: process.env.MCCTL_STORAGE_CLASS, worldSize: process.env.MCCTL_WORLD_SIZE,
+  }) : undefined;
+  const provisioning = cluster && serverSpecs && clusterProvisioning(serverSpecs, cluster.runtime, async level => {
+    try {
+      await cluster.client.request('persistentvolumeclaims', { name: kubernetesWorldClaim(level) });
+      return true;
+    } catch (error) {
+      if (error instanceof KubernetesApiError && error.status === 404) return false;
+      throw error;
+    }
+  });
   // Read on each build: tests point config.mcctlRoot at a temp root before buildApp.
   const root = () => config.mcctlRoot;
   const runtimeAt = (at: string, startTimeoutMs?: number) =>
-    new DockerComposeRuntimeAdapter({
+    cluster?.runtime ?? new DockerComposeRuntimeAdapter({
       root: at,
       env: () => childProcessEnv(),
       ...(startTimeoutMs !== undefined ? { startTimeoutMs } : {}),
@@ -175,9 +215,12 @@ export function createApiContainer(): ApiContainer & { close(): void } {
   const serverSummaries = once(() => {
     const paths = new Paths(root());
     return new GetServerSummariesUseCase(
-      new ServerRepository(paths),
+      serverSpecs ? { getConfig: async (name: string) => {
+        const doc = (await serverSpecs.load(name))?.document;
+        return doc ? { name, type: doc.type, version: doc.version ?? '', memory: doc.memory } : null;
+      } } : new ServerRepository(paths),
       runtimeAt(paths.root),
-      new DockerServerConsoleAdapter()
+      cluster?.console ?? new DockerServerConsoleAdapter()
     );
   });
   const backupScheduleRepository = once(
@@ -221,7 +264,12 @@ export function createApiContainer(): ApiContainer & { close(): void } {
 
   // World paths resolve MCCTL_ROOT on each call (`new Paths()`), as the routes did.
   const container: ApiContainer = {
+    runtimeKind, serverSpecs, gameDomain, worldJobs,
+    operationHistory: worldJobs?.listOperations.bind(worldJobs),
+    archivesEnabled: !!worldJobs && !!archiveClaim,
+    mapOrigin: worldJobs && archiveClaim ? process.env.MCCTL_MAP_ORIGIN : undefined,
     createServerUseCase({ sudoPassword, startTimeoutMs }) {
+      if (provisioning) return provisioning.create;
       const paths = new Paths(root());
       // Image pulls and modpack downloads can take a while on the first start.
       const runtime = runtimeAt(paths.root, startTimeoutMs);
@@ -242,6 +290,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
       );
     },
     deleteServerUseCase({ sudoPassword }) {
+      if (provisioning) return provisioning;
       const paths = new Paths(root());
       const runtime = runtimeAt(paths.root);
       return new DeleteServerUseCase(new ApiPromptAdapter({}), new ServerRepository(paths), runtime, {
@@ -258,9 +307,13 @@ export function createApiContainer(): ApiContainer & { close(): void } {
         new DockerRouterStatusAdapter(),
         runtimeAt(root())
       ),
-    serverConsole: () => new DockerServerConsoleAdapter(),
+    serverConsole: () => cluster?.console ?? new DockerServerConsoleAdapter(),
     worldRepository: () => new WorldRepository(new Paths()),
-    worldAssignmentPort: () => new ConfigEnvWorldAssignmentAdapter(new Paths()),
+    worldAssignmentPort: () => {
+      if (!cluster) return new ConfigEnvWorldAssignmentAdapter(new Paths());
+      if (!worldJobs) throw new Error('Cluster world worker is not configured');
+      return worldJobs.assignments;
+    },
     worldManagementUseCase(options) {
       const paths = new Paths();
       const prompt = new ApiPromptAdapter({
@@ -284,7 +337,7 @@ export function createApiContainer(): ApiContainer & { close(): void } {
     worldInfoUseCase: () =>
       new WorldInfoUseCase(new WorldRepository(new Paths()), new PrismarineWorldDataReader(), new RconCliAdapter()),
     worldStatsUseCase: () => new WorldStatsUseCase(new WorldRepository(new Paths()), new AnvilBlockScanner()),
-    mapRenderer: () =>
+    mapRenderer: () => worldJobs ? new ClusterMapRenderer(worldJobs) :
       new BlueMapCliRenderer({
         worldsDir: new Paths().worlds,
         mapsDir: join(root(), 'maps'),
@@ -292,6 +345,10 @@ export function createApiContainer(): ApiContainer & { close(): void } {
       }),
     mapMarkerWriter: () => new BlueMapMarkerWriter(),
     worldBackupPort() {
+      if (cluster) {
+        if (!worldJobs || !archiveClaim) throw new Error('Archive PVC is not configured');
+        return new KubernetesWorldBackupAdapter(worldJobs);
+      }
       const at = root();
       return new GitWorldBackupAdapter({
         root: at,

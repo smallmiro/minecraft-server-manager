@@ -2,24 +2,24 @@
 
 CLI tool for managing Docker Minecraft servers with mc-router.
 
-## What's new in 3.5.0
+## What's new in 3.6.0
 
-**See who joined, sign in to Tailscale from a browser, and know when to update.** The audit log records player joins and leaves with session length (`mcctl audit list --action player.join`). `mcctl tailscale setup --login browser` registers the sidecar without an auth key, and the web console moves Tailscale to **Settings → Remote Access** with browser, auth key and OAuth App options. Administrators see **Update available** in the console when npm has a newer mcctl release.
+**Run mcctl on Kubernetes (preview).** Install the console, management API and mc-router on an existing k3s or MicroK8s cluster with the Helm chart from the `v3.6.0` tag. This CLI then manages servers, logs, RCON, worlds, backups and maps through the cluster API: set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY`, and run `mcctl capabilities`. Docker Compose stays the default. See the [k3s setup guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s).
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.5.0" install
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.6.0" install
 ```
 
 On a dedicated host, these optional commands start the WSL 2 server and its configured LAN services before Windows sign-in and check the scheduled tasks. Use `startup disable` to turn it off.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.5.0" startup enable
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.5.0" startup status
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.6.0" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.6.0" startup status
 ```
 
-See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.5.0)
+See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.6.0)
 
 ## Features
 
@@ -80,6 +80,15 @@ mcctl logs myserver
 | `mcctl update` | Update mcctl CLI to latest version |
 | `mcctl update --all` | Update CLI and all installed services |
 
+## External management API
+
+Docker Compose remains the default. Set `MCCTL_RUNTIME=kubernetes` on the administrator's machine to route `mcctl audit`, `mcctl backup schedule` and `mcctl config-snapshot` (including schedules) through the management API. These commands require no local platform initialization in this mode.
+
+- Set `MCCTL_API_URL` to the externally reachable HTTPS base URL, such as `https://management.example.org`. Omit the final `/api`. Loopback HTTP is accepted for local testing and port forwarding.
+- Supply `MCCTL_API_KEY` through your secret manager. The API uses `AUTH_MODE=api-key` or `combined` with the corresponding `AUTH_API_KEY`. Treat the key as an administrator credential.
+- Set `MCCTL_RUNTIME=kubernetes` on the API too. It records authenticated CLI actions as `cli:remote`. Audit deletion requires a valid management key and explicit server opt-in with `AUTH_CLI_AUDIT_PURGE=true`. This applies to every client in Kubernetes mode.
+- A configuration, authentication or connection error stops the request. The CLI never retries these operations against local SQLite.
+
 ## Server Types
 
 | Type | Description |
@@ -98,6 +107,12 @@ mcctl logs myserver
 - Linux or macOS
 
 ## Changelog
+
+### v3.6.0 (2026-12-22)
+
+- Kubernetes runtime preview for k3s and MicroK8s: Helm chart, cluster API, console and mc-router (#1050–#1058, #1061).
+- `MCCTL_RUNTIME=kubernetes` sends CLI commands to the cluster API; `mcctl capabilities` shows what is supported (#1051, #1055).
+- World migration, assignments, backups, restores and BlueMap renders as Kubernetes Jobs (#1056, #1057).
 
 ### v3.5.0 (2026-12-21)
 

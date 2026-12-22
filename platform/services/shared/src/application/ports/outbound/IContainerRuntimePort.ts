@@ -3,6 +3,7 @@ import type { ServerName } from '../../../domain/value-objects/ServerName.js';
 
 /** Lifecycle result. Never rejects; failure is `success: false`. */
 export interface RuntimeActionResult {
+  reason?: 'not_found' | 'unavailable' | 'conflict';
   success: boolean;
   stdout?: string;
   stderr?: string;
@@ -51,7 +52,10 @@ export interface WorkloadState {
  * (`mc-<server>`, `mc-router`, `playit-agent`); that form is @deprecated for
  * servers and is narrowed once every caller passes a ServerName (#667; router
  * and playit-agent need #641 first).
- * D1 contract: the synchronous methods do NOT distinguish "absent" from
+ * Kubernetes supports asynchronous queries only. Use listStates for discovery and
+ * authenticate to the API from external clients. Host-only synchronous queries
+ * fail explicitly when no local runtime exists.
+ * Compose D1 contract: the synchronous methods do NOT distinguish "absent" from
  * "runtime unreachable"; they remain for the CLI. Request paths use the async
  * ones (#672): awaited child processes with a timeout that reject with
  * RuntimeQueryTimeoutError when it passes. getStatusAsync and listStates
@@ -91,13 +95,14 @@ export interface IContainerRuntimePort {
   getLogsAsync(name: ServerName | string, lines?: number): Promise<string>;
   listAsync(options?: { running?: boolean; strict?: boolean }): Promise<string[]>;
   /**
-   * Every server workload (as list() selects them) and mc-router, keyed by
-   * container name, from one runtime query (#672). A failed query rejects with
+   * Server workloads keyed by workload name. Compose includes its local router
+   * (#672). Kubernetes only lists managed StatefulSets and Pods in the server
+   * namespace. A failed query rejects with
    * RuntimeUnavailableError, never an empty map (#669).
    */
   listStates(): Promise<Map<string, WorkloadState>>;
 
-  /** Create the workload if missing, then run it. */
+  /** Compose can create a missing workload. Kubernetes scales an existing managed StatefulSet. */
   start(name: ServerName | string): Promise<RuntimeActionResult>;
   stop(name: ServerName | string): Promise<RuntimeActionResult>;
   restart(name: ServerName | string): Promise<RuntimeActionResult>;

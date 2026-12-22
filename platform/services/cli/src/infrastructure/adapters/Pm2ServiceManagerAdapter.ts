@@ -5,7 +5,7 @@
  * Manages mcctl-api and mcctl-console services via PM2.
  */
 
-import pm2 from 'pm2';
+import type pm2 from 'pm2';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type {
@@ -32,9 +32,12 @@ import {
 /**
  * Promisified PM2 functions
  */
-function pm2Connect(noDaemonMode: boolean = false): Promise<void> {
+// Importing PM2 itself creates ~/.pm2. Load it only on the host service path.
+let daemon: typeof pm2;
+async function pm2Connect(noDaemonMode: boolean = false): Promise<void> {
+  daemon ??= (await import('pm2')).default;
   return new Promise((resolve, reject) => {
-    pm2.connect(noDaemonMode, (err) => {
+    daemon.connect(noDaemonMode, (err) => {
       if (err) reject(err);
       else resolve();
     });
@@ -43,7 +46,7 @@ function pm2Connect(noDaemonMode: boolean = false): Promise<void> {
 
 function pm2List(): Promise<pm2.ProcessDescription[]> {
   return new Promise((resolve, reject) => {
-    pm2.list((err, list) => {
+    daemon.list((err, list) => {
       if (err) reject(err);
       else resolve(list);
     });
@@ -52,7 +55,7 @@ function pm2List(): Promise<pm2.ProcessDescription[]> {
 
 function pm2Start(options: pm2.StartOptions): Promise<pm2.Proc> {
   return new Promise((resolve, reject) => {
-    pm2.start(options, (err, proc) => {
+    daemon.start(options, (err, proc) => {
       if (err) reject(err);
       else resolve(proc);
     });
@@ -64,13 +67,13 @@ function pm2StartConfig(configPath: string, appName?: string): Promise<pm2.Proc>
     if (appName) {
       // Start only the specific app from config
       // PM2's `only` option expects a string (comma-separated app names), not an array
-      pm2.start(configPath, { only: appName } as pm2.StartOptions, (err, proc) => {
+      daemon.start(configPath, { only: appName } as pm2.StartOptions, (err, proc) => {
         if (err) reject(err);
         else resolve(proc);
       });
     } else {
       // Start all apps from config
-      pm2.start(configPath, (err, proc) => {
+      daemon.start(configPath, (err, proc) => {
         if (err) reject(err);
         else resolve(proc);
       });
@@ -80,7 +83,7 @@ function pm2StartConfig(configPath: string, appName?: string): Promise<pm2.Proc>
 
 function pm2Stop(name: string | number): Promise<pm2.Proc> {
   return new Promise((resolve, reject) => {
-    pm2.stop(name, (err, proc) => {
+    daemon.stop(name, (err, proc) => {
       if (err) reject(err);
       else resolve(proc);
     });
@@ -89,7 +92,7 @@ function pm2Stop(name: string | number): Promise<pm2.Proc> {
 
 function pm2Restart(name: string | number): Promise<pm2.Proc> {
   return new Promise((resolve, reject) => {
-    pm2.restart(name, (err, proc) => {
+    daemon.restart(name, (err, proc) => {
       if (err) reject(err);
       else resolve(proc);
     });
@@ -98,7 +101,7 @@ function pm2Restart(name: string | number): Promise<pm2.Proc> {
 
 function pm2Delete(name: string | number): Promise<pm2.Proc> {
   return new Promise((resolve, reject) => {
-    pm2.delete(name, (err, proc) => {
+    daemon.delete(name, (err, proc) => {
       if (err) reject(err);
       else resolve(proc);
     });
@@ -107,7 +110,7 @@ function pm2Delete(name: string | number): Promise<pm2.Proc> {
 
 function pm2Describe(name: string | number): Promise<pm2.ProcessDescription[]> {
   return new Promise((resolve, reject) => {
-    pm2.describe(name, (err, desc) => {
+    daemon.describe(name, (err, desc) => {
       if (err) reject(err);
       else resolve(desc);
     });
@@ -116,7 +119,7 @@ function pm2Describe(name: string | number): Promise<pm2.ProcessDescription[]> {
 
 function pm2Flush(name: string | number): Promise<void> {
   return new Promise((resolve, reject) => {
-    pm2.flush(name, (err) => {
+    daemon.flush(name, (err) => {
       if (err) reject(err);
       else resolve();
     });
@@ -125,7 +128,7 @@ function pm2Flush(name: string | number): Promise<void> {
 
 function pm2Dump(): Promise<void> {
   return new Promise((resolve, reject) => {
-    pm2.dump((err) => {
+    daemon.dump((err) => {
       if (err) reject(err);
       else resolve();
     });
@@ -159,7 +162,7 @@ export class Pm2ServiceManagerAdapter implements IServiceManagerPort {
    */
   public disconnect(): void {
     if (this.connected) {
-      pm2.disconnect();
+      daemon.disconnect();
       this.connected = false;
     }
   }

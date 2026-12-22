@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { config } from './config/index.js';
+import { registerCapabilities } from './plugins/capabilities.js';
 import authPlugin from './plugins/auth.js';
 import swaggerPlugin from './plugins/swagger.js';
 import containerPlugin, { type ApiContainer } from './plugins/container.js';
@@ -87,6 +88,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // Composition root: routes take adapters and use cases from fastify.container.
   // Registered before the routes so its onClose (closing databases) runs after theirs.
   await app.register(containerPlugin, { container: options.container });
+
+  registerCapabilities(app);
 
   // Register server routes
   await app.register(serversRoutes);

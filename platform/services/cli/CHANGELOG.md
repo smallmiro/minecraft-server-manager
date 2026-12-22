@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-22
+
+> **Upgrade notes.** Docker Compose installations need no changes. Run `mcctl update`, then `mcctl upgrade` as usual. The Kubernetes runtime is opt-in and requires mcctl 3.6.0 or later for the CLI, API and console images.
+
+### Added
+
+- **Kubernetes runtime preview for k3s and MicroK8s** (#1050, #1052, #1053, #1054, #1058). Install the management API, web console and mc-router on an existing cluster with the Helm chart in `deploy/kubernetes`. `install.py` runs a preflight before installing and `check_access.py` verifies namespace RBAC. Each server runs as a StatefulSet that mc-router scales between zero and one replica, and each world keeps its own Longhorn volume. Field-tested on two-node k3s v1.37.4+k3s1 and MicroK8s v1.35.6 with Longhorn 1.13.1 and MetalLB 0.16.2, including a worker power-off.
+- **Remote CLI for Kubernetes** (#1051, #1055). Set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY` to create, start, stop, restart, configure and delete servers, read logs and run RCON commands through the authenticated API. `mcctl capabilities` lists what the active runtime supports. Unsupported commands fail instead of touching the local host.
+- **World migration, backups and maps on Kubernetes** (#1056, #1057). `deploy/kubernetes/stage.py` and `mcctl migrate cluster` copy an offline Compose world into a new volume, and `mcctl world assign` and `mcctl world release` manage exclusive assignments. Backups, restores and BlueMap renders run as Jobs. Restores verify checksums and keep a recovery point.
+- The web console works against the cluster API. Its first administrator is created once from a Secret on a separate volume, and features the cluster cannot provide show why they are unavailable (#1061, #1055).
+- Optional Tailscale (userspace) and playit agents in the chart. Both are off by default (#1054).
+
+### Documentation
+
+- Getting Started covers Kubernetes prerequisites, installation and management, and compares single-node and multi-node layouts (#1074, #1083). The Start & Stop guide adds k3s cluster setup and mcctl connection (#1086).
+- Korean and Japanese guides now cover every English page, and the Overview shows a technical Docker Compose diagram (#1077, #1080).
+
 ## [3.5.0] - 2026-12-21
 
 ### Added

@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import { ConfigSnapshotSchedulerService } from '@minecraft-docker/shared';
 import { AuditActionEnum } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../services/audit-log-service.js';
@@ -54,20 +55,18 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
 ) => {
   // The container owns config-snapshots.db and closes it after this plugin's onClose
   const useCase = fastify.container.configSnapshotScheduleUseCase();
-  const snapshotRepository = fastify.container.configSnapshotRepository();
 
   // Initialize config snapshot scheduler service
-  const snapshotUseCase = fastify.container.configSnapshotUseCase();
-  const scheduler = new ConfigSnapshotSchedulerService(
-    snapshotUseCase,
+  const scheduler = fastify.container.runtimeKind === 'kubernetes' ? undefined : new ConfigSnapshotSchedulerService(
+    fastify.container.configSnapshotUseCase(),
     useCase,
-    snapshotRepository,
+    fastify.container.configSnapshotRepository(),
     fastify.log
   );
-  await scheduler.initialize();
+  await scheduler?.initialize();
 
   fastify.addHook('onClose', async () => {
-    scheduler.shutdown();
+    scheduler?.shutdown();
   });
 
   /**
@@ -157,11 +156,11 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
         }
 
         // Register schedule with scheduler
-        scheduler.addSchedule(finalSchedule);
+        scheduler?.addSchedule(finalSchedule);
 
         await writeAuditLog({
           action: AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_CREATE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: name,
           status: 'success',
@@ -179,7 +178,7 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
 
         await writeAuditLog({
           action: AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_CREATE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: name ?? 'unknown',
           status: 'failure',
@@ -282,11 +281,11 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
         });
 
         // Update scheduler with modified schedule
-        scheduler.updateSchedule(schedule);
+        scheduler?.updateSchedule(schedule);
 
         await writeAuditLog({
           action: AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_UPDATE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: schedule.name,
           status: 'success',
@@ -299,7 +298,7 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
 
         await writeAuditLog({
           action: AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_UPDATE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: request.params.id,
           status: 'failure',
@@ -383,14 +382,14 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
 
         // Update scheduler: add or remove cron job based on toggle
         if (updated) {
-          scheduler.updateSchedule(updated);
+          scheduler?.updateSchedule(updated);
         }
 
         await writeAuditLog({
           action: enabled
             ? AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_ENABLE
             : AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_DISABLE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: existing.name,
           status: 'success',
@@ -405,7 +404,7 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
           action: enabled
             ? AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_ENABLE
             : AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_DISABLE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: request.params.id,
           status: 'failure',
@@ -468,13 +467,13 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
         const scheduleName = existing.name;
 
         // Remove schedule from scheduler before deleting
-        scheduler.removeSchedule(request.params.id);
+        scheduler?.removeSchedule(request.params.id);
 
         await useCase.delete(request.params.id);
 
         await writeAuditLog({
           action: AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_DELETE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: scheduleName,
           status: 'success',
@@ -487,7 +486,7 @@ const configSnapshotSchedulesPlugin: FastifyPluginAsync = async (
 
         await writeAuditLog({
           action: AuditActionEnum.CONFIG_SNAPSHOT_SCHEDULE_DELETE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'config-snapshot-schedule',
           targetName: request.params.id,
           status: 'failure',

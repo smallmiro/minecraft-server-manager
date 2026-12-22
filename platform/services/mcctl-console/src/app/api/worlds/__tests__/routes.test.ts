@@ -256,6 +256,22 @@ describe('Worlds BFF Routes - Permission Wiring', () => {
 
   // ===== /api/worlds/[name]/[action] (POST) =====
   describe('POST /api/worlds/[name]/[action]', () => {
+    it.each(['assign', 'release'])('reserves Kubernetes %s for administrators', async action => {
+      vi.stubEnv('MCCTL_RUNTIME', 'kubernetes');
+      try {
+        const { POST } = await import('../[name]/[action]/route');
+        const request = () => POST(makePostRequest('http://localhost/api/worlds/test-world/' + action,
+          { serverName: 'alpha' }), { params: Promise.resolve({ name: 'test-world', action }) });
+        expect((await request()).status).toBe(403);
+        expect(mockAssignWorld).not.toHaveBeenCalled();
+        expect(mockReleaseWorld).not.toHaveBeenCalled();
+        mockRequireAuth.mockResolvedValue(mockAdminSession as never);
+        expect((await request()).status).toBe(200);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it('should call requireAuth for assign action', async () => {
       const routeParams = {
         params: Promise.resolve({ name: 'test-world', action: 'assign' }),

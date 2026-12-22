@@ -228,9 +228,10 @@ export function useServerLogs(serverName: string, lines: number = 100, options?:
 /**
  * Hook to fetch all worlds
  */
-export function useWorlds() {
+export function useWorlds(options?: { enabled?: boolean }) {
   return useQuery<WorldListResponse, Error>({
     queryKey: ['worlds'],
+    enabled: options?.enabled !== false,
     queryFn: () => apiFetch<WorldListResponse>('/api/worlds'),
     refetchInterval: 30000, // Auto-refresh every 30 seconds
   });
@@ -505,6 +506,7 @@ export function useReleaseWorld() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['worlds'] });
+      queryClient.invalidateQueries({ queryKey: ['servers'] });
     },
   });
 }
@@ -762,15 +764,17 @@ export function useBackupHistory(limit: number = 20) {
 export function usePushBackup() {
   const queryClient = useQueryClient();
 
-  return useMutation<BackupPushResponse, Error, { message?: string; allowMissing?: boolean }>({
-    mutationFn: ({ message, allowMissing }) =>
+  return useMutation<BackupPushResponse, Error, { message?: string; allowMissing?: boolean; stop?: true }>({
+    mutationFn: ({ message, allowMissing, stop }) =>
       apiFetch<BackupPushResponse>('/api/backup', {
         method: 'POST',
-        body: JSON.stringify({ message, allowMissing }),
+        body: JSON.stringify({ message, allowMissing, stop }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['backup-status'] });
       queryClient.invalidateQueries({ queryKey: ['backup-history'] });
+      queryClient.invalidateQueries({ queryKey: ['world-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['servers'] });
     },
   });
 }
@@ -781,11 +785,11 @@ export function usePushBackup() {
 export function useRestoreBackup() {
   const queryClient = useQueryClient();
 
-  return useMutation<BackupRestoreResponse, Error, string>({
+  return useMutation<BackupRestoreResponse, Error, string | { commitHash: string; confirm: true }>({
     mutationFn: (commitHash) =>
       apiFetch<BackupRestoreResponse>('/api/backup/restore', {
         method: 'POST',
-        body: JSON.stringify({ commitHash }),
+        body: JSON.stringify(typeof commitHash === 'string' ? { commitHash } : commitHash),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['worlds'] });

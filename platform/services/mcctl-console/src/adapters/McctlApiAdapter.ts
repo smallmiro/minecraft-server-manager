@@ -1,3 +1,5 @@
+import type { RuntimeCapabilities } from '@minecraft-docker/shared';
+import { managementApiUrl } from '@/lib/management-api';
 import {
   IMcctlApiClient,
   ServerListResponse,
@@ -10,6 +12,9 @@ import {
   LogsResponse,
   WorldListResponse,
   WorldDetailResponse,
+  WorldJob,
+  WorldJobRequest,
+  WorldJobResult,
   WorldInfoResponse,
   PlayerLocationsResponse,
   MapStatusResponse,
@@ -156,6 +161,7 @@ export class McctlApiAdapter implements IMcctlApiClient {
 
     const response = await fetch(url, {
       ...options,
+      ...(process.env.MCCTL_RUNTIME === 'kubernetes' && { redirect: 'error' as const }),
       headers: {
         ...headers,
         ...options.headers,
@@ -182,6 +188,10 @@ export class McctlApiAdapter implements IMcctlApiClient {
   // ============================================================
   // Server Operations
   // ============================================================
+
+  async getCapabilities(): Promise<RuntimeCapabilities> {
+    return this.fetch<RuntimeCapabilities>('/api/capabilities', { cache: 'no-store' });
+  }
 
   async getServers(options?: { include?: 'summary' }): Promise<ServerListResponse> {
     const query = options?.include === 'summary' ? '?include=summary' : '';
@@ -259,6 +269,14 @@ export class McctlApiAdapter implements IMcctlApiClient {
 
   async getWorlds(): Promise<WorldListResponse> {
     return this.fetch<WorldListResponse>('/api/worlds');
+  }
+
+  async getWorldJobs(): Promise<{ jobs: WorldJob[] }> {
+    return this.fetch('/api/worlds/jobs/history', { cache: 'no-store' });
+  }
+
+  async runWorldJob(job: WorldJobRequest): Promise<WorldJobResult> {
+    return this.fetch('/api/worlds/jobs', { method: 'POST', body: JSON.stringify(job) });
   }
 
   async getWorld(name: string): Promise<WorldDetailResponse> {
@@ -377,9 +395,10 @@ export class McctlApiAdapter implements IMcctlApiClient {
     return this.fetch<BackupStatusResponse>('/api/backup/status');
   }
 
-  async pushBackup(message?: string, options: { allowMissing?: boolean } = {}): Promise<BackupPushResponse> {
+  async pushBackup(message?: string, options: { allowMissing?: boolean; stop?: true } = {}): Promise<BackupPushResponse> {
     const payload = {
       ...(message ? { message } : {}),
+      ...(options.stop ? { stop: true } : {}),
       ...(options.allowMissing ? { allowMissing: true } : {}),
     };
     const body = Object.keys(payload).length > 0 ? JSON.stringify(payload) : undefined;
@@ -395,10 +414,10 @@ export class McctlApiAdapter implements IMcctlApiClient {
     );
   }
 
-  async restoreBackup(commitHash: string): Promise<BackupRestoreResponse> {
+  async restoreBackup(commitHash: string, confirm?: true): Promise<BackupRestoreResponse> {
     return this.fetch<BackupRestoreResponse>('/api/backup/restore', {
       method: 'POST',
-      body: JSON.stringify({ commitHash }),
+      body: JSON.stringify({ commitHash, confirm }),
     });
   }
 
@@ -880,7 +899,7 @@ export class McctlApiAdapter implements IMcctlApiClient {
  * @param userContext Optional user context for X-User and X-Role headers
  */
 export function createMcctlApiClient(userContext?: UserContext): McctlApiAdapter {
-  const baseUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+  const baseUrl = managementApiUrl();
   const apiKey = process.env.MCCTL_API_KEY || '';
 
   if (!apiKey) {

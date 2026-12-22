@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createMcctlApiClient, McctlApiError, UserContext } from '@/adapters/McctlApiAdapter';
-import { requireAuth, AuthError } from '@/lib/auth-utils';
+import { requireAuth, requireAdmin, AuthError } from '@/lib/auth-utils';
 import { headers } from 'next/headers';
 import { apiUserHeader } from '@/lib/api-user-header';
 
@@ -22,7 +22,7 @@ function getUserContext(session: { user: { name?: string | null; email: string; 
  */
 export async function GET(request: NextRequest) {
   try {
-    const session = await requireAuth(await headers());
+    const session = await (process.env.MCCTL_RUNTIME === 'kubernetes' ? requireAdmin : requireAuth)(await headers());
 
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '20', 10);

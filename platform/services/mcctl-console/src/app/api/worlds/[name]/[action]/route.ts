@@ -31,6 +31,13 @@ function getUserContext(session: { user: { name?: string | null; email: string; 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await requireAuth(await headers());
+    // Server creation can also attach a retained claim by name.
+    if (process.env.MCCTL_RUNTIME === 'kubernetes' && session.user.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Forbidden', message: 'Only administrators can change Kubernetes world assignments.' },
+        { status: 403 }
+      );
+    }
 
     const { name, action } = await params;
 

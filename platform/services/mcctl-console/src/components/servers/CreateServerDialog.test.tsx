@@ -1,3 +1,5 @@
+import { cluster } from '@/test/cluster';
+import { ClusterContext } from '@/hooks/useCluster';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ThemeProvider } from '@/theme';
@@ -1024,4 +1026,20 @@ describe('CreateServerDialog', () => {
       });
     });
   });
+});
+
+it('creates a Kubernetes server without host credentials or unsupported mod and world actions', () => {
+  const onSubmit = vi.fn();
+  renderWithTheme(
+    <ClusterContext.Provider value={cluster}>
+      <CreateServerDialog open onClose={vi.fn()} onSubmit={onSubmit} />
+    </ClusterContext.Provider>,
+  );
+  expect(screen.queryByLabelText(/sudo password/i)).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Existing World')).toBeDisabled();
+  expect(screen.getByLabelText('Modpack')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/server name/i), { target: { value: 'alpha' } });
+  fireEvent.click(screen.getByRole('button', { name: /create/i }));
+  expect(onSubmit).toHaveBeenCalledOnce();
+  expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('sudoPassword');
 });

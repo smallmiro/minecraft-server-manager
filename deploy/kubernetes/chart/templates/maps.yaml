@@ -1,0 +1,64 @@
+{{- $n := .Values.namespaces }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mcctl-archives
+  namespace: {{ $n.servers }}
+  labels: {io.mcctl.role: archives}
+  annotations: {helm.sh/resource-policy: keep}
+spec:
+  storageClassName: {{ .Values.storage.className | quote }}
+  accessModes: [ReadWriteMany]
+  resources:
+    requests: {storage: {{ .Values.storage.archiveSize | quote }}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mcctl-maps, namespace: {{ $n.servers }}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: mcctl-maps}}
+  template:
+    metadata: {labels: {app: mcctl-maps}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: published
+          persistentVolumeClaim: {claimName: mcctl-archives}
+      containers:
+        - name: viewer
+          image: {{ .Values.images.api | quote }}
+          command: ["node", "dist/map-viewer.js"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          ports: [{containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: 8080}}
+          volumeMounts:
+            - {name: published, subPath: maps, mountPath: /maps, readOnly: true}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: mcctl-maps, namespace: {{ $n.servers }}}
+spec:
+  selector: {app: mcctl-maps}
+  ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mcctl-maps, namespace: {{ $n.servers }}}
+spec:
+  podSelector: {matchLabels: {app: mcctl-maps}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ $n.control }}}}
+          podSelector: {matchLabels: {app: mcctl-api}}
+      ports: [{protocol: TCP, port: 8080}]

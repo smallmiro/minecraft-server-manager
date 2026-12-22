@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState, type ReactElement } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
@@ -114,10 +115,17 @@ function TabLabel({ label, count }: { label: string; count?: number }) {
 
 export function ServerDetail({ server, onSendCommand }: ServerDetailProps) {
   // `?tab=Options` deep-links into a tab (e.g. the Routing page links to the hostname editor).
+  const features = useCluster()?.features;
+  const available: Record<string, boolean | undefined> = {
+    Players: features?.players, World: features?.worlds, Activity: features?.audit,
+    Mods: features?.mods, Files: features?.files, 'Config History': features?.configSnapshots,
+    Backups: features?.backups, Options: features?.config,
+  };
   const requestedTab = useSearchParams()?.get('tab');
-  const [activeTab, setActiveTab] = useState<TabType>(
+  const [selectedTab, setActiveTab] = useState<TabType>(
     TABS.find((tab) => tab.label === requestedTab)?.label ?? 'Overview'
   );
+  const activeTab = available[selectedTab] === false ? 'Overview' : selectedTab;
   const [consoleOpen, setConsoleOpen] = useState(false);
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
@@ -181,6 +189,11 @@ export function ServerDetail({ server, onSendCommand }: ServerDetailProps) {
 
       {/* Tabs and their content share one panel */}
       <BentoPanel aria-label="Server details" sx={{ gridColumn: '1 / -1' }}>
+        {features && (
+          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 2 }}>
+            Disabled tabs are unavailable on this Kubernetes deployment. Use the console for commands and Options for hostnames.
+          </Typography>
+        )}
         <Tabs
           value={activeTab}
           onChange={(_, value: TabType) => handleTabChange(value)}
@@ -198,6 +211,7 @@ export function ServerDetail({ server, onSendCommand }: ServerDetailProps) {
           {TABS.map(({ label, icon }) => (
             <Tab
               key={label}
+              disabled={available[label] === false}
               value={label}
               id={tabId(label)}
               aria-controls={TABPANEL_ID}
@@ -216,21 +230,21 @@ export function ServerDetail({ server, onSendCommand }: ServerDetailProps) {
         >
           {activeTab === 'Overview' && (
             <BentoGrid>
-              <OverviewConsole
+              {features?.logs !== false && <OverviewConsole
                 serverName={server.name}
                 serverStatus={server.status}
-                onSendCommand={onSendCommand}
+                onSendCommand={features?.rcon === false ? undefined : onSendCommand}
                 onExpand={() => setConsoleOpen(true)}
-              />
-              <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 6' }, minWidth: 0 }}>
+              />}
+              <Box sx={{ gridColumn: { xs: '1 / -1', md: features?.players === false ? '1 / -1' : 'span 6' }, minWidth: 0 }}>
                 <ServerSettingsSummary server={server} />
               </Box>
-              <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 6' }, minWidth: 0 }}>
+              {features?.players !== false && <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 6' }, minWidth: 0 }}>
                 <OverviewPlayerList serverName={server.name} players={server.players} />
-              </Box>
-              <Box sx={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              </Box>}
+              {!features && <Box sx={{ gridColumn: '1 / -1', minWidth: 0 }}>
                 <ConnectionInfoCard serverName={server.name} hostname={server.hostname} />
-              </Box>
+              </Box>}
             </BentoGrid>
           )}
 
@@ -253,7 +267,7 @@ export function ServerDetail({ server, onSendCommand }: ServerDetailProps) {
             />
           )}
 
-          {activeTab === 'Backups' && <ServerBackupTab serverName={server.name} />}
+          {activeTab === 'Backups' && <ServerBackupTab serverName={server.name} worldName={server.worldName} />}
 
           {activeTab === 'Access' && <ServerAccessTab serverId={server.name} />}
 

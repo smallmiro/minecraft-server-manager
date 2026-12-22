@@ -2,6 +2,8 @@
 
 このドキュメントでは、`@minecraft-docker/mcctl` CLI の構成と拡張方法について説明します。CLI は **Clean Architecture** のレイヤー構成による **Hexagonal Architecture**（Ports & Adapters）に従っていますが、ドメインモデル、ポート、ユースケース、およびほとんどのアダプターは CLI パッケージではなく共有パッケージにあります。
 
+オプションの Kubernetes ランタイムとリモート管理の境界については、[ADR-0004](adr/0004-kubernetes-runtime.md) を参照してください。
+
 ## パッケージ構成
 
 ここで重要なパッケージは 3 つです。

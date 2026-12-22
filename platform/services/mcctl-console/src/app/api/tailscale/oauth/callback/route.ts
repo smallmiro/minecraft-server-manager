@@ -11,6 +11,10 @@ export const dynamic = 'force-dynamic';
 const PRIVATE_HEADERS = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
 
 export async function GET(request: Request) {
+  if (process.env.MCCTL_RUNTIME === 'kubernetes') {
+    return Response.json({ error: 'UnsupportedCapability', capability: 'hostServices',
+      message: 'Configure Tailscale through the Kubernetes deployment.' }, { status: 501 });
+  }
   const config = tailscaleOAuthConfiguration();
   const back = (status: 'started' | 'denied' | 'invalid' | 'failed') => new Response(null, {
     status: 303,

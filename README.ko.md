@@ -34,12 +34,13 @@
 
 ## Kubernetes 프리뷰
 
-이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? [테스트된 소스 리비전](https://github.com/smallmiro/minecraft-server-manager/tree/cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb)을 사용해 Helm으로 콘솔, 관리 API, 게임 라우터를 배포하십시오. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
+이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? **mcctl 3.6.0**부터 [`v3.6.0` 릴리스](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)를 사용해 Helm으로 콘솔, 관리 API, 게임 라우터를 배포하십시오. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
 
 | 시작하기 | English | 한국어 | 日本語 |
 |---|---|---|---|
 | 1. RBAC, Longhorn, MetalLB 확인 | [Prerequisites and architecture](docs/getting-started/kubernetes-prerequisites.md) | [사전 준비와 구조도](docs/getting-started/kubernetes-prerequisites.ko.md) | [事前準備と構成図](docs/getting-started/kubernetes-prerequisites.ja.md) |
 | 2. 배포 및 첫 서버 실행 | [Install and manage](docs/getting-started/kubernetes.md) | [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md) | [導入と管理](docs/getting-started/kubernetes.ja.md) |
+| k3s 클러스터 구성과 mcctl 연결 | [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) | [Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) |
 
 <details>
 <summary>관리자와 플레이어가 클러스터에 접근하는 방식</summary>
@@ -91,7 +92,7 @@
 [버전 번호가 있는 Windows 터미널 프리뷰 릴리즈](https://github.com/smallmiro/minecraft-server-manager/releases)를 선택하고 설치와 유지 관리에 같은 버전을 사용하십시오. Windows에 Node.js 18 이상이 설치되어 있다면 PowerShell에서 다음 명령을 실행하십시오. 새로 설치하는 경우 설치 프로그램이 Ubuntu WSL 2 배포판 `minecraft-os`를 생성합니다.
 
 ```powershell
-$Version = '3.5.0'
+$Version = '3.6.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1161,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 변경 로그
+
+### [3.6.0] - 2026-12-22
+
+Kubernetes 런타임 미리보기: 콘솔, 관리 API, mc-router를 k3s나 MicroK8s에서 실행하고 클러스터 API를 통해 CLI나 콘솔로 서버, 월드, 백업, 지도를 관리합니다. 기본 런타임은 계속 Docker Compose입니다. [Kubernetes (k3s)](docs/usage/server-management.ko.md#kubernetes-k3s) · [클러스터 설치 및 관리](docs/getting-started/kubernetes.ko.md)
 
 ### [3.5.0] - 2026-12-21
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
 import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -28,12 +29,13 @@ interface HostnameSectionProps {
 }
 
 export function HostnameSection({ serverName }: HostnameSectionProps) {
+  const cluster = useCluster();
   const { data, isLoading } = useServerHostnames(serverName);
   const updateHostnames = useUpdateHostnames();
   const applyHostnames = useApplyHostnames();
   const queryClient = useQueryClient();
-  const { data: playitStatus } = usePlayitStatus();
-  const playitDomain = playitStatus?.servers.find((s) => s.serverName === serverName)?.playitDomain;
+  const { data: playitStatus } = usePlayitStatus({ enabled: !cluster });
+  const playitDomain = cluster ? data?.playitDomain : playitStatus?.servers.find((s) => s.serverName === serverName)?.playitDomain;
 
   const [customDomains, setCustomDomains] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState(false);
@@ -65,8 +67,8 @@ export function HostnameSection({ serverName }: HostnameSectionProps) {
     const hostnamePattern = /^[a-z0-9]([a-z0-9\-.]*[a-z0-9])?$/;
     if (!hostnamePattern.test(trimmed)) return 'Invalid domain format';
 
-    if (trimmed.endsWith('.local')) return 'Cannot use .local system domain';
-    if (trimmed.endsWith('.nip.io')) return 'Cannot use .nip.io system domain';
+    if (!cluster && trimmed.endsWith('.local')) return 'Cannot use .local system domain';
+    if (!cluster && trimmed.endsWith('.nip.io')) return 'Cannot use .nip.io system domain';
 
     if (customDomains.includes(trimmed)) return 'Domain already exists';
 
@@ -104,11 +106,11 @@ export function HostnameSection({ serverName }: HostnameSectionProps) {
       // API syncs PLAYIT_DOMAIN server-side; refresh External address (ConnectionInfoCard)
       queryClient.invalidateQueries({ queryKey: ['playit-status'] });
       setHasChanges(false);
-      setSavedSuccess(true);
+      setSavedSuccess(!cluster);
       setSnackbar({
         open: true,
-        message: 'Hostnames saved. Apply them to update mc-router routing.',
-        severity: 'warning',
+        message: cluster ? 'Hostnames saved. Routing updates automatically.' : 'Hostnames saved. Apply them to update mc-router routing.',
+        severity: cluster ? 'success' : 'warning',
       });
     } catch (error) {
       setSnackbar({

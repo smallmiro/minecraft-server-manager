@@ -465,6 +465,11 @@ export function consoleUserCommand(root?: string): Command {
   platformRoot = root;
   const cmd = new Command('user')
     .description('Manage console users')
+    .hook('preAction', () => {
+      if (process.env.MCCTL_RUNTIME === 'kubernetes') {
+        cmd.error('Kubernetes uses a separate console database. Manage users in the web console as an administrator.');
+      }
+    })
     .addHelpText(
       'after',
       `

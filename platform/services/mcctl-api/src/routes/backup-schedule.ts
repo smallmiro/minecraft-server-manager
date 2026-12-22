@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import { BackupSchedulerService } from '../services/backup-scheduler.js';
 import { writeAuditLog } from '../services/audit-log-service.js';
 import { AuditActionEnum } from '@minecraft-docker/shared';
@@ -44,16 +45,17 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
   const useCase = fastify.container.backupScheduleUseCase();
 
   // Initialize backup scheduler service
-  const scheduler = new BackupSchedulerService(
+  const scheduler = fastify.container.runtimeKind === 'kubernetes' && !fastify.container.archivesEnabled
+    ? undefined : new BackupSchedulerService(
     useCase,
     fastify.container.worldBackupPort(),
     fastify.log,
     writeAuditLog
   );
-  await scheduler.initialize();
+  await scheduler?.initialize();
 
   fastify.addHook('onClose', async () => {
-    scheduler.shutdown();
+    scheduler?.shutdown();
   });
 
   /**
@@ -140,12 +142,12 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       // Register cron task if enabled
       if (schedule.enabled) {
-        scheduler.registerTask(schedule);
+        scheduler?.registerTask(schedule);
       }
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: schedule.name,
         status: 'success',
@@ -159,7 +161,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.body.name ?? 'unknown',
         status: 'failure',
@@ -202,11 +204,11 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
       const schedule = await useCase.update(request.params.id, request.body);
 
       // Reload scheduler to pick up changes
-      await scheduler.reload();
+      await scheduler?.reload();
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: schedule.name,
         status: 'success',
@@ -219,7 +221,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.params.id,
         status: 'failure',
@@ -267,16 +269,16 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       // Update scheduler
       if (enabled) {
-        scheduler.registerTask(schedule);
+        scheduler?.registerTask(schedule);
       } else {
-        scheduler.unregisterTask(schedule.id);
+        scheduler?.unregisterTask(schedule.id);
       }
 
       await writeAuditLog({
         action: enabled
           ? AuditActionEnum.BACKUP_SCHEDULE_ENABLE
           : AuditActionEnum.BACKUP_SCHEDULE_DISABLE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: schedule.name,
         status: 'success',
@@ -291,7 +293,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
         action: request.body.enabled
           ? AuditActionEnum.BACKUP_SCHEDULE_ENABLE
           : AuditActionEnum.BACKUP_SCHEDULE_DISABLE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.params.id,
         status: 'failure',
@@ -336,13 +338,13 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
       const scheduleName = existing?.name ?? request.params.id;
 
       // Unregister cron task
-      scheduler.unregisterTask(request.params.id);
+      scheduler?.unregisterTask(request.params.id);
 
       await useCase.remove(request.params.id);
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: scheduleName,
         status: 'success',
@@ -358,7 +360,7 @@ const backupSchedulePlugin: FastifyPluginAsync = async (fastify: FastifyInstance
 
       await writeAuditLog({
         action: AuditActionEnum.BACKUP_SCHEDULE_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'backup-schedule',
         targetName: request.params.id,
         status: 'failure',

@@ -1,6 +1,9 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { hasManagementKey, managementActor } from '../lib/management-client.js';
 import {
+  CliAuditRequestSchema,
+  type CliAuditRequest,
   AuditLogListQuerySchema,
   AuditLogIdParamsSchema,
   AuditLogPurgeRequestSchema,
@@ -18,6 +21,7 @@ import {
   getAuditLogStats,
   getAuditLogById,
   purgeAuditLogs,
+  persistAuditLog,
   writeAuditLog,
   subscribeAuditLogs,
   getAuditLogRepository,
@@ -43,6 +47,34 @@ interface PurgeRoute {
  * Provides REST API for audit log management
  */
 const auditLogsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  fastify.post<{ Body: CliAuditRequest }>('/api/audit-logs', {
+    schema: {
+      description: 'Record an authenticated CLI action',
+      tags: ['audit-logs'],
+      body: CliAuditRequestSchema,
+      response: {
+        204: { type: 'null' },
+        400: ErrorResponseSchema,
+        401: ErrorResponseSchema,
+        403: ErrorResponseSchema,
+        500: ErrorResponseSchema,
+      },
+    },
+  }, async (request, reply) => {
+    if (!hasManagementKey(request)) {
+      return reply.code(403).send({ error: 'Forbidden', message: 'CLI audit recording requires API key authentication' });
+    }
+    const { action, targetType, targetName, details, status, errorMessage } = request.body;
+    try {
+      await persistAuditLog(fastify.container.auditLogRepository(), {
+        actor: 'cli:remote', action, targetType, targetName, details, status, errorMessage,
+      });
+      return reply.code(204).send();
+    } catch {
+      return reply.code(500).send({ error: 'InternalServerError', message: 'Failed to record CLI audit entry' });
+    }
+  });
+
   /**
    * GET /api/audit-logs
    * List audit logs with filtering and pagination
@@ -183,8 +215,12 @@ const auditLogsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     },
   }, async (request: FastifyRequest<PurgeRoute>, reply: FastifyReply) => {
     try {
-      // Strict: a missing X-Role header (set by the BFF) is rejected too.
-      if (request.headers['x-role'] !== 'admin') {
+      // Kubernetes exposes the management endpoint externally. Neither client labels
+      // nor a caller-provided role authorize deletion across that boundary.
+      const allowed = process.env.MCCTL_RUNTIME === 'kubernetes'
+        ? hasManagementKey(request) && process.env.AUTH_CLI_AUDIT_PURGE === 'true'
+        : request.headers['x-role'] === 'admin';
+      if (!allowed) {
         return reply.code(403).send({
           error: 'Forbidden',
           message: 'Admin access required for audit log purge',
@@ -207,7 +243,7 @@ const auditLogsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       if (!dryRun && data.deleted > 0) {
         await writeAuditLog({
           action: AuditActionEnum.AUDIT_PURGE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'system',
           targetName: 'audit-logs',
           details: { before, deleted: data.deleted },
@@ -219,7 +255,7 @@ const auditLogsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.AUDIT_PURGE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'system',
         targetName: 'audit-logs',
         details: { before: request.body?.before, dryRun: request.body?.dryRun },

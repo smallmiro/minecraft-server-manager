@@ -1,0 +1,17 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!platform/services/shared/**
+!platform/services/mod-source-modrinth/**
+!platform/services/mcctl-api/**
+!platform/services/mcctl-console/**
+**/node_modules
+**/.next
+**/.env*
+**/data
+**/*.db*
+**/dist
+**/coverage
+**/*.tsbuildinfo

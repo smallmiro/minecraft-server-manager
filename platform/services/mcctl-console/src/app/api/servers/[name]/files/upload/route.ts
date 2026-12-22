@@ -1,3 +1,4 @@
+import { managementApiUrl } from '@/lib/management-api';
 /**
  * Server File Upload API Route (Streaming Proxy)
  * POST /api/servers/:name/files/upload?path=...
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const apiUrl = process.env.MCCTL_API_URL || 'http://localhost:5001';
+    const apiUrl = managementApiUrl();
     const apiKey = process.env.MCCTL_API_KEY || '';
     const username = apiUserHeader(session.user);
     const role = session.user.role || 'user';

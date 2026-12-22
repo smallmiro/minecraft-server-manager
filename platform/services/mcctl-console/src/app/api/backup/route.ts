@@ -22,7 +22,7 @@ function getUserContext(session: { user: { name?: string | null; email: string; 
  */
 export async function GET() {
   try {
-    const session = await requireAuth(await headers());
+    const session = await (process.env.MCCTL_RUNTIME === 'kubernetes' ? requireAdmin : requireAuth)(await headers());
 
     const client = createMcctlApiClient(getUserContext(session));
     const data = await client.getBackupStatus();
@@ -60,10 +60,14 @@ export async function POST(request: NextRequest) {
     const session = await requireAdmin(await headers());
 
     const body = await request.json().catch(() => ({}));
+    const cluster = process.env.MCCTL_RUNTIME === 'kubernetes';
+    if (cluster && body?.stop !== true) {
+      return NextResponse.json({ message: 'Confirm stopping all servers.' }, { status: 400 });
+    }
     const message = body.message;
 
     const client = createMcctlApiClient(getUserContext(session));
-    const data = await client.pushBackup(message, { allowMissing: body.allowMissing === true });
+    const data = await client.pushBackup(message, cluster ? { stop: true } : { allowMissing: body.allowMissing === true });
 
     return NextResponse.json(data);
   } catch (error) {

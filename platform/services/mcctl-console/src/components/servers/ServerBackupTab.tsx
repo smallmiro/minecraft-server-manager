@@ -1,5 +1,8 @@
 'use client';
 
+import { useCluster } from '@/hooks/useCluster';
+import { ClusterBackups } from '@/components/backups/ClusterBackups';
+
 import { useState, useMemo } from 'react';
 import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
@@ -29,9 +32,14 @@ import type { ConfigSnapshotItem } from '@/ports/api/IMcctlApiClient';
 
 interface ServerBackupTabProps {
   serverName: string;
+  worldName?: string;
 }
 
-export function ServerBackupTab({ serverName }: ServerBackupTabProps) {
+export function ServerBackupTab(props: ServerBackupTabProps) {
+  return useCluster() ? <ClusterBackups server={props} /> : <HostBackupTab {...props} />;
+}
+
+function HostBackupTab({ serverName }: ServerBackupTabProps) {
   const [activeSubTab, setActiveSubTab] = useState<BackupTabValue>('config-snapshots');
   const { data: statusData } = useBackupStatus();
   const configured = statusData?.configured ?? false;
