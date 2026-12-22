@@ -4,7 +4,7 @@ CLI tool for managing Docker Minecraft servers with mc-router.
 
 ## What's new in 3.6.0
 
-**Run mcctl on Kubernetes.** Install the console, management API and mc-router on an existing k3s or MicroK8s cluster with the Helm chart from the `v3.6.0` tag. This CLI then manages servers, logs, RCON, worlds, backups and maps through the cluster API: set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY`, and run `mcctl capabilities`. Docker Compose stays the default. See the [k3s setup guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/server-management/#kubernetes-k3s).
+**Run mcctl on Kubernetes.** Install the console, management API and mc-router on an existing k3s or MicroK8s cluster with the Helm chart from the `v3.6.0` tag. This CLI then manages servers, logs, RCON, worlds, backups and maps through the cluster API: set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY`, and run `mcctl capabilities`. Docker Compose stays the default. See the [k3s guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/kubernetes/).
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
