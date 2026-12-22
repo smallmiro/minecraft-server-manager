@@ -1,6 +1,6 @@
 {
   "name": "@minecraft-docker/mcctl",
-  "version": "3.6.1",
+  "version": "3.6.2",
   "description": "mcctl - Docker Minecraft server manager CLI and web console",
   "type": "module",
   "bin": {

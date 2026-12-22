@@ -92,7 +92,7 @@
 [버전 번호가 있는 Windows 터미널 프리뷰 릴리즈](https://github.com/smallmiro/minecraft-server-manager/releases)를 선택하고 설치와 유지 관리에 같은 버전을 사용하십시오. Windows에 Node.js 18 이상이 설치되어 있다면 PowerShell에서 다음 명령을 실행하십시오. 새로 설치하는 경우 설치 프로그램이 Ubuntu WSL 2 배포판 `minecraft-os`를 생성합니다.
 
 ```powershell
-$Version = '3.6.1'
+$Version = '3.6.2'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 변경 로그
+
+### [3.6.2] - 2026-12-22
+
+Kubernetes API·콘솔 이미지와 Helm 차트를 GitHub Container Registry에 발행하므로 k3s나 MicroK8s에 설치할 때 레포를 받거나 빌드할 필요가 없습니다. [k3s 가이드](docs/usage/kubernetes.ko.md)
 
 ### [3.6.1] - 2026-12-22
 

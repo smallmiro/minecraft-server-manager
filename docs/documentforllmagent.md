@@ -1,6 +1,6 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.6.1
+> **Version**: 3.6.2
 > **Last Updated**: 2026-12-22
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
@@ -3218,6 +3218,10 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.6.2 (2026-12-22)
+
+- Kubernetes: each release publishes the API and console images (`ghcr.io/smallmiro/mcctl/{api,console}`, amd64 and arm64) and the Helm chart (`oci://ghcr.io/smallmiro/charts/mcctl`) on GHCR. `install.py` takes `--chart` and `--version`; the docs install from npm and the published chart without cloning (#1100). Landing page definition update (#1102).
+
 ### Version 3.6.1 (2026-12-22)
 
 - Documentation only. The Kubernetes runtime is no longer labeled preview; it is available from mcctl 3.6.0 (#1090). Read the Docs lists the Kubernetes pages under Guides → Kubernetes, including a new k3s guide at `usage/kubernetes/` (#1097). The landing page introduces it with an FAQ entry (#1092).
@@ -3803,4 +3807,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.6.1.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.6.2.*
