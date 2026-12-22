@@ -20,7 +20,7 @@ A multi-server Minecraft management system using `itzg/minecraft-server` with `i
 
 ## System Requirements
 
-The table below covers the default Docker Compose setup. For an existing cluster, see the [Kubernetes preview](#kubernetes-preview).
+The table below covers the default Docker Compose setup. For an existing cluster, see [Kubernetes](#kubernetes).
 
 | Component | Minimum Version | Recommended | Notes |
 |-----------|-----------------|-------------|-------|
@@ -30,7 +30,7 @@ The table below covers the default Docker Compose setup. For an existing cluster
 | **PM2** | >= 6.0.0 | Latest | Install globally (`npm install -g pm2`) before `mcctl console init`; runs the Console services |
 | **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [Windows setup via WSL 2 (preview)](docs/getting-started/windows.md) |
 
-## Kubernetes preview
+## Kubernetes
 
 Already running **k3s or MicroK8s**? From **mcctl 3.6.0**, use the [`v3.6.0` release](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
 
@@ -382,7 +382,7 @@ See [CLI Commands Reference](docs/cli/commands.md) for complete documentation.
 | Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md) | Install with WSL 2, connect over LAN and recover from setup failures |
 | [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/quickstart/) | Create your first server |
 | [Kubernetes prerequisites](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes-prerequisites/) | Prepare k3s or MicroK8s and understand the architecture |
-| [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/) | Deploy the preview, manage servers and migrate worlds |
+| [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/) | Deploy to a cluster, manage servers and migrate worlds |
 | [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/cli/commands/) | Complete command reference |
 
 ### Configuration
@@ -1153,7 +1153,7 @@ cat /etc/avahi/hosts
 
 ### [3.6.0] - 2026-12-22
 
-Kubernetes runtime preview: run the console, management API and mc-router on k3s or MicroK8s, and manage servers, worlds, backups and maps from the CLI or console through the cluster API. Docker Compose stays the default. [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) · [Install and manage](docs/getting-started/kubernetes.md)
+Kubernetes runtime: run the console, management API and mc-router on k3s or MicroK8s, and manage servers, worlds, backups and maps from the CLI or console through the cluster API. Docker Compose stays the default. [Kubernetes (k3s)](docs/usage/server-management.md#kubernetes-k3s) · [Install and manage](docs/getting-started/kubernetes.md)
 
 ### [3.5.0] - 2026-12-21
 

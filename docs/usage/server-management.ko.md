@@ -284,7 +284,7 @@ Auto-Scale이 활성화된 경우:
 ## Kubernetes (k3s) {#kubernetes-k3s}
 
 !!! info "mcctl 3.6.0 이상 필요"
-    Kubernetes 런타임은 mcctl **3.6.0**부터 사용할 수 있습니다. 이전 버전은 Docker Compose만 관리합니다. 이 런타임은 미리보기이며 k3s와 MicroK8s에서 실증했습니다. 이 절에서는 k3s를 사용합니다. 기본 런타임은 Docker Compose입니다.
+    Kubernetes 런타임은 mcctl **3.6.0**부터 사용할 수 있습니다. 이전 버전은 Docker Compose만 관리합니다. k3s와 MicroK8s에서 실증했습니다. 이 절에서는 k3s를 사용합니다. 기본 런타임은 Docker Compose입니다.
 
 Kubernetes에서는 관리 API가 클러스터 안에서 실행되고 모든 `mcctl` 명령이 이 API를 거칩니다. mc-router는 Deployment로 실행되고, 각 Minecraft 서버는 복제본이 0과 1 사이에서 조정되는 StatefulSet이며, 각 월드는 Longhorn 볼륨에 남습니다. 구조와 노드 사양은 [k3s와 MicroK8s 설치 전 준비](../getting-started/kubernetes-prerequisites.ko.md)를 참고하세요.
 

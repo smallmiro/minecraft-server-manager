@@ -284,7 +284,7 @@ When auto-scale is enabled:
 ## Kubernetes (k3s) {#kubernetes-k3s}
 
 !!! info "Requires mcctl 3.6.0 or later"
-    The Kubernetes runtime is available from mcctl **3.6.0**. Earlier versions manage Docker Compose only. The runtime is a preview, field-tested on k3s and MicroK8s. This section uses k3s. Docker Compose remains the default.
+    The Kubernetes runtime is available from mcctl **3.6.0**. Earlier versions manage Docker Compose only. It is field-tested on k3s and MicroK8s. This section uses k3s. Docker Compose remains the default.
 
 On Kubernetes the management API runs in the cluster, and every `mcctl` command goes through it. mc-router runs as a Deployment, each Minecraft server is a StatefulSet that scales between zero and one replica, and each world stays on a Longhorn volume. See [Kubernetes prerequisites](../getting-started/kubernetes-prerequisites.md) for the architecture and node sizing.
 

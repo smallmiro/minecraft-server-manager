@@ -7,8 +7,8 @@ Start with the [k3s and MicroK8s prerequisites and architecture](kubernetes-prer
 Run these commands in Bash on the administrator PC. Use mcctl 3.6.0 or later and check out the matching release tag. `v3.6.0` contains the [field-tested](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) application code. The `mcctl` function in this shell selects the CLI you just built. Keep this terminal open for the rest of the guide.
 
 ```bash
-git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
-cd mcctl-preview
+git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
+cd mcctl-k8s
 git switch --detach v3.6.0
 pnpm install --frozen-lockfile
 pnpm --filter '@minecraft-docker/mcctl...' build

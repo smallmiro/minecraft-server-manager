@@ -20,7 +20,7 @@
 
 ## システム要件
 
-以下の表は、デフォルトの Docker Compose 構成を対象としています。既存のクラスターを使用する場合は、[Kubernetes プレビュー](#kubernetes-preview)を参照してください。
+以下の表は、デフォルトの Docker Compose 構成を対象としています。既存のクラスターを使用する場合は、[Kubernetes](#kubernetes)を参照してください。
 
 | コンポーネント | 最小バージョン | 推奨 | 備考 |
 |-----------|-----------------|-------------|-------|
@@ -30,9 +30,9 @@
 | **PM2** | >= 6.0.0 | 最新 | `mcctl console init` の前にグローバルインストールします(`npm install -g pm2`)。Console サービスを実行します |
 | **OS** | Linux, macOS, Windows 11 22H2+ | Ubuntu 22.04+ | [WSL 2 による Windows セットアップ(プレビュー)](docs/getting-started/windows.ja.md) |
 
-<a id="kubernetes-preview"></a>
+<a id="kubernetes"></a>
 
-## Kubernetes プレビュー
+## Kubernetes
 
 すでに **k3s または MicroK8s** を運用している場合は、**mcctl 3.6.0** 以降では、[`v3.6.0` リリース](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)を使用して、コンソール、管理 API、ゲームルーターを Helm でデプロイできます。CLI は管理者 PC で実行します。プレイヤーは TCP 25565 の 1 つのアドレスに接続します。ルーターはホスト名に応じて要求されたサーバーを起動し、Pod が停止してもワールドは Longhorn に保持されます。
 
@@ -388,7 +388,7 @@ mcctl stop myserver && mcctl start myserver
 | Windows 11 · [English](docs/getting-started/windows.md) · [한국어](docs/getting-started/windows.ko.md) · [日本語](docs/getting-started/windows.ja.md) | WSL 2 でのインストール、LAN 経由での接続、セットアップ失敗からの復旧 |
 | [Quick Start](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/quickstart/) | 最初のサーバーを作成する |
 | [Kubernetes prerequisites](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/kubernetes-prerequisites/) | k3s または MicroK8s の準備とアーキテクチャの理解 |
-| [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/kubernetes/) | プレビュー版のデプロイ、サーバーの管理、ワールドの移行 |
+| [Kubernetes installation and management](https://minecraft-server-manager.readthedocs.io/en/latest/ja/getting-started/kubernetes/) | クラスターへのデプロイ、サーバーの管理、ワールドの移行 |
 | [CLI Commands](https://minecraft-server-manager.readthedocs.io/en/latest/ja/cli/commands/) | 完全なコマンドリファレンス |
 
 ### 設定
@@ -1165,7 +1165,7 @@ cat /etc/avahi/hosts
 
 ### [3.6.0] - 2026-12-22
 
-Kubernetes ランタイムのプレビュー: コンソール、管理 API、mc-router を k3s または MicroK8s で実行し、クラスタ API を通じて CLI やコンソールからサーバー、ワールド、バックアップ、マップを管理できます。デフォルトのランタイムは引き続き Docker Compose です。[Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) · [導入と管理](docs/getting-started/kubernetes.ja.md)
+Kubernetes ランタイム: コンソール、管理 API、mc-router を k3s または MicroK8s で実行し、クラスタ API を通じて CLI やコンソールからサーバー、ワールド、バックアップ、マップを管理できます。デフォルトのランタイムは引き続き Docker Compose です。[Kubernetes (k3s)](docs/usage/server-management.ja.md#kubernetes-k3s) · [導入と管理](docs/getting-started/kubernetes.ja.md)
 
 ### [3.5.0] - 2026-12-21
 
