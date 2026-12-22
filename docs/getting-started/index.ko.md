@@ -31,6 +31,30 @@ Docker Minecraft Server 관리 플랫폼에 오신 것을 환영합니다. 이 �
 
 **저장소** — 서버마다 `servers/<name>/data`를 컨테이너의 `/data`에 마운트합니다. 기본 구성에서는 모든 서버가 호스트의 `worlds/`를 `/worlds`에 함께 마운트합니다. 각 서버는 `LEVEL`로 지정한 폴더(`worlds/<LEVEL>`)에 월드를 저장합니다. 컨테이너를 중지해도 파일은 호스트에 남습니다.
 
+## k3s와 MicroK8s 클러스터 구성 {#kubernetes-clusters}
+
+클러스터에는 **k3s**와 **MicroK8s** 중 하나를 선택합니다. 두 예시 모두 플레이어는 MetalLB가 `mc-router` 서비스에 할당한 가상 IP(VIP)의 TCP 25565 포트로 접속합니다. 라우터는 호스트 이름에 따라 게임 서버를 선택합니다. CLI와 웹 콘솔은 모두 `mcctl-api`를 통해 서버를 관리합니다.
+
+=== "단일 노드"
+
+    [![노드 A에서 컨트롤 플레인, 라우터, 관리 서비스, Minecraft Pod를 실행하고 Longhorn 복제본 하나를 저장합니다.](../assets/images/kubernetes-single-node.png)](../assets/images/kubernetes-single-node.png)
+
+    [구성도 크게 보기](../assets/images/kubernetes-single-node.png)
+
+    한 대로 설치를 시험할 때 적합합니다. 노드 A에서 컨트롤 플레인과 모든 워크로드를 실행합니다. 이 예시에서는 월드 볼륨의 Longhorn 복제본이 이 노드에만 있으므로 노드가 멈추면 게임과 월드 데이터에 모두 접근할 수 없습니다.
+
+=== "멀티 노드 (2대 예시)"
+
+    [![노드 A의 라우터가 노드 B의 Minecraft Pod 하나로 연결을 전달합니다. 두 노드에 같은 월드 볼륨의 복제본을 하나씩 저장합니다.](../assets/images/kubernetes-multi-node.png)](../assets/images/kubernetes-multi-node.png)
+
+    [구성도 크게 보기](../assets/images/kubernetes-multi-node.png)
+
+    이 예시에서 노드 A는 컨트롤 플레인, 라우터, 관리 서비스를 실행합니다. 노드 B에서는 StatefulSet이 관리하는 Minecraft Pod 하나가 실행됩니다. Longhorn은 같은 월드 볼륨의 복제본을 각 노드에 하나씩 저장합니다. 실행 중인 게임 서버는 한 대입니다.
+
+    **워커 장애 시 복구** — 실제 Pod와 복제본의 배치를 확인하세요. 노드 A에서 게임을 다시 시작하려면 컨트롤 플레인이 정상이어야 하며, 노드 A에 Pod를 배치할 여유 자원이 있고 볼륨을 다시 연결할 수 있어야 합니다. 노드 두 대만으로 고가용성이 보장되지는 않습니다.
+
+소스에서 빌드하는 프리뷰 버전은 [Kubernetes 사전 준비](kubernetes-prerequisites.md)를 확인한 뒤 [클러스터 설치 및 관리](kubernetes.md)를 따라 하세요.
+
 ## 주요 기능
 
 ### nip.io를 통한 호스트네임 기반 라우팅
