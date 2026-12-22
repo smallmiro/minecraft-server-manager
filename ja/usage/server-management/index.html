@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://minecraft-server-manager.readthedocs.io/ja/usage/server-management/">
       
       
-        <link rel="prev" href="../../getting-started/quickstart/">
+        <link rel="prev" href="../../getting-started/kubernetes/">
       
       
         <link rel="next" href="../../configuration/server-types/">
@@ -31,7 +31,7 @@
     
     
       
-        <title>Start & Stop - mcctl — Minecraft Docker Server Manager</title>
+        <title>起動と停止 - mcctl — Minecraft Docker Server Manager</title>
       
     
     
@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#server-start--stop-guide" class="md-skip">
+        <a href="#サーバーの起動と停止ガイド" class="md-skip">
           コンテンツにスキップ
         </a>
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Start & Stop
+              起動と停止
             
           </span>
         </div>
@@ -298,7 +298,7 @@
   
     
   
-  Guides
+  ガイド
 
         </a>
       </li>
@@ -330,7 +330,7 @@
   
     
   
-  Reference
+  リファレンス
 
         </a>
       </li>
@@ -355,7 +355,7 @@
   
     
   
-  Development
+  開発
 
         </a>
       </li>
@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -503,7 +507,7 @@
   <span class="md-ellipsis">
     
   
-    Overview
+    概要
   
 
     
@@ -531,7 +535,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    インストール
   
 
     
@@ -587,7 +591,63 @@
   <span class="md-ellipsis">
     
   
-    Quick Start
+    クイックスタート
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes の事前準備（k3s、MicroK8s）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes への導入と管理
   
 
     
@@ -660,7 +720,7 @@
   <span class="md-ellipsis">
     
   
-    Guides
+    ガイド
   
 
     
@@ -682,7 +742,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Guides
+    ガイド
   
 
           </label>
@@ -734,7 +794,7 @@
   <span class="md-ellipsis">
     
   
-    Servers
+    サーバー
   
 
     
@@ -756,7 +816,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Servers
+    サーバー
   
 
           </label>
@@ -785,7 +845,7 @@
   <span class="md-ellipsis">
     
   
-    Start & Stop
+    起動と停止
   
 
     
@@ -803,7 +863,7 @@
   <span class="md-ellipsis">
     
   
-    Start & Stop
+    起動と停止
   
 
     
@@ -829,10 +889,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#概要" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        概要
       
     </span>
   </a>
@@ -843,19 +903,19 @@
   <a href="#mcctl-cli-commands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        mcctl CLI Commands
+        mcctl CLI コマンド
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="mcctl CLI Commands">
+    <nav class="md-nav" aria-label="mcctl CLI コマンド">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#start-all-infrastructure" class="md-nav__link">
+  <a href="#インフラ全体を起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start All Infrastructure
+        インフラ全体を起動する
       
     </span>
   </a>
@@ -863,10 +923,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stop-all-infrastructure" class="md-nav__link">
+  <a href="#インフラ全体を停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop All Infrastructure
+        インフラ全体を停止する
       
     </span>
   </a>
@@ -874,10 +934,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#start-individual-server" class="md-nav__link">
+  <a href="#個別のサーバーを起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start Individual Server
+        個別のサーバーを起動する
       
     </span>
   </a>
@@ -885,10 +945,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stop-individual-server" class="md-nav__link">
+  <a href="#個別のサーバーを停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop Individual Server
+        個別のサーバーを停止する
       
     </span>
   </a>
@@ -896,10 +956,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#restart-a-server" class="md-nav__link">
+  <a href="#サーバーを再起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Restart a Server
+        サーバーを再起動する
       
     </span>
   </a>
@@ -907,10 +967,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#manage-mc-router-independently" class="md-nav__link">
+  <a href="#mc-router-を個別に管理する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Manage mc-router Independently
+        mc-router を個別に管理する
       
     </span>
   </a>
@@ -926,19 +986,19 @@
   <a href="#docker-compose-direct" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Compose (Direct)
+        Docker Compose（直接操作）
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Docker Compose (Direct)">
+    <nav class="md-nav" aria-label="Docker Compose（直接操作）">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#start-everything" class="md-nav__link">
+  <a href="#すべてを起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start Everything
+        すべてを起動する
       
     </span>
   </a>
@@ -946,10 +1006,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stop-everything" class="md-nav__link">
+  <a href="#すべてを停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop Everything
+        すべてを停止する
       
     </span>
   </a>
@@ -957,10 +1017,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#startstop-individual-containers" class="md-nav__link">
+  <a href="#個別のコンテナを起動停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start/Stop Individual Containers
+        個別のコンテナを起動・停止する
       
     </span>
   </a>
@@ -968,10 +1028,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#view-container-status" class="md-nav__link">
+  <a href="#コンテナのステータスを確認する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        View Container Status
+        コンテナのステータスを確認する
       
     </span>
   </a>
@@ -996,10 +1056,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#prerequisites" class="md-nav__link">
+  <a href="#前提条件" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prerequisites
+        前提条件
       
     </span>
   </a>
@@ -1007,10 +1067,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#server-controls-via-web-ui" class="md-nav__link">
+  <a href="#web-ui-によるサーバー操作" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Server Controls via Web UI
+        Web UI によるサーバー操作
       
     </span>
   </a>
@@ -1018,10 +1078,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#server-detail-page" class="md-nav__link">
+  <a href="#サーバー詳細ページ" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Server Detail Page
+        サーバー詳細ページ
       
     </span>
   </a>
@@ -1048,19 +1108,19 @@
   <a href="#pm2-service-management" class="md-nav__link">
     <span class="md-ellipsis">
       
-        PM2 Service Management
+        PM2 によるサービス管理
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="PM2 Service Management">
+    <nav class="md-nav" aria-label="PM2 によるサービス管理">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#console-service-commands" class="md-nav__link">
+  <a href="#コンソールサービスのコマンド" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Console Service Commands
+        コンソールサービスのコマンド
       
     </span>
   </a>
@@ -1068,10 +1128,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#direct-pm2-commands" class="md-nav__link">
+  <a href="#pm2-コマンドの直接実行" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Direct PM2 Commands
+        PM2 コマンドの直接実行
       
     </span>
   </a>
@@ -1087,19 +1147,19 @@
   <a href="#auto-scale-mc-router" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Auto-Scale (mc-router)
+        Auto-Scale（mc-router）
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Auto-Scale (mc-router)">
+    <nav class="md-nav" aria-label="Auto-Scale（mc-router）">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#how-it-works" class="md-nav__link">
+  <a href="#仕組み" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How It Works
+        仕組み
       
     </span>
   </a>
@@ -1107,10 +1167,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#configuration" class="md-nav__link">
+  <a href="#設定" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Configuration
+        設定
       
     </span>
   </a>
@@ -1118,10 +1178,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#player-experience" class="md-nav__link">
+  <a href="#プレイヤーから見た動作" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Player Experience
+        プレイヤーから見た動作
       
     </span>
   </a>
@@ -1134,22 +1194,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quick-reference" class="md-nav__link">
+  <a href="#kubernetes-k3s" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick Reference
+        Kubernetes（k3s）
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Quick Reference">
+    <nav class="md-nav" aria-label="Kubernetes（k3s）">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#common-scenarios" class="md-nav__link">
+  <a href="#k3s-cluster-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Common Scenarios
+        1. k3s クラスタを構築する
       
     </span>
   </a>
@@ -1157,10 +1217,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#command-summary" class="md-nav__link">
+  <a href="#k3s-install-mcctl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Command Summary
+        2. mcctl をインストールして接続する
       
     </span>
   </a>
@@ -1168,10 +1228,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#infrastructure-vs-servers" class="md-nav__link">
+  <a href="#k3s-start-stop" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Infrastructure vs Servers
+        3. k3s でサーバーを起動・停止する
       
     </span>
   </a>
@@ -1184,10 +1244,60 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#see-also" class="md-nav__link">
+  <a href="#クイックリファレンス" class="md-nav__link">
     <span class="md-ellipsis">
       
-        See Also
+        クイックリファレンス
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="クイックリファレンス">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#よくあるシナリオ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        よくあるシナリオ
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#コマンド一覧" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        コマンド一覧
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#インフラとサーバーの違い" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        インフラとサーバーの違い
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#関連項目" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        関連項目
       
     </span>
   </a>
@@ -1217,7 +1327,7 @@
   <span class="md-ellipsis">
     
   
-    Server Types
+    サーバーの種類
   
 
     
@@ -1291,7 +1401,7 @@
   <span class="md-ellipsis">
     
   
-    Mods & Plugins
+    MOD とプラグイン
   
 
     
@@ -1313,7 +1423,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Mods & Plugins
+    MOD とプラグイン
   
 
           </label>
@@ -1419,7 +1529,7 @@
   <span class="md-ellipsis">
     
   
-    Direct Download
+    直接ダウンロード
   
 
     
@@ -1447,7 +1557,7 @@
   <span class="md-ellipsis">
     
   
-    Modpacks
+    MOD パック
   
 
     
@@ -1515,7 +1625,7 @@
   <span class="md-ellipsis">
     
   
-    Web Console
+    Web コンソール
   
 
     
@@ -1537,7 +1647,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Web Console
+    Web コンソール
   
 
           </label>
@@ -1559,7 +1669,7 @@
   <span class="md-ellipsis">
     
   
-    Setup Guide
+    セットアップガイド
   
 
     
@@ -1587,7 +1697,7 @@
   <span class="md-ellipsis">
     
   
-    Using the Console
+    コンソールの使い方
   
 
     
@@ -1615,7 +1725,7 @@
   <span class="md-ellipsis">
     
   
-    Audit Logs
+    監査ログ
   
 
     
@@ -1676,7 +1786,7 @@
   <span class="md-ellipsis">
     
   
-    Networking
+    ネットワーク
   
 
     
@@ -1692,7 +1802,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Networking
+    ネットワーク
   
 
           </label>
@@ -1712,7 +1822,7 @@
   <span class="md-ellipsis">
     
   
-    Connecting to Servers
+    サーバーへの接続
   
 
     
@@ -1740,7 +1850,7 @@
   <span class="md-ellipsis">
     
   
-    External Access (playit.gg)
+    外部からの接続（playit.gg）
   
 
     
@@ -1806,7 +1916,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    運用
   
 
     
@@ -1828,7 +1938,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    運用
   
 
           </label>
@@ -1850,7 +1960,7 @@
   <span class="md-ellipsis">
     
   
-    Backup
+    バックアップ
   
 
     
@@ -1878,7 +1988,7 @@
   <span class="md-ellipsis">
     
   
-    Upgrade Runbook
+    アップグレード手順
   
 
     
@@ -1947,7 +2057,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    リファレンス
   
 
     
@@ -1963,7 +2073,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Reference
+    リファレンス
   
 
           </label>
@@ -2058,7 +2168,7 @@
   <span class="md-ellipsis">
     
   
-    Commands
+    コマンド
   
 
     
@@ -2086,7 +2196,7 @@
   <span class="md-ellipsis">
     
   
-    Console Commands
+    コンソールコマンド
   
 
     
@@ -2114,7 +2224,7 @@
   <span class="md-ellipsis">
     
   
-    Audit Log
+    監査ログ
   
 
     
@@ -2142,7 +2252,7 @@
   <span class="md-ellipsis">
     
   
-    RCON Commands
+    RCON コマンド
   
 
     
@@ -2247,7 +2357,7 @@
   <span class="md-ellipsis">
     
   
-    Endpoints
+    エンドポイント
   
 
     
@@ -2305,7 +2415,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration
+    設定
   
 
     
@@ -2321,7 +2431,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Configuration
+    設定
   
 
           </label>
@@ -2341,7 +2451,7 @@
   <span class="md-ellipsis">
     
   
-    Environment Variables
+    環境変数
   
 
     
@@ -2369,7 +2479,7 @@
   <span class="md-ellipsis">
     
   
-    Server Definition (server.yaml)
+    サーバー定義（server.yaml）
   
 
     
@@ -2445,7 +2555,7 @@
   <span class="md-ellipsis">
     
   
-    Development
+    開発
   
 
     
@@ -2467,7 +2577,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Development
+    開発
   
 
           </label>
@@ -2489,7 +2599,7 @@
   <span class="md-ellipsis">
     
   
-    Git Workflow
+    Git ワークフロー
   
 
     
@@ -2517,7 +2627,7 @@
   <span class="md-ellipsis">
     
   
-    CLI Architecture
+    CLI のアーキテクチャ
   
 
     
@@ -2545,7 +2655,7 @@
   <span class="md-ellipsis">
     
   
-    Agent Collaboration
+    エージェントの連携
   
 
     
@@ -2573,7 +2683,7 @@
   <span class="md-ellipsis">
     
   
-    RCON Protocol
+    RCON プロトコル
   
 
     
@@ -2595,6 +2705,8 @@
   
     
     
+      
+        
       
         
       
@@ -2625,7 +2737,7 @@
   <span class="md-ellipsis">
     
   
-    Architecture Decisions
+    アーキテクチャ決定記録
   
 
     
@@ -2641,7 +2753,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Architecture Decisions
+    アーキテクチャ決定記録
   
 
           </label>
@@ -2661,7 +2773,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · コンテナランタイムのポート
   
 
     
@@ -2689,7 +2801,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · ワールドとサーバーの割り当て
   
 
     
@@ -2717,7 +2829,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · サーバー仕様
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes ランタイム
   
 
     
@@ -2773,10 +2913,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#概要" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        概要
       
     </span>
   </a>
@@ -2787,19 +2927,19 @@
   <a href="#mcctl-cli-commands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        mcctl CLI Commands
+        mcctl CLI コマンド
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="mcctl CLI Commands">
+    <nav class="md-nav" aria-label="mcctl CLI コマンド">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#start-all-infrastructure" class="md-nav__link">
+  <a href="#インフラ全体を起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start All Infrastructure
+        インフラ全体を起動する
       
     </span>
   </a>
@@ -2807,10 +2947,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stop-all-infrastructure" class="md-nav__link">
+  <a href="#インフラ全体を停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop All Infrastructure
+        インフラ全体を停止する
       
     </span>
   </a>
@@ -2818,10 +2958,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#start-individual-server" class="md-nav__link">
+  <a href="#個別のサーバーを起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start Individual Server
+        個別のサーバーを起動する
       
     </span>
   </a>
@@ -2829,10 +2969,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stop-individual-server" class="md-nav__link">
+  <a href="#個別のサーバーを停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop Individual Server
+        個別のサーバーを停止する
       
     </span>
   </a>
@@ -2840,10 +2980,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#restart-a-server" class="md-nav__link">
+  <a href="#サーバーを再起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Restart a Server
+        サーバーを再起動する
       
     </span>
   </a>
@@ -2851,10 +2991,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#manage-mc-router-independently" class="md-nav__link">
+  <a href="#mc-router-を個別に管理する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Manage mc-router Independently
+        mc-router を個別に管理する
       
     </span>
   </a>
@@ -2870,19 +3010,19 @@
   <a href="#docker-compose-direct" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker Compose (Direct)
+        Docker Compose（直接操作）
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Docker Compose (Direct)">
+    <nav class="md-nav" aria-label="Docker Compose（直接操作）">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#start-everything" class="md-nav__link">
+  <a href="#すべてを起動する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start Everything
+        すべてを起動する
       
     </span>
   </a>
@@ -2890,10 +3030,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stop-everything" class="md-nav__link">
+  <a href="#すべてを停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop Everything
+        すべてを停止する
       
     </span>
   </a>
@@ -2901,10 +3041,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#startstop-individual-containers" class="md-nav__link">
+  <a href="#個別のコンテナを起動停止する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start/Stop Individual Containers
+        個別のコンテナを起動・停止する
       
     </span>
   </a>
@@ -2912,10 +3052,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#view-container-status" class="md-nav__link">
+  <a href="#コンテナのステータスを確認する" class="md-nav__link">
     <span class="md-ellipsis">
       
-        View Container Status
+        コンテナのステータスを確認する
       
     </span>
   </a>
@@ -2940,10 +3080,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#prerequisites" class="md-nav__link">
+  <a href="#前提条件" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prerequisites
+        前提条件
       
     </span>
   </a>
@@ -2951,10 +3091,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#server-controls-via-web-ui" class="md-nav__link">
+  <a href="#web-ui-によるサーバー操作" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Server Controls via Web UI
+        Web UI によるサーバー操作
       
     </span>
   </a>
@@ -2962,10 +3102,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#server-detail-page" class="md-nav__link">
+  <a href="#サーバー詳細ページ" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Server Detail Page
+        サーバー詳細ページ
       
     </span>
   </a>
@@ -2992,19 +3132,19 @@
   <a href="#pm2-service-management" class="md-nav__link">
     <span class="md-ellipsis">
       
-        PM2 Service Management
+        PM2 によるサービス管理
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="PM2 Service Management">
+    <nav class="md-nav" aria-label="PM2 によるサービス管理">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#console-service-commands" class="md-nav__link">
+  <a href="#コンソールサービスのコマンド" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Console Service Commands
+        コンソールサービスのコマンド
       
     </span>
   </a>
@@ -3012,10 +3152,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#direct-pm2-commands" class="md-nav__link">
+  <a href="#pm2-コマンドの直接実行" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Direct PM2 Commands
+        PM2 コマンドの直接実行
       
     </span>
   </a>
@@ -3031,19 +3171,19 @@
   <a href="#auto-scale-mc-router" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Auto-Scale (mc-router)
+        Auto-Scale（mc-router）
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Auto-Scale (mc-router)">
+    <nav class="md-nav" aria-label="Auto-Scale（mc-router）">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#how-it-works" class="md-nav__link">
+  <a href="#仕組み" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How It Works
+        仕組み
       
     </span>
   </a>
@@ -3051,10 +3191,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#configuration" class="md-nav__link">
+  <a href="#設定" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Configuration
+        設定
       
     </span>
   </a>
@@ -3062,10 +3202,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#player-experience" class="md-nav__link">
+  <a href="#プレイヤーから見た動作" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Player Experience
+        プレイヤーから見た動作
       
     </span>
   </a>
@@ -3078,22 +3218,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quick-reference" class="md-nav__link">
+  <a href="#kubernetes-k3s" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick Reference
+        Kubernetes（k3s）
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Quick Reference">
+    <nav class="md-nav" aria-label="Kubernetes（k3s）">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#common-scenarios" class="md-nav__link">
+  <a href="#k3s-cluster-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Common Scenarios
+        1. k3s クラスタを構築する
       
     </span>
   </a>
@@ -3101,10 +3241,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#command-summary" class="md-nav__link">
+  <a href="#k3s-install-mcctl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Command Summary
+        2. mcctl をインストールして接続する
       
     </span>
   </a>
@@ -3112,10 +3252,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#infrastructure-vs-servers" class="md-nav__link">
+  <a href="#k3s-start-stop" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Infrastructure vs Servers
+        3. k3s でサーバーを起動・停止する
       
     </span>
   </a>
@@ -3128,10 +3268,60 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#see-also" class="md-nav__link">
+  <a href="#クイックリファレンス" class="md-nav__link">
     <span class="md-ellipsis">
       
-        See Also
+        クイックリファレンス
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="クイックリファレンス">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#よくあるシナリオ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        よくあるシナリオ
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#コマンド一覧" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        コマンド一覧
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#インフラとサーバーの違い" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        インフラとサーバーの違い
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#関連項目" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        関連項目
       
     </span>
   </a>
@@ -3158,253 +3348,258 @@
   
 
 
-<h1 id="server-start--stop-guide">Server Start &amp; Stop Guide<a class="headerlink" href="#server-start--stop-guide" title="Permanent link">&para;</a></h1>
-<p>This guide consolidates all methods for starting, stopping, and restarting Minecraft servers managed by mcctl.</p>
-<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>There are several ways to manage server lifecycle:</p>
+<h1 id="サーバーの起動と停止ガイド">サーバーの起動と停止ガイド<a class="headerlink" href="#サーバーの起動と停止ガイド" title="Permanent link">&para;</a></h1>
+<p>このガイドでは、mcctl で管理する Minecraft サーバーの起動、停止、再起動のすべての方法をまとめています。</p>
+<h2 id="概要">概要<a class="headerlink" href="#概要" title="Permanent link">&para;</a></h2>
+<p>サーバーのライフサイクルを管理する方法はいくつかあります。</p>
 <table>
 <thead>
 <tr>
-<th>Method</th>
-<th>Scope</th>
-<th>Best For</th>
+<th>方法</th>
+<th>対象範囲</th>
+<th>最適な用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><a href="#mcctl-cli-commands">mcctl CLI</a></td>
-<td>Individual server or all servers</td>
-<td>Day-to-day management</td>
+<td>個別のサーバーまたは全サーバー</td>
+<td>日常的な管理</td>
 </tr>
 <tr>
 <td><a href="#docker-compose-direct">Docker Compose</a></td>
-<td>Full infrastructure or individual containers</td>
-<td>Advanced users</td>
+<td>インフラ全体または個別のコンテナ</td>
+<td>上級ユーザー</td>
 </tr>
 <tr>
 <td><a href="#web-console">Web Console</a></td>
-<td>Individual servers via browser</td>
-<td>Visual management</td>
+<td>ブラウザ経由で個別のサーバー</td>
+<td>視覚的な管理</td>
 </tr>
 <tr>
 <td><a href="#pm2-service-management">PM2</a></td>
-<td>Management Console services</td>
-<td>Console lifecycle</td>
+<td>Management Console のサービス</td>
+<td>コンソールのライフサイクル</td>
 </tr>
 <tr>
 <td><a href="#auto-scale-mc-router">Auto-Scale</a></td>
-<td>Automatic start/stop based on player activity</td>
-<td>Hands-off operation</td>
+<td>プレイヤーのアクティビティに基づく自動起動・停止</td>
+<td>手間のかからない運用</td>
+</tr>
+<tr>
+<td><a href="#kubernetes-k3s">Kubernetes (k3s)</a></td>
+<td>k3s クラスタ上のサーバー（mcctl 3.6.0 以降）</td>
+<td>複数ノードのホームラボ</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="mcctl-cli-commands">mcctl CLI Commands<a class="headerlink" href="#mcctl-cli-commands" title="Permanent link">&para;</a></h2>
-<h3 id="start-all-infrastructure">Start All Infrastructure<a class="headerlink" href="#start-all-infrastructure" title="Permanent link">&para;</a></h3>
-<p>Start mc-router and all Minecraft servers:</p>
+<h2 id="mcctl-cli-commands">mcctl CLI コマンド<a class="headerlink" href="#mcctl-cli-commands" title="Permanent link">&para;</a></h2>
+<h3 id="インフラ全体を起動する">インフラ全体を起動する<a class="headerlink" href="#インフラ全体を起動する" title="Permanent link">&para;</a></h3>
+<p>mc-router とすべての Minecraft サーバーを起動します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mcctl<span class="w"> </span>up
 </code></pre></div>
-<p>This is equivalent to <code>docker compose up -d</code>. It starts the entire platform including mc-router and all registered servers.</p>
-<h3 id="stop-all-infrastructure">Stop All Infrastructure<a class="headerlink" href="#stop-all-infrastructure" title="Permanent link">&para;</a></h3>
-<p>Stop all servers and mc-router:</p>
+<p>これは <code>docker compose up -d</code> と同等です。mc-router と登録済みのすべてのサーバーを含むプラットフォーム全体を起動します。</p>
+<h3 id="インフラ全体を停止する">インフラ全体を停止する<a class="headerlink" href="#インフラ全体を停止する" title="Permanent link">&para;</a></h3>
+<p>すべてのサーバーと mc-router を停止します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mcctl<span class="w"> </span>down
 </code></pre></div>
-<p>This stops all mc-* containers and runs <code>docker compose down</code>, which removes the containers. The <code>minecraft-net</code> network is kept.</p>
-<h3 id="start-individual-server">Start Individual Server<a class="headerlink" href="#start-individual-server" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Start a specific server</span>
+<p>すべての mc-* コンテナを停止し、<code>docker compose down</code> を実行してコンテナを削除します。<code>minecraft-net</code> ネットワークは保持されます。</p>
+<h3 id="個別のサーバーを起動する">個別のサーバーを起動する<a class="headerlink" href="#個別のサーバーを起動する" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># 特定のサーバーを起動します</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>mcctl<span class="w"> </span>start<span class="w"> </span>myserver
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Start all Minecraft servers (not mc-router)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># すべての Minecraft サーバーを起動します（mc-router は除く）</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>mcctl<span class="w"> </span>start<span class="w"> </span>--all
 </code></pre></div>
 <table>
 <thead>
 <tr>
-<th>Option</th>
-<th>Short</th>
-<th>Description</th>
+<th>オプション</th>
+<th>短縮形</th>
+<th>説明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>--all</code></td>
 <td><code>-a</code></td>
-<td>Start all Minecraft servers (not router)</td>
+<td>すべての Minecraft サーバーを起動します（ルーターを除く）</td>
 </tr>
 </tbody>
 </table>
-<h3 id="stop-individual-server">Stop Individual Server<a class="headerlink" href="#stop-individual-server" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Stop a specific server</span>
+<h3 id="個別のサーバーを停止する">個別のサーバーを停止する<a class="headerlink" href="#個別のサーバーを停止する" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># 特定のサーバーを停止します</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Stop all Minecraft servers (not mc-router)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># すべての Minecraft サーバーを停止します（mc-router は除く）</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>--all
 </code></pre></div>
 <table>
 <thead>
 <tr>
-<th>Option</th>
-<th>Short</th>
-<th>Description</th>
+<th>オプション</th>
+<th>短縮形</th>
+<th>説明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>--all</code></td>
 <td><code>-a</code></td>
-<td>Stop all Minecraft servers (not router)</td>
+<td>すべての Minecraft サーバーを停止します（ルーターを除く）</td>
 </tr>
 </tbody>
 </table>
-<h3 id="restart-a-server">Restart a Server<a class="headerlink" href="#restart-a-server" title="Permanent link">&para;</a></h3>
-<p>To restart a server (e.g., after configuration changes):</p>
+<h3 id="サーバーを再起動する">サーバーを再起動する<a class="headerlink" href="#サーバーを再起動する" title="Permanent link">&para;</a></h3>
+<p>サーバーを再起動するには（例: 設定変更後）:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>myserver
 </code></pre></div>
-<p>If the server is not running, <code>mcctl stop</code> exits with code 2 and <code>&amp;&amp;</code> skips the start; run <code>mcctl start myserver</code> on its own. With <code>BACKUP_AUTO_ON_STOP=true</code>, every <code>mcctl stop</code> also backs up the worlds.</p>
+<p>サーバーが起動していない場合、<code>mcctl stop</code> は終了コード 2 で終了し、<code>&amp;&amp;</code> により起動がスキップされます。その場合は <code>mcctl start myserver</code> を単独で実行してください。<code>BACKUP_AUTO_ON_STOP=true</code> を設定している場合、<code>mcctl stop</code> を実行するたびにワールドもバックアップされます。</p>
 <div class="admonition tip">
-<p class="admonition-title">When to Restart</p>
-<p>You need to restart a server after:</p>
+<p class="admonition-title">再起動が必要なタイミング</p>
+<p>次の操作の後はサーバーを再起動する必要があります。</p>
 <ul>
-<li>Changing <code>config.env</code> settings</li>
-<li>Modifying <code>server.properties</code></li>
-<li>Adding or removing mods/plugins</li>
-<li>Changing memory allocation</li>
+<li><code>config.env</code> の設定を変更したとき</li>
+<li><code>server.properties</code> を変更したとき</li>
+<li>Mod やプラグインを追加・削除したとき</li>
+<li>メモリ割り当てを変更したとき</li>
 </ul>
 </div>
-<h3 id="manage-mc-router-independently">Manage mc-router Independently<a class="headerlink" href="#manage-mc-router-independently" title="Permanent link">&para;</a></h3>
+<h3 id="mc-router-を個別に管理する">mc-router を個別に管理する<a class="headerlink" href="#mc-router-を個別に管理する" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start<span class="w">     </span><span class="c1"># Start mc-router only</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>mcctl<span class="w"> </span>router<span class="w"> </span>stop<span class="w">      </span><span class="c1"># Stop mc-router only</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>mcctl<span class="w"> </span>router<span class="w"> </span>restart<span class="w">   </span><span class="c1"># Restart mc-router</span>
 </code></pre></div>
-<p>mc-router must be running for players to connect to any server via hostname routing.</p>
+<p>プレイヤーがホスト名ルーティングでサーバーに接続するには、mc-router が起動している必要があります。</p>
 <hr />
-<h2 id="docker-compose-direct">Docker Compose (Direct)<a class="headerlink" href="#docker-compose-direct" title="Permanent link">&para;</a></h2>
-<p>For advanced users who prefer direct Docker Compose commands. All commands should be run from the platform root directory (default: <code>~/minecraft-servers</code>).</p>
-<h3 id="start-everything">Start Everything<a class="headerlink" href="#start-everything" title="Permanent link">&para;</a></h3>
+<h2 id="docker-compose-direct">Docker Compose（直接操作）<a class="headerlink" href="#docker-compose-direct" title="Permanent link">&para;</a></h2>
+<p>Docker Compose コマンドを直接使いたい上級ユーザー向けです。すべてのコマンドはプラットフォームのルートディレクトリ（デフォルト: <code>~/minecraft-servers</code>）から実行してください。</p>
+<h3 id="すべてを起動する">すべてを起動する<a class="headerlink" href="#すべてを起動する" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">cd</span><span class="w"> </span>~/minecraft-servers
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
-<h3 id="stop-everything">Stop Everything<a class="headerlink" href="#stop-everything" title="Permanent link">&para;</a></h3>
+<h3 id="すべてを停止する">すべてを停止する<a class="headerlink" href="#すべてを停止する" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">cd</span><span class="w"> </span>~/minecraft-servers
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>down
 </code></pre></div>
-<h3 id="startstop-individual-containers">Start/Stop Individual Containers<a class="headerlink" href="#startstop-individual-containers" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Start a specific server container</span>
+<h3 id="個別のコンテナを起動停止する">個別のコンテナを起動・停止する<a class="headerlink" href="#個別のコンテナを起動停止する" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># 特定のサーバーコンテナーを起動します</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>mc-myserver
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Stop a specific server container</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># 特定のサーバーコンテナーを停止します</span>
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>stop<span class="w"> </span>mc-myserver
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># Restart a specific container</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># 特定のコンテナーを再起動します</span>
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>mc-myserver
 </code></pre></div>
-<h3 id="view-container-status">View Container Status<a class="headerlink" href="#view-container-status" title="Permanent link">&para;</a></h3>
+<h3 id="コンテナのステータスを確認する">コンテナのステータスを確認する<a class="headerlink" href="#コンテナのステータスを確認する" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>ps
 </code></pre></div>
 <div class="admonition note">
-<p class="admonition-title">Prefer mcctl CLI</p>
-<p>While direct Docker Compose commands work, <code>mcctl</code> commands handle additional tasks like mDNS registration and compose file management. Use Docker Compose directly only when needed for troubleshooting or advanced scenarios.</p>
+<p class="admonition-title">mcctl CLI の使用を推奨</p>
+<p>Docker Compose コマンドを直接実行しても動作しますが、<code>mcctl</code> コマンドは mDNS 登録や compose ファイルの管理などの追加処理も行います。Docker Compose の直接実行は、トラブルシューティングや高度なシナリオで必要な場合にのみ使用してください。</p>
 </div>
 <hr />
 <h2 id="web-console">Web Console<a class="headerlink" href="#web-console" title="Permanent link">&para;</a></h2>
-<p>The Management Console provides a browser-based interface for server management at <code>http://localhost:5000</code>.</p>
-<h3 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h3>
-<p>Management Console must be installed and running:</p>
+<p>Management Console は、<code>http://localhost:5000</code> でサーバー管理用のブラウザベースのインターフェースを提供します。</p>
+<h3 id="前提条件">前提条件<a class="headerlink" href="#前提条件" title="Permanent link">&para;</a></h3>
+<p>Management Console がインストールされ、起動している必要があります。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mcctl<span class="w"> </span>console<span class="w"> </span>init<span class="w">       </span><span class="c1"># First-time setup</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start<span class="w"> </span>--console<span class="w">   </span><span class="c1"># Start mcctl-api and the console</span>
 </code></pre></div>
-<h3 id="server-controls-via-web-ui">Server Controls via Web UI<a class="headerlink" href="#server-controls-via-web-ui" title="Permanent link">&para;</a></h3>
-<p>From the <strong>Dashboard</strong>, each server row shows quick action buttons:</p>
+<h3 id="web-ui-によるサーバー操作">Web UI によるサーバー操作<a class="headerlink" href="#web-ui-によるサーバー操作" title="Permanent link">&para;</a></h3>
+<p><strong>Dashboard</strong> では、各サーバーの行にクイックアクションボタンが表示されます。</p>
 <table>
 <thead>
 <tr>
-<th>Button</th>
-<th>Action</th>
-<th>Available When</th>
+<th>ボタン</th>
+<th>動作</th>
+<th>使用可能な状態</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Start</td>
-<td>Start the server</td>
-<td>Server is stopped</td>
+<td>サーバーを起動します</td>
+<td>サーバーが停止中</td>
 </tr>
 <tr>
 <td>Console</td>
-<td>Open the server console page</td>
-<td>Server is running</td>
+<td>サーバーのコンソールページを開きます</td>
+<td>サーバーが稼働中</td>
 </tr>
 <tr>
 <td>Stop</td>
-<td>Graceful shutdown (asks first)</td>
-<td>Server is running</td>
+<td>グレースフルシャットダウンします（事前に確認あり）</td>
+<td>サーバーが稼働中</td>
 </tr>
 <tr>
 <td>Restart</td>
-<td>Stop then start (asks first)</td>
-<td>Server is running</td>
+<td>停止してから起動します（事前に確認あり）</td>
+<td>サーバーが稼働中</td>
 </tr>
 </tbody>
 </table>
-<h3 id="server-detail-page">Server Detail Page<a class="headerlink" href="#server-detail-page" title="Permanent link">&para;</a></h3>
-<p>Click on a server card to access detailed controls:</p>
+<h3 id="サーバー詳細ページ">サーバー詳細ページ<a class="headerlink" href="#サーバー詳細ページ" title="Permanent link">&para;</a></h3>
+<p>サーバーカードをクリックすると、詳細な操作画面にアクセスできます。</p>
 <ol>
-<li><strong>Start/Stop/Restart</strong> buttons in the server controls section</li>
-<li><strong>Console Panel</strong> - Execute RCON commands including <code>stop</code> to stop the server</li>
-<li><strong>Real-time Status</strong> - SSE-based live status updates (no polling)</li>
+<li>サーバー操作セクションの <strong>Start/Stop/Restart</strong> ボタン</li>
+<li><strong>Console Panel</strong> - <code>stop</code> を含む RCON コマンドを実行してサーバーを停止できます</li>
+<li><strong>Real-time Status</strong> - SSE ベースのリアルタイムなステータス更新（ポーリングなし）</li>
 </ol>
 <h3 id="rest-api">REST API<a class="headerlink" href="#rest-api" title="Permanent link">&para;</a></h3>
-<p>For programmatic control, use the API endpoints:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Start a server</span>
+<p>プログラムから操作する場合は、API エンドポイントを使用してください。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># サーバーを起動します</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-API-Key: &lt;key&gt;"</span><span class="w"> </span>http://localhost:5001/api/servers/myserver/start
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Stop a server</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># サーバーを停止します</span>
 <a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-API-Key: &lt;key&gt;"</span><span class="w"> </span>http://localhost:5001/api/servers/myserver/stop
 <a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># Restart a server</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># サーバーを再起動します</span>
 <a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-API-Key: &lt;key&gt;"</span><span class="w"> </span>http://localhost:5001/api/servers/myserver/restart
 </code></pre></div>
-<p>See the <a href="../../api/">API Reference</a> for authentication details.</p>
+<p>認証の詳細については <a href="../../api/">API Reference</a> を参照してください。</p>
 <hr />
-<h2 id="pm2-service-management">PM2 Service Management<a class="headerlink" href="#pm2-service-management" title="Permanent link">&para;</a></h2>
-<p>PM2 manages the Management Console services (mcctl-api and mcctl-console), not the Minecraft servers themselves.</p>
-<h3 id="console-service-commands">Console Service Commands<a class="headerlink" href="#console-service-commands" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Start Management Console services</span>
+<h2 id="pm2-service-management">PM2 によるサービス管理<a class="headerlink" href="#pm2-service-management" title="Permanent link">&para;</a></h2>
+<p>PM2 が管理するのは Management Console のサービス（mcctl-api と mcctl-console）であり、Minecraft サーバー自体ではありません。</p>
+<h3 id="コンソールサービスのコマンド">コンソールサービスのコマンド<a class="headerlink" href="#コンソールサービスのコマンド" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Management Console サービスを起動します</span>
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>start
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># Stop Management Console services</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># Management Console サービスを停止します</span>
 <a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>stop
 <a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># Restart Management Console services</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># Management Console サービスを再起動します</span>
 <a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>restart
 <a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># Check service status</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># サービスのステータスを確認します</span>
 <a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>mcctl<span class="w"> </span>console<span class="w"> </span>service<span class="w"> </span>status
 </code></pre></div>
-<p>When both mcctl-api and the console are installed, <code>start</code>, <code>stop</code> and <code>restart</code> without <code>--api</code> or <code>--console</code> ask which services to act on, and fail without a terminal. In scripts, pass <code>--console</code> (mcctl-api and the console; for <code>stop</code>, the console only) or <code>--api</code> (mcctl-api only; for <code>stop</code>, both services).</p>
-<h3 id="direct-pm2-commands">Direct PM2 Commands<a class="headerlink" href="#direct-pm2-commands" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># View all managed processes</span>
+<p>mcctl-api とコンソールの両方がインストールされている場合、<code>--api</code> や <code>--console</code> を指定せずに <code>start</code>、<code>stop</code>、<code>restart</code> を実行すると、対象のサービスを尋ねられます。ターミナルがない場合は失敗します。スクリプトでは <code>--console</code>（mcctl-api とコンソール。<code>stop</code> の場合はコンソールのみ）または <code>--api</code>（mcctl-api のみ。<code>stop</code> の場合は両方のサービス）を指定してください。</p>
+<h3 id="pm2-コマンドの直接実行">PM2 コマンドの直接実行<a class="headerlink" href="#pm2-コマンドの直接実行" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># 管理対象のすべてのプロセスを表示します</span>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>pm2<span class="w"> </span>list
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1"># View logs</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1"># ログを表示します</span>
 <a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>pm2<span class="w"> </span>logs<span class="w"> </span>mcctl-api
 <a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>pm2<span class="w"> </span>logs<span class="w"> </span>mcctl-console
 <a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="c1"># Restart services</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="c1"># サービスを再起動します</span>
 <a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>pm2<span class="w"> </span>restart<span class="w"> </span>mcctl-api
 <a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>pm2<span class="w"> </span>restart<span class="w"> </span>mcctl-console
 </code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">PM2 vs Minecraft Servers</p>
-<p>PM2 manages the <strong>Management Console</strong> (API + Web UI), not the Minecraft servers. Minecraft servers are managed by Docker containers.</p>
+<p class="admonition-title">PM2 と Minecraft サーバーの違い</p>
+<p>PM2 が管理するのは <strong>Management Console</strong>（API + Web UI）であり、Minecraft サーバーではありません。Minecraft サーバーは Docker コンテナで管理されます。</p>
 </div>
 <hr />
-<h2 id="auto-scale-mc-router">Auto-Scale (mc-router)<a class="headerlink" href="#auto-scale-mc-router" title="Permanent link">&para;</a></h2>
-<p>mc-router supports automatic server start/stop based on player activity. This is the recommended approach for resource optimization.</p>
-<h3 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h3>
+<h2 id="auto-scale-mc-router">Auto-Scale（mc-router）<a class="headerlink" href="#auto-scale-mc-router" title="Permanent link">&para;</a></h2>
+<p>mc-router は、プレイヤーのアクティビティに基づくサーバーの自動起動・停止に対応しています。リソースを最適化するための推奨される方法です。</p>
+<h3 id="仕組み">仕組み<a class="headerlink" href="#仕組み" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Auto-Scale Up</strong>: When a player connects to a sleeping server's hostname, mc-router automatically starts the Docker container</li>
-<li><strong>Auto-Scale Down</strong>: When a server has no players for the configured idle timeout, mc-router stops the container</li>
+<li><strong>Auto-Scale Up</strong>: スリープ中のサーバーのホスト名にプレイヤーが接続すると、mc-router が Docker コンテナを自動的に起動します</li>
+<li><strong>Auto-Scale Down</strong>: 設定されたアイドルタイムアウトの間プレイヤーがいない場合、mc-router がコンテナを停止します</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Player connects → mc-router detects → Docker container starts → Player joins
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>                                                                    ↓
@@ -3412,8 +3607,8 @@
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>                                                                    ↓
 <a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>                                                    mc-router stops container
 </code></pre></div>
-<h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
-<p>The auto-scale settings are in the <code>environment:</code> of the <code>router</code> service in <code>&lt;root&gt;/docker-compose.yml</code>:</p>
+<h3 id="設定">設定<a class="headerlink" href="#設定" title="Permanent link">&para;</a></h3>
+<p>オートスケールの設定は、<code>&lt;root&gt;/docker-compose.yml</code> 内の <code>router</code> サービスの <code>environment:</code> にあります。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="w">  </span><span class="nt">router</span><span class="p">:</span>
 <a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">      </span><span class="nt">AUTO_SCALE_UP</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span><span class="w">            </span><span class="c1"># Start a stopped server when a player connects</span>
@@ -3422,154 +3617,343 @@
 <a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">      </span><span class="nt">DOCKER_TIMEOUT</span><span class="p">:</span><span class="w"> </span><span class="s">"120s"</span><span class="w">           </span><span class="c1"># Container start timeout (Go time.Duration: 120s, 2m)</span>
 <a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="w">      </span><span class="nt">AUTO_SCALE_ASLEEP_MOTD</span><span class="p">:</span><span class="w"> </span><span class="s">"§e§lServer</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">sleeping§r\n§7Connect</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">wake</span><span class="nv"> </span><span class="s">up!"</span><span class="w">   </span><span class="c1"># MOTD of a stopped server</span>
 </code></pre></div>
-<p>Apply a change with <code>mcctl router start</code> (<code>docker compose up -d router</code> recreates the container). <code>mcctl router restart</code> keeps the old values. <code>mcctl upgrade</code> only changes the router image tag and adds missing keys (<code>group_add</code>, <code>logging</code>, the <code>io.mcctl.role</code> label, the PROXY environment entries), never changing existing values, so these edits survive an upgrade.</p>
+<p>変更を反映するには <code>mcctl router start</code> を実行します（<code>docker compose up -d router</code> によりコンテナが再作成されます）。<code>mcctl router restart</code> では古い値のままです。<code>mcctl upgrade</code> はルーターのイメージタグの変更と不足しているキー（<code>group_add</code>、<code>logging</code>、<code>io.mcctl.role</code> ラベル、PROXY 環境変数のエントリ）の追加のみを行い、既存の値は変更しないため、これらの編集はアップグレード後も維持されます。</p>
 <div class="admonition note">
-<p class="admonition-title">New images and stopped servers</p>
-<p>mc-router starts the existing container of a sleeping server, so after <code>mcctl update</code> pulls a new image, a stopped server keeps waking up on its old image until its container is recreated. <code>mcctl update</code> offers to do this (see <a href="../../cli/commands/#mcctl-update"><code>mcctl update</code></a>); by hand, run <code>docker compose up --no-start --no-deps mc-&lt;server&gt;</code> from the platform directory.</p>
+<p class="admonition-title">新しいイメージと停止中のサーバー</p>
+<p>mc-router はスリープ中のサーバーの既存コンテナを起動するため、<code>mcctl update</code> で新しいイメージを取得した後も、停止中のサーバーはコンテナが再作成されるまで古いイメージで起動し続けます。<code>mcctl update</code> はこの再作成を提案します（<a href="../../cli/commands/#mcctl-update"><code>mcctl update</code></a> を参照）。手動で行う場合は、プラットフォームディレクトリから <code>docker compose up --no-start --no-deps mc-&lt;server&gt;</code> を実行してください。</p>
 </div>
-<h3 id="player-experience">Player Experience<a class="headerlink" href="#player-experience" title="Permanent link">&para;</a></h3>
-<p>When auto-scale is enabled:</p>
+<h3 id="プレイヤーから見た動作">プレイヤーから見た動作<a class="headerlink" href="#プレイヤーから見た動作" title="Permanent link">&para;</a></h3>
+<p>オートスケールが有効な場合:</p>
 <ul>
-<li><strong>Sleeping server</strong>: Player sees the custom MOTD and is asked to retry</li>
-<li><strong>Starting server</strong>: Player waits briefly while the container starts (typically 30-120 seconds)</li>
-<li><strong>Running server</strong>: Normal gameplay, no difference from a manually started server</li>
+<li><strong>スリープ中のサーバー</strong>: プレイヤーにはカスタム MOTD が表示され、再接続を求められます</li>
+<li><strong>起動中のサーバー</strong>: コンテナが起動するまでプレイヤーはしばらく待機します（通常 30〜120 秒）</li>
+<li><strong>稼働中のサーバー</strong>: 通常どおりプレイでき、手動で起動したサーバーとの違いはありません</li>
 </ul>
 <div class="admonition tip">
-<p class="admonition-title">Auto-Start on Connect</p>
-<p>With auto-scale enabled, you don't need to manually start servers. Just let players connect and the server starts automatically.</p>
+<p class="admonition-title">接続時の自動起動</p>
+<p>オートスケールを有効にすると、サーバーを手動で起動する必要はありません。プレイヤーが接続するだけでサーバーが自動的に起動します。</p>
 </div>
 <hr />
-<h2 id="quick-reference">Quick Reference<a class="headerlink" href="#quick-reference" title="Permanent link">&para;</a></h2>
-<h3 id="common-scenarios">Common Scenarios<a class="headerlink" href="#common-scenarios" title="Permanent link">&para;</a></h3>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Start Everything</label><label for="__tabbed_1_2">Stop Everything</label><label for="__tabbed_1_3">Restart One Server</label><label for="__tabbed_1_4">Start All Servers Only</label><label for="__tabbed_1_5">Stop All Servers Only</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>mcctl<span class="w"> </span>up
+<h2 id="kubernetes-k3s">Kubernetes（k3s）<a class="headerlink" href="#kubernetes-k3s" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">mcctl 3.6.0 以降が必要</p>
+<p>Kubernetes ランタイムは mcctl <strong>3.6.0</strong> から利用できます。それより前のバージョンが管理できるのは Docker Compose のみです。このランタイムはプレビュー版で、k3s と MicroK8s で実地テストしています。このセクションでは k3s を使います。デフォルトは引き続き Docker Compose です。</p>
+</div>
+<p>Kubernetes では管理 API がクラスタ内で動作し、すべての <code>mcctl</code> コマンドはこの API を経由します。mc-router は Deployment として動作し、各 Minecraft サーバーはレプリカ数が 0 と 1 の間で切り替わる StatefulSet で、ワールドはそれぞれ Longhorn ボリュームに残ります。アーキテクチャとノードのサイジングについては <a href="../../getting-started/kubernetes-prerequisites/">Kubernetes の導入前の準備</a> を参照してください。</p>
+<h3 id="k3s-cluster-setup">1. k3s クラスタを構築する<a class="headerlink" href="#k3s-cluster-setup" title="Permanent link">&para;</a></h3>
+<p>実地テストでは、Ubuntu 24.04 amd64 のノード上で k3s v1.37.4+k3s1、2 レプリカの Longhorn 1.13.1、L2 モードの MetalLB 0.16.2 を使用しました。mcctl を試すだけなら 1 ノードで十分です。ワーカー停止のテストには 2 ノード以上が必要です。</p>
+<p><strong>全ノード。</strong> 各ノードに一意のホスト名を付け、Longhorn に必要な iSCSI と NFS のクライアントをインストールします。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>update
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>open-iscsi<span class="w"> </span>nfs-common
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>iscsid
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>mcctl<span class="w"> </span>down
+<p><strong>最初のノード（サーバー）。</strong> ゲーム用のアドレスは MetalLB が提供するため、組み込みの ServiceLB を無効にして k3s をインストールします。管理用 PC がこのノードに DNS 名でアクセスする場合は、<code>--tls-san &lt;dns-name&gt;</code> を追加してください。最後のコマンドで参加用トークンが表示されます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>curl<span class="w"> </span>-sfL<span class="w"> </span>https://get.k3s.io<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">INSTALL_K3S_VERSION</span><span class="o">=</span>v1.37.4+k3s1<span class="w"> </span>sh<span class="w"> </span>-s<span class="w"> </span>-<span class="w"> </span>server<span class="w"> </span>--disable<span class="o">=</span>servicelb
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>sudo<span class="w"> </span>k3s<span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>sudo<span class="w"> </span>cat<span class="w"> </span>/var/lib/rancher/k3s/server/node-token
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>myserver
+<p><strong>その他のノード（エージェント）。</strong> サーバーのアドレスとトークンを指定して参加させます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>curl<span class="w"> </span>-sfL<span class="w"> </span>https://get.k3s.io<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">INSTALL_K3S_VERSION</span><span class="o">=</span>v1.37.4+k3s1<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nv">K3S_URL</span><span class="o">=</span>https://192.0.2.10:6443<span class="w"> </span><span class="nv">K3S_TOKEN</span><span class="o">=</span><span class="s1">'&lt;node-token&gt;'</span><span class="w"> </span>sh<span class="w"> </span>-
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>mcctl<span class="w"> </span>start<span class="w"> </span>--all
+<p>サーバーで <code>sudo k3s kubectl get nodes -o wide</code> を実行し、すべてのノードが <code>Ready</code> になるまで待ちます。</p>
+<p><strong>管理用 PC。</strong> kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、Node.js 22、Docker Buildx を備えた Linux または WSL の Bash シェルを使います。サーバー上の kubeconfig は root しか読み取れないため、一時ファイルを経由してコピーします。サーバーノードで次を実行します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>sudo<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">600</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$USER</span><span class="s2">"</span><span class="w"> </span>/etc/rancher/k3s/k3s.yaml<span class="w"> </span>~/k3s.yaml
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>--all
+<p>管理用 PC で次を実行します。<code>user@192.0.2.10</code> は自分のアカウントとサーバーのアドレスに置き換えてください。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.kube
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>scp<span class="w"> </span>user@192.0.2.10:k3s.yaml<span class="w"> </span>~/.kube/k3s.yaml<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ssh<span class="w"> </span>user@192.0.2.10<span class="w"> </span>rm<span class="w"> </span>k3s.yaml
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>~/.kube/k3s.yaml
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/127.0.0.1/192.0.2.10/'</span><span class="w"> </span>~/.kube/k3s.yaml
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KUBECONFIG</span><span class="o">=</span>~/.kube/k3s.yaml
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>kubectl<span class="w"> </span>config<span class="w"> </span>rename-context<span class="w"> </span>default<span class="w"> </span>k3s
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CTX</span><span class="o">=</span>k3s
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
 </code></pre></div>
-</div>
-</div>
-</div>
-<h3 id="command-summary">Command Summary<a class="headerlink" href="#command-summary" title="Permanent link">&para;</a></h3>
+<p>k3s は自身の kubeconfig 内の証明書を更新します。kubectl が証明書の期限切れを報告した場合は、ファイルをもう一度コピーしてください。</p>
+<p><strong>ストレージとゲーム用アドレス。</strong> 管理用 PC から Longhorn と MetalLB をインストールします。Longhorn のレプリカ数は、ストレージノード数に合わせて最大 3 まで設定します（1 ノードの場合は <code>1</code>）。MetalLB には DHCP の範囲外の空きアドレス範囲を割り当て、そのうち 1 つを mc-router 用に予約します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>longhorn<span class="w"> </span>https://charts.longhorn.io
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>metallb<span class="w"> </span>https://metallb.github.io/metallb
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>helm<span class="w"> </span>repo<span class="w"> </span>update
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>helm<span class="w"> </span>install<span class="w"> </span>longhorn<span class="w"> </span>longhorn/longhorn<span class="w"> </span>--kube-context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span>--namespace<span class="w"> </span>longhorn-system<span class="w"> </span>--create-namespace<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.13.1<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">  </span>--set<span class="w"> </span>persistence.defaultClassReplicaCount<span class="o">=</span><span class="m">2</span>
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>helm<span class="w"> </span>install<span class="w"> </span>metallb<span class="w"> </span>metallb/metallb<span class="w"> </span>--kube-context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="w">  </span>--namespace<span class="w"> </span>metallb-system<span class="w"> </span>--create-namespace<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.16.2
+<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>metallb-system<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/metallb-controller
+<a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="s">apiVersion: metallb.io/v1beta1</span>
+<a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="s">kind: IPAddressPool</span>
+<a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a><span class="s">metadata: {name: lan, namespace: metallb-system}</span>
+<a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a><span class="s">spec:</span>
+<a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a><span class="s">  addresses: [192.0.2.12-192.0.2.15]</span>
+<a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a><span class="s">---</span>
+<a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a><span class="s">apiVersion: metallb.io/v1beta1</span>
+<a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a><span class="s">kind: L2Advertisement</span>
+<a id="__codelineno-21-19" name="__codelineno-21-19" href="#__codelineno-21-19"></a><span class="s">metadata: {name: lan, namespace: metallb-system}</span>
+<a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a><span class="s">spec:</span>
+<a id="__codelineno-21-21" name="__codelineno-21-21" href="#__codelineno-21-21"></a><span class="s">  ipAddressPools: [lan]</span>
+<a id="__codelineno-21-22" name="__codelineno-21-22" href="#__codelineno-21-22"></a><span class="s">EOF</span>
+</code></pre></div>
+<p><code>*.games.example.org</code> のようなワイルドカード DNS レコード、またはサーバーごとのレコードを予約したアドレス（ここでは <code>192.0.2.12</code>）に向け、プレイヤーからの TCP 25565 を許可します。続いて <a href="../../getting-started/kubernetes-prerequisites/#3-管理用-pc-を確認する">管理用 PC を確認する</a> の確認を実行します。すべてのノードが Ready で、Longhorn がレプリカを配置でき、MetalLB のプールと広告設定が一致していれば次に進みます。</p>
+<h3 id="k3s-install-mcctl">2. mcctl をインストールして接続する<a class="headerlink" href="#k3s-install-mcctl" title="Permanent link">&para;</a></h3>
+<p>CLI とイメージには同じバージョンの mcctl を使います。リリースタグから API とコンソールのイメージをビルドし、ノードから読み取れるレジストリにプッシュして、CLI は npm からインストールします。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--branch<span class="w"> </span>v3.6.0<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/smallmiro/minecraft-server-manager.git<span class="w"> </span>mcctl-k8s
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="nb">cd</span><span class="w"> </span>mcctl-k8s
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SRC</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span>registry.example.org/mcctl<span class="w"> </span><span class="nv">TAG</span><span class="o">=</span><span class="m">3</span>.6.0
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>bash<span class="w"> </span>deploy/kubernetes/images/build.sh
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>docker<span class="w"> </span>push<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">/api:</span><span class="nv">$TAG</span><span class="s2">"</span>
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>docker<span class="w"> </span>push<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">/console:</span><span class="nv">$TAG</span><span class="s2">"</span>
+<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>@minecraft-docker/mcctl@3.6.0
+<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>mcctl<span class="w"> </span>--version
+</code></pre></div>
+<p>arm64 ノードの場合は、ビルド前に <code>export PLATFORM=linux/arm64</code> を実行します。レジストリがない場合はプッシュを省略し、<code>docker save -o mcctl-images.tar "$PREFIX/api:$TAG" "$PREFIX/console:$TAG"</code> を実行してファイルを各ノードにコピーし、そこで <code>sudo k3s ctr images import mcctl-images.tar</code> を実行してください。</p>
+<p>認証情報と名前空間を作成します。各ファイルは末尾に改行のない 1 行にする必要があります。コンソールのパスワードは、大文字・小文字・数字を含む 8～128 文字にします。認証シークレットはアップグレード後も変更しないでください。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KEYDIR</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.config/mcctl-k3s"</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>install<span class="w"> </span>-d<span class="w"> </span>-m<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">"</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span>
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/auth-secret"</span>
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s'</span><span class="w"> </span><span class="s1">'admin@example.org'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/email"</span>
+<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="nb">read</span><span class="w"> </span>-rsp<span class="w"> </span><span class="s1">'Console admin password: '</span><span class="w"> </span>PW<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PW</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/password"</span><span class="p">;</span><span class="w"> </span><span class="nb">unset</span><span class="w"> </span>PW<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+<a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">"</span>/*
+<a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NS_CONTROL</span><span class="o">=</span>mc-control<span class="w"> </span><span class="nv">NS_CONSOLE</span><span class="o">=</span>mc-console<span class="w"> </span><span class="nv">NS_SERVERS</span><span class="o">=</span>mc-servers
+<a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a><span class="k">for</span><span class="w"> </span>ns<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONTROL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$NS_SERVERS</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a><span class="w">  </span>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>namespace<span class="w"> </span><span class="s2">"</span><span class="nv">$ns</span><span class="s2">"</span>
+<a id="__codelineno-23-11" name="__codelineno-23-11" href="#__codelineno-23-11"></a><span class="k">done</span>
+<a id="__codelineno-23-12" name="__codelineno-23-12" href="#__codelineno-23-12"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONTROL</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>mcctl-api<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-23-13" name="__codelineno-23-13" href="#__codelineno-23-13"></a><span class="w">  </span>--from-file<span class="o">=</span>api-key<span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span>
+<a id="__codelineno-23-14" name="__codelineno-23-14" href="#__codelineno-23-14"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>mcctl-console<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-23-15" name="__codelineno-23-15" href="#__codelineno-23-15"></a><span class="w">  </span>--from-file<span class="o">=</span>api-key<span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span><span class="w"> </span>--from-file<span class="o">=</span>auth-secret<span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/auth-secret"</span>
+<a id="__codelineno-23-16" name="__codelineno-23-16" href="#__codelineno-23-16"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>mcctl-admin<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-23-17" name="__codelineno-23-17" href="#__codelineno-23-17"></a><span class="w">  </span>--from-file<span class="o">=</span><span class="nv">email</span><span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/email"</span><span class="w"> </span>--from-file<span class="o">=</span><span class="nv">password</span><span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/password"</span>
+</code></pre></div>
+<p>サイト固有の値を書き出してチャートをインストールします。<code>router.address</code> は予約した MetalLB のアドレス、<code>router.domain</code> はそのアドレスに向けた DNS ゾーンです。1 回目の <code>install.py</code> はプリフライトで、<code>--apply</code> を付けるとインストールします。<code>check_access.py</code> の出力は <code>Namespace RBAC checks passed</code> で終わるはずです。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MCCTL_SRC</span><span class="s2">/deploy/kubernetes"</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>site.yaml<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="s">namespaces: {control: mc-control, console: mc-console, servers: mc-servers}</span>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="s">storage: {className: longhorn, worldSize: 10Gi}</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="s">images:</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="s">  api: registry.example.org/mcctl/api:3.6.0</span>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="s">  console: registry.example.org/mcctl/console:3.6.0</span>
+<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="s">router: {address: 192.0.2.12, domain: games.example.org, idleAfter: 10m}</span>
+<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a><span class="s">management: {ingress: false, apiUrl: http://127.0.0.1:5001, consoleUrl: http://127.0.0.1:5000}</span>
+<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a><span class="s">EOF</span>
+<a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>python3<span class="w"> </span>-B<span class="w"> </span>install.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-f<span class="w"> </span>site.yaml
+<a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>python3<span class="w"> </span>-B<span class="w"> </span>install.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-f<span class="w"> </span>site.yaml<span class="w"> </span>--apply
+<a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a>python3<span class="w"> </span>-B<span class="w"> </span>check_access.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>--control<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONTROL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-24-14" name="__codelineno-24-14" href="#__codelineno-24-14"></a><span class="w">  </span>--console<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span>--servers<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_SERVERS</span><span class="s2">"</span>
+</code></pre></div>
+<p>管理サービスは非公開（ClusterIP）です。各ポートフォワードは別々のターミナルで、そこで <code>KUBECONFIG</code> と <code>CTX</code> を設定してから実行します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>mc-control<span class="w"> </span>port-forward<span class="w"> </span>svc/mcctl-api<span class="w"> </span><span class="m">5001</span>:5001
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>mc-console<span class="w"> </span>port-forward<span class="w"> </span>svc/mcctl-console<span class="w"> </span><span class="m">5000</span>:5000
+</code></pre></div>
+<p>最初のシェルに戻り、mcctl の接続先をクラスタにします。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_RUNTIME</span><span class="o">=</span>kubernetes
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_API_URL</span><span class="o">=</span>http://127.0.0.1:5001
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_API_KEY</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>mcctl<span class="w"> </span>capabilities
+</code></pre></div>
+<p><code>mcctl capabilities</code> は <code>Runtime: kubernetes</code>、サポートされる機能、ゲーム用ドメイン、ルーターのアドレスを表示します。<code>http://127.0.0.1:5000/login</code> を開き、管理者のメールアドレスとパスワードでコンソールにサインインします。</p>
 <table>
 <thead>
 <tr>
-<th>Task</th>
-<th>Command</th>
+<th>変数</th>
+<th>値</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Start all (router + servers)</td>
+<td><code>MCCTL_RUNTIME</code></td>
+<td><code>kubernetes</code> にすると、すべてのコマンドが管理 API に送られます。ローカルの Compose 環境を再び管理するには、設定を解除するか <code>docker-compose</code> を指定します。</td>
+</tr>
+<tr>
+<td><code>MCCTL_API_URL</code></td>
+<td>API のオリジン。HTTPS を使います。平文の HTTP は、ポートフォワードなどのループバックに限り使えます。認証情報、クエリ、フラグメントは指定できません。</td>
+</tr>
+<tr>
+<td><code>MCCTL_API_KEY</code></td>
+<td>Secret <code>mcctl-api</code> の <code>api-key</code> の値です。</td>
+</tr>
+</tbody>
+</table>
+<p>クラスタに対して <code>mcctl</code> を実行するすべてのシェルで、この 3 つの変数を設定してください。ポートフォワードの代わりに外部から HTTPS でアクセスする場合は、<a href="../../getting-started/kubernetes/#3-デプロイして権限を確認する">デプロイして権限を確認する</a> を参照してください。</p>
+<h3 id="k3s-start-stop">3. k3s でサーバーを起動・停止する<a class="headerlink" href="#k3s-start-stop" title="Permanent link">&para;</a></h3>
+<p>先に Minecraft EULA を確認して同意してください。コマンドは Compose の場合と同じですが、それぞれ API を介して 1 台のサーバーを操作します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>survival<span class="w"> </span>--type<span class="w"> </span>VANILLA<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.21.1<span class="w"> </span>--memory<span class="w"> </span>2G<span class="w"> </span>--no-start
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>mcctl<span class="w"> </span>start<span class="w"> </span>survival
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>mcctl<span class="w"> </span>status<span class="w"> </span>survival
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>survival<span class="w"> </span>--lines<span class="w"> </span><span class="m">50</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>survival<span class="w"> </span>list
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>mcctl<span class="w"> </span>restart<span class="w"> </span>survival
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>survival
+</code></pre></div>
+<p><code>mcctl stop</code> は <code>mc-survival</code> StatefulSet を 0 にスケールし、ワールドのクレームは <code>Bound</code> のまま保持します。プレイヤーは <code>survival.games.example.org:25565</code> に接続します。mc-router は接続時にサーバーを起動し、プレイヤーがいない状態が <code>router.idleAfter</code>（デフォルト <code>10m</code>）続くと 0 にスケールします。変更するには <code>site.yaml</code> を編集して <code>install.py --apply</code> を再実行します。障害が起きたノードの復旧にかかる時間より長く設定してください。Web コンソールからも同じようにサーバーを起動、停止、再起動できます。</p>
+<table>
+<thead>
+<tr>
+<th>Docker Compose の場合</th>
+<th>k3s の場合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mcctl up</code> / <code>mcctl down</code></td>
+<td>利用できません。チャートが mc-router、API、コンソールを稼働させ続けます。クラスタをシャットダウンするには、<a href="../../getting-started/kubernetes/#アップグレードと復旧">アップグレードと復旧</a> の手順に従ってください。</td>
+</tr>
+<tr>
+<td><code>mcctl start --all</code> / <code>mcctl stop --all</code></td>
+<td>利用できません。コマンドごとにサーバーを 1 台指定します。</td>
+</tr>
+<tr>
+<td><code>mcctl router restart</code></td>
+<td><code>kubectl --context "$CTX" -n mc-control rollout restart deploy/mc-router</code></td>
+</tr>
+<tr>
+<td><code>mcctl console service restart</code></td>
+<td><code>kubectl --context "$CTX" -n mc-console rollout restart deploy/mcctl-console</code>（API は <code>mc-control</code> の <code>deploy/mcctl-api</code> です）</td>
+</tr>
+<tr>
+<td><code>mcctl console init</code> / <code>mcctl console user</code></td>
+<td>利用できません。最初のアカウントは管理者用の Secret から作成されます。ユーザーは Web コンソールで管理します。</td>
+</tr>
+</tbody>
+</table>
+<p>サポートされないコマンドは、ローカルホストにフォールバックせず <code>Unsupported Kubernetes operation</code> で失敗します。クラスタがサポートする機能は <code>mcctl capabilities</code> で確認してください。ワールドの移行、バックアップ、マップ、トンネル、アップグレードについては <a href="../../getting-started/kubernetes/">Kubernetes で mcctl をインストールして管理する</a> を参照してください。</p>
+<hr />
+<h2 id="クイックリファレンス">クイックリファレンス<a class="headerlink" href="#クイックリファレンス" title="Permanent link">&para;</a></h2>
+<h3 id="よくあるシナリオ">よくあるシナリオ<a class="headerlink" href="#よくあるシナリオ" title="Permanent link">&para;</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">すべてを起動</label><label for="__tabbed_1_2">すべてを停止</label><label for="__tabbed_1_3">1 台のサーバーを再起動</label><label for="__tabbed_1_4">全サーバーのみ起動</label><label for="__tabbed_1_5">全サーバーのみ停止</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>mcctl<span class="w"> </span>up
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>mcctl<span class="w"> </span>down
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>myserver
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>mcctl<span class="w"> </span>start<span class="w"> </span>--all
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>--all
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="コマンド一覧">コマンド一覧<a class="headerlink" href="#コマンド一覧" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>タスク</th>
+<th>コマンド</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>すべてを起動（ルーター + サーバー）</td>
 <td><code>mcctl up</code></td>
 </tr>
 <tr>
-<td>Stop all</td>
+<td>すべてを停止</td>
 <td><code>mcctl down</code></td>
 </tr>
 <tr>
-<td>Start one server</td>
+<td>1 台のサーバーを起動</td>
 <td><code>mcctl start &lt;name&gt;</code></td>
 </tr>
 <tr>
-<td>Stop one server</td>
+<td>1 台のサーバーを停止</td>
 <td><code>mcctl stop &lt;name&gt;</code></td>
 </tr>
 <tr>
-<td>Start all servers (not router)</td>
+<td>全サーバーを起動（ルーターを除く）</td>
 <td><code>mcctl start --all</code></td>
 </tr>
 <tr>
-<td>Stop all servers (not router)</td>
+<td>全サーバーを停止（ルーターを除く）</td>
 <td><code>mcctl stop --all</code></td>
 </tr>
 <tr>
-<td>Start mc-router only</td>
+<td>mc-router のみ起動</td>
 <td><code>mcctl router start</code></td>
 </tr>
 <tr>
-<td>Stop mc-router only</td>
+<td>mc-router のみ停止</td>
 <td><code>mcctl router stop</code></td>
 </tr>
 <tr>
-<td>Restart mc-router</td>
+<td>mc-router を再起動</td>
 <td><code>mcctl router restart</code></td>
 </tr>
 <tr>
-<td>Start console services</td>
+<td>コンソールサービスを起動</td>
 <td><code>mcctl console service start</code></td>
 </tr>
 <tr>
-<td>Stop console services</td>
+<td>コンソールサービスを停止</td>
 <td><code>mcctl console service stop</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="infrastructure-vs-servers">Infrastructure vs Servers<a class="headerlink" href="#infrastructure-vs-servers" title="Permanent link">&para;</a></h3>
-<p>Understanding the difference between infrastructure and server commands:</p>
+<p>Kubernetes で異なるコマンドについては、<a href="#k3s-start-stop">k3s でサーバーを起動・停止する</a> を参照してください。</p>
+<h3 id="インフラとサーバーの違い">インフラとサーバーの違い<a class="headerlink" href="#インフラとサーバーの違い" title="Permanent link">&para;</a></h3>
+<p>インフラ用コマンドとサーバー用コマンドの違いを理解しておきましょう。</p>
 <table>
 <thead>
 <tr>
-<th>Scope</th>
-<th>Start</th>
-<th>Stop</th>
-<th>What It Affects</th>
+<th>対象範囲</th>
+<th>起動</th>
+<th>停止</th>
+<th>影響範囲</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Full Infrastructure</strong></td>
+<td><strong>インフラ全体</strong></td>
 <td><code>mcctl up</code></td>
 <td><code>mcctl down</code></td>
-<td>mc-router + all servers</td>
+<td>mc-router + 全サーバー</td>
 </tr>
 <tr>
-<td><strong>All Servers</strong></td>
+<td><strong>全サーバー</strong></td>
 <td><code>mcctl start --all</code></td>
 <td><code>mcctl stop --all</code></td>
-<td>All Minecraft servers (not router)</td>
+<td>すべての Minecraft サーバー（ルーターを除く）</td>
 </tr>
 <tr>
-<td><strong>Single Server</strong></td>
+<td><strong>単一サーバー</strong></td>
 <td><code>mcctl start &lt;name&gt;</code></td>
 <td><code>mcctl stop &lt;name&gt;</code></td>
-<td>One Minecraft server</td>
+<td>1 台の Minecraft サーバー</td>
 </tr>
 <tr>
-<td><strong>Router Only</strong></td>
+<td><strong>ルーターのみ</strong></td>
 <td><code>mcctl router start</code></td>
 <td><code>mcctl router stop</code></td>
-<td>mc-router only</td>
+<td>mc-router のみ</td>
 </tr>
 <tr>
-<td><strong>Console Services</strong></td>
+<td><strong>コンソールサービス</strong></td>
 <td><code>mcctl console service start</code></td>
 <td><code>mcctl console service stop</code></td>
-<td>API + Web UI (PM2)</td>
+<td>API + Web UI（PM2）</td>
 </tr>
 </tbody>
 </table>
-<h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
+<h2 id="関連項目">関連項目<a class="headerlink" href="#関連項目" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../../cli/commands/">CLI Commands Reference</a> - Full command reference</li>
-<li><a href="../../advanced/networking/">Networking Guide</a> - Hostname routing and DNS</li>
-<li><a href="../../console/web-console/">Web Console Guide</a> - Web UI details</li>
-<li><a href="../../api/">API Reference</a> - REST API endpoints</li>
+<li><a href="../../cli/commands/">CLI コマンドリファレンス</a> - コマンドの完全なリファレンス</li>
+<li><a href="../../advanced/networking/">ネットワークガイド</a> - ホスト名ルーティングと DNS</li>
+<li><a href="../../console/web-console/">Web Console ガイド</a> - Web UI の詳細</li>
+<li><a href="../../api/">API リファレンス</a> - REST API エンドポイント</li>
+<li><a href="../../getting-started/kubernetes/">Kubernetes で mcctl をインストールして管理する</a> - k3s または MicroK8s での移行、バックアップ、アップグレード</li>
 </ul>
 
 

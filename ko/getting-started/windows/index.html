@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -799,6 +803,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2378,6 +2438,8 @@
       
         
       
+        
+      
     
     
     
@@ -2437,7 +2499,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2465,7 +2527,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2493,7 +2555,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -2861,7 +2951,7 @@
 </div>
 </div>
 </div>
-<p>다른 네트워크에 있는 허용된 tailnet 기기에서 표시된 HTTPS 대시보드 URL을 열고 대시보드 계정으로 로그인하세요. Minecraft Java에서는 <code>&lt;서버명&gt;.&lt;tailnet-IPv4&gt;.nip.io:25565</code>로 접속하세요. 예를 들어 사이드카 주소가 <code>100.64.0.5</code>라면 <code>survival.100.64.0.5.nip.io:25565</code>입니다. Windows를 재부팅한 뒤 설치된 서비스를 다시 시작해 저장된 노드가 같은 ID로 연결되는지 확인하세요. <a href="../../advanced/networking/#tailscale-사이드카-권장">mcctl Tailscale 사이드카</a></p>
+<p>다른 네트워크에 있는 허용된 tailnet 기기에서 표시된 HTTPS 대시보드 URL을 열고 대시보드 계정으로 로그인하세요. Minecraft Java에서는 <code>&lt;server&gt;.&lt;tailnet-IPv4&gt;.nip.io:25565</code>로 접속하세요. 예를 들어 사이드카 주소가 <code>100.64.0.5</code>라면 <code>survival.100.64.0.5.nip.io:25565</code>입니다. Windows를 재부팅한 뒤 설치된 서비스를 다시 시작해 저장된 노드가 같은 ID로 연결되는지 확인하세요. <a href="../../advanced/networking/#tailscale-사이드카-권장">mcctl Tailscale 사이드카</a></p>
 <h2 id="recovery">실패 복구<a class="headerlink" href="#recovery" title="Permanent link">&para;</a></h2>
 <p>실패 화면에 구성 요소, 실패 단계, 진단, 먼저 시도할 해결 방법과 <code>%LOCALAPPDATA%\mcctl\installer\install.log</code>가 표시됩니다. <strong>설치 로그 열기</strong>에서 세부 정보를 확인하세요. <strong>Google에서 해결 방법 검색</strong>을 선택하면 브라우저가 열립니다. 검색어에는 구성 요소, 정제한 진단과 확인 가능한 설치기 버전이 들어갑니다. 암호, 키, 사용자 이름, 사설 IP와 로컬 경로는 제거됩니다. 원인을 해결한 뒤 <strong>다시 시도</strong>를 선택하면 완료된 단계를 확인한 후 진행합니다. 나중에 계속하려면 <strong>종료</strong>를 선택하세요.</p>
 <table>

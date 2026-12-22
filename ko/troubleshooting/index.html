@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2187,6 +2247,8 @@
       
         
       
+        
+      
     
     
     
@@ -2246,7 +2308,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2274,7 +2336,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2302,7 +2364,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -2827,7 +2917,7 @@
 <h3 id="sudo-비밀번호가-etcavahihosts에-기록됨-2320-이전">sudo 비밀번호가 /etc/avahi/hosts에 기록됨 (2.32.0 이전)<a class="headerlink" href="#sudo-비밀번호가-etcavahihosts에-기록됨-2320-이전" title="Permanent link">&para;</a></h3>
 <p><strong>해당 대상:</strong> 2.32.0 이전 mcctl로 서버를 만들면서 <code>MCCTL_SUDO_PASSWORD</code>, <code>--sudo-password</code>, 또는 웹 콘솔의 sudo 비밀번호 입력란으로 sudo 비밀번호를 넘긴 경우.</p>
 <p>그 시점에 sudo가 비밀번호를 물을 필요가 없었다면(직전 <code>sudo</code> 인증이 캐시돼 있었거나 sudoers에 <code>NOPASSWD</code>가 설정된 경우) 비밀번호 줄이 평문으로 <code>/etc/avahi/hosts</code>에 추가됐습니다. 이 파일은 호스트의 모든 사용자가 읽을 수 있습니다. 2.32.0에서 수정됐지만 이미 기록된 파일은 자동으로 고치지 않습니다.</p>
-<p><strong>점검:</strong> 주석, 빈 줄, <code>&lt;IPv4&gt; &lt;이름&gt;.local</code> 한 개짜리 항목이 아닌 줄을 출력합니다.</p>
+<p><strong>점검:</strong> 주석, 빈 줄, <code>&lt;IPv4&gt; &lt;name&gt;.local</code> 한 개짜리 항목이 아닌 줄을 출력합니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>grep<span class="w"> </span>-nvE<span class="w"> </span><span class="s1">'^[[:space:]]*(#|$)|^[0-9.]+[[:space:]]+[^[:space:]]+\.local[[:space:]]*$'</span><span class="w"> </span>/etc/avahi/hosts
 </code></pre></div>
 <p>아무것도 출력되지 않으면 정상입니다. 출력된 각 줄 앞에는 줄 번호가 붙습니다. 비밀번호인 줄, 또는 <code>192.168.1.10,100.64.0.5 myserver.local</code>처럼 IP가 여러 개인 항목은 고쳐야 합니다.</p>

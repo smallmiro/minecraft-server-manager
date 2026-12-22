@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2391,6 +2451,8 @@
       
         
       
+        
+      
     
     
     
@@ -2450,7 +2512,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2478,7 +2540,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2506,7 +2568,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -2764,7 +2854,7 @@
 <h3 id="mcctl-audit-list"><code>mcctl audit list</code><a class="headerlink" href="#mcctl-audit-list" title="Permanent link">&para;</a></h3>
 <p>선택적 필터링을 통해 감사 로그 목록을 표시합니다.</p>
 <p><strong>문법:</strong>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span><span class="o">[</span>옵션<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div></p>
 <p><strong>옵션:</strong></p>
 <table>
@@ -2777,37 +2867,37 @@
 </thead>
 <tbody>
 <tr>
-<td><code>--limit &lt;숫자&gt;</code></td>
+<td><code>--limit &lt;number&gt;</code></td>
 <td>number</td>
 <td>표시할 최대 로그 수 (기본값: 50)</td>
 </tr>
 <tr>
-<td><code>--action &lt;액션&gt;</code></td>
+<td><code>--action &lt;action&gt;</code></td>
 <td>string</td>
 <td>액션 타입으로 필터링</td>
 </tr>
 <tr>
-<td><code>--actor &lt;액터&gt;</code></td>
+<td><code>--actor &lt;actor&gt;</code></td>
 <td>string</td>
 <td>작업을 수행한 주체로 필터링</td>
 </tr>
 <tr>
-<td><code>--target &lt;이름&gt;</code></td>
+<td><code>--target &lt;name&gt;</code></td>
 <td>string</td>
 <td>대상 서버/플레이어 이름으로 필터링</td>
 </tr>
 <tr>
-<td><code>--status &lt;상태&gt;</code></td>
+<td><code>--status &lt;status&gt;</code></td>
 <td>success|failure</td>
 <td>작업 상태로 필터링</td>
 </tr>
 <tr>
-<td><code>--from &lt;날짜&gt;</code></td>
+<td><code>--from &lt;date&gt;</code></td>
 <td>ISO date</td>
 <td>시작 날짜 (예: 2026-01-01)</td>
 </tr>
 <tr>
-<td><code>--to &lt;날짜&gt;</code></td>
+<td><code>--to &lt;date&gt;</code></td>
 <td>ISO date</td>
 <td>종료 날짜</td>
 </tr>
@@ -2949,7 +3039,7 @@
 <h3 id="mcctl-audit-purge"><code>mcctl audit purge</code><a class="headerlink" href="#mcctl-audit-purge" title="Permanent link">&para;</a></h3>
 <p>데이터베이스 공간을 확보하기 위해 오래된 감사 로그를 삭제합니다.</p>
 <p><strong>문법:</strong>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>purge<span class="w"> </span><span class="o">[</span>옵션<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>purge<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div></p>
 <p><strong>옵션:</strong></p>
 <table>
@@ -2962,12 +3052,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>--days &lt;숫자&gt;</code></td>
+<td><code>--days &lt;number&gt;</code></td>
 <td>number</td>
 <td>N일보다 오래된 로그 삭제 (기본값: 90)</td>
 </tr>
 <tr>
-<td><code>--before &lt;날짜&gt;</code></td>
+<td><code>--before &lt;date&gt;</code></td>
 <td>ISO date</td>
 <td>특정 날짜 이전의 로그 삭제</td>
 </tr>

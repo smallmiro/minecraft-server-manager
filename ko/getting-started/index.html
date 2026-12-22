@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -574,6 +578,17 @@
     <span class="md-ellipsis">
       
         아키텍처 개요
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes-clusters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        k3s와 MicroK8s 클러스터 구성
       
     </span>
   </a>
@@ -754,6 +769,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2333,6 +2404,8 @@
       
         
       
+        
+      
     
     
     
@@ -2392,7 +2465,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2420,7 +2493,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2448,7 +2521,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -2519,6 +2620,17 @@
     <span class="md-ellipsis">
       
         아키텍처 개요
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes-clusters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        k3s와 MicroK8s 클러스터 구성
       
     </span>
   </a>
@@ -2641,6 +2753,7 @@
 
 <h1 id="시작하기">시작하기<a class="headerlink" href="#시작하기" title="Permanent link">&para;</a></h1>
 <p>Docker Minecraft Server 관리 플랫폼에 오신 것을 환영합니다. 이 가이드는 Docker를 사용하여 여러 Minecraft 서버를 설정하고 관리하는 방법을 안내합니다.</p>
+<p><strong>기존 k3s 또는 MicroK8s 클러스터를 쓰시나요?</strong> <a href="kubernetes-prerequisites/">Kubernetes 사전 준비와 구조도</a>를 확인하고 <a href="kubernetes/">클러스터에 mcctl 설치 및 관리</a>로 진행하세요.</p>
 <h2 id="mcctl이란">mcctl이란?<a class="headerlink" href="#mcctl이란" title="Permanent link">&para;</a></h2>
 <p><strong>mcctl</strong>은 Docker 기반 Minecraft 서버를 관리하기 위한 커맨드라인 도구입니다. 다음 기능을 제공합니다:</p>
 <ul>
@@ -2651,24 +2764,50 @@
 <li><strong>GitHub 백업</strong> - 월드 데이터를 비공개 GitHub 저장소에 자동 백업</li>
 </ul>
 <h2 id="아키텍처-개요">아키텍처 개요<a class="headerlink" href="#아키텍처-개요" title="Permanent link">&para;</a></h2>
-<pre class="mermaid"><code>flowchart TB
-    subgraph clients["Minecraft 클라이언트"]
-        C1["myserver.192.168.1.100.nip.io:25565"]
-        C2["creative.192.168.1.100.nip.io:25565"]
-    end
-
-    subgraph router["mc-router (:25565)"]
-        R["호스트네임 기반 라우팅 + 자동 스케일링"]
-    end
-
-    subgraph servers["Minecraft 서버"]
-        S1["mc-myserver&lt;br/&gt;(Paper 1.21.1)"]
-        S2["mc-creative&lt;br/&gt;(Vanilla 1.20.4)"]
-    end
-
-    clients --&gt; router
-    router --&gt; S1
-    router --&gt; S2</code></pre>
+<p><a href="../../assets/images/compose-runtime.png"><img alt="mc-router는 플레이어를 Paper 또는 Vanilla로 연결합니다. 호스트의 CLI와 선택 사항인 PM2 서비스가 Docker 컨테이너를 관리합니다." src="../../assets/images/compose-runtime.png" /></a></p>
+<p><strong>단일 호스트의 Docker Compose 구성</strong> · <a href="../../assets/images/compose-runtime.png">구성도 크게 보기</a></p>
+<p><strong>게임 접속</strong> — 두 호스트 이름은 같은 서버 주소를 가리킵니다. TCP 25565에서 연결을 받는 <code>mc-router</code>는 Minecraft 접속 요청에 담긴 호스트 이름을 Docker의 <code>mc-router.host</code> 라벨과 대조합니다. 일치하는 컨테이너로 <code>minecraft-net</code>을 통해 연결을 전달합니다. 자동 스케일링을 켜면 접속 요청이 들어올 때 해당 서버를 시작하고, 설정한 시간 동안 플레이어가 없으면 중지합니다.</p>
+<table>
+<thead>
+<tr>
+<th>플레이어가 입력하는 주소</th>
+<th>컨테이너</th>
+<th>게임 서버</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>myserver.192.168.1.100.nip.io:25565</code></td>
+<td><code>mc-myserver</code></td>
+<td>Paper 1.21.1</td>
+</tr>
+<tr>
+<td><code>creative.192.168.1.100.nip.io:25565</code></td>
+<td><code>mc-creative</code></td>
+<td>Vanilla 1.20.4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>관리</strong> — 호스트에서 실행하는 <code>mcctl</code> CLI는 Docker Compose를 직접 제어합니다. 웹 콘솔을 설치하면 브라우저는 <code>mcctl-console</code>의 5000번 포트에 접속하고, 콘솔은 <code>mcctl-api</code>의 5001번 포트로 요청을 보냅니다. 두 서비스는 호스트에서 PM2가 실행합니다.</p>
+<p><strong>저장소</strong> — 서버마다 <code>servers/&lt;name&gt;/data</code>를 컨테이너의 <code>/data</code>에 마운트합니다. 기본 구성에서는 모든 서버가 호스트의 <code>worlds/</code>를 <code>/worlds</code>에 함께 마운트합니다. 각 서버는 <code>LEVEL</code>로 지정한 폴더(<code>worlds/&lt;LEVEL&gt;</code>)에 월드를 저장합니다. 컨테이너를 중지해도 파일은 호스트에 남습니다.</p>
+<h2 id="kubernetes-clusters">k3s와 MicroK8s 클러스터 구성<a class="headerlink" href="#kubernetes-clusters" title="Permanent link">&para;</a></h2>
+<p>클러스터에는 <strong>k3s</strong>와 <strong>MicroK8s</strong> 중 하나를 선택합니다. 두 예시 모두 플레이어는 MetalLB가 <code>mc-router</code> 서비스에 할당한 가상 IP(VIP)의 TCP 25565 포트로 접속합니다. 라우터는 호스트 이름에 따라 게임 서버를 선택합니다. CLI와 웹 콘솔은 모두 <code>mcctl-api</code>를 통해 서버를 관리합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">단일 노드</label><label for="__tabbed_1_2">멀티 노드 (2대 예시)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a href="../../assets/images/kubernetes-single-node.png"><img alt="노드 A에서 컨트롤 플레인, 라우터, 관리 서비스, Minecraft Pod를 실행하고 Longhorn 복제본 하나를 저장합니다." src="../../assets/images/kubernetes-single-node.png" /></a></p>
+<p><a href="../../assets/images/kubernetes-single-node.png">구성도 크게 보기</a></p>
+<p>한 대로 설치를 시험할 때 적합합니다. 노드 A에서 컨트롤 플레인과 모든 워크로드를 실행합니다. 이 예시에서는 월드 볼륨의 Longhorn 복제본이 이 노드에만 있으므로 노드가 멈추면 게임과 월드 데이터에 모두 접근할 수 없습니다.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="../../assets/images/kubernetes-multi-node.png"><img alt="노드 A의 라우터가 노드 B의 Minecraft Pod 하나로 연결을 전달합니다. 두 노드에 같은 월드 볼륨의 복제본을 하나씩 저장합니다." src="../../assets/images/kubernetes-multi-node.png" /></a></p>
+<p><a href="../../assets/images/kubernetes-multi-node.png">구성도 크게 보기</a></p>
+<p>이 예시에서 노드 A는 컨트롤 플레인, 라우터, 관리 서비스를 실행합니다. 노드 B에서는 StatefulSet이 관리하는 Minecraft Pod 하나가 실행됩니다. Longhorn은 같은 월드 볼륨의 복제본을 각 노드에 하나씩 저장합니다. 실행 중인 게임 서버는 한 대입니다.</p>
+<p><strong>워커 장애 시 복구</strong> — 실제 Pod와 복제본의 배치를 확인하세요. 노드 A에서 게임을 다시 시작하려면 컨트롤 플레인이 정상이어야 하며, 노드 A에 Pod를 배치할 여유 자원이 있고 볼륨을 다시 연결할 수 있어야 합니다. 노드 두 대만으로 고가용성이 보장되지는 않습니다.</p>
+</div>
+</div>
+</div>
+<p>소스에서 빌드하는 프리뷰 버전은 <a href="kubernetes-prerequisites/">Kubernetes 사전 준비</a>를 확인한 뒤 <a href="kubernetes/">클러스터 설치 및 관리</a>를 따라 하세요.</p>
 <h2 id="주요-기능">주요 기능<a class="headerlink" href="#주요-기능" title="Permanent link">&para;</a></h2>
 <h3 id="nipio를-통한-호스트네임-기반-라우팅">nip.io를 통한 호스트네임 기반 라우팅<a class="headerlink" href="#nipio를-통한-호스트네임-기반-라우팅" title="Permanent link">&para;</a></h3>
 <p>Magic DNS를 사용하여 클라이언트 설정 없이 서버에 접속할 수 있습니다:</p>
@@ -2677,7 +2816,7 @@
 <p>nip.io는 호스트네임을 자동으로 서버의 IP 주소로 해석합니다.</p>
 <h3 id="대화형-cli">대화형 CLI<a class="headerlink" href="#대화형-cli" title="Permanent link">&para;</a></h3>
 <p>mcctl은 대화형 모드와 CLI 모드를 모두 제공합니다:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">대화형 모드</label><label for="__tabbed_1_2">CLI 모드</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">대화형 모드</label><label for="__tabbed_2_2">CLI 모드</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mcctl<span class="w"> </span>create
@@ -2718,7 +2857,7 @@
 <a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>mcctl<span class="w"> </span>console<span class="w"> </span>myserver
 <a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
 <a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="c1"># 백업 및 복원</span>
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>push<span class="w"> </span>-m<span class="w"> </span><span class="s2">"업그레이드 전"</span>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>push<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Before upgrade"</span>
 <a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>restore
 </code></pre></div>
 <h2 id="빠른-링크">빠른 링크<a class="headerlink" href="#빠른-링크" title="Permanent link">&para;</a></h2>

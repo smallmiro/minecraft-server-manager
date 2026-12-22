@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -574,6 +578,17 @@
     <span class="md-ellipsis">
       
         Architecture Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes-clusters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        k3s and MicroK8s clusters
       
     </span>
   </a>
@@ -754,6 +769,62 @@
     
   
     Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes prerequisites (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and manage on Kubernetes
   
 
     
@@ -2333,6 +2404,8 @@
       
         
       
+        
+      
     
     
     
@@ -2462,6 +2535,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004: Kubernetes runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2519,6 +2620,17 @@
     <span class="md-ellipsis">
       
         Architecture Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes-clusters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        k3s and MicroK8s clusters
       
     </span>
   </a>
@@ -2641,6 +2753,7 @@
 
 <h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
 <p>Welcome to Docker Minecraft Server Management Platform. This guide will help you set up and manage multiple Minecraft servers using Docker.</p>
+<p><strong>Already running k3s or MicroK8s?</strong> Review the <a href="kubernetes-prerequisites/">Kubernetes prerequisites and architecture</a>, then <a href="kubernetes/">install and manage mcctl on your cluster</a>.</p>
 <h2 id="what-is-mcctl">What is mcctl?<a class="headerlink" href="#what-is-mcctl" title="Permanent link">&para;</a></h2>
 <p><strong>mcctl</strong> is a command-line tool for managing Docker-based Minecraft servers. It provides:</p>
 <ul>
@@ -2651,24 +2764,50 @@
 <li><strong>GitHub backup</strong> - Automatic backup of world data to a private GitHub repository</li>
 </ul>
 <h2 id="architecture-overview">Architecture Overview<a class="headerlink" href="#architecture-overview" title="Permanent link">&para;</a></h2>
-<pre class="mermaid"><code>flowchart TB
-    subgraph clients["Minecraft Clients"]
-        C1["myserver.192.168.1.100.nip.io:25565"]
-        C2["creative.192.168.1.100.nip.io:25565"]
-    end
-
-    subgraph router["mc-router (:25565)"]
-        R["Hostname-based routing + Auto-scaling"]
-    end
-
-    subgraph servers["Minecraft Servers"]
-        S1["mc-myserver&lt;br/&gt;(Paper 1.21.1)"]
-        S2["mc-creative&lt;br/&gt;(Vanilla 1.20.4)"]
-    end
-
-    clients --&gt; router
-    router --&gt; S1
-    router --&gt; S2</code></pre>
+<p><a href="../assets/images/compose-runtime.png"><img alt="mc-router routes players to Paper or Vanilla. The CLI and the optional PM2 services manage Docker containers on the host." src="../assets/images/compose-runtime.png" /></a></p>
+<p><strong>Docker Compose on a single host</strong> · <a href="../assets/images/compose-runtime.png">Open the full-size diagram</a></p>
+<p><strong>Game traffic.</strong> Both hostnames point to the same host. On TCP 25565, <code>mc-router</code> matches the hostname in the Minecraft handshake to the <code>mc-router.host</code> Docker label. It forwards the connection to the selected container on <code>minecraft-net</code>. With auto-scaling enabled, a connection can wake the server. The router stops it after the configured idle period.</p>
+<table>
+<thead>
+<tr>
+<th>Address entered by the player</th>
+<th>Container</th>
+<th>Game server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>myserver.192.168.1.100.nip.io:25565</code></td>
+<td><code>mc-myserver</code></td>
+<td>Paper 1.21.1</td>
+</tr>
+<tr>
+<td><code>creative.192.168.1.100.nip.io:25565</code></td>
+<td><code>mc-creative</code></td>
+<td>Vanilla 1.20.4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Management.</strong> The host's <code>mcctl</code> CLI controls Docker Compose directly. With the optional web console, the browser connects to <code>mcctl-console</code> on port 5000. The console calls <code>mcctl-api</code> on port 5001. PM2 runs both services on the host.</p>
+<p><strong>Storage.</strong> Each server mounts its own <code>servers/&lt;name&gt;/data</code> at <code>/data</code>. By default, all servers mount the same <code>worlds/</code> directory at <code>/worlds</code>. Each server uses the folder <code>worlds/&lt;LEVEL&gt;</code> selected by its <code>LEVEL</code> setting. Stopping the container leaves these files on the host.</p>
+<h2 id="kubernetes-clusters">k3s and MicroK8s clusters<a class="headerlink" href="#kubernetes-clusters" title="Permanent link">&para;</a></h2>
+<p>Choose either <strong>k3s</strong> or <strong>MicroK8s</strong> for the cluster. In both examples, players connect to the virtual IP (VIP) that MetalLB assigns to the <code>mc-router</code> Service on TCP 25565. The router uses the hostname to select the game server. The CLI and web console both call <code>mcctl-api</code> to manage servers.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Single node</label><label for="__tabbed_1_2">Multi-node (2 nodes)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a href="../assets/images/kubernetes-single-node.png"><img alt="Node A runs the control plane, router, management services and Minecraft Pod with one Longhorn replica." src="../assets/images/kubernetes-single-node.png" /></a></p>
+<p><a href="../assets/images/kubernetes-single-node.png">Open the full-size diagram</a></p>
+<p>Use one machine to test the installation. Node A runs the control plane and all workloads. With one Longhorn replica of the world volume on that machine, a node outage takes both the game and its data offline.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="../assets/images/kubernetes-multi-node.png"><img alt="The router on node A forwards traffic to one Minecraft Pod on node B. Each node stores a replica of the same world volume." src="../assets/images/kubernetes-multi-node.png" /></a></p>
+<p><a href="../assets/images/kubernetes-multi-node.png">Open the full-size diagram</a></p>
+<p>In this example, node A runs the control plane, router and management services. Node B runs one Minecraft Pod managed by a StatefulSet. Longhorn stores one replica of the same world volume on each node. Only one game server runs.</p>
+<p><strong>Recovery after a worker failure.</strong> Check actual Pod and replica placement. To restart the game on node A, the control plane must remain available, node A must have capacity to schedule the Pod, and the volume must be able to reattach. Two nodes alone do not guarantee high availability.</p>
+</div>
+</div>
+</div>
+<p>For the source preview, check the <a href="kubernetes-prerequisites/">Kubernetes prerequisites</a>, then <a href="kubernetes/">install and manage mcctl on your cluster</a>.</p>
 <h2 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">&para;</a></h2>
 <h3 id="hostname-based-routing-with-nipio">Hostname-based Routing with nip.io<a class="headerlink" href="#hostname-based-routing-with-nipio" title="Permanent link">&para;</a></h3>
 <p>Connect to any server using magic DNS - no client configuration required:</p>
@@ -2677,7 +2816,7 @@
 <p>nip.io automatically resolves the hostname to your server's IP address.</p>
 <h3 id="interactive-cli">Interactive CLI<a class="headerlink" href="#interactive-cli" title="Permanent link">&para;</a></h3>
 <p>mcctl provides both interactive and CLI modes:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Interactive Mode</label><label for="__tabbed_1_2">CLI Mode</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Interactive Mode</label><label for="__tabbed_2_2">CLI Mode</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mcctl<span class="w"> </span>create

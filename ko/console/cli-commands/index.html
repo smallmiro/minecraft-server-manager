@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2723,6 +2783,8 @@
       
         
       
+        
+      
     
     
     
@@ -2782,7 +2844,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2810,7 +2872,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2838,7 +2900,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -4419,7 +4509,7 @@
 </code></pre></div>
 <p>두 단계를 실행합니다.</p>
 <ol>
-<li><code>sudo env PATH=&lt;mcctl을 실행 중인 Node.js의 디렉터리&gt;:$PATH pm2 startup -u &lt;user&gt; --hp &lt;home&gt;</code>으로 PM2를 systemd(Linux) 또는 launchd(macOS)에 등록합니다. 터미널이 없으면 <code>sudo -n</code>으로 실행하므로 비밀번호를 기다리지 않고 실패합니다. root이면 <code>sudo</code> 없이 실행합니다.</li>
+<li><code>sudo env PATH=&lt;directory of the Node.js running mcctl&gt;:$PATH pm2 startup -u &lt;user&gt; --hp &lt;home&gt;</code>으로 PM2를 systemd(Linux) 또는 launchd(macOS)에 등록합니다. 터미널이 없으면 <code>sudo -n</code>으로 실행하므로 비밀번호를 기다리지 않고 실패합니다. root이면 <code>sudo</code> 없이 실행합니다.</li>
 <li><code>pm2 save</code>로 현재 프로세스 목록을 저장합니다. <code>mcctl console service start</code>도 목록을 저장하므로, 시작해 둔 서비스는 재부팅 후 복구됩니다.</li>
 </ol>
 <p>단계가 실패하면 직접 실행할 한 줄을 출력하고 종료 코드 1로 끝납니다. PM2가 <code>PATH</code>에 있어야 하며, 없으면 설치 안내를 출력하고 종료 코드 1로 끝납니다. <code>PM2_HOME</code>은 디렉터리 이름이 <code>.pm2</code>일 때만 지원합니다.</p>

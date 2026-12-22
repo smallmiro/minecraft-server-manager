@@ -433,6 +433,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -586,6 +590,62 @@
     
   
     Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes prerequisites (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and manage on Kubernetes
   
 
     
@@ -2427,6 +2487,8 @@
       
         
       
+        
+      
     
     
     
@@ -2546,6 +2608,34 @@
     
   
     ADR-0003: Server Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004: Kubernetes runtime
   
 
     
@@ -2832,6 +2922,7 @@
 
 <h1 id="cli-architecture">CLI Architecture<a class="headerlink" href="#cli-architecture" title="Permanent link">&para;</a></h1>
 <p>This document describes how the <code>@minecraft-docker/mcctl</code> CLI is organized and how to extend it. The CLI follows <strong>Hexagonal Architecture</strong> (Ports &amp; Adapters) with <strong>Clean Architecture</strong> layering, but the domain model, ports, use cases and most adapters live in the shared package, not in the CLI package.</p>
+<p>See <a href="../adr/0004-kubernetes-runtime/">ADR-0004</a> for the optional Kubernetes runtime and remote management boundary.</p>
 <h2 id="package-layout">Package Layout<a class="headerlink" href="#package-layout" title="Permanent link">&para;</a></h2>
 <p>Three packages matter here:</p>
 <table>

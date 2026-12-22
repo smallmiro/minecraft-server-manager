@@ -16,11 +16,11 @@
       
       
         
-          <link rel="alternate" href="/en/" hreflang="en">
+          <link rel="alternate" href="../" hreflang="en">
         
-          <link rel="alternate" href="/ko/" hreflang="ko">
+          <link rel="alternate" href="./" hreflang="ko">
         
-          <link rel="alternate" href="/ja/" hreflang="ja">
+          <link rel="alternate" href="../ja/" hreflang="ja">
         
       
       
@@ -163,19 +163,19 @@
       <ul class="md-select__list">
         
           <li class="md-select__item">
-            <a href="/en/" hreflang="en" class="md-select__link">
+            <a href="../" hreflang="en" class="md-select__link">
               English
             </a>
           </li>
         
           <li class="md-select__item">
-            <a href="/ko/" hreflang="ko" class="md-select__link">
+            <a href="./" hreflang="ko" class="md-select__link">
               한국어
             </a>
           </li>
         
           <li class="md-select__item">
-            <a href="/ja/" hreflang="ja" class="md-select__link">
+            <a href="../ja/" hreflang="ja" class="md-select__link">
               日本語
             </a>
           </li>
@@ -433,6 +433,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -589,6 +593,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2168,6 +2228,8 @@
       
         
       
+        
+      
     
     
     
@@ -2227,7 +2289,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2255,7 +2317,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2283,7 +2345,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -2575,17 +2665,8 @@
 </tbody>
 </table>
 <h2 id="아키텍처">아키텍처<a class="headerlink" href="#아키텍처" title="Permanent link">&para;</a></h2>
-<pre class="mermaid"><code>flowchart TB
-    subgraph router["mc-router (:25565)"]
-        direction LR
-        R[호스트네임 라우팅]
-    end
-
-    C1[server1.local] --&gt; router
-    C2[server2.local] --&gt; router
-
-    router --&gt; S1[mc-server1]
-    router --&gt; S2[mc-server2]</code></pre>
+<p><img alt="플레이어는 25565 포트의 mc-router를 거쳐 Paper 또는 Vanilla 서버에 접속합니다. 각 서버는 월드를 따로 저장하며 관리자는 mcctl로 서버를 관리합니다." src="../assets/images/compose-architecture.png" /></p>
+<p>Docker Compose에서는 <code>server1.local</code>과 <code>server2.local</code>이 25565 포트를 함께 씁니다. 라우터는 호스트 이름을 보고 접속할 서버를 고릅니다. 관리자는 플레이어의 접속과 별개로 CLI와 웹 콘솔에서 서버를 관리합니다. <a href="getting-started/">계층별 동작 방식 보기</a></p>
 <h2 id="문서">문서<a class="headerlink" href="#문서" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="getting-started/installation/">설치</a> - 플랫폼 설정</li>

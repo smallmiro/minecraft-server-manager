@@ -16,11 +16,11 @@
       
       
         
-          <link rel="alternate" href="/en/" hreflang="en">
+          <link rel="alternate" href="./" hreflang="en">
         
-          <link rel="alternate" href="/ko/" hreflang="ko">
+          <link rel="alternate" href="ko/" hreflang="ko">
         
-          <link rel="alternate" href="/ja/" hreflang="ja">
+          <link rel="alternate" href="ja/" hreflang="ja">
         
       
       
@@ -163,19 +163,19 @@
       <ul class="md-select__list">
         
           <li class="md-select__item">
-            <a href="/en/" hreflang="en" class="md-select__link">
+            <a href="./" hreflang="en" class="md-select__link">
               English
             </a>
           </li>
         
           <li class="md-select__item">
-            <a href="/ko/" hreflang="ko" class="md-select__link">
+            <a href="ko/" hreflang="ko" class="md-select__link">
               한국어
             </a>
           </li>
         
           <li class="md-select__item">
-            <a href="/ja/" hreflang="ja" class="md-select__link">
+            <a href="ja/" hreflang="ja" class="md-select__link">
               日本語
             </a>
           </li>
@@ -433,6 +433,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -589,6 +593,62 @@
     
   
     Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes prerequisites (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and manage on Kubernetes
   
 
     
@@ -2168,6 +2228,8 @@
       
         
       
+        
+      
     
     
     
@@ -2284,6 +2346,34 @@
     
   
     ADR-0003: Server Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004: Kubernetes runtime
   
 
     
@@ -2575,17 +2665,8 @@
 </tbody>
 </table>
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
-<pre class="mermaid"><code>flowchart TB
-    subgraph router["mc-router (:25565)"]
-        direction LR
-        R[Hostname Routing]
-    end
-
-    C1[server1.local] --&gt; router
-    C2[server2.local] --&gt; router
-
-    router --&gt; S1[mc-server1]
-    router --&gt; S2[mc-server2]</code></pre>
+<p><img alt="Players connect to mc-router on port 25565. It selects Paper or Vanilla, each with its own world data. Administrators manage the servers with mcctl." src="assets/images/compose-architecture.png" /></p>
+<p>With Docker Compose, <code>server1.local</code> and <code>server2.local</code> can share port 25565. The router uses the hostname to select a game server. The CLI and web console let you manage the servers independently of player connections. <a href="getting-started/">See how the layers work</a>.</p>
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="getting-started/installation/">Installation</a> - Set up the platform</li>

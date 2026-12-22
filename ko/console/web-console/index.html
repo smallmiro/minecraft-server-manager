@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -3479,6 +3539,8 @@
       
         
       
+        
+      
     
     
     
@@ -3538,7 +3600,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -3566,7 +3628,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -3594,7 +3656,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -5093,8 +5183,8 @@
 <li>현재 상태(예: <code>Running</code>, <code>Exited</code>), 헬스(예: <code>Healthy</code>, <code>Unhealthy</code>, 컨테이너에 헬스 체크가 없으면 <code>Unknown</code>), 서버 유형, Minecraft 버전을 나타내는 칩과, 실시간 연결 복구 중에 표시되는 <strong>Reconnecting</strong> 칩</li>
 <li>호스트명(복사 버튼과 추가 호스트명 수 포함)과 가동 시간(Uptime)</li>
 <li>중지된 서버에는 <strong>Start</strong>, 실행 중인 서버에는 <strong>Stop</strong>과 <strong>Restart</strong> 버튼</li>
-<li><strong>⋮</strong> 메뉴의 <strong>Delete Server</strong>. 확인 다이얼로그에서 서버 이름을 직접 입력해야 하며, 삭제는 되돌릴 수 없습니다. 실행 중인 서버는 중지된 뒤 제거됩니다. 다이얼로그에서 월드 처리 방식도 선택합니다. 기본값인 <strong>Keep the world (move to worlds/)</strong> 는 서버 내부 월드를 <code>worlds/</code>로 옮기고(이미 <code>worlds/</code>에 있는 월드는 할당만 해제), <strong>Delete the world inside the server too</strong> 는 서버 내부 월드까지 삭제합니다. <code>worlds/</code>의 월드는 삭제되지 않습니다. 삭제가 실패하면(예: <code>worlds/&lt;이름&gt; already exists</code>) 아무것도 삭제되지 않으며 오류가 화면에 표시됩니다</li>
-<li>삭제 다이얼로그에는 선택 입력인 <strong>Sudo Password</strong> 필드가 있으며, <code>/etc/avahi/hosts</code>에서 서버의 <code>&lt;이름&gt;.local</code> 항목을 지울 때 사용합니다. sudo가 비밀번호를 묻지 않는 호스트에서는 비워 두세요. 비밀번호는 이 요청에만 사용되고 다이얼로그를 닫으면 지워집니다. 호스트명 항목이나 일부 파일을 지우지 못하면 다이얼로그가 <strong>Server deleted</strong>로 바뀌어 경고를 보여주며, <strong>Close</strong>를 누르면 서버 목록으로 돌아갑니다</li>
+<li><strong>⋮</strong> 메뉴의 <strong>Delete Server</strong>. 확인 다이얼로그에서 서버 이름을 직접 입력해야 하며, 삭제는 되돌릴 수 없습니다. 실행 중인 서버는 중지된 뒤 제거됩니다. 다이얼로그에서 월드 처리 방식도 선택합니다. 기본값인 <strong>Keep the world (move to worlds/)</strong> 는 서버 내부 월드를 <code>worlds/</code>로 옮기고(이미 <code>worlds/</code>에 있는 월드는 할당만 해제), <strong>Delete the world inside the server too</strong> 는 서버 내부 월드까지 삭제합니다. <code>worlds/</code>의 월드는 삭제되지 않습니다. 삭제가 실패하면(예: <code>worlds/&lt;name&gt; already exists</code>) 아무것도 삭제되지 않으며 오류가 화면에 표시됩니다</li>
+<li>삭제 다이얼로그에는 선택 입력인 <strong>Sudo Password</strong> 필드가 있으며, <code>/etc/avahi/hosts</code>에서 서버의 <code>&lt;name&gt;.local</code> 항목을 지울 때 사용합니다. sudo가 비밀번호를 묻지 않는 호스트에서는 비워 두세요. 비밀번호는 이 요청에만 사용되고 다이얼로그를 닫으면 지워집니다. 호스트명 항목이나 일부 파일을 지우지 못하면 다이얼로그가 <strong>Server deleted</strong>로 바뀌어 경고를 보여주며, <strong>Close</strong>를 누르면 서버 목록으로 돌아갑니다</li>
 </ul>
 <h4 id="탐색-탭">탐색 탭<a class="headerlink" href="#탐색-탭" title="Permanent link">&para;</a></h4>
 <p>서버 상세 페이지는 아이콘이 붙은 10개의 탭으로 구성됩니다. <strong>Players</strong> 탭에는 접속 중인 플레이어 수가, <strong>Mods</strong> 탭에는 Mods 탭이 한 번 불러온 뒤부터 설치된 모드 파일 수가 표시됩니다. 탭을 바로 열려면 URL에 <code>?tab=&lt;Tab&gt;</code>을 붙이세요. 예: <code>/servers/survival?tab=Options</code></p>
@@ -5166,7 +5256,7 @@
 <li><strong>명령어 입력</strong> -- 콘솔 하단의 <code>&gt;</code> 프롬프트 뒤에 명령어(예: <code>say Hello!</code>, <code>gamemode creative Player1</code>, <code>time set day</code>)를 입력하고 Enter를 누르거나 <strong>Send</strong>를 클릭하면 RCON으로 실행됩니다. 입력 필드 아래의 칩(<code>/list</code>, <code>/tps</code>, <code>/save-all</code>, <code>/say</code>, <code>/whitelist list</code>)을 누르면 해당 명령어가 입력 필드에 들어갑니다. 명령어에 대한 RCON 응답은 표시되지 않으며, 콘솔에는 서버가 로그에 기록한 내용만 보입니다. 서버가 실행 중이 아니거나 로그 스트림이 연결 중 또는 재연결 중이면 입력 필드가 비활성화되고, 그 이유가 아래에 표시됩니다. 요청이 실패하면 오류가 입력 필드 아래에 표시됩니다.</li>
 <li><strong>도구 모음</strong> -- 패널 헤더에 <strong>Jump to latest</strong>(위로 스크롤했을 때 표시), <strong>Download logs</strong>(콘솔에 있는 로그 줄을 <code>&lt;server&gt;-console.log</code>로 저장), <strong>Clear console (screen only)</strong>, <strong>Expand console</strong>이 있습니다.</li>
 <li><strong>자동 스크롤</strong> -- 맨 아래에 있는 동안 콘솔은 새 로그 항목을 따라갑니다. 위로 스크롤하면 이전 로그를 읽을 수 있고, <strong>Jump to latest</strong>로 다시 내려갑니다.</li>
-<li><strong>확장 콘솔</strong> -- <strong>Expand console</strong>을 누르면 전체 화면 <strong>Console - <code>&lt;서버&gt;</code></strong> 다이얼로그가 열립니다. 로그 레벨 필터(<strong>ALL</strong>, <strong>INFO</strong>, <strong>WARN</strong>, <strong>ERROR</strong>), <strong>Auto-scroll</strong> 및 <strong>Hide RCON</strong> 체크박스, 로그 지우기 버튼, 연결이 끊겼을 때의 <strong>Reconnect</strong> 버튼, <strong>Quick</strong> 명령 버튼(<code>say</code>, <code>give</code>, <code>tp</code>, <code>gamemode</code>), 그리고 <strong>Enter command...</strong> 입력창과 <strong>Send</strong> 버튼이 제공됩니다. 입력창에서 위/아래 화살표 키로 다이얼로그에서 보낸 명령어를 다시 불러올 수 있습니다. 이 다이얼로그도 RCON 응답은 표시하지 않습니다.</li>
+<li><strong>확장 콘솔</strong> -- <strong>Expand console</strong>을 누르면 전체 화면 <strong>Console - <code>&lt;server&gt;</code></strong> 다이얼로그가 열립니다. 로그 레벨 필터(<strong>ALL</strong>, <strong>INFO</strong>, <strong>WARN</strong>, <strong>ERROR</strong>), <strong>Auto-scroll</strong> 및 <strong>Hide RCON</strong> 체크박스, 로그 지우기 버튼, 연결이 끊겼을 때의 <strong>Reconnect</strong> 버튼, <strong>Quick</strong> 명령 버튼(<code>say</code>, <code>give</code>, <code>tp</code>, <code>gamemode</code>), 그리고 <strong>Enter command...</strong> 입력창과 <strong>Send</strong> 버튼이 제공됩니다. 입력창에서 위/아래 화살표 키로 다이얼로그에서 보낸 명령어를 다시 불러올 수 있습니다. 이 다이얼로그도 RCON 응답은 표시하지 않습니다.</li>
 </ul>
 <div class="admonition tip">
 <p class="admonition-title">콘솔 명령어</p>
@@ -5693,7 +5783,7 @@
 <li><strong>Last Backup</strong> -- 마지막 백업이 실행된 시점 (예: "5 minutes ago") 또는 "No backups yet"</li>
 </ul>
 <h4 id="수동-백업">수동 백업<a class="headerlink" href="#수동-백업" title="Permanent link">&para;</a></h4>
-<p>페이지 헤더의 <strong>Push Backup</strong> 버튼을 클릭하면 모든 월드를 구성된 Git 리포지토리로 즉시 수동 백업합니다. 다이얼로그에서 선택 사항인 <strong>Commit Message</strong>(<code>Backup &lt;날짜&gt;</code>로 미리 채워짐)를 입력한 뒤 <strong>Push</strong>를 클릭합니다.</p>
+<p>페이지 헤더의 <strong>Push Backup</strong> 버튼을 클릭하면 모든 월드를 구성된 Git 리포지토리로 즉시 수동 백업합니다. 다이얼로그에서 선택 사항인 <strong>Commit Message</strong>(<code>Backup &lt;date&gt;</code>로 미리 채워짐)를 입력한 뒤 <strong>Push</strong>를 클릭합니다.</p>
 <p>마지막 백업에 있던 월드가 사라졌으면 푸시가 중단되므로, 실수로 지운 월드가 백업에서 빠지지 않습니다. 일부러 지운 월드라면 <strong>Push</strong>를 누르기 전에 <strong>Remove worlds I deleted on purpose from the backup</strong>을 체크하세요(<code>mcctl backup push --allow-missing</code>과 같습니다).</p>
 <h4 id="백업-스케줄">백업 스케줄<a class="headerlink" href="#백업-스케줄" title="Permanent link">&para;</a></h4>
 <p><strong>Backup Schedules</strong> 카드에서 자동 cron 기반 백업 스케줄을 관리합니다:</p>

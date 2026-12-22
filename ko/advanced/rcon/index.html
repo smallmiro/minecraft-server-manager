@@ -433,6 +433,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -586,6 +590,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2611,6 +2671,8 @@
       
         
       
+        
+      
     
     
     
@@ -2673,7 +2735,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2701,7 +2763,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2729,7 +2791,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -3400,7 +3490,7 @@
 </code></pre></div>
 <h3 id="docker-설정-이-프로젝트">Docker 설정 (이 프로젝트)<a class="headerlink" href="#docker-설정-이-프로젝트" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># ~/minecraft-servers/.env (servers/global.env를 통해 모든 서버에 전달)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">RCON_PASSWORD</span><span class="o">=</span>&lt;mcctl<span class="w"> </span>init이<span class="w"> </span>생성한<span class="w"> </span>무작위<span class="w"> </span>값&gt;
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">RCON_PASSWORD</span><span class="o">=</span>&lt;random,<span class="w"> </span>generated<span class="w"> </span>by<span class="w"> </span>mcctl<span class="w"> </span>init&gt;
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nv">RCON_PORT</span><span class="o">=</span><span class="m">25575</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># ~/minecraft-servers/servers/&lt;server&gt;/config.env</span>
@@ -3414,7 +3504,7 @@
 <h3 id="mcctl-cli-사용">mcctl CLI 사용<a class="headerlink" href="#mcctl-cli-사용" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># 단일 명령 실행 (docker exec &lt;container&gt; rcon-cli)</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>myserver<span class="w"> </span>list
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>myserver<span class="w"> </span>say<span class="w"> </span><span class="s2">"5분 후 서버가 재시작됩니다!"</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>myserver<span class="w"> </span>say<span class="w"> </span><span class="s2">"Server restarting in 5 minutes!"</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># 대화형 RCON 콘솔 (컨테이너 IP로 TCP 접속, mcctl rcon과 같음)</span>
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>mcctl<span class="w"> </span>console<span class="w"> </span>myserver
@@ -3422,8 +3512,8 @@
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># 플레이어 관리 (서버가 실행 중이면 RCON 사용)</span>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>mcctl<span class="w"> </span>whitelist<span class="w"> </span>myserver<span class="w"> </span>add<span class="w"> </span>Steve
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>mcctl<span class="w"> </span>op<span class="w"> </span>myserver<span class="w"> </span>add<span class="w"> </span>Steve
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>mcctl<span class="w"> </span>kick<span class="w"> </span>myserver<span class="w"> </span>Steve<span class="w"> </span><span class="s2">"장시간 자리 비움"</span>
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>mcctl<span class="w"> </span>ban<span class="w"> </span>myserver<span class="w"> </span>add<span class="w"> </span>Griefer<span class="w"> </span><span class="s2">"그리핑"</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>mcctl<span class="w"> </span>kick<span class="w"> </span>myserver<span class="w"> </span>Steve<span class="w"> </span><span class="s2">"AFK too long"</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>mcctl<span class="w"> </span>ban<span class="w"> </span>myserver<span class="w"> </span>add<span class="w"> </span>Griefer<span class="w"> </span><span class="s2">"Griefing"</span>
 </code></pre></div>
 <h3 id="docker-직접-사용">Docker 직접 사용<a class="headerlink" href="#docker-직접-사용" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># 단일 명령</span>

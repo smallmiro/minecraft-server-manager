@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://minecraft-server-manager.readthedocs.io/ko/usage/server-management/">
       
       
-        <link rel="prev" href="../../getting-started/quickstart/">
+        <link rel="prev" href="../../getting-started/kubernetes/">
       
       
         <link rel="next" href="../../configuration/server-types/">
@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -1122,6 +1182,56 @@
     <span class="md-ellipsis">
       
         플레이어 경험
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes-k3s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kubernetes (k3s)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Kubernetes (k3s)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#k3s-cluster-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. k3s 클러스터 구성
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k3s-install-mcctl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. mcctl 설치와 연결
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k3s-start-stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. k3s에서 서버 시작과 중지
       
     </span>
   </a>
@@ -2602,6 +2712,8 @@
       
         
       
+        
+      
     
     
     
@@ -2661,7 +2773,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2689,7 +2801,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2717,7 +2829,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -3078,6 +3218,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kubernetes-k3s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kubernetes (k3s)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Kubernetes (k3s)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#k3s-cluster-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. k3s 클러스터 구성
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k3s-install-mcctl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. mcctl 설치와 연결
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k3s-start-stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. k3s에서 서버 시작과 중지
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#빠른-참조" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3195,6 +3385,11 @@
 <td><a href="#auto-scale-mc-router">Auto-Scale</a></td>
 <td>플레이어 활동에 따른 자동 시작/중지</td>
 <td>자동 운영</td>
+</tr>
+<tr>
+<td><a href="#kubernetes-k3s">Kubernetes (k3s)</a></td>
+<td>k3s 클러스터의 서버 (mcctl 3.6.0 이상)</td>
+<td>멀티 노드 홈랩</td>
 </tr>
 </tbody>
 </table>
@@ -3439,28 +3634,215 @@
 <p>Auto-Scale이 활성화되면 수동으로 서버를 시작할 필요가 없습니다. 플레이어가 접속하면 서버가 자동으로 시작됩니다.</p>
 </div>
 <hr />
+<h2 id="kubernetes-k3s">Kubernetes (k3s)<a class="headerlink" href="#kubernetes-k3s" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">mcctl 3.6.0 이상 필요</p>
+<p>Kubernetes 런타임은 mcctl <strong>3.6.0</strong>부터 사용할 수 있습니다. 이전 버전은 Docker Compose만 관리합니다. 이 런타임은 미리보기이며 k3s와 MicroK8s에서 실증했습니다. 이 절에서는 k3s를 사용합니다. 기본 런타임은 Docker Compose입니다.</p>
+</div>
+<p>Kubernetes에서는 관리 API가 클러스터 안에서 실행되고 모든 <code>mcctl</code> 명령이 이 API를 거칩니다. mc-router는 Deployment로 실행되고, 각 Minecraft 서버는 복제본이 0과 1 사이에서 조정되는 StatefulSet이며, 각 월드는 Longhorn 볼륨에 남습니다. 구조와 노드 사양은 <a href="../../getting-started/kubernetes-prerequisites/">k3s와 MicroK8s 설치 전 준비</a>를 참고하세요.</p>
+<h3 id="k3s-cluster-setup">1. k3s 클러스터 구성<a class="headerlink" href="#k3s-cluster-setup" title="Permanent link">&para;</a></h3>
+<p>실증에는 Ubuntu 24.04 amd64 노드에서 k3s v1.37.4+k3s1, Longhorn 1.13.1(복제본 2개), MetalLB 0.16.2(L2 모드)를 사용했습니다. mcctl을 시험해 보는 데는 노드 한 대면 충분합니다. 워커 장애 시험에는 노드가 두 대 이상 필요합니다.</p>
+<p><strong>모든 노드.</strong> 노드마다 고유한 호스트명을 지정한 뒤 Longhorn에 필요한 iSCSI와 NFS 클라이언트를 설치합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>update
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>open-iscsi<span class="w"> </span>nfs-common
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>iscsid
+</code></pre></div>
+<p><strong>첫 번째 노드(서버).</strong> 게임 주소는 MetalLB가 제공하므로 내장 ServiceLB를 빼고 k3s를 설치합니다. 관리자 PC가 DNS 이름으로 이 노드에 접속한다면 <code>--tls-san &lt;dns-name&gt;</code>을 추가하세요. 마지막 명령은 조인 토큰을 출력합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>curl<span class="w"> </span>-sfL<span class="w"> </span>https://get.k3s.io<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">INSTALL_K3S_VERSION</span><span class="o">=</span>v1.37.4+k3s1<span class="w"> </span>sh<span class="w"> </span>-s<span class="w"> </span>-<span class="w"> </span>server<span class="w"> </span>--disable<span class="o">=</span>servicelb
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>sudo<span class="w"> </span>k3s<span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>sudo<span class="w"> </span>cat<span class="w"> </span>/var/lib/rancher/k3s/server/node-token
+</code></pre></div>
+<p><strong>나머지 노드(에이전트).</strong> 서버 주소와 토큰으로 클러스터에 참여시킵니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>curl<span class="w"> </span>-sfL<span class="w"> </span>https://get.k3s.io<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">INSTALL_K3S_VERSION</span><span class="o">=</span>v1.37.4+k3s1<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nv">K3S_URL</span><span class="o">=</span>https://192.0.2.10:6443<span class="w"> </span><span class="nv">K3S_TOKEN</span><span class="o">=</span><span class="s1">'&lt;node-token&gt;'</span><span class="w"> </span>sh<span class="w"> </span>-
+</code></pre></div>
+<p>서버에서 <code>sudo k3s kubectl get nodes -o wide</code>를 실행해 모든 노드가 <code>Ready</code>가 될 때까지 기다립니다.</p>
+<p><strong>관리자 PC.</strong> kubectl, Helm 3.18 이상 또는 4, PyYAML을 설치한 Python 3, Node.js 22, Docker Buildx를 갖춘 Linux 또는 WSL Bash 셸을 사용합니다. 서버의 kubeconfig는 root만 읽을 수 있으므로 임시 파일을 거쳐 복사합니다. 서버 노드에서 실행합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>sudo<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">600</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$USER</span><span class="s2">"</span><span class="w"> </span>/etc/rancher/k3s/k3s.yaml<span class="w"> </span>~/k3s.yaml
+</code></pre></div>
+<p>관리자 PC에서는 <code>user@192.0.2.10</code>을 사용하는 계정과 서버 주소로 바꿔 실행합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.kube
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>scp<span class="w"> </span>user@192.0.2.10:k3s.yaml<span class="w"> </span>~/.kube/k3s.yaml<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ssh<span class="w"> </span>user@192.0.2.10<span class="w"> </span>rm<span class="w"> </span>k3s.yaml
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>~/.kube/k3s.yaml
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/127.0.0.1/192.0.2.10/'</span><span class="w"> </span>~/.kube/k3s.yaml
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KUBECONFIG</span><span class="o">=</span>~/.kube/k3s.yaml
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>kubectl<span class="w"> </span>config<span class="w"> </span>rename-context<span class="w"> </span>default<span class="w"> </span>k3s
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">CTX</span><span class="o">=</span>k3s
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
+</code></pre></div>
+<p>k3s는 자체 kubeconfig의 인증서를 갱신합니다. kubectl에서 인증서가 만료됐다고 나오면 파일을 다시 복사하세요.</p>
+<p><strong>스토리지와 게임 주소.</strong> 관리자 PC에서 Longhorn과 MetalLB를 설치합니다. Longhorn 복제본 수는 스토리지 노드 수에 맞추되 최대 3개로 지정합니다(단일 노드는 <code>1</code>). MetalLB에는 DHCP 범위 밖의 빈 주소 범위를 주고 그중 하나를 mc-router용으로 예약합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>longhorn<span class="w"> </span>https://charts.longhorn.io
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>metallb<span class="w"> </span>https://metallb.github.io/metallb
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>helm<span class="w"> </span>repo<span class="w"> </span>update
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>helm<span class="w"> </span>install<span class="w"> </span>longhorn<span class="w"> </span>longhorn/longhorn<span class="w"> </span>--kube-context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span>--namespace<span class="w"> </span>longhorn-system<span class="w"> </span>--create-namespace<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.13.1<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">  </span>--set<span class="w"> </span>persistence.defaultClassReplicaCount<span class="o">=</span><span class="m">2</span>
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>helm<span class="w"> </span>install<span class="w"> </span>metallb<span class="w"> </span>metallb/metallb<span class="w"> </span>--kube-context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="w">  </span>--namespace<span class="w"> </span>metallb-system<span class="w"> </span>--create-namespace<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.16.2
+<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>metallb-system<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/metallb-controller
+<a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="s">apiVersion: metallb.io/v1beta1</span>
+<a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a><span class="s">kind: IPAddressPool</span>
+<a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a><span class="s">metadata: {name: lan, namespace: metallb-system}</span>
+<a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a><span class="s">spec:</span>
+<a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a><span class="s">  addresses: [192.0.2.12-192.0.2.15]</span>
+<a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a><span class="s">---</span>
+<a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a><span class="s">apiVersion: metallb.io/v1beta1</span>
+<a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a><span class="s">kind: L2Advertisement</span>
+<a id="__codelineno-21-19" name="__codelineno-21-19" href="#__codelineno-21-19"></a><span class="s">metadata: {name: lan, namespace: metallb-system}</span>
+<a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a><span class="s">spec:</span>
+<a id="__codelineno-21-21" name="__codelineno-21-21" href="#__codelineno-21-21"></a><span class="s">  ipAddressPools: [lan]</span>
+<a id="__codelineno-21-22" name="__codelineno-21-22" href="#__codelineno-21-22"></a><span class="s">EOF</span>
+</code></pre></div>
+<p><code>*.games.example.org</code> 같은 와일드카드 DNS 레코드나 서버별 레코드가 예약한 주소(여기서는 <code>192.0.2.12</code>)를 가리키게 하고 플레이어의 TCP 25565 접속을 허용합니다. 그런 다음 <a href="../../getting-started/kubernetes-prerequisites/#3-관리자-pc-점검">관리자 PC 점검</a>의 검사를 실행합니다. 모든 노드가 Ready이고, Longhorn이 복제본을 배치할 수 있고, MetalLB 주소 풀과 광고 설정이 일치하면 다음 단계로 진행합니다.</p>
+<h3 id="k3s-install-mcctl">2. mcctl 설치와 연결<a class="headerlink" href="#k3s-install-mcctl" title="Permanent link">&para;</a></h3>
+<p>CLI와 이미지에는 같은 mcctl 버전을 사용합니다. 릴리스 태그에서 API와 콘솔 이미지를 빌드해 노드가 읽을 수 있는 레지스트리에 푸시하고, CLI는 npm에서 설치합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--branch<span class="w"> </span>v3.6.0<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/smallmiro/minecraft-server-manager.git<span class="w"> </span>mcctl-k8s
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="nb">cd</span><span class="w"> </span>mcctl-k8s
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SRC</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span>registry.example.org/mcctl<span class="w"> </span><span class="nv">TAG</span><span class="o">=</span><span class="m">3</span>.6.0
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>bash<span class="w"> </span>deploy/kubernetes/images/build.sh
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>docker<span class="w"> </span>push<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">/api:</span><span class="nv">$TAG</span><span class="s2">"</span>
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>docker<span class="w"> </span>push<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">/console:</span><span class="nv">$TAG</span><span class="s2">"</span>
+<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>@minecraft-docker/mcctl@3.6.0
+<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>mcctl<span class="w"> </span>--version
+</code></pre></div>
+<p>arm64 노드라면 빌드 전에 <code>export PLATFORM=linux/arm64</code>를 실행합니다. 레지스트리가 없으면 푸시를 건너뛰고 <code>docker save -o mcctl-images.tar "$PREFIX/api:$TAG" "$PREFIX/console:$TAG"</code>를 실행한 뒤, 파일을 모든 노드에 복사해 각 노드에서 <code>sudo k3s ctr images import mcctl-images.tar</code>를 실행합니다.</p>
+<p>인증 정보와 네임스페이스를 만듭니다. 각 파일은 끝에 줄바꿈이 없는 한 줄이어야 합니다. 콘솔 비밀번호는 8~128자이며 대문자, 소문자, 숫자를 포함해야 합니다. auth secret은 업그레이드해도 바꾸지 말고 유지하세요.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">KEYDIR</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.config/mcctl-k3s"</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>install<span class="w"> </span>-d<span class="w"> </span>-m<span class="w"> </span><span class="m">700</span><span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">"</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span>
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/auth-secret"</span>
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s'</span><span class="w"> </span><span class="s1">'admin@example.org'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/email"</span>
+<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="nb">read</span><span class="w"> </span>-rsp<span class="w"> </span><span class="s1">'Console admin password: '</span><span class="w"> </span>PW<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PW</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/password"</span><span class="p">;</span><span class="w"> </span><span class="nb">unset</span><span class="w"> </span>PW<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+<a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">"</span>/*
+<a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NS_CONTROL</span><span class="o">=</span>mc-control<span class="w"> </span><span class="nv">NS_CONSOLE</span><span class="o">=</span>mc-console<span class="w"> </span><span class="nv">NS_SERVERS</span><span class="o">=</span>mc-servers
+<a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a><span class="k">for</span><span class="w"> </span>ns<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONTROL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$NS_SERVERS</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a><span class="w">  </span>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>namespace<span class="w"> </span><span class="s2">"</span><span class="nv">$ns</span><span class="s2">"</span>
+<a id="__codelineno-23-11" name="__codelineno-23-11" href="#__codelineno-23-11"></a><span class="k">done</span>
+<a id="__codelineno-23-12" name="__codelineno-23-12" href="#__codelineno-23-12"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONTROL</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>mcctl-api<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-23-13" name="__codelineno-23-13" href="#__codelineno-23-13"></a><span class="w">  </span>--from-file<span class="o">=</span>api-key<span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span>
+<a id="__codelineno-23-14" name="__codelineno-23-14" href="#__codelineno-23-14"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>mcctl-console<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-23-15" name="__codelineno-23-15" href="#__codelineno-23-15"></a><span class="w">  </span>--from-file<span class="o">=</span>api-key<span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span><span class="w"> </span>--from-file<span class="o">=</span>auth-secret<span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/auth-secret"</span>
+<a id="__codelineno-23-16" name="__codelineno-23-16" href="#__codelineno-23-16"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>mcctl-admin<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-23-17" name="__codelineno-23-17" href="#__codelineno-23-17"></a><span class="w">  </span>--from-file<span class="o">=</span><span class="nv">email</span><span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/email"</span><span class="w"> </span>--from-file<span class="o">=</span><span class="nv">password</span><span class="o">=</span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/password"</span>
+</code></pre></div>
+<p>사이트 값을 작성하고 차트를 설치합니다. <code>router.address</code>는 예약한 MetalLB 주소이고 <code>router.domain</code>은 그 주소를 가리키게 한 DNS 영역입니다. 첫 번째 <code>install.py</code> 실행은 사전 점검이며 <code>--apply</code>를 붙이면 설치합니다. <code>check_access.py</code>는 <code>Namespace RBAC checks passed</code>를 출력하며 끝나야 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MCCTL_SRC</span><span class="s2">/deploy/kubernetes"</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>site.yaml<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="s">namespaces: {control: mc-control, console: mc-console, servers: mc-servers}</span>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="s">storage: {className: longhorn, worldSize: 10Gi}</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="s">images:</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="s">  api: registry.example.org/mcctl/api:3.6.0</span>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="s">  console: registry.example.org/mcctl/console:3.6.0</span>
+<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="s">router: {address: 192.0.2.12, domain: games.example.org, idleAfter: 10m}</span>
+<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a><span class="s">management: {ingress: false, apiUrl: http://127.0.0.1:5001, consoleUrl: http://127.0.0.1:5000}</span>
+<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a><span class="s">EOF</span>
+<a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>python3<span class="w"> </span>-B<span class="w"> </span>install.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-f<span class="w"> </span>site.yaml
+<a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>python3<span class="w"> </span>-B<span class="w"> </span>install.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-f<span class="w"> </span>site.yaml<span class="w"> </span>--apply
+<a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a>python3<span class="w"> </span>-B<span class="w"> </span>check_access.py<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>--control<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONTROL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-24-14" name="__codelineno-24-14" href="#__codelineno-24-14"></a><span class="w">  </span>--console<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_CONSOLE</span><span class="s2">"</span><span class="w"> </span>--servers<span class="w"> </span><span class="s2">"</span><span class="nv">$NS_SERVERS</span><span class="s2">"</span>
+</code></pre></div>
+<p>관리 서비스는 비공개(ClusterIP)입니다. 터미널을 따로 열어 <code>KUBECONFIG</code>와 <code>CTX</code>를 설정한 뒤 포트 포워딩을 하나씩 실행합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>mc-control<span class="w"> </span>port-forward<span class="w"> </span>svc/mcctl-api<span class="w"> </span><span class="m">5001</span>:5001
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>kubectl<span class="w"> </span>--context<span class="w"> </span><span class="s2">"</span><span class="nv">$CTX</span><span class="s2">"</span><span class="w"> </span>-n<span class="w"> </span>mc-console<span class="w"> </span>port-forward<span class="w"> </span>svc/mcctl-console<span class="w"> </span><span class="m">5000</span>:5000
+</code></pre></div>
+<p>처음 셸로 돌아와 mcctl이 클러스터를 가리키게 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_RUNTIME</span><span class="o">=</span>kubernetes
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_API_URL</span><span class="o">=</span>http://127.0.0.1:5001
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_API_KEY</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span><span class="s2">"</span><span class="nv">$KEYDIR</span><span class="s2">/api-key"</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>mcctl<span class="w"> </span>capabilities
+</code></pre></div>
+<p><code>mcctl capabilities</code>는 <code>Runtime: kubernetes</code>, 지원 기능, 게임 도메인, 라우터 주소를 출력합니다. <code>http://127.0.0.1:5000/login</code>에서 관리자 이메일과 비밀번호로 콘솔에 로그인합니다.</p>
+<table>
+<thead>
+<tr>
+<th>변수</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MCCTL_RUNTIME</code></td>
+<td><code>kubernetes</code>이면 모든 명령을 관리 API로 보냅니다. 로컬 Compose 설치를 다시 관리하려면 설정을 해제하거나 <code>docker-compose</code>로 지정합니다.</td>
+</tr>
+<tr>
+<td><code>MCCTL_API_URL</code></td>
+<td>API origin입니다. HTTPS를 사용하며, 평문 HTTP는 포트 포워딩 같은 루프백에서만 허용합니다. 인증 정보, 쿼리, 프래그먼트는 넣을 수 없습니다.</td>
+</tr>
+<tr>
+<td><code>MCCTL_API_KEY</code></td>
+<td>Secret <code>mcctl-api</code>의 <code>api-key</code> 값입니다.</td>
+</tr>
+</tbody>
+</table>
+<p>클러스터를 대상으로 <code>mcctl</code>을 실행하는 셸마다 이 세 변수를 설정하세요. 포트 포워딩 대신 외부 HTTPS로 접속하려면 <a href="../../getting-started/kubernetes/#3-배포-설정과-권한-검사">배포 설정과 권한 검사</a>를 참고하세요.</p>
+<h3 id="k3s-start-stop">3. k3s에서 서버 시작과 중지<a class="headerlink" href="#k3s-start-stop" title="Permanent link">&para;</a></h3>
+<p>먼저 Minecraft EULA를 확인하고 동의하세요. 명령은 Compose와 같지만 각 명령은 API를 통해 서버 하나에만 적용됩니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>survival<span class="w"> </span>--type<span class="w"> </span>VANILLA<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.21.1<span class="w"> </span>--memory<span class="w"> </span>2G<span class="w"> </span>--no-start
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>mcctl<span class="w"> </span>start<span class="w"> </span>survival
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>mcctl<span class="w"> </span>status<span class="w"> </span>survival
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>survival<span class="w"> </span>--lines<span class="w"> </span><span class="m">50</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>survival<span class="w"> </span>list
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>mcctl<span class="w"> </span>restart<span class="w"> </span>survival
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>survival
+</code></pre></div>
+<p><code>mcctl stop</code>은 <code>mc-survival</code> StatefulSet의 복제본을 0으로 줄이고 월드 PVC는 <code>Bound</code> 상태로 유지합니다. 플레이어는 <code>survival.games.example.org:25565</code>로 접속합니다. mc-router는 접속이 들어오면 서버를 시작하고, 플레이어 없이 <code>router.idleAfter</code>(기본값 <code>10m</code>)가 지나면 다시 0으로 줄입니다. 값을 바꾸려면 <code>site.yaml</code>을 수정하고 <code>install.py --apply</code>를 다시 실행합니다. 장애가 난 노드가 복구되는 데 걸리는 시간보다 길게 설정하세요. 웹 콘솔에서도 같은 방식으로 서버를 시작, 중지, 재시작합니다.</p>
+<table>
+<thead>
+<tr>
+<th>Docker Compose</th>
+<th>k3s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mcctl up</code> / <code>mcctl down</code></td>
+<td>지원하지 않습니다. 차트가 mc-router, API, 콘솔을 계속 실행합니다. 클러스터를 종료하려면 <a href="../../getting-started/kubernetes/#업그레이드와-복구">업그레이드와 복구</a>를 따르세요.</td>
+</tr>
+<tr>
+<td><code>mcctl start --all</code> / <code>mcctl stop --all</code></td>
+<td>지원하지 않습니다. 명령마다 서버 하나를 지정합니다.</td>
+</tr>
+<tr>
+<td><code>mcctl router restart</code></td>
+<td><code>kubectl --context "$CTX" -n mc-control rollout restart deploy/mc-router</code></td>
+</tr>
+<tr>
+<td><code>mcctl console service restart</code></td>
+<td><code>kubectl --context "$CTX" -n mc-console rollout restart deploy/mcctl-console</code> (API는 <code>mc-control</code>의 <code>deploy/mcctl-api</code>)</td>
+</tr>
+<tr>
+<td><code>mcctl console init</code> / <code>mcctl console user</code></td>
+<td>지원하지 않습니다. 첫 계정은 관리자 Secret으로 만들고 사용자는 웹 콘솔에서 관리합니다.</td>
+</tr>
+</tbody>
+</table>
+<p>지원하지 않는 명령은 로컬 호스트로 대신 실행하지 않고 <code>Unsupported Kubernetes operation</code> 오류로 실패합니다. 클러스터가 지원하는 기능은 <code>mcctl capabilities</code>로 확인합니다. 월드 이전, 백업, 지도, 터널, 업그레이드는 <a href="../../getting-started/kubernetes/">Kubernetes 클러스터에 mcctl 설치 및 관리</a>에서 다룹니다.</p>
+<hr />
 <h2 id="빠른-참조">빠른 참조<a class="headerlink" href="#빠른-참조" title="Permanent link">&para;</a></h2>
 <h3 id="일반적인-시나리오">일반적인 시나리오<a class="headerlink" href="#일반적인-시나리오" title="Permanent link">&para;</a></h3>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">전체 시작</label><label for="__tabbed_1_2">전체 중지</label><label for="__tabbed_1_3">서버 하나 재시작</label><label for="__tabbed_1_4">모든 서버만 시작</label><label for="__tabbed_1_5">모든 서버만 중지</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>mcctl<span class="w"> </span>up
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>mcctl<span class="w"> </span>up
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>mcctl<span class="w"> </span>down
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>mcctl<span class="w"> </span>down
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>myserver
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>myserver
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>mcctl<span class="w"> </span>start<span class="w"> </span>--all
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>mcctl<span class="w"> </span>start<span class="w"> </span>--all
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>--all
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>--all
 </code></pre></div>
 </div>
 </div>
@@ -3520,6 +3902,7 @@
 </tr>
 </tbody>
 </table>
+<p>Kubernetes에서 달라지는 명령은 <a href="#k3s-start-stop">k3s에서 서버 시작과 중지</a>를 참고하세요.</p>
 <h3 id="인프라-vs-서버">인프라 vs 서버<a class="headerlink" href="#인프라-vs-서버" title="Permanent link">&para;</a></h3>
 <p>인프라 명령어와 서버 명령어의 차이:</p>
 <table>
@@ -3570,6 +3953,7 @@
 <li><a href="../../advanced/networking/">네트워킹 가이드</a> - 호스트네임 라우팅과 DNS</li>
 <li><a href="../../console/web-console/">Web Console 가이드</a> - Web UI 상세 정보</li>
 <li><a href="../../api/">API 참조</a> - REST API 엔드포인트</li>
+<li><a href="../../getting-started/kubernetes/">Kubernetes 클러스터에 mcctl 설치 및 관리</a> - k3s 또는 MicroK8s에서의 이전, 백업, 업그레이드</li>
 </ul>
 
 

@@ -31,7 +31,7 @@
     
     
       
-        <title>Overview - mcctl — Minecraft Docker Server Manager</title>
+        <title>概要 - mcctl — Minecraft Docker Server Manager</title>
       
     
     
@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#getting-started" class="md-skip">
+        <a href="#はじめに" class="md-skip">
           コンテンツにスキップ
         </a>
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Overview
+              概要
             
           </span>
         </div>
@@ -296,7 +296,7 @@
   
     
   
-  Guides
+  ガイド
 
         </a>
       </li>
@@ -328,7 +328,7 @@
   
     
   
-  Reference
+  リファレンス
 
         </a>
       </li>
@@ -353,7 +353,7 @@
   
     
   
-  Development
+  開発
 
         </a>
       </li>
@@ -425,6 +425,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -515,7 +519,7 @@
   <span class="md-ellipsis">
     
   
-    Overview
+    概要
   
 
     
@@ -533,7 +537,7 @@
   <span class="md-ellipsis">
     
   
-    Overview
+    概要
   
 
     
@@ -559,10 +563,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-is-mcctl" class="md-nav__link">
+  <a href="#mcctl-とは" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What is mcctl?
+        mcctl とは？
       
     </span>
   </a>
@@ -570,10 +574,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#architecture-overview" class="md-nav__link">
+  <a href="#アーキテクチャの概要" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Architecture Overview
+        アーキテクチャの概要
       
     </span>
   </a>
@@ -581,22 +585,33 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#key-features" class="md-nav__link">
+  <a href="#kubernetes-clusters" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Key Features
+        k3s と MicroK8s のクラスター構成
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Key Features">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#主な機能" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        主な機能
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="主な機能">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#hostname-based-routing-with-nipio" class="md-nav__link">
+  <a href="#nipio-によるホスト名ベースのルーティング" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hostname-based Routing with nip.io
+        nip.io によるホスト名ベースのルーティング
       
     </span>
   </a>
@@ -604,10 +619,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#interactive-cli" class="md-nav__link">
+  <a href="#対話型-cli" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Interactive CLI
+        対話型 CLI
       
     </span>
   </a>
@@ -615,10 +630,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#zero-downtime-server-management" class="md-nav__link">
+  <a href="#ダウンタイムのないサーバー管理" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Zero-downtime Server Management
+        ダウンタイムのないサーバー管理
       
     </span>
   </a>
@@ -626,10 +641,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#complete-server-lifecycle" class="md-nav__link">
+  <a href="#サーバーのライフサイクル全体を管理" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complete Server Lifecycle
+        サーバーのライフサイクル全体を管理
       
     </span>
   </a>
@@ -642,10 +657,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quick-links" class="md-nav__link">
+  <a href="#クイックリンク" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick Links
+        クイックリンク
       
     </span>
   </a>
@@ -653,10 +668,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#system-requirements" class="md-nav__link">
+  <a href="#システム要件" class="md-nav__link">
     <span class="md-ellipsis">
       
-        System Requirements
+        システム要件
       
     </span>
   </a>
@@ -664,10 +679,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#next-steps" class="md-nav__link">
+  <a href="#次のステップ" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Next Steps
+        次のステップ
       
     </span>
   </a>
@@ -697,7 +712,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    インストール
   
 
     
@@ -753,7 +768,63 @@
   <span class="md-ellipsis">
     
   
-    Quick Start
+    クイックスタート
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes の事前準備（k3s、MicroK8s）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes への導入と管理
   
 
     
@@ -821,7 +892,7 @@
   <span class="md-ellipsis">
     
   
-    Guides
+    ガイド
   
 
     
@@ -843,7 +914,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Guides
+    ガイド
   
 
           </label>
@@ -890,7 +961,7 @@
   <span class="md-ellipsis">
     
   
-    Servers
+    サーバー
   
 
     
@@ -912,7 +983,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Servers
+    サーバー
   
 
           </label>
@@ -932,7 +1003,7 @@
   <span class="md-ellipsis">
     
   
-    Start & Stop
+    起動と停止
   
 
     
@@ -960,7 +1031,7 @@
   <span class="md-ellipsis">
     
   
-    Server Types
+    サーバーの種類
   
 
     
@@ -1031,7 +1102,7 @@
   <span class="md-ellipsis">
     
   
-    Mods & Plugins
+    MOD とプラグイン
   
 
     
@@ -1053,7 +1124,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Mods & Plugins
+    MOD とプラグイン
   
 
           </label>
@@ -1159,7 +1230,7 @@
   <span class="md-ellipsis">
     
   
-    Direct Download
+    直接ダウンロード
   
 
     
@@ -1187,7 +1258,7 @@
   <span class="md-ellipsis">
     
   
-    Modpacks
+    MOD パック
   
 
     
@@ -1252,7 +1323,7 @@
   <span class="md-ellipsis">
     
   
-    Web Console
+    Web コンソール
   
 
     
@@ -1274,7 +1345,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Web Console
+    Web コンソール
   
 
           </label>
@@ -1296,7 +1367,7 @@
   <span class="md-ellipsis">
     
   
-    Setup Guide
+    セットアップガイド
   
 
     
@@ -1324,7 +1395,7 @@
   <span class="md-ellipsis">
     
   
-    Using the Console
+    コンソールの使い方
   
 
     
@@ -1352,7 +1423,7 @@
   <span class="md-ellipsis">
     
   
-    Audit Logs
+    監査ログ
   
 
     
@@ -1410,7 +1481,7 @@
   <span class="md-ellipsis">
     
   
-    Networking
+    ネットワーク
   
 
     
@@ -1426,7 +1497,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Networking
+    ネットワーク
   
 
           </label>
@@ -1446,7 +1517,7 @@
   <span class="md-ellipsis">
     
   
-    Connecting to Servers
+    サーバーへの接続
   
 
     
@@ -1474,7 +1545,7 @@
   <span class="md-ellipsis">
     
   
-    External Access (playit.gg)
+    外部からの接続（playit.gg）
   
 
     
@@ -1537,7 +1608,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    運用
   
 
     
@@ -1559,7 +1630,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    運用
   
 
           </label>
@@ -1581,7 +1652,7 @@
   <span class="md-ellipsis">
     
   
-    Backup
+    バックアップ
   
 
     
@@ -1609,7 +1680,7 @@
   <span class="md-ellipsis">
     
   
-    Upgrade Runbook
+    アップグレード手順
   
 
     
@@ -1678,7 +1749,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    リファレンス
   
 
     
@@ -1694,7 +1765,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Reference
+    リファレンス
   
 
           </label>
@@ -1789,7 +1860,7 @@
   <span class="md-ellipsis">
     
   
-    Commands
+    コマンド
   
 
     
@@ -1817,7 +1888,7 @@
   <span class="md-ellipsis">
     
   
-    Console Commands
+    コンソールコマンド
   
 
     
@@ -1845,7 +1916,7 @@
   <span class="md-ellipsis">
     
   
-    Audit Log
+    監査ログ
   
 
     
@@ -1873,7 +1944,7 @@
   <span class="md-ellipsis">
     
   
-    RCON Commands
+    RCON コマンド
   
 
     
@@ -1978,7 +2049,7 @@
   <span class="md-ellipsis">
     
   
-    Endpoints
+    エンドポイント
   
 
     
@@ -2036,7 +2107,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration
+    設定
   
 
     
@@ -2052,7 +2123,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Configuration
+    設定
   
 
           </label>
@@ -2072,7 +2143,7 @@
   <span class="md-ellipsis">
     
   
-    Environment Variables
+    環境変数
   
 
     
@@ -2100,7 +2171,7 @@
   <span class="md-ellipsis">
     
   
-    Server Definition (server.yaml)
+    サーバー定義（server.yaml）
   
 
     
@@ -2176,7 +2247,7 @@
   <span class="md-ellipsis">
     
   
-    Development
+    開発
   
 
     
@@ -2198,7 +2269,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Development
+    開発
   
 
           </label>
@@ -2220,7 +2291,7 @@
   <span class="md-ellipsis">
     
   
-    Git Workflow
+    Git ワークフロー
   
 
     
@@ -2248,7 +2319,7 @@
   <span class="md-ellipsis">
     
   
-    CLI Architecture
+    CLI のアーキテクチャ
   
 
     
@@ -2276,7 +2347,7 @@
   <span class="md-ellipsis">
     
   
-    Agent Collaboration
+    エージェントの連携
   
 
     
@@ -2304,7 +2375,7 @@
   <span class="md-ellipsis">
     
   
-    RCON Protocol
+    RCON プロトコル
   
 
     
@@ -2326,6 +2397,8 @@
   
     
     
+      
+        
       
         
       
@@ -2356,7 +2429,7 @@
   <span class="md-ellipsis">
     
   
-    Architecture Decisions
+    アーキテクチャ決定記録
   
 
     
@@ -2372,7 +2445,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Architecture Decisions
+    アーキテクチャ決定記録
   
 
           </label>
@@ -2392,7 +2465,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · コンテナランタイムのポート
   
 
     
@@ -2420,7 +2493,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · ワールドとサーバーの割り当て
   
 
     
@@ -2448,7 +2521,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · サーバー仕様
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes ランタイム
   
 
     
@@ -2504,10 +2605,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-is-mcctl" class="md-nav__link">
+  <a href="#mcctl-とは" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What is mcctl?
+        mcctl とは？
       
     </span>
   </a>
@@ -2515,10 +2616,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#architecture-overview" class="md-nav__link">
+  <a href="#アーキテクチャの概要" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Architecture Overview
+        アーキテクチャの概要
       
     </span>
   </a>
@@ -2526,22 +2627,33 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#key-features" class="md-nav__link">
+  <a href="#kubernetes-clusters" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Key Features
+        k3s と MicroK8s のクラスター構成
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Key Features">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#主な機能" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        主な機能
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="主な機能">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#hostname-based-routing-with-nipio" class="md-nav__link">
+  <a href="#nipio-によるホスト名ベースのルーティング" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hostname-based Routing with nip.io
+        nip.io によるホスト名ベースのルーティング
       
     </span>
   </a>
@@ -2549,10 +2661,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#interactive-cli" class="md-nav__link">
+  <a href="#対話型-cli" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Interactive CLI
+        対話型 CLI
       
     </span>
   </a>
@@ -2560,10 +2672,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#zero-downtime-server-management" class="md-nav__link">
+  <a href="#ダウンタイムのないサーバー管理" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Zero-downtime Server Management
+        ダウンタイムのないサーバー管理
       
     </span>
   </a>
@@ -2571,10 +2683,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#complete-server-lifecycle" class="md-nav__link">
+  <a href="#サーバーのライフサイクル全体を管理" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complete Server Lifecycle
+        サーバーのライフサイクル全体を管理
       
     </span>
   </a>
@@ -2587,10 +2699,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quick-links" class="md-nav__link">
+  <a href="#クイックリンク" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick Links
+        クイックリンク
       
     </span>
   </a>
@@ -2598,10 +2710,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#system-requirements" class="md-nav__link">
+  <a href="#システム要件" class="md-nav__link">
     <span class="md-ellipsis">
       
-        System Requirements
+        システム要件
       
     </span>
   </a>
@@ -2609,10 +2721,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#next-steps" class="md-nav__link">
+  <a href="#次のステップ" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Next Steps
+        次のステップ
       
     </span>
   </a>
@@ -2639,49 +2751,76 @@
   
 
 
-<h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<p>Welcome to Docker Minecraft Server Management Platform. This guide will help you set up and manage multiple Minecraft servers using Docker.</p>
-<h2 id="what-is-mcctl">What is mcctl?<a class="headerlink" href="#what-is-mcctl" title="Permanent link">&para;</a></h2>
-<p><strong>mcctl</strong> is a command-line tool for managing Docker-based Minecraft servers. It provides:</p>
+<h1 id="はじめに">はじめに<a class="headerlink" href="#はじめに" title="Permanent link">&para;</a></h1>
+<p>Docker Minecraft Server Management Platform へようこそ。このガイドでは、Docker を使って複数の Minecraft サーバーをセットアップし、管理する方法を説明します。</p>
+<p><strong>すでに k3s や MicroK8s を運用していますか？</strong> <a href="kubernetes-prerequisites/">Kubernetes の前提条件とアーキテクチャ</a>を確認してから、<a href="kubernetes/">クラスタに mcctl をインストールして管理</a>してください。</p>
+<h2 id="mcctl-とは">mcctl とは？<a class="headerlink" href="#mcctl-とは" title="Permanent link">&para;</a></h2>
+<p><strong>mcctl</strong> は、Docker ベースの Minecraft サーバーを管理するためのコマンドラインツールです。次の機能を提供します。</p>
 <ul>
-<li><strong>Easy server creation</strong> - Create Paper, Forge, Fabric, or Vanilla servers with a single command</li>
-<li><strong>Multi-server routing</strong> - Run multiple servers on a single machine with hostname-based routing</li>
-<li><strong>Auto-scaling</strong> - Servers automatically start when players connect and stop when idle</li>
-<li><strong>World management</strong> - Assign worlds to servers (one world, one server) and release them</li>
-<li><strong>GitHub backup</strong> - Automatic backup of world data to a private GitHub repository</li>
+<li><strong>簡単なサーバー作成</strong> - 1 つのコマンドで Paper、Forge、Fabric、Vanilla サーバーを作成できます</li>
+<li><strong>マルチサーバールーティング</strong> - ホスト名ベースのルーティングにより、1 台のマシンで複数のサーバーを実行できます</li>
+<li><strong>オートスケーリング</strong> - プレイヤーが接続するとサーバーが自動的に起動し、アイドル時に停止します</li>
+<li><strong>ワールド管理</strong> - ワールドをサーバーに割り当て（1 ワールドにつき 1 サーバー）、解放することができます</li>
+<li><strong>GitHub バックアップ</strong> - ワールドデータをプライベートな GitHub リポジトリへ自動バックアップします</li>
 </ul>
-<h2 id="architecture-overview">Architecture Overview<a class="headerlink" href="#architecture-overview" title="Permanent link">&para;</a></h2>
-<pre class="mermaid"><code>flowchart TB
-    subgraph clients["Minecraft Clients"]
-        C1["myserver.192.168.1.100.nip.io:25565"]
-        C2["creative.192.168.1.100.nip.io:25565"]
-    end
-
-    subgraph router["mc-router (:25565)"]
-        R["Hostname-based routing + Auto-scaling"]
-    end
-
-    subgraph servers["Minecraft Servers"]
-        S1["mc-myserver&lt;br/&gt;(Paper 1.21.1)"]
-        S2["mc-creative&lt;br/&gt;(Vanilla 1.20.4)"]
-    end
-
-    clients --&gt; router
-    router --&gt; S1
-    router --&gt; S2</code></pre>
-<h2 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">&para;</a></h2>
-<h3 id="hostname-based-routing-with-nipio">Hostname-based Routing with nip.io<a class="headerlink" href="#hostname-based-routing-with-nipio" title="Permanent link">&para;</a></h3>
-<p>Connect to any server using magic DNS - no client configuration required:</p>
+<h2 id="アーキテクチャの概要">アーキテクチャの概要<a class="headerlink" href="#アーキテクチャの概要" title="Permanent link">&para;</a></h2>
+<p><a href="../../assets/images/compose-runtime.png"><img alt="mc-router がプレイヤーを Paper または Vanilla に接続します。ホストの CLI とオプションの PM2 サービスが Docker コンテナを管理します。" src="../../assets/images/compose-runtime.png" /></a></p>
+<p><strong>単一ホストの Docker Compose 構成</strong> · <a href="../../assets/images/compose-runtime.png">構成図を原寸で開く</a></p>
+<p><strong>ゲーム接続</strong>　どちらのホスト名も同じホストを指します。TCP 25565 で接続を受けた <code>mc-router</code> は、Minecraft のハンドシェイクに含まれるホスト名を Docker の <code>mc-router.host</code> ラベルと照合し、<code>minecraft-net</code> 経由で該当するコンテナに接続を転送します。 自動スケーリングが有効な場合、接続時に該当するサーバーを起動し、プレイヤーがいない状態が設定時間続くと停止します。</p>
+<table>
+<thead>
+<tr>
+<th>プレイヤーが入力するアドレス</th>
+<th>コンテナ</th>
+<th>ゲームサーバー</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>myserver.192.168.1.100.nip.io:25565</code></td>
+<td><code>mc-myserver</code></td>
+<td>Paper 1.21.1</td>
+</tr>
+<tr>
+<td><code>creative.192.168.1.100.nip.io:25565</code></td>
+<td><code>mc-creative</code></td>
+<td>Vanilla 1.20.4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>管理</strong>　ホスト上の <code>mcctl</code> CLI は Docker Compose を直接操作します。オプションの Web コンソールを使う場合、ブラウザーは <code>mcctl-console</code> のポート 5000 に接続し、コンソールは <code>mcctl-api</code> のポート 5001 を呼び出します。どちらのサービスもホスト上で PM2 が実行します。</p>
+<p><strong>ストレージ</strong>　各サーバーは固有の <code>servers/&lt;name&gt;/data</code> をコンテナの <code>/data</code> にマウントします。既定の構成では、全サーバーがホストの <code>worlds/</code> を <code>/worlds</code> にマウントして共有します。各サーバーの <code>LEVEL</code> で使用するワールドのフォルダー <code>worlds/&lt;LEVEL&gt;</code> を指定します。コンテナを停止してもファイルはホストに残ります。</p>
+<h2 id="kubernetes-clusters">k3s と MicroK8s のクラスター構成<a class="headerlink" href="#kubernetes-clusters" title="Permanent link">&para;</a></h2>
+<p>クラスターには <strong>k3s</strong> と <strong>MicroK8s</strong> のどちらかを選びます。どちらの構成でも、プレイヤーは MetalLB が <code>mc-router</code> Service に割り当てた仮想 IP（VIP）の TCP ポート 25565 に接続します。ルーターはホスト名でゲームサーバーを選びます。CLI と Web コンソールはどちらも <code>mcctl-api</code> を介してサーバーを管理します。</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">単一ノード</label><label for="__tabbed_1_2">マルチノード（2 台の例）</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a href="../../assets/images/kubernetes-single-node.png"><img alt="ノード A でコントロールプレーン、ルーター、管理サービス、Minecraft Pod を実行し、Longhorn のレプリカを 1 つ保存します。" src="../../assets/images/kubernetes-single-node.png" /></a></p>
+<p><a href="../../assets/images/kubernetes-single-node.png">構成図を原寸で開く</a></p>
+<p>1 台でインストールを試す場合に適しています。ノード A でコントロールプレーンとすべてのワークロードを実行します。この例ではワールドボリュームのレプリカがこのノードにしかないため、ノードが停止するとゲームにもワールドデータにもアクセスできなくなります。</p>
+</div>
+<div class="tabbed-block">
+<p><a href="../../assets/images/kubernetes-multi-node.png"><img alt="ノード A のルーターがノード B の Minecraft Pod に接続を転送します。各ノードに同じワールドボリュームのレプリカを 1 つずつ保存します。" src="../../assets/images/kubernetes-multi-node.png" /></a></p>
+<p><a href="../../assets/images/kubernetes-multi-node.png">構成図を原寸で開く</a></p>
+<p>この例ではノード A でコントロールプレーン、ルーター、管理サービスを実行します。ノード B では StatefulSet が管理する Minecraft Pod が 1 つ動作します。Longhorn は同じワールドボリュームのレプリカを各ノードに 1 つずつ保存します。稼働するゲームサーバーは 1 台です。</p>
+<p><strong>ワーカー障害からの復旧</strong>　Pod とレプリカの実際の配置を確認してください。ノード A でゲームを再開するには、コントロールプレーンが稼働し、ノード A に Pod を配置できる空きリソースがあり、ボリュームを再接続できる必要があります。2 台だけで高可用性が保証されるわけではありません。</p>
+</div>
+</div>
+</div>
+<p>ソースからビルドするプレビュー版については、<a href="kubernetes-prerequisites/">Kubernetes の事前準備</a>を確認してから、<a href="kubernetes/">クラスターへのインストールと管理</a>に進んでください。</p>
+<h2 id="主な機能">主な機能<a class="headerlink" href="#主な機能" title="Permanent link">&para;</a></h2>
+<h3 id="nipio-によるホスト名ベースのルーティング">nip.io によるホスト名ベースのルーティング<a class="headerlink" href="#nipio-によるホスト名ベースのルーティング" title="Permanent link">&para;</a></h3>
+<p>マジック DNS を使って任意のサーバーに接続できます。クライアント側の設定は不要です。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>myserver.192.168.1.100.nip.io:25565
 </code></pre></div>
-<p>nip.io automatically resolves the hostname to your server's IP address.</p>
-<h3 id="interactive-cli">Interactive CLI<a class="headerlink" href="#interactive-cli" title="Permanent link">&para;</a></h3>
-<p>mcctl provides both interactive and CLI modes:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Interactive Mode</label><label for="__tabbed_1_2">CLI Mode</label></div>
+<p>nip.io はホスト名をサーバーの IP アドレスに自動的に解決します。</p>
+<h3 id="対話型-cli">対話型 CLI<a class="headerlink" href="#対話型-cli" title="Permanent link">&para;</a></h3>
+<p>mcctl には対話モードと CLI モードの両方があります。</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">対話モード</label><label for="__tabbed_2_2">CLI モード</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mcctl<span class="w"> </span>create
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># Prompts for server name, type, version, etc.</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># サーバー名、タイプ、バージョンなどを入力するよう求められます</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2690,79 +2829,79 @@
 </div>
 </div>
 </div>
-<h3 id="zero-downtime-server-management">Zero-downtime Server Management<a class="headerlink" href="#zero-downtime-server-management" title="Permanent link">&para;</a></h3>
+<h3 id="ダウンタイムのないサーバー管理">ダウンタイムのないサーバー管理<a class="headerlink" href="#ダウンタイムのないサーバー管理" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Servers start automatically when players connect</li>
-<li>Servers stop after configurable idle timeout</li>
-<li>Only mc-router runs when all servers are idle</li>
+<li>プレイヤーが接続するとサーバーが自動的に起動します</li>
+<li>設定可能なアイドルタイムアウト後にサーバーが停止します</li>
+<li>すべてのサーバーがアイドル状態のときは mc-router のみが稼働します</li>
 </ul>
-<h3 id="complete-server-lifecycle">Complete Server Lifecycle<a class="headerlink" href="#complete-server-lifecycle" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Start mc-router (once, after mcctl init)</span>
+<h3 id="サーバーのライフサイクル全体を管理">サーバーのライフサイクル全体を管理<a class="headerlink" href="#サーバーのライフサイクル全体を管理" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># mc-router を起動します（mcctl init の後に一度だけ）</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>mcctl<span class="w"> </span>router<span class="w"> </span>start
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Create a server</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># サーバーを作成します</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Configure the server</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># サーバーを設定します</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>mcctl<span class="w"> </span>config<span class="w"> </span>myserver<span class="w"> </span>DIFFICULTY<span class="w"> </span>hard
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>mcctl<span class="w"> </span>config<span class="w"> </span>myserver<span class="w"> </span>MAX_PLAYERS<span class="w"> </span><span class="m">50</span>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>mcctl<span class="w"> </span>config<span class="w"> </span>myserver<span class="w"> </span>USE_AIKAR_FLAGS<span class="w"> </span><span class="nb">true</span>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="c1"># Manage players</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="c1"># プレイヤーを管理します</span>
 <a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>mcctl<span class="w"> </span>op<span class="w"> </span>myserver<span class="w"> </span>add<span class="w"> </span>Steve
 <a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>mcctl<span class="w"> </span>whitelist<span class="w"> </span>myserver<span class="w"> </span>add<span class="w"> </span>Steve
 <a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="c1"># Monitor and control</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="c1"># 監視と制御</span>
 <a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>mcctl<span class="w"> </span>status<span class="w"> </span>myserver
 <a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>mcctl<span class="w"> </span>logs<span class="w"> </span>myserver<span class="w"> </span>-f
 <a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>mcctl<span class="w"> </span>console<span class="w"> </span>myserver
 <a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="c1"># Backup and restore</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="c1"># バックアップと復元</span>
 <a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>push<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Before upgrade"</span>
 <a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>mcctl<span class="w"> </span>backup<span class="w"> </span>restore
 </code></pre></div>
-<h2 id="quick-links">Quick Links<a class="headerlink" href="#quick-links" title="Permanent link">&para;</a></h2>
+<h2 id="クイックリンク">クイックリンク<a class="headerlink" href="#クイックリンク" title="Permanent link">&para;</a></h2>
 <div class="grid cards">
 <ul>
 <li>
-<p>:material-download:{ .lg .middle } <strong>Installation</strong></p>
+<p>:material-download:{ .lg .middle } <strong>インストール</strong></p>
 <hr />
-<p>Install mcctl via npm and set up prerequisites</p>
-<p><a href="installation/">:octicons-arrow-right-24: Installation Guide</a></p>
+<p>npm で mcctl をインストールし、前提条件をセットアップします</p>
+<p><a href="installation/">:octicons-arrow-right-24: インストールガイド</a></p>
 </li>
 <li>
-<p>:material-rocket-launch:{ .lg .middle } <strong>Quick Start</strong></p>
+<p>:material-rocket-launch:{ .lg .middle } <strong>クイックスタート</strong></p>
 <hr />
-<p>Create your first server in 5 minutes</p>
-<p><a href="quickstart/">:octicons-arrow-right-24: Quick Start</a></p>
+<p>5 分で最初のサーバーを作成します</p>
+<p><a href="quickstart/">:octicons-arrow-right-24: クイックスタート</a></p>
 </li>
 <li>
-<p>:material-console:{ .lg .middle } <strong>CLI Reference</strong></p>
+<p>:material-console:{ .lg .middle } <strong>CLI リファレンス</strong></p>
 <hr />
-<p>Complete command reference</p>
-<p><a href="../cli/commands/">:octicons-arrow-right-24: CLI Commands</a></p>
+<p>全コマンドのリファレンス</p>
+<p><a href="../cli/commands/">:octicons-arrow-right-24: CLI コマンド</a></p>
 </li>
 <li>
-<p>:material-cog:{ .lg .middle } <strong>Configuration</strong></p>
+<p>:material-cog:{ .lg .middle } <strong>設定</strong></p>
 <hr />
-<p>Environment variables and server settings</p>
-<p><a href="../configuration/">:octicons-arrow-right-24: Configuration</a></p>
+<p>環境変数とサーバー設定</p>
+<p><a href="../configuration/">:octicons-arrow-right-24: 設定</a></p>
 </li>
 </ul>
 </div>
-<h2 id="system-requirements">System Requirements<a class="headerlink" href="#system-requirements" title="Permanent link">&para;</a></h2>
+<h2 id="システム要件">システム要件<a class="headerlink" href="#システム要件" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Requirement</th>
-<th>Minimum</th>
-<th>Recommended</th>
+<th>要件</th>
+<th>最小</th>
+<th>推奨</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>OS</td>
-<td>Linux, macOS, Windows 11 22H2+</td>
+<td>Linux、macOS、Windows 11 22H2+</td>
 <td>Linux (Ubuntu 22.04+)</td>
 </tr>
 <tr>
@@ -2773,34 +2912,34 @@
 <tr>
 <td>Docker</td>
 <td>24.0+</td>
-<td>Latest</td>
+<td>最新版</td>
 </tr>
 <tr>
 <td>Docker Compose</td>
 <td>v2.20+</td>
-<td>Latest</td>
+<td>最新版</td>
 </tr>
 <tr>
 <td>RAM</td>
-<td>4GB + <code>MEMORY</code> of each running server (default 4G)</td>
+<td>4GB + 稼働中の各サーバーの <code>MEMORY</code>（デフォルト 4G）</td>
 <td>8GB+</td>
 </tr>
 <tr>
-<td>Storage</td>
+<td>ストレージ</td>
 <td>10GB</td>
 <td>50GB+ SSD</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
-<p class="admonition-title">Windows Support</p>
-<p>For Windows 11, follow the <a href="windows/">WSL 2 terminal preview guide</a>.</p>
+<p class="admonition-title">Windows のサポート</p>
+<p>Windows 11 では、<a href="windows/">WSL 2 ターミナルプレビューガイド</a>に従ってください。</p>
 </div>
-<h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
+<h2 id="次のステップ">次のステップ<a class="headerlink" href="#次のステップ" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong><a href="installation/">Install mcctl</a></strong> - Set up the CLI tool</li>
-<li><strong><a href="quickstart/">Create your first server</a></strong> - Get a server running in minutes</li>
-<li><strong><a href="../advanced/networking/">Configure networking</a></strong> - Set up nip.io and mDNS</li>
+<li><strong><a href="installation/">mcctl をインストール</a></strong> - CLI ツールをセットアップします</li>
+<li><strong><a href="quickstart/">最初のサーバーを作成</a></strong> - 数分でサーバーを稼働させます</li>
+<li><strong><a href="../advanced/networking/">ネットワークを設定</a></strong> - nip.io と mDNS をセットアップします</li>
 </ol>
 
 

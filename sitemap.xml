@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/"/>
@@ -10,7 +10,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/documentforllmagent/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/documentforllmagent/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/documentforllmagent/"/>
@@ -18,7 +18,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/orchestrator-workflow/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/orchestrator-workflow/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/orchestrator-workflow/"/>
@@ -26,7 +26,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/advanced/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/"/>
@@ -34,7 +34,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/advanced/backup/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/backup/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/backup/"/>
@@ -42,7 +42,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/advanced/external-access/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/external-access/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/external-access/"/>
@@ -50,7 +50,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/advanced/networking/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/networking/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/networking/"/>
@@ -58,7 +58,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/advanced/rcon/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/rcon/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/rcon/"/>
@@ -66,7 +66,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/advanced/upgrade-runbook/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/upgrade-runbook/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/upgrade-runbook/"/>
@@ -74,7 +74,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/api/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/api/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/api/"/>
@@ -82,7 +82,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/api/endpoints/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/api/endpoints/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/api/endpoints/"/>
@@ -90,7 +90,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/cli/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/"/>
@@ -98,7 +98,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/cli/audit-log/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/audit-log/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/audit-log/"/>
@@ -106,7 +106,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/cli/commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/commands/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/commands/"/>
@@ -114,7 +114,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/cli/rcon-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/rcon-commands/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/rcon-commands/"/>
@@ -122,7 +122,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/configuration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/"/>
@@ -130,7 +130,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/configuration/environment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/environment/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/environment/"/>
@@ -138,7 +138,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/configuration/server-types/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/server-types/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/server-types/"/>
@@ -146,7 +146,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/configuration/server-yaml/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/server-yaml/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/server-yaml/"/>
@@ -154,7 +154,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/"/>
@@ -162,7 +162,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/api-reference/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/api-reference/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/api-reference/"/>
@@ -170,7 +170,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/audit-log-api/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/audit-log-api/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/audit-log-api/"/>
@@ -178,7 +178,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/audit-log-ui/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/audit-log-ui/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/audit-log-ui/"/>
@@ -186,7 +186,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/cli-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/cli-commands/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/cli-commands/"/>
@@ -194,7 +194,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/installation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/installation/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/installation/"/>
@@ -202,7 +202,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/setup-guide/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/setup-guide/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/setup-guide/"/>
@@ -210,7 +210,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/console/web-console/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/web-console/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/web-console/"/>
@@ -218,7 +218,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/"/>
@@ -226,7 +226,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/agent-collaboration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/agent-collaboration/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/agent-collaboration/"/>
@@ -234,7 +234,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/cli-architecture/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/cli-architecture/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/cli-architecture/"/>
@@ -242,7 +242,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/git-workflow/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/git-workflow/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/git-workflow/"/>
@@ -250,7 +250,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/adr/0001-container-runtime-ports/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0001-container-runtime-ports/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0001-container-runtime-ports/"/>
@@ -258,7 +258,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/adr/0002-world-server-assignment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0002-world-server-assignment/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0002-world-server-assignment/"/>
@@ -266,15 +266,23 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/development/adr/0003-server-spec/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0003-server-spec/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0003-server-spec/"/>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0003-server-spec/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/development/adr/0004-kubernetes-runtime/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0004-kubernetes-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0004-kubernetes-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0004-kubernetes-runtime/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/getting-started/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/"/>
@@ -282,15 +290,31 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/getting-started/installation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/installation/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes-prerequisites/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes-prerequisites/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes-prerequisites/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes-prerequisites/"/>
+    </url>
+    <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/getting-started/quickstart/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/quickstart/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/quickstart/"/>
@@ -298,7 +322,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/getting-started/windows/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/windows/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/windows/"/>
@@ -306,7 +330,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/01-getting-started/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/01-getting-started/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/01-getting-started/"/>
@@ -314,7 +338,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/02-data-directory/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/02-data-directory/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/02-data-directory/"/>
@@ -322,7 +346,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/03-variables/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/03-variables/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/03-variables/"/>
@@ -330,7 +354,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/04-server-properties/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/04-server-properties/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/04-server-properties/"/>
@@ -338,7 +362,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/05-jvm-options/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/05-jvm-options/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/05-jvm-options/"/>
@@ -346,7 +370,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/06-types-and-platforms/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/06-types-and-platforms/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/06-types-and-platforms/"/>
@@ -354,7 +378,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/07-java-versions/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/07-java-versions/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/07-java-versions/"/>
@@ -362,7 +386,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/08-mods-and-plugins/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/08-mods-and-plugins/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/08-mods-and-plugins/"/>
@@ -370,7 +394,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/09-configuration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/09-configuration/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/09-configuration/"/>
@@ -378,7 +402,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/10-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/10-commands/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/10-commands/"/>
@@ -386,7 +410,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/11-autopause-autostop/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/11-autopause-autostop/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/11-autopause-autostop/"/>
@@ -394,7 +418,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/12-healthcheck/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/12-healthcheck/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/12-healthcheck/"/>
@@ -402,7 +426,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/13-deployment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/13-deployment/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/13-deployment/"/>
@@ -410,7 +434,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/14-world-data/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/14-world-data/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/14-world-data/"/>
@@ -418,7 +442,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/15-troubleshooting/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/15-troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/15-troubleshooting/"/>
@@ -426,7 +450,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/16-examples/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/16-examples/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/16-examples/"/>
@@ -434,7 +458,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/itzg-reference/doc-list/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/doc-list/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/doc-list/"/>
@@ -442,7 +466,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/mods-and-plugins/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/"/>
@@ -450,7 +474,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/mods-and-plugins/curseforge/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/curseforge/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/curseforge/"/>
@@ -458,7 +482,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/mods-and-plugins/direct-download/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/direct-download/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/direct-download/"/>
@@ -466,7 +490,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modpacks/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modpacks/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/modpacks/"/>
@@ -474,7 +498,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modrinth/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modrinth/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/modrinth/"/>
@@ -482,7 +506,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/mods-and-plugins/spiget/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/spiget/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/spiget/"/>
@@ -490,7 +514,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/superpowers/plans/2026-09-28-console-bento-implementation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/plans/2026-09-28-console-bento-implementation/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/superpowers/plans/2026-09-28-console-bento-implementation/"/>
@@ -498,7 +522,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-09-28-console-bento-design/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-09-28-console-bento-design/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/superpowers/specs/2026-09-28-console-bento-design/"/>
@@ -506,7 +530,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-10-18-platform-settings-design/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-10-18-platform-settings-design/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/superpowers/specs/2026-10-18-platform-settings-design/"/>
@@ -514,7 +538,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/troubleshooting/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/troubleshooting/"/>
@@ -522,7 +546,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/usage/server-management/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/usage/server-management/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/usage/server-management/"/>
@@ -530,7 +554,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/"/>
@@ -538,7 +562,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/documentforllmagent/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/documentforllmagent/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/documentforllmagent/"/>
@@ -546,7 +570,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/orchestrator-workflow/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/orchestrator-workflow/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/orchestrator-workflow/"/>
@@ -554,7 +578,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/advanced/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/advanced/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/"/>
@@ -562,7 +586,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/advanced/backup/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/advanced/backup/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/backup/"/>
@@ -570,7 +594,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/advanced/external-access/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/advanced/external-access/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/external-access/"/>
@@ -578,7 +602,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/advanced/networking/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/advanced/networking/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/networking/"/>
@@ -586,7 +610,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/advanced/rcon/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/advanced/rcon/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/rcon/"/>
@@ -594,7 +618,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/advanced/upgrade-runbook/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/advanced/upgrade-runbook/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/upgrade-runbook/"/>
@@ -602,7 +626,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/api/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/api/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/api/"/>
@@ -610,7 +634,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/api/endpoints/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/api/endpoints/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/api/endpoints/"/>
@@ -618,7 +642,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/cli/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/cli/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/"/>
@@ -626,7 +650,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/cli/audit-log/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/cli/audit-log/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/audit-log/"/>
@@ -634,7 +658,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/cli/commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/cli/commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/commands/"/>
@@ -642,7 +666,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/cli/rcon-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/cli/rcon-commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/rcon-commands/"/>
@@ -650,7 +674,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/configuration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/configuration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/"/>
@@ -658,7 +682,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/configuration/environment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/configuration/environment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/environment/"/>
@@ -666,7 +690,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/configuration/server-types/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/configuration/server-types/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/server-types/"/>
@@ -674,7 +698,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/configuration/server-yaml/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/configuration/server-yaml/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/server-yaml/"/>
@@ -682,7 +706,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/"/>
@@ -690,7 +714,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/api-reference/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/api-reference/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/api-reference/"/>
@@ -698,7 +722,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/audit-log-api/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/audit-log-api/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/audit-log-api/"/>
@@ -706,7 +730,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/audit-log-ui/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/audit-log-ui/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/audit-log-ui/"/>
@@ -714,7 +738,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/cli-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/cli-commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/cli-commands/"/>
@@ -722,7 +746,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/installation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/installation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/installation/"/>
@@ -730,7 +754,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/setup-guide/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/setup-guide/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/setup-guide/"/>
@@ -738,7 +762,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/console/web-console/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/console/web-console/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/web-console/"/>
@@ -746,7 +770,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/"/>
@@ -754,7 +778,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/agent-collaboration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/agent-collaboration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/agent-collaboration/"/>
@@ -762,7 +786,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/cli-architecture/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/cli-architecture/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/cli-architecture/"/>
@@ -770,7 +794,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/git-workflow/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/git-workflow/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/git-workflow/"/>
@@ -778,7 +802,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/adr/0001-container-runtime-ports/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0001-container-runtime-ports/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0001-container-runtime-ports/"/>
@@ -786,7 +810,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/adr/0002-world-server-assignment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0002-world-server-assignment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0002-world-server-assignment/"/>
@@ -794,15 +818,23 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/development/adr/0003-server-spec/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0003-server-spec/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0003-server-spec/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0003-server-spec/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ko/development/adr/0004-kubernetes-runtime/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0004-kubernetes-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0004-kubernetes-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0004-kubernetes-runtime/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/getting-started/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/"/>
@@ -810,15 +842,31 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/getting-started/installation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/installation/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes-prerequisites/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes-prerequisites/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes-prerequisites/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes-prerequisites/"/>
+    </url>
+    <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/getting-started/quickstart/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/quickstart/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/quickstart/"/>
@@ -826,7 +874,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/getting-started/windows/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/windows/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/windows/"/>
@@ -834,7 +882,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/01-getting-started/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/01-getting-started/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/01-getting-started/"/>
@@ -842,7 +890,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/02-data-directory/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/02-data-directory/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/02-data-directory/"/>
@@ -850,7 +898,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/03-variables/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/03-variables/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/03-variables/"/>
@@ -858,7 +906,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/04-server-properties/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/04-server-properties/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/04-server-properties/"/>
@@ -866,7 +914,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/05-jvm-options/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/05-jvm-options/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/05-jvm-options/"/>
@@ -874,7 +922,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/06-types-and-platforms/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/06-types-and-platforms/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/06-types-and-platforms/"/>
@@ -882,7 +930,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/07-java-versions/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/07-java-versions/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/07-java-versions/"/>
@@ -890,7 +938,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/08-mods-and-plugins/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/08-mods-and-plugins/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/08-mods-and-plugins/"/>
@@ -898,7 +946,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/09-configuration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/09-configuration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/09-configuration/"/>
@@ -906,7 +954,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/10-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/10-commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/10-commands/"/>
@@ -914,7 +962,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/11-autopause-autostop/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/11-autopause-autostop/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/11-autopause-autostop/"/>
@@ -922,7 +970,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/12-healthcheck/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/12-healthcheck/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/12-healthcheck/"/>
@@ -930,7 +978,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/13-deployment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/13-deployment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/13-deployment/"/>
@@ -938,7 +986,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/14-world-data/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/14-world-data/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/14-world-data/"/>
@@ -946,7 +994,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/15-troubleshooting/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/15-troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/15-troubleshooting/"/>
@@ -954,7 +1002,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/16-examples/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/16-examples/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/16-examples/"/>
@@ -962,7 +1010,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/doc-list/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/itzg-reference/doc-list/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/doc-list/"/>
@@ -970,7 +1018,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/"/>
@@ -978,7 +1026,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/curseforge/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/curseforge/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/curseforge/"/>
@@ -986,7 +1034,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/direct-download/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/direct-download/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/direct-download/"/>
@@ -994,7 +1042,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/modpacks/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/modpacks/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modpacks/"/>
@@ -1002,7 +1050,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/modrinth/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/modrinth/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modrinth/"/>
@@ -1010,7 +1058,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/spiget/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/mods-and-plugins/spiget/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/spiget/"/>
@@ -1018,7 +1066,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/superpowers/plans/2026-09-28-console-bento-implementation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/superpowers/plans/2026-09-28-console-bento-implementation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/plans/2026-09-28-console-bento-implementation/"/>
@@ -1026,7 +1074,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/superpowers/specs/2026-09-28-console-bento-design/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/superpowers/specs/2026-09-28-console-bento-design/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-09-28-console-bento-design/"/>
@@ -1034,7 +1082,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/superpowers/specs/2026-10-18-platform-settings-design/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/superpowers/specs/2026-10-18-platform-settings-design/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-10-18-platform-settings-design/"/>
@@ -1042,7 +1090,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/troubleshooting/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/troubleshooting/"/>
@@ -1050,7 +1098,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ko/usage/server-management/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/usage/server-management/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/usage/server-management/"/>
@@ -1058,7 +1106,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/"/>
@@ -1066,7 +1114,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/documentforllmagent/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/documentforllmagent/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/documentforllmagent/"/>
@@ -1074,7 +1122,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/orchestrator-workflow/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/orchestrator-workflow/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/orchestrator-workflow/"/>
@@ -1082,7 +1130,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/advanced/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/"/>
@@ -1090,7 +1138,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/advanced/backup/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/backup/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/backup/"/>
@@ -1098,7 +1146,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/advanced/external-access/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/external-access/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/external-access/"/>
@@ -1106,7 +1154,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/advanced/networking/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/networking/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/networking/"/>
@@ -1114,7 +1162,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/advanced/rcon/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/rcon/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/rcon/"/>
@@ -1122,7 +1170,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/advanced/upgrade-runbook/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/advanced/upgrade-runbook/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/advanced/upgrade-runbook/"/>
@@ -1130,7 +1178,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/api/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/api/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/api/"/>
@@ -1138,7 +1186,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/api/endpoints/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/api/endpoints/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/api/endpoints/"/>
@@ -1146,7 +1194,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/cli/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/"/>
@@ -1154,7 +1202,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/cli/audit-log/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/audit-log/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/audit-log/"/>
@@ -1162,7 +1210,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/cli/commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/commands/"/>
@@ -1170,7 +1218,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/cli/rcon-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/cli/rcon-commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/cli/rcon-commands/"/>
@@ -1178,7 +1226,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/configuration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/"/>
@@ -1186,7 +1234,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/configuration/environment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/environment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/environment/"/>
@@ -1194,7 +1242,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/configuration/server-types/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/server-types/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/server-types/"/>
@@ -1202,7 +1250,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/configuration/server-yaml/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/configuration/server-yaml/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/configuration/server-yaml/"/>
@@ -1210,7 +1258,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/"/>
@@ -1218,7 +1266,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/api-reference/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/api-reference/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/api-reference/"/>
@@ -1226,7 +1274,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/audit-log-api/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/audit-log-api/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/audit-log-api/"/>
@@ -1234,7 +1282,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/audit-log-ui/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/audit-log-ui/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/audit-log-ui/"/>
@@ -1242,7 +1290,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/cli-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/cli-commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/cli-commands/"/>
@@ -1250,7 +1298,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/installation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/installation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/installation/"/>
@@ -1258,7 +1306,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/setup-guide/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/setup-guide/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/setup-guide/"/>
@@ -1266,7 +1314,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/console/web-console/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/console/web-console/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/console/web-console/"/>
@@ -1274,7 +1322,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/"/>
@@ -1282,7 +1330,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/agent-collaboration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/agent-collaboration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/agent-collaboration/"/>
@@ -1290,7 +1338,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/cli-architecture/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/cli-architecture/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/cli-architecture/"/>
@@ -1298,7 +1346,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/git-workflow/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/git-workflow/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/git-workflow/"/>
@@ -1306,7 +1354,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/adr/0001-container-runtime-ports/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0001-container-runtime-ports/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0001-container-runtime-ports/"/>
@@ -1314,7 +1362,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/adr/0002-world-server-assignment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0002-world-server-assignment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0002-world-server-assignment/"/>
@@ -1322,15 +1370,23 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/development/adr/0003-server-spec/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0003-server-spec/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0003-server-spec/"/>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0003-server-spec/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ja/development/adr/0004-kubernetes-runtime/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/development/adr/0004-kubernetes-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/development/adr/0004-kubernetes-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/development/adr/0004-kubernetes-runtime/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/getting-started/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/"/>
@@ -1338,15 +1394,31 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/getting-started/installation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/installation/"/>
     </url>
     <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes-prerequisites/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes-prerequisites/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes-prerequisites/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes-prerequisites/"/>
+    </url>
+    <url>
+        <loc>https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/kubernetes/"/>
+        <xhtml:link rel="alternate" hreflang="ko" href="https://minecraft-server-manager.readthedocs.io/ko/getting-started/kubernetes/"/>
+    </url>
+    <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/getting-started/quickstart/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/quickstart/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/quickstart/"/>
@@ -1354,7 +1426,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/getting-started/windows/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/getting-started/windows/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/getting-started/windows/"/>
@@ -1362,7 +1434,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/01-getting-started/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/01-getting-started/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/01-getting-started/"/>
@@ -1370,7 +1442,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/02-data-directory/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/02-data-directory/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/02-data-directory/"/>
@@ -1378,7 +1450,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/03-variables/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/03-variables/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/03-variables/"/>
@@ -1386,7 +1458,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/04-server-properties/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/04-server-properties/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/04-server-properties/"/>
@@ -1394,7 +1466,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/05-jvm-options/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/05-jvm-options/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/05-jvm-options/"/>
@@ -1402,7 +1474,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/06-types-and-platforms/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/06-types-and-platforms/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/06-types-and-platforms/"/>
@@ -1410,7 +1482,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/07-java-versions/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/07-java-versions/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/07-java-versions/"/>
@@ -1418,7 +1490,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/08-mods-and-plugins/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/08-mods-and-plugins/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/08-mods-and-plugins/"/>
@@ -1426,7 +1498,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/09-configuration/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/09-configuration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/09-configuration/"/>
@@ -1434,7 +1506,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/10-commands/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/10-commands/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/10-commands/"/>
@@ -1442,7 +1514,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/11-autopause-autostop/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/11-autopause-autostop/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/11-autopause-autostop/"/>
@@ -1450,7 +1522,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/12-healthcheck/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/12-healthcheck/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/12-healthcheck/"/>
@@ -1458,7 +1530,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/13-deployment/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/13-deployment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/13-deployment/"/>
@@ -1466,7 +1538,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/14-world-data/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/14-world-data/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/14-world-data/"/>
@@ -1474,7 +1546,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/15-troubleshooting/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/15-troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/15-troubleshooting/"/>
@@ -1482,7 +1554,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/16-examples/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/16-examples/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/16-examples/"/>
@@ -1490,7 +1562,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/doc-list/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/itzg-reference/doc-list/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/itzg-reference/doc-list/"/>
@@ -1498,7 +1570,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/"/>
@@ -1506,7 +1578,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/curseforge/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/curseforge/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/curseforge/"/>
@@ -1514,7 +1586,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/direct-download/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/direct-download/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/direct-download/"/>
@@ -1522,7 +1594,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/modpacks/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/modpacks/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modpacks/"/>
@@ -1530,7 +1602,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/modrinth/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/modrinth/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/modrinth/"/>
@@ -1538,7 +1610,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/spiget/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/mods-and-plugins/spiget/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/mods-and-plugins/spiget/"/>
@@ -1546,7 +1618,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/superpowers/plans/2026-09-28-console-bento-implementation/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/superpowers/plans/2026-09-28-console-bento-implementation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/plans/2026-09-28-console-bento-implementation/"/>
@@ -1554,7 +1626,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/superpowers/specs/2026-09-28-console-bento-design/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/superpowers/specs/2026-09-28-console-bento-design/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-09-28-console-bento-design/"/>
@@ -1562,7 +1634,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/superpowers/specs/2026-10-18-platform-settings-design/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/superpowers/specs/2026-10-18-platform-settings-design/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/superpowers/specs/2026-10-18-platform-settings-design/"/>
@@ -1570,7 +1642,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/troubleshooting/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/troubleshooting/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/troubleshooting/"/>
@@ -1578,7 +1650,7 @@
     </url>
     <url>
         <loc>https://minecraft-server-manager.readthedocs.io/ja/usage/server-management/</loc>
-        <lastmod>2026-12-21</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="ja" href="https://minecraft-server-manager.readthedocs.io/ja/usage/server-management/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://minecraft-server-manager.readthedocs.io/usage/server-management/"/>

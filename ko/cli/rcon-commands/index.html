@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2653,6 +2713,8 @@
       
         
       
+        
+      
     
     
     
@@ -2712,7 +2774,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2740,7 +2802,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2768,7 +2830,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -3280,17 +3370,17 @@
 </thead>
 <tbody>
 <tr>
-<td><code>mcctl rcon &lt;서버&gt;</code></td>
+<td><code>mcctl rcon &lt;server&gt;</code></td>
 <td>대화형</td>
 <td>RCON 콘솔 세션 열기</td>
 </tr>
 <tr>
-<td><code>mcctl console &lt;서버&gt;</code></td>
+<td><code>mcctl console &lt;server&gt;</code></td>
 <td>대화형</td>
 <td><code>mcctl rcon</code>과 같은 세션</td>
 </tr>
 <tr>
-<td><code>mcctl exec &lt;서버&gt; &lt;명령&gt;</code></td>
+<td><code>mcctl exec &lt;server&gt; &lt;cmd&gt;</code></td>
 <td>비대화형</td>
 <td>단일 명령 실행</td>
 </tr>
@@ -3340,8 +3430,8 @@
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>&gt;<span class="w"> </span>list
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>There<span class="w"> </span>are<span class="w"> </span><span class="m">2</span><span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>max<span class="w"> </span>of<span class="w"> </span><span class="m">20</span><span class="w"> </span>players<span class="w"> </span>online:<span class="w"> </span>Steve,<span class="w"> </span>Alex
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>&gt;<span class="w"> </span>say<span class="w"> </span>서버<span class="w"> </span>점검<span class="w"> </span>10분<span class="w"> </span>전입니다!
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="o">[</span>Server:<span class="w"> </span>서버<span class="w"> </span>점검<span class="w"> </span>10분<span class="w"> </span>전입니다!<span class="o">]</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>&gt;<span class="w"> </span>say<span class="w"> </span>Server<span class="w"> </span>maintenance<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">10</span><span class="w"> </span>minutes!
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="o">[</span>Server:<span class="w"> </span>Server<span class="w"> </span>maintenance<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">10</span><span class="w"> </span>minutes!<span class="o">]</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>&gt;<span class="w"> </span>tp<span class="w"> </span>Steve<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">100</span><span class="w"> </span><span class="m">0</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>Teleported<span class="w"> </span>Steve<span class="w"> </span>to<span class="w"> </span><span class="m">0</span>.0,<span class="w"> </span><span class="m">100</span>.0,<span class="w"> </span><span class="m">0</span>.0
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>&gt;<span class="w"> </span><span class="nb">exit</span>
@@ -3353,8 +3443,8 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>There<span class="w"> </span>are<span class="w"> </span><span class="m">2</span><span class="w"> </span>of<span class="w"> </span>a<span class="w"> </span>max<span class="w"> </span>of<span class="w"> </span><span class="m">20</span><span class="w"> </span>players<span class="w"> </span>online:<span class="w"> </span>Steve,<span class="w"> </span>Alex
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># 스크립트에서 사용</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>$<span class="w"> </span>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>myserver<span class="w"> </span>say<span class="w"> </span><span class="s2">"백업 시작..."</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="o">[</span>Server:<span class="w"> </span>백업<span class="w"> </span>시작...<span class="o">]</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>$<span class="w"> </span>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>myserver<span class="w"> </span>say<span class="w"> </span><span class="s2">"Backup starting..."</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="o">[</span>Server:<span class="w"> </span>Backup<span class="w"> </span>starting...<span class="o">]</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># 스크립트 예시</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nv">PLAYERS</span><span class="o">=</span><span class="k">$(</span>mcctl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>myserver<span class="w"> </span>list<span class="k">)</span>
@@ -3379,27 +3469,27 @@
 <td><code>list</code></td>
 </tr>
 <tr>
-<td><code>kick &lt;플레이어&gt; [사유]</code></td>
+<td><code>kick &lt;player&gt; [reason]</code></td>
 <td>플레이어 추방</td>
-<td><code>kick Steve 장기 AFK</code></td>
+<td><code>kick Steve AFK too long</code></td>
 </tr>
 <tr>
-<td><code>ban &lt;플레이어&gt; [사유]</code></td>
+<td><code>ban &lt;player&gt; [reason]</code></td>
 <td>플레이어 영구 밴</td>
-<td><code>ban Griefer 스폰 그리핑</code></td>
+<td><code>ban Griefer Griefing spawn</code></td>
 </tr>
 <tr>
-<td><code>ban-ip &lt;IP&gt; [사유]</code></td>
+<td><code>ban-ip &lt;ip&gt; [reason]</code></td>
 <td>IP 주소 밴</td>
 <td><code>ban-ip 192.168.1.100 VPN</code></td>
 </tr>
 <tr>
-<td><code>pardon &lt;플레이어&gt;</code></td>
+<td><code>pardon &lt;player&gt;</code></td>
 <td>밴 해제</td>
 <td><code>pardon Steve</code></td>
 </tr>
 <tr>
-<td><code>pardon-ip &lt;IP&gt;</code></td>
+<td><code>pardon-ip &lt;ip&gt;</code></td>
 <td>IP 밴 해제</td>
 <td><code>pardon-ip 192.168.1.100</code></td>
 </tr>
@@ -3409,22 +3499,22 @@
 <td><code>banlist players</code></td>
 </tr>
 <tr>
-<td><code>op &lt;플레이어&gt;</code></td>
+<td><code>op &lt;player&gt;</code></td>
 <td>관리자 권한 부여</td>
 <td><code>op Steve</code></td>
 </tr>
 <tr>
-<td><code>deop &lt;플레이어&gt;</code></td>
+<td><code>deop &lt;player&gt;</code></td>
 <td>관리자 권한 해제</td>
 <td><code>deop Steve</code></td>
 </tr>
 <tr>
-<td><code>whitelist add &lt;플레이어&gt;</code></td>
+<td><code>whitelist add &lt;player&gt;</code></td>
 <td>화이트리스트 추가</td>
 <td><code>whitelist add Steve</code></td>
 </tr>
 <tr>
-<td><code>whitelist remove &lt;플레이어&gt;</code></td>
+<td><code>whitelist remove &lt;player&gt;</code></td>
 <td>화이트리스트 제거</td>
 <td><code>whitelist remove Steve</code></td>
 </tr>
@@ -3457,29 +3547,29 @@
 </thead>
 <tbody>
 <tr>
-<td><code>say &lt;메시지&gt;</code></td>
+<td><code>say &lt;message&gt;</code></td>
 <td>전체 공지</td>
-<td><code>say 서버 재시작 5분 전</code></td>
+<td><code>say Server restart in 5 minutes</code></td>
 </tr>
 <tr>
-<td><code>tell &lt;플레이어&gt; &lt;메시지&gt;</code></td>
+<td><code>tell &lt;player&gt; &lt;message&gt;</code></td>
 <td>귓속말</td>
-<td><code>tell Steve 인벤토리 확인해</code></td>
+<td><code>tell Steve Check your inventory</code></td>
 </tr>
 <tr>
-<td><code>tellraw &lt;플레이어&gt; &lt;json&gt;</code></td>
+<td><code>tellraw &lt;player&gt; &lt;json&gt;</code></td>
 <td>JSON 포맷 메시지 전송</td>
-<td><code>tellraw @a {"text":"안녕","color":"gold"}</code></td>
+<td><code>tellraw @a {"text":"Hello","color":"gold"}</code></td>
 </tr>
 <tr>
-<td><code>title &lt;플레이어&gt; &lt;동작&gt;</code></td>
+<td><code>title &lt;player&gt; &lt;action&gt;</code></td>
 <td>화면에 타이틀 표시</td>
-<td><code>title @a title {"text":"환영합니다!"}</code></td>
+<td><code>title @a title {"text":"Welcome!"}</code></td>
 </tr>
 <tr>
-<td><code>me &lt;동작&gt;</code></td>
+<td><code>me &lt;action&gt;</code></td>
 <td>액션 메시지 표시</td>
-<td><code>me 서버를 재시작합니다</code></td>
+<td><code>me is restarting the server</code></td>
 </tr>
 </tbody>
 </table>
@@ -3495,12 +3585,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>tp &lt;플레이어&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td>
+<td><code>tp &lt;player&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td>
 <td>좌표로 텔레포트</td>
 <td><code>tp Steve 0 100 0</code></td>
 </tr>
 <tr>
-<td><code>tp &lt;플레이어&gt; &lt;대상&gt;</code></td>
+<td><code>tp &lt;player&gt; &lt;target&gt;</code></td>
 <td>다른 플레이어에게 텔레포트</td>
 <td><code>tp Steve Alex</code></td>
 </tr>
@@ -3510,7 +3600,7 @@
 <td><code>tp @a 0 100 0</code></td>
 </tr>
 <tr>
-<td><code>spawnpoint &lt;플레이어&gt;</code></td>
+<td><code>spawnpoint &lt;player&gt;</code></td>
 <td>스폰 지점 설정</td>
 <td><code>spawnpoint Steve 100 64 100</code></td>
 </tr>
@@ -3564,17 +3654,17 @@
 </thead>
 <tbody>
 <tr>
-<td><code>give &lt;플레이어&gt; &lt;아이템&gt; [수량]</code></td>
+<td><code>give &lt;player&gt; &lt;item&gt; [count]</code></td>
 <td>아이템 지급</td>
 <td><code>give Steve diamond 64</code></td>
 </tr>
 <tr>
-<td><code>clear &lt;플레이어&gt; [아이템] [수량]</code></td>
+<td><code>clear &lt;player&gt; [item] [count]</code></td>
 <td>인벤토리에서 제거</td>
 <td><code>clear Steve dirt</code></td>
 </tr>
 <tr>
-<td><code>item replace &lt;대상&gt; &lt;슬롯&gt;</code></td>
+<td><code>item replace &lt;target&gt; &lt;slot&gt;</code></td>
 <td>슬롯의 아이템 교체</td>
 <td><code>item replace entity Steve armor.head with diamond_helmet</code></td>
 </tr>
@@ -3640,12 +3730,12 @@
 <td><code>time set midnight</code></td>
 </tr>
 <tr>
-<td><code>time set &lt;틱&gt;</code></td>
+<td><code>time set &lt;ticks&gt;</code></td>
 <td>특정 틱으로 설정</td>
 <td><code>time set 0</code></td>
 </tr>
 <tr>
-<td><code>time add &lt;틱&gt;</code></td>
+<td><code>time add &lt;ticks&gt;</code></td>
 <td>시간 추가</td>
 <td><code>time add 1000</code></td>
 </tr>
@@ -3667,17 +3757,17 @@
 </thead>
 <tbody>
 <tr>
-<td><code>weather clear [지속시간]</code></td>
+<td><code>weather clear [duration]</code></td>
 <td>맑은 날씨</td>
 <td><code>weather clear 1000000</code></td>
 </tr>
 <tr>
-<td><code>weather rain [지속시간]</code></td>
+<td><code>weather rain [duration]</code></td>
 <td>비 시작</td>
 <td><code>weather rain</code></td>
 </tr>
 <tr>
-<td><code>weather thunder [지속시간]</code></td>
+<td><code>weather thunder [duration]</code></td>
 <td>천둥번개 시작</td>
 <td><code>weather thunder</code></td>
 </tr>
@@ -3838,7 +3928,7 @@
 <td><code>list</code></td>
 </tr>
 <tr>
-<td><code>setidletimeout &lt;분&gt;</code></td>
+<td><code>setidletimeout &lt;minutes&gt;</code></td>
 <td>AFK 추방 시간 설정</td>
 <td><code>setidletimeout 30</code></td>
 </tr>
@@ -3865,23 +3955,23 @@
 </thead>
 <tbody>
 <tr>
-<td><code>gamemode survival &lt;플레이어&gt;</code></td>
+<td><code>gamemode survival &lt;player&gt;</code></td>
 <td>서바이벌 모드</td>
 </tr>
 <tr>
-<td><code>gamemode creative &lt;플레이어&gt;</code></td>
+<td><code>gamemode creative &lt;player&gt;</code></td>
 <td>크리에이티브 모드</td>
 </tr>
 <tr>
-<td><code>gamemode adventure &lt;플레이어&gt;</code></td>
+<td><code>gamemode adventure &lt;player&gt;</code></td>
 <td>어드벤처 모드</td>
 </tr>
 <tr>
-<td><code>gamemode spectator &lt;플레이어&gt;</code></td>
+<td><code>gamemode spectator &lt;player&gt;</code></td>
 <td>관전 모드</td>
 </tr>
 <tr>
-<td><code>defaultgamemode &lt;모드&gt;</code></td>
+<td><code>defaultgamemode &lt;mode&gt;</code></td>
 <td>신규 플레이어 기본 모드 설정</td>
 </tr>
 </tbody>
@@ -3904,12 +3994,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>effect give &lt;플레이어&gt; &lt;효과&gt; [지속시간] [레벨]</code></td>
+<td><code>effect give &lt;player&gt; &lt;effect&gt; [duration] [level]</code></td>
 <td>효과 적용</td>
 <td><code>effect give Steve speed 600 2</code></td>
 </tr>
 <tr>
-<td><code>effect clear &lt;플레이어&gt; [효과]</code></td>
+<td><code>effect clear &lt;player&gt; [effect]</code></td>
 <td>효과 제거</td>
 <td><code>effect clear Steve</code></td>
 </tr>
@@ -3998,27 +4088,27 @@
 </thead>
 <tbody>
 <tr>
-<td><code>xp add &lt;플레이어&gt; &lt;양&gt;</code></td>
+<td><code>xp add &lt;player&gt; &lt;amount&gt;</code></td>
 <td>경험치 포인트 추가</td>
 <td><code>xp add Steve 1000</code></td>
 </tr>
 <tr>
-<td><code>xp add &lt;플레이어&gt; &lt;양&gt; levels</code></td>
+<td><code>xp add &lt;player&gt; &lt;amount&gt; levels</code></td>
 <td>경험치 레벨 추가</td>
 <td><code>xp add Steve 30 levels</code></td>
 </tr>
 <tr>
-<td><code>xp set &lt;플레이어&gt; &lt;양&gt;</code></td>
+<td><code>xp set &lt;player&gt; &lt;amount&gt;</code></td>
 <td>경험치 포인트 설정</td>
 <td><code>xp set Steve 0</code></td>
 </tr>
 <tr>
-<td><code>xp query &lt;플레이어&gt; points</code></td>
+<td><code>xp query &lt;player&gt; points</code></td>
 <td>XP 포인트 조회</td>
 <td><code>xp query Steve points</code></td>
 </tr>
 <tr>
-<td><code>xp query &lt;플레이어&gt; levels</code></td>
+<td><code>xp query &lt;player&gt; levels</code></td>
 <td>XP 레벨 조회</td>
 <td><code>xp query Steve levels</code></td>
 </tr>
@@ -4029,13 +4119,13 @@
 <h3 id="execute-명령어">Execute 명령어<a class="headerlink" href="#execute-명령어" title="Permanent link">&para;</a></h3>
 <p>특정 컨텍스트로 명령 실행:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># 다른 플레이어로 실행</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>&gt;<span class="w"> </span>execute<span class="w"> </span>as<span class="w"> </span>Steve<span class="w"> </span>run<span class="w"> </span>say<span class="w"> </span>Steve가<span class="w"> </span>보낸<span class="w"> </span>메시지!
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>&gt;<span class="w"> </span>execute<span class="w"> </span>as<span class="w"> </span>Steve<span class="w"> </span>run<span class="w"> </span>say<span class="w"> </span>Hello<span class="w"> </span>from<span class="w"> </span>Steve!
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># 특정 위치에서 실행</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>&gt;<span class="w"> </span>execute<span class="w"> </span>positioned<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">64</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>run<span class="w"> </span>summon<span class="w"> </span>lightning_bolt
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># 조건 충족 시 실행</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>&gt;<span class="w"> </span>execute<span class="w"> </span><span class="k">if</span><span class="w"> </span>entity<span class="w"> </span>@a<span class="o">[</span><span class="nv">distance</span><span class="o">=</span>..10<span class="o">]</span><span class="w"> </span>run<span class="w"> </span>say<span class="w"> </span>누군가<span class="w"> </span>근처에<span class="w"> </span>있습니다!
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>&gt;<span class="w"> </span>execute<span class="w"> </span><span class="k">if</span><span class="w"> </span>entity<span class="w"> </span>@a<span class="o">[</span><span class="nv">distance</span><span class="o">=</span>..10<span class="o">]</span><span class="w"> </span>run<span class="w"> </span>say<span class="w"> </span>Someone<span class="w"> </span>is<span class="w"> </span>nearby!
 </code></pre></div>
 <h3 id="scoreboard">Scoreboard<a class="headerlink" href="#scoreboard" title="Permanent link">&para;</a></h3>
 <p>값 추적 및 표시:</p>
@@ -4074,11 +4164,11 @@
 <td>사용 가능한 모든 명령어 목록</td>
 </tr>
 <tr>
-<td><code>help &lt;명령어&gt;</code></td>
+<td><code>help &lt;command&gt;</code></td>
 <td>특정 명령어 사용법 표시</td>
 </tr>
 <tr>
-<td><code>help &lt;페이지&gt;</code></td>
+<td><code>help &lt;page&gt;</code></td>
 <td>도움말 페이지 표시 (1-8)</td>
 </tr>
 </tbody>

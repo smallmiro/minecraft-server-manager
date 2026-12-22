@@ -435,6 +435,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -588,6 +592,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2189,6 +2249,8 @@
       
         
       
+        
+      
     
     
     
@@ -2248,7 +2310,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2276,7 +2338,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2304,7 +2366,35 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/adr/0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
   
 
     
@@ -2838,7 +2928,7 @@
 <h2 id="보안-고려사항">보안 고려사항<a class="headerlink" href="#보안-고려사항" title="Permanent link">&para;</a></h2>
 <h3 id="rcon-비밀번호">RCON 비밀번호<a class="headerlink" href="#rcon-비밀번호" title="Permanent link">&para;</a></h3>
 <p><code>mcctl init</code>은 <code>.env</code>에 무작위 24자 <code>RCON_PASSWORD</code>를 씁니다. 2.32.0 이전에 만든 설치에는 아직 <code>changeme</code>가 남아 있을 수 있으니 바꾸세요:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">RCON_PASSWORD</span><span class="o">=</span>매우-안전한-비밀번호-여기에
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">RCON_PASSWORD</span><span class="o">=</span>your-very-secure-password-here
 </code></pre></div>
 <p>서버는 컨테이너가 만들어질 때 <code>servers/global.env</code>를 통해 이 값을 받으므로 서버마다 컨테이너를 다시 만듭니다:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mcctl<span class="w"> </span>stop<span class="w"> </span>myserver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mcctl<span class="w"> </span>start<span class="w"> </span>myserver<span class="w">                          </span><span class="c1"># 실행 중인 서버</span>

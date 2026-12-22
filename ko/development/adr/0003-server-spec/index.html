@@ -14,6 +14,8 @@
         <link rel="prev" href="../0002-world-server-assignment/">
       
       
+        <link rel="next" href="../0004-kubernetes-runtime/">
+      
       
         
           <link rel="alternate" href="../../../../development/adr/0003-server-spec/" hreflang="en">
@@ -29,7 +31,7 @@
     
     
       
-        <title>ADR-0003: Server Spec - mcctl — Minecraft Docker Server Manager</title>
+        <title>ADR-0003 · 서버 명세 - mcctl — Minecraft Docker Server Manager</title>
       
     
     
@@ -80,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#adr-0003-serverspec-서버-정의를-하나로" class="md-skip">
+        <a href="#adr-0003-단일-서버-정의인-serverspec" class="md-skip">
           콘텐츠로 이동
         </a>
       
@@ -116,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              ADR-0003: Server Spec
+              ADR-0003 · 서버 명세
             
           </span>
         </div>
@@ -431,6 +433,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -584,6 +590,62 @@
     
   
     빠른 시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/kubernetes-prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 사전 준비 (k3s, MicroK8s)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes 설치 및 관리
   
 
     
@@ -2170,6 +2232,8 @@
       
         
       
+        
+      
     
     
     
@@ -2232,7 +2296,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0001: Container Runtime Ports
+    ADR-0001 · 컨테이너 런타임 포트
   
 
     
@@ -2260,7 +2324,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0002: World-Server Assignment
+    ADR-0002 · 월드와 서버 배정
   
 
     
@@ -2297,7 +2361,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
   
 
     
@@ -2315,7 +2379,7 @@
   <span class="md-ellipsis">
     
   
-    ADR-0003: Server Spec
+    ADR-0003 · 서버 명세
   
 
     
@@ -2364,10 +2428,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#확정된-질문2026-10-23" class="md-nav__link">
+  <a href="#해결된-질문-2026-10-23" class="md-nav__link">
     <span class="md-ellipsis">
       
-        확정된 질문(2026-10-23)
+        해결된 질문 (2026-10-23)
       
     </span>
   </a>
@@ -2391,10 +2455,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-저장소-저장-동시성" class="md-nav__link">
+  <a href="#2-저장소-스토리지-및-동시성" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. 저장소, 저장, 동시성
+        2. 저장소, 스토리지 및 동시성
       
     </span>
   </a>
@@ -2424,10 +2488,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-provisioncreate-serversh-대체" class="md-nav__link">
+  <a href="#5-프로비저닝create-serversh-대체" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. provision(create-server.sh 대체)
+        5. 프로비저닝(create-server.sh 대체)
       
     </span>
   </a>
@@ -2435,7 +2499,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-쓰기-경로" class="md-nav__link">
+  <a href="#6-write-paths" class="md-nav__link">
     <span class="md-ellipsis">
       
         6. 쓰기 경로
@@ -2456,10 +2520,60 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#8-테스트-tdd-각-pr에서-실패하는-테스트-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 테스트 (TDD, 각 PR에서 실패하는 테스트 먼저)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#결과" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        결과
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0004-kubernetes-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 · Kubernetes 런타임
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2530,10 +2644,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#확정된-질문2026-10-23" class="md-nav__link">
+  <a href="#해결된-질문-2026-10-23" class="md-nav__link">
     <span class="md-ellipsis">
       
-        확정된 질문(2026-10-23)
+        해결된 질문 (2026-10-23)
       
     </span>
   </a>
@@ -2557,10 +2671,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-저장소-저장-동시성" class="md-nav__link">
+  <a href="#2-저장소-스토리지-및-동시성" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. 저장소, 저장, 동시성
+        2. 저장소, 스토리지 및 동시성
       
     </span>
   </a>
@@ -2590,10 +2704,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-provisioncreate-serversh-대체" class="md-nav__link">
+  <a href="#5-프로비저닝create-serversh-대체" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. provision(create-server.sh 대체)
+        5. 프로비저닝(create-server.sh 대체)
       
     </span>
   </a>
@@ -2601,7 +2715,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-쓰기-경로" class="md-nav__link">
+  <a href="#6-write-paths" class="md-nav__link">
     <span class="md-ellipsis">
       
         6. 쓰기 경로
@@ -2616,6 +2730,28 @@
     <span class="md-ellipsis">
       
         7. 단계
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-테스트-tdd-각-pr에서-실패하는-테스트-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 테스트 (TDD, 각 PR에서 실패하는 테스트 먼저)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#결과" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        결과
       
     </span>
   </a>
@@ -2642,7 +2778,7 @@
   
 
 
-<h1 id="adr-0003-serverspec-서버-정의를-하나로">ADR-0003: ServerSpec, 서버 정의를 하나로<a class="headerlink" href="#adr-0003-serverspec-서버-정의를-하나로" title="Permanent link">&para;</a></h1>
+<h1 id="adr-0003-단일-서버-정의인-serverspec">ADR-0003: 단일 서버 정의인 ServerSpec<a class="headerlink" href="#adr-0003-단일-서버-정의인-serverspec" title="Permanent link">&para;</a></h1>
 <table>
 <thead>
 <tr>
@@ -2653,45 +2789,45 @@
 <tbody>
 <tr>
 <td><strong>상태</strong></td>
-<td>system-architect 리뷰 후 수정하여 승인(2026-10-23). PR 1·2(#754), PR 3(<code>feature/675-provision</code>)으로 구현</td>
+<td>system-architect 검토 후 변경 사항을 반영하여 승인됨 (2026-10-23), PR 1 (#754), PR 2 (#754), PR 3 (<code>feature/675-provision</code>)에서 구현</td>
 </tr>
 <tr>
 <td><strong>이슈</strong></td>
-<td><a href="https://github.com/smallmiro/minecraft-server-manager/issues/675">#675</a>(강건화 D5, 마일스톤 M4 #645). #715 S8(<code>create-server.sh</code> 교체) 포함</td>
+<td><a href="https://github.com/smallmiro/minecraft-server-manager/issues/675">#675</a> (Hardening D5, 마일스톤 M4 #645), #715 S8(<code>create-server.sh</code> 대체) 포함</td>
 </tr>
 <tr>
-<td><strong>바꾸는 ADR</strong></td>
-<td><a href="../0001-container-runtime-ports/">ADR-0001</a>: <code>IServerSpecRepository</code>에 <code>load</code>/<code>write</code> 추가(v2 메서드 유지), <code>IHostnameRegistrarPort.register</code>/<code>unregister</code> 추가</td>
+<td><strong>변경 사항</strong></td>
+<td><a href="../0001-container-runtime-ports/">ADR-0001</a>: <code>IServerSpecRepository</code>에 <code>load</code>/<code>write</code> 추가(v2 메서드 유지), <code>IHostnameRegistrarPort.register</code>/<code>unregister</code></td>
 </tr>
 <tr>
 <td><strong>기반</strong></td>
-<td><a href="../0002-world-server-assignment/">ADR-0002</a>(#670, 배정의 원천은 <code>LEVEL</code>. PR #750으로 머지됨), PR #749(#656: env 코덱, <code>atomicWriteFile</code>, API 생성·삭제 대기열), #651, #649, #654, #751(avahi sudoers 모양)</td>
+<td><a href="../0002-world-server-assignment/">ADR-0002</a> (#670, <code>LEVEL</code>이 할당임, PR #750에서 병합), PR #749 (#656: env 코덱, <code>atomicWriteFile</code>, API 생성/삭제 큐), #651 (단일 템플릿), #649 (이름), #654 (런타임 포트), #751 (avahi sudoers 구조)</td>
 </tr>
 <tr>
-<td><strong>관련</strong></td>
-<td>#735(S7 삭제), #657, #658, #736(S9, v3.0.0), #641(k8s), #655, #737, #726</td>
+<td><strong>관련 항목</strong></td>
+<td>#735 (S7 삭제), #657 (생성 정리), #658 (진행 상황), #736 (S9, v3.0.0), #641 (k8s), #655 (월드 마이그레이션), #737, #726</td>
 </tr>
 </tbody>
 </table>
-<p><a href="https://minecraft-server-manager.readthedocs.io/en/latest/development/adr/0003-server-spec/">영어판</a>이 원본이다. 이 문서는 결정과 표를 줄여 옮겼다.</p>
 <h2 id="배경">배경<a class="headerlink" href="#배경" title="Permanent link">&para;</a></h2>
 <ul>
-<li>서버 하나의 정의가 7곳(<code>config.env</code>, 서버 compose, include 목록, <code>.env</code>, <code>.mcctl.json</code>, avahi hosts, 잠금 파일)에 흩어져 있고, 쓰는 코드가 10곳이 넘는다. 그중 4곳은 compose YAML을 정규식으로 고친다(B4).</li>
-<li><code>create-server.sh</code>(789줄)는 <code>cp</code>와 <code>sed</code>로 서버를 만들고, 실패하면 <code>servers/&lt;n&gt;</code>을 남기며(#657), API가 해석할 수 없는 진행 문자열을 낸다(#658).</li>
-<li>k8s 어댑터(#641)는 런타임과 무관한 정의 하나에서 매니페스트를 만들어야 한다(계획서 §12 조건 3).</li>
+<li>서버 하나가 일곱 곳에서 정의됩니다: <code>config.env</code>, 서버 <code>docker-compose.yml</code>(이미지 태그, 라우터 레이블), <code>servers/compose.yml</code> include 목록, <code>.env</code>(<code>HOST_IPS</code>), <code>.mcctl.json</code>, <code>/etc/avahi/hosts</code>, 잠금 파일(ADR-0002 이후 제거됨).</li>
+<li>이를 쓰는 코드 경로가 열 개가 넘으며(<a href="#6-write-paths">쓰기 경로</a>의 표 참고), 그중 네 곳은 정규식으로 compose YAML을 편집합니다(B4).</li>
+<li><code>create-server.sh</code>(789줄)는 <code>cp</code> + <code>sed</code>로 서버를 구성하고, 실패 시 <code>servers/&lt;n&gt;</code>을 남기며(#657), API가 파싱할 수 없는 진행 상황을 출력합니다(#658).</li>
+<li>k8s 어댑터(#641)에는 매니페스트를 렌더링할 런타임 중립적인 단일 정의가 필요합니다(계획 §12, 조건 3).</li>
 </ul>
 <h2 id="결정-요약">결정 요약<a class="headerlink" href="#결정-요약" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong><code>servers/&lt;n&gt;/server.yaml</code>이 정의다.</strong> <code>config.env</code>, 서버 <code>docker-compose.yml</code>, include 항목은 여기서 <strong>생성</strong>한다. 플랫폼 파일(<code>.env</code>, 메인 compose, <code>.mcctl.json</code>)은 스펙에 넣지 않는다.</li>
-<li><strong>작은 타입 필드 + <code>env</code> 통과값.</strong> mcctl이 판단하거나 렌더러가 변환해야 하는 것(type, version, memory, image, world, routing)만 타입으로 둔다. 나머지 <code>config.env</code> 키는 <code>env</code>에 그대로 두므로 가져오기에서 손실이 없다.</li>
-<li><strong>v2.x에서 읽는 코드는 바꾸지 않는다.</strong> 저장할 때마다 생성물을 다시 쓰므로 기존 리더는 계속 <code>config.env</code>와 compose를 읽는다. 쓰는 코드만 옮긴다.</li>
-<li><strong>손으로 고친 내용은 잃지 않고 흡수한다.</strong> 헤더 해시로 감지한다. <code>config.env</code> 수정과 compose의 스펙 소유 필드(<code>image</code>, <code>mc-router.*</code> 라벨) 수정은 다음 쓰기 전에 스펙에 흡수한다. 그 밖의 compose 차이는 보호하고 조용히 덮어쓰지 않는다.</li>
-<li><strong>새 포트도, 깨지는 export도 없다</strong>(#715, v2.x 규칙). <code>IServerSpecRepository</code>와 <code>ServerSpec</code>은 v2 모양을 유지한다. 전체 타입은 새 이름 <code>ServerSpecDocument</code>이고, 새 동작은 메서드 추가(<code>load</code>, <code>write</code>)로 얻는다. #670이 <code>IWorldAssignmentPort</code>에 쓴 방식과 같다. 렌더링은 저장소 어댑터 안의 인프라 세부 사항이다. <code>IHostnameRegistrarPort</code>에 <code>register</code>를 추가한다(<code>unregister</code>는 #735에서 삭제와 함께 추가).</li>
-<li><strong>잠금 파일 없음.</strong> 생성은 <code>mkdir</code>로 디렉터리를 선점하고, 수정은 낙관적 리비전(<code>server.yaml</code>의 sha256)으로 충돌을 막는다. #749의 API 내부 대기열은 그대로 둔다.</li>
-<li><strong>가져오기는 지연 또는 명시적으로만, 일괄로 하지 않는다.</strong> <code>server.yaml</code>이 없는 서버는 첫 쓰기 때 메모리에서 가져오고, <code>mcctl migrate spec</code>으로 요청할 때 가져온다. <code>mcctl upgrade</code>는 아직 가져오지 않은 서버를 보고만 한다. 한 번도 가져오지 않은 서버도 지금처럼 동작한다.</li>
-<li><strong>provision이 <code>create-server.sh</code>를 대신한다.</strong> <code>CreateServerUseCase</code> 안에서 API SSE가 이미 쓰는 이름으로 진행 이벤트를 내고, 실패하면 전부 되돌려 바로 다시 시도할 수 있게 한다.</li>
+<li><strong><code>servers/&lt;n&gt;/server.yaml</code>이 정의입니다.</strong> <code>config.env</code>, 서버 <code>docker-compose.yml</code>, include 항목은 이 파일에서 <strong>생성</strong>됩니다. 플랫폼 파일(<code>.env</code>, 메인 compose, <code>.mcctl.json</code>)은 스펙에 포함되지 않습니다.</li>
+<li><strong>작은 타입 지정 코어 + <code>env</code> 패스스루.</strong> 타입 지정 필드는 mcctl이 판단하거나 렌더러가 변환해야 하는 항목(유형, 버전, 메모리, 이미지, 월드, 라우팅)에만 사용합니다. 그 밖의 모든 <code>config.env</code> 키는 <code>env</code>에 그대로 보존되므로 가져오기 시 손실이 없습니다.</li>
+<li><strong>v2.x에서는 읽는 쪽이 바뀌지 않습니다.</strong> 생성된 파일은 저장할 때마다 다시 작성되므로 기존 읽기 코드(<code>ServerRepository</code>, 상태, API 설정)는 계속 <code>config.env</code>/compose를 읽습니다. 쓰는 쪽만 옮겨집니다.</li>
+<li><strong>수동 편집은 유실되지 않고 흡수됩니다.</strong> 헤더 해시로 수동 편집을 감지합니다. <code>config.env</code> 편집과 스펙이 소유한 compose 필드(<code>image</code>, <code>mc-router.*</code> 레이블) 편집은 다음 쓰기 전에 스펙에 흡수됩니다. 그 밖의 compose 차이는 보호되며, 절대 조용히 덮어쓰지 않습니다.</li>
+<li><strong>새 포트 없음, 깨지는 export 없음</strong>(#715, v2.x 규칙). <code>IServerSpecRepository</code>와 <code>ServerSpec</code>은 v2 형태를 유지합니다. 전체 타입은 새로운 <code>ServerSpecDocument</code>이며, 새 동작은 #670이 <code>IWorldAssignmentPort</code>에 했던 것처럼 추가된 메서드(<code>load</code>, <code>write</code>)로 제공됩니다. 렌더링은 리포지토리 어댑터의 인프라 세부 사항입니다. <code>IHostnameRegistrarPort</code>에는 <code>register</code>가 추가되며, <code>unregister</code>는 #735에서 삭제 기능과 함께 추가되었습니다.</li>
+<li><strong>잠금 파일 없음.</strong> 생성 시 <code>mkdir</code>로 디렉터리를 확보하고, 업데이트는 낙관적 리비전(<code>server.yaml</code>의 sha256)을 사용합니다. #749의 프로세스 내 API 큐는 유지됩니다.</li>
+<li><strong>가져오기는 지연 또는 명시적으로만 하며, 일괄로 하지 않습니다.</strong> <code>server.yaml</code>이 없는 서버는 처음 쓸 때 메모리에서 가져오며, <code>mcctl migrate spec</code>은 요청 시 가져옵니다. <code>mcctl upgrade</code>는 아직 가져오지 않은 서버를 보고만 합니다. 가져오지 않은 서버도 지금처럼 계속 동작합니다.</li>
+<li><strong>Provision이 <code>CreateServerUseCase</code> 내부에서 <code>create-server.sh</code>를 대체합니다.</strong> 진행 이벤트는 API SSE가 이미 기대하는 이름을 사용하며, 재시도가 가능하도록 전부 아니면 전무 방식으로 정리합니다.</li>
 </ol>
-<h3 id="확정된-질문2026-10-23">확정된 질문(2026-10-23)<a class="headerlink" href="#확정된-질문2026-10-23" title="Permanent link">&para;</a></h3>
+<h3 id="해결된-질문-2026-10-23">해결된 질문 (2026-10-23)<a class="headerlink" href="#해결된-질문-2026-10-23" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2703,175 +2839,237 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>생성 성공 뒤 시작 실패</td>
-<td>서버는 생성된 상태로 둔다. CLI는 원인을 출력하고 종료 코드 1. API는 성공으로 응답하되 <code>server.status: 'created'</code>와 <code>warning</code>을 담는다(SSE <code>completed</code>). 콘솔이 "이미 있음"으로 끝날 재시도를 권하지 않게 하기 위해서다</td>
+<td>생성은 성공했지만 시작에 실패한 경우</td>
+<td>서버는 생성된 상태로 유지됩니다. CLI는 원인을 출력하고 1로 종료합니다. API는 <code>server.status: 'created'</code>와 <code>warning</code>(SSE <code>completed</code>)을 포함해 성공으로 응답하므로, 콘솔은 "already exists"에 걸릴 재시도를 제안하지 않습니다.</td>
 </tr>
 <tr>
 <td>2</td>
-<td>compose 수동 수정</td>
-<td>스펙 소유 필드는 흡수하고 나머지는 보호, <code>--force</code>는 <code>.bak</code>을 남기고 덮어씀. override 파일은 나중에 추가할 수 있다</td>
+<td>수동으로 편집한 compose</td>
+<td>spec이 소유한 필드는 흡수하고 나머지는 보호하며, <code>--force</code>는 <code>.bak</code>을 만든 뒤 덮어씁니다. override 파일은 나중에 추가할 수 있습니다.</td>
 </tr>
 <tr>
 <td>3</td>
 <td><code>global.env</code>/<code>.env</code>에서 상속된 <code>EXTRA_ARGS</code></td>
-<td>가져올 때 실제 값을 <code>config.env</code>에 고정하고 보고</td>
+<td>가져오기 시 실제 적용 값을 <code>config.env</code>에 고정하고 이를 보고합니다.</td>
 </tr>
 <tr>
 <td>4</td>
-<td><code>mcctl upgrade</code>의 일괄 가져오기</td>
-<td>하지 않는다. <code>upgrade</code>는 보고만, 가져오기는 지연 또는 <code>mcctl migrate spec</code></td>
+<td><code>mcctl upgrade</code>에서 일괄 가져오기</td>
+<td>하지 않습니다. <code>upgrade</code>는 보고만 하며, 가져오기는 지연 방식으로 또는 <code>mcctl migrate spec</code>을 통해 수행합니다.</td>
 </tr>
 <tr>
 <td>5</td>
-<td>생성에 쓰는 템플릿</td>
-<td>번들 템플릿만(#651). API는 <code>&lt;root&gt;/servers/_template</code>을 더 읽지 않는다</td>
+<td>생성 시 사용할 템플릿</td>
+<td>번들 템플릿만 사용합니다(#651). API는 더 이상 <code>&lt;root&gt;/servers/_template</code>을 읽지 않습니다.</td>
 </tr>
 <tr>
 <td>6</td>
-<td>계획서 §9.2와 다른 점</td>
-<td>수용(§1)</td>
+<td>계획 §9.2와의 차이</td>
+<td>수용했습니다(§1 참조).</td>
 </tr>
 <tr>
 <td>7</td>
-<td><code>.mcctl.json</code>의 <code>avahiEnabled: false</code></td>
-<td>스크립트처럼 무시</td>
+<td><code>.mcctl.json</code> <code>avahiEnabled: false</code></td>
+<td>스크립트와 마찬가지로 무시합니다.</td>
 </tr>
 <tr>
 <td>8</td>
-<td><code>unregister</code>의 sudoers 모양</td>
-<td>#751이 되돌린 README 모양 <code>sudo -n sed -i &lt;expr&gt; /etc/avahi/hosts</code>(ADR-0001)</td>
+<td><code>unregister</code>용 sudoers 형식</td>
+<td><code>sudo -n sed -i &lt;expr&gt; /etc/avahi/hosts</code>, 즉 #751에서 복원한 README 형식입니다(ADR-0001).</td>
 </tr>
 </tbody>
 </table>
 <h2 id="1-스키마">1. 스키마<a class="headerlink" href="#1-스키마" title="Permanent link">&para;</a></h2>
-<p>타입 정의와 YAML 예시는 영어판 §1을 그대로 쓴다. <code>ServerSpecDocument extends ServerSpec</code>: <code>specVersion: 1</code>, <code>name</code>, <code>type</code>, <code>version?</code>, <code>memory?</code>, <code>image</code>, <code>world { level, storage: universe|data }</code>, <code>routing { customHostnames[], playitDomain?, autoScale { up, down }, asleepMotd?, loadingMotd? }</code>, <code>env</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1">// shared/src/domain/server-spec/ServerSpecDocument.ts (pure, no I/O)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1">// ServerSpec ({ name: string }) stays the v2 export; the document extends it.</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">ServerSpecDocument</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nx">ServerSpec</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nx">specVersion</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">;</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                      </span><span class="c1">// directory name, mc-&lt;name&gt; container</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                      </span><span class="c1">// TYPE</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nx">version?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                  </span><span class="c1">// VERSION; absent = itzg/modpack decides</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nx">memory?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                   </span><span class="c1">// MEMORY</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nx">image</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                     </span><span class="c1">// compose image, e.g. itzg/minecraft-server:java25</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nx">world</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nx">level</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                   </span><span class="c1">// LEVEL (ADR-0002 resolveWorldName)</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nx">storage</span><span class="o">:</span><span class="w"> </span><span class="s1">'universe'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'data'</span><span class="p">;</span><span class="w">    </span><span class="c1">// worlds/&lt;level&gt; | servers/&lt;n&gt;/data/&lt;level&gt; (D-1)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="p">};</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nx">routing</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="nx">customHostnames</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[];</span><span class="w">       </span><span class="c1">// user-added mc-router hostnames</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="nx">playitDomain?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">           </span><span class="c1">// PLAYIT_DOMAIN and a router hostname</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="nx">autoScale</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">up</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="p">;</span><span class="w"> </span><span class="nx">down</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">};</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nx">asleepMotd?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">             </span><span class="c1">// mc-router.auto-scale-asleep-motd</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="nx">loadingMotd?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">            </span><span class="c1">// mc-router.auto-scale-loading-motd</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">  </span><span class="p">};</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span><span class="nx">env</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="p">;</span><span class="w">       </span><span class="c1">// every other config.env key, file order kept</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">specVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">survival</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PAPER</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">"1.21.1"</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4G</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">itzg/minecraft-server:java25</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nt">world</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> level</span><span class="p">:</span><span class="w"> </span><span class="nv">survival</span><span class="p p-Indicator">,</span><span class="nt"> storage</span><span class="p">:</span><span class="w"> </span><span class="nv">universe</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nt">routing</span><span class="p">:</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nt">customHostnames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">mc.example.com</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="nt">playitDomain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">aa.example.com</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nt">autoScale</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> up</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> down</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span><span class="nt">asleepMotd</span><span class="p">:</span><span class="w"> </span><span class="s">"§e§lServer</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">sleeping§r\n§7Connect</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">wake</span><span class="nv"> </span><span class="s">up!"</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="nt">loadingMotd</span><span class="p">:</span><span class="w"> </span><span class="s">"§a§lServer</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">starting...§r\n§7Please</span><span class="nv"> </span><span class="s">wait!"</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nt">env</span><span class="p">:</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span><span class="nt">GAMEMODE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">survival</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">  </span><span class="nt">ENABLE_RCON</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">  </span><span class="nt">MOTD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Welcome to survival! Your adventure begins here.</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span><span class="nt">SEED</span><span class="p">:</span><span class="w"> </span><span class="s">"12345"</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span><span class="nt">MODRINTH_PROJECTS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fabric-api,lithium</span>
+</code></pre></div>
+<p><strong>검증</strong>(<code>validateServerSpecDocument</code>, 순수 함수). <em>생성</em>은 엄격한 값 객체를 사용하고, <em>가져오기</em>는 현재 동작하는 값을 받아들이되 엄격한 규칙이 거부하는 항목을 보고합니다(C1 #7: 알 수 없는 <code>TYPE</code>이나 스냅샷 <code>VERSION</code> 때문에 서버가 사라져서는 안 됩니다).</p>
 <table>
 <thead>
 <tr>
 <th>필드</th>
 <th>생성</th>
-<th>가져오기·가져온 스펙 저장</th>
+<th>가져오기 / 가져온 spec의 저장</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>name</code></td>
-<td><code>ServerName</code>(DNS-1123, 예약어, #649), 디렉터리 이름과 같아야 함</td>
+<td><code>ServerName</code>(DNS-1123, 예약어, #649). 디렉터리 이름과 같아야 함</td>
 <td><code>EXISTING_SERVER_NAME_PATTERN</code></td>
 </tr>
 <tr>
 <td><code>world.level</code></td>
-<td><code>WORLD_NAME_PATTERN</code>, <code>*_nether</code>/<code>*_the_end</code> 금지(ADR-0002)</td>
+<td><code>WORLD_NAME_PATTERN</code>, <code>*_nether</code>/<code>*_the_end</code>는 불가(ADR-0002)</td>
 <td><code>EXISTING_WORLD_NAME_PATTERN</code></td>
 </tr>
 <tr>
 <td><code>type</code>, <code>version</code>, <code>memory</code></td>
-<td><code>ServerType</code>, <code>MC_VERSION_INPUT_PATTERN</code>(정식 버전, <code>LATEST</code>, 스냅샷·프리릴리스, API 생성 규칙과 같음), <code>Memory</code></td>
+<td><code>ServerType</code>, <code>MC_VERSION_INPUT_PATTERN</code>(정식 릴리즈, <code>LATEST</code>, 스냅샷 및 프리릴리즈, API 생성 규칙), <code>Memory</code></td>
 <td>env 값 규칙</td>
 </tr>
 <tr>
-<td>호스트명, <code>playitDomain</code></td>
-<td>호스트명 규칙(<code>HostnameService</code>에서 도메인으로 이동)</td>
-<td>같음</td>
+<td><code>routing.*Hostnames</code>, <code>playitDomain</code></td>
+<td>호스트 이름 규칙(<code>HostnameService</code>에서 도메인 계층으로 이동)</td>
+<td>동일</td>
 </tr>
 <tr>
-<td><code>env</code> 키·값</td>
-<td><code>ENV_KEY_RE</code> / <code>assertEnvFileValue</code>(#726), 그리고 <code>config.env</code> 작성기가 쓸 수 있는 값(PR 3 리뷰)</td>
+<td><code>env</code> 키 / 값</td>
+<td><code>ENV_KEY_RE</code> / <code>assertEnvFileValue</code>(#726), 그리고 <code>config.env</code> 작성기가 기록할 수 있는 값(PR 3 리뷰)</td>
 <td><code>ENV_KEY_RE</code> / <code>assertEnvFileValue</code></td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>생성은 엄격한 값 객체로, 가져오기는 지금 동작하는 값을 받아들이고 엄격 규칙 위반만 보고한다(C1 #7).</li>
-<li><strong>관리 키</strong>(<code>TYPE</code>, <code>VERSION</code>, <code>MEMORY</code>, <code>LEVEL</code>, <code>PLAYIT_DOMAIN</code>)는 <code>env</code>에 둘 수 없다. <code>env.EXTRA_ARGS</code>에는 <code>--universe</code>를 넣을 수 없다(<code>world.storage</code>가 맡음).</li>
-<li><strong>엄격한 파일</strong>: 알 수 없는 최상위 키와 문자열이 아닌 스칼라는 경로와 함께 거부한다(<code>version: 1.21</code>은 float이므로 따옴표를 쓰라고 안내).</li>
-<li><strong>오류는 다음 행동을 알려 준다</strong>: <code>ServerSpecError</code>는 서버, 파일, 필드와 다음 단계(따옴표 추가, <code>mcctl migrate spec &lt;n&gt; --force</code>, mcctl 업그레이드)를 담는다. v2 <code>{ name }</code>만 <code>save</code>에 넘기면 빠진 필드를 나열한 <code>invalid_spec</code>으로 실패한다.</li>
-<li><strong><code>specVersion</code></strong>: 선택 필드 추가는 올리지 않는다. 호환이 깨지면 올리고 읽을 때 메모리에서 변환한다. 더 높은 버전은 거부한다.</li>
-<li><strong><code>server.yaml</code> 손수정</strong>은 허용한다. 그 서버에 대한 다음 mcctl 쓰기나 <code>mcctl migrate spec &lt;n&gt;</code>에서 반영된다. <code>mcctl start</code>는 렌더링하지 않는다.</li>
-<li><strong>비밀값</strong>: 버전 1에는 <code>secretRefs</code>가 없다. 사용자가 <code>config.env</code>에 넣은 비밀값은 <code>env</code>에 들어가고, <code>server.yaml</code>은 <code>config.env</code>와 같은 파일 모드를 쓰며 API로 반환하지 않는다. #641이 선택 필드로 추가한다.</li>
-<li><strong>계획서 §9.2와 다른 점</strong>(수용): <code>world.source</code>·<code>modpack</code>·<code>whitelist</code>는 <code>env</code> 키, <code>imageTag</code> 대신 <code>image</code>, <code>stopGraceSec</code>·<code>resources</code>는 A2/C3에서, 서버별 잠금 대신 낙관적 리비전.</li>
+<li><strong>관리 키</strong>는 <code>env</code>에 넣을 수 없습니다: <code>TYPE</code>, <code>VERSION</code>, <code>MEMORY</code>, <code>LEVEL</code>, <code>PLAYIT_DOMAIN</code>. <code>env.EXTRA_ARGS</code>는 허용되지만 <code>--universe</code>를 포함해서는 안 됩니다(이는 <code>world.storage</code>가 담당합니다).</li>
+<li><strong>엄격한 파일</strong>: 알 수 없는 최상위 키와 문자열이 아닌 스칼라 값은 경로와 함께 거부됩니다(<code>version: 1.21</code>은 YAML에서 float이므로, 오류 메시지가 따옴표로 감싸라고 안내합니다). mcctl 자체는 <code>js-yaml</code> <code>dump</code>로 기록하며, 필요한 경우 자동으로 따옴표를 붙입니다.</li>
+<li><strong>조치 가능한 오류</strong>: 모든 <code>ServerSpecError</code>는 서버, 파일, 필드와 함께 다음 단계(<code>quote the value</code>, <code>run mcctl migrate spec &lt;n&gt; --force</code>, <code>upgrade mcctl</code>)를 알려 줍니다. 필드가 빠진 v2 <code>{ name }</code>만으로 <code>save</code>를 호출하면 누락된 필드를 나열한 <code>invalid_spec</code> 오류로 실패합니다.</li>
+<li><strong><code>specVersion</code></strong>: 선택 필드는 버전을 올리지 않고 추가합니다. 호환되지 않는 변경은 버전을 올리며, 저장소는 읽을 때 이전 파일을 메모리에서 업그레이드합니다(다음 저장 시 기록됨). 더 높은 버전은 거부됩니다(<code>unsupported_spec_version</code>).</li>
+<li><strong><code>server.yaml</code> 수동 편집</strong>은 허용됩니다. 편집 내용은 해당 서버에 대한 다음 mcctl 쓰기나 <code>mcctl migrate spec &lt;n&gt;</code> 실행 시 반영되며, <code>mcctl start</code>는 렌더링하지 않습니다.</li>
+<li><strong>시크릿</strong>: 버전 1에는 <code>secretRefs</code>가 없습니다(서버별 시크릿이 존재하지 않으며, RCON과 토큰은 <code>.env</code>에 두고 <code>global.env</code>를 통해 전달합니다). 사용자가 <code>config.env</code>에 넣은 시크릿(예: <code>CF_API_KEY</code>)은 <code>env</code>로 들어갑니다. <code>server.yaml</code>은 <code>config.env</code>와 같은 파일 모드를 가지며, <code>config.env</code>처럼 설정 스냅샷에 포함되고, API로는 절대 반환되지 않습니다. #641에서 <code>secretRefs</code>를 선택 필드로 추가합니다.</li>
+<li><strong>계획 §9.2와의 차이</strong>(수용됨): <code>world.source</code>, <code>modpack</code>, <code>whitelist</code>는 일반 <code>env</code> 키(<code>SEED</code>/<code>WORLD</code>, <code>MODRINTH_*</code>/<code>CF_*</code>, <code>ENABLE_WHITELIST</code>/<code>WHITELIST</code>)로 처리합니다. <code>image</code>가 <code>imageTag</code>를 대체합니다(커스텀 이미지도 손실 없음). <code>stopGraceSec</code>과 <code>resources</code>는 A2/C3까지 보류합니다. 서버별 잠금 대신 낙관적 리비전을 사용합니다.</li>
 </ul>
-<h2 id="2-저장소-저장-동시성">2. 저장소, 저장, 동시성<a class="headerlink" href="#2-저장소-저장-동시성" title="Permanent link">&para;</a></h2>
+<h2 id="2-저장소-스토리지-및-동시성">2. 저장소, 스토리지 및 동시성<a class="headerlink" href="#2-저장소-스토리지-및-동시성" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// IServerSpecRepository: v2 methods unchanged, #675 adds load/write (full text in ADR-0001)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">list</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">ServerSpec</span><span class="p">[]</span><span class="o">&gt;</span><span class="p">;</span><span class="w">                       </span><span class="c1">// { name } per server dir with server.yaml or config.env</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="cm">/** @deprecated Use load(). Removed in v3.0.0 (#736). */</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nx">get</span><span class="p">(</span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">ServerSpec</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="o">&gt;</span><span class="p">;</span><span class="w">       </span><span class="c1">// the document, typed as the v2 ServerSpec</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nx">save</span><span class="p">(</span><span class="nx">spec</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerSpec</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="p">;</span><span class="w">               </span><span class="c1">// = write(spec) after validating it is a document</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="ow">delete</span><span class="p">(</span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">options?</span><span class="o">:</span><span class="w"> </span><span class="kt">DeleteServerSpecOptions</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">ServerSpecDeleteResult</span><span class="o">&gt;</span><span class="p">;</span><span class="w"> </span><span class="c1">// #735</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nx">load</span><span class="p">(</span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">LoadedServerSpec</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="o">&gt;</span><span class="p">;</span><span class="w">               </span><span class="c1">// { document, revision, warnings }</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nx">write</span><span class="p">(</span><span class="nx">doc</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerSpecDocument</span><span class="p">,</span><span class="w"> </span><span class="nx">options?</span><span class="o">:</span><span class="w"> </span><span class="kt">WriteServerSpecOptions</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="p">;</span><span class="w"> </span><span class="c1">// { expectedRevision?, create?, force?, allowStorageChange? }</span>
+</code></pre></div>
 <ul>
-<li><strong>포트</strong>(전문은 ADR-0001): v2 메서드 <code>list(): Promise&lt;ServerSpec[]&gt;</code>, <code>get</code>(<code>@deprecated</code>, v3.0.0에서 삭제), <code>save(spec)</code>(전체 문서인지 검사 후 <code>write</code>), <code>delete</code>는 그대로 둔다(#735가 선택 인자 <code>{ deleteWorld?, dryRun? }</code>와 결과를 더함, v2 호출은 그대로 컴파일됨). #675가 <code>load(name)</code> → <code>{ document, revision, warnings }</code>와 <code>write(doc, { expectedRevision?, create?, force?, allowStorageChange? })</code>를 추가한다.</li>
-<li><code>servers/&lt;n&gt;/server.yaml</code>, 고정 키 순서, <code>atomicWriteFile</code>(#749).</li>
-<li><strong>생성</strong>: <code>mkdir servers/&lt;n&gt;</code>(재귀 아님)이 선점이다. <code>EEXIST</code>는 <code>already_exists</code>.</li>
-<li><strong>수정</strong>: <code>load</code>가 읽은 바이트의 sha256을 <code>revision</code>으로 돌려주고, <code>write</code>는 시작할 때와 첫 쓰기 직전(호스트 주소, 가져오기, 월드 스냅샷 같은 await 검사가 모두 끝난 뒤)에 비교하고, 계획의 기준이 된 생성 파일도 그 시점에 다시 읽는다. 다르면 <code>conflict</code>이고 <code>updateServerSpec</code>이 한 번 재시도한다. <code>ponytail:</code> 남는 창은 <code>atomicWriteFile</code>의 임시 파일 쓰기와 fsync(밀리초)다. 갱신 유실이 실제로 보이면 서버별 잠금을 추가한다.</li>
-<li><strong>월드 보호(R1, R7)</strong>: 렌더링한 <code>LEVEL</code>이나 저장 위치가 현재 <code>config.env</code>와 다르면 <code>write</code>가 ADR-0002의 순수 함수 <code>checkProposed</code>를 렌더링한 <code>config.env</code>를 넣은 스냅샷으로 실행한다. <code>IWorldAssignmentPort.preview</code>와 같은 스냅샷 리더를 직접 쓴다(배정 어댑터가 이 저장소로 쓰므로 포트를 거치면 순환). 저장 위치 변경은 <code>allowStorageChange</code> 없이는 거부한다(<code>storage_change</code>). 이 옵션은 <code>mcctl migrate worlds</code>만 쓴다. 같은 쓰기에서 정지되지 않은 서버도 거부한다(어댑터에 넘긴 런타임으로 <code>checkServerStopped</code>, 런타임이 없거나 상태를 읽지 못하면 판단 불가). 그래서 <code>mcctl migrate spec</code>이 손으로 고친 <code>world.level</code>을 렌더링해도 ADR-0002 결정 5를 우회하지 못한다. 유스케이스의 정지 검사는 그대로 둔다.</li>
-<li><strong>저장 순서</strong>: <code>server.yaml</code> 먼저, 그다음 생성물. 중간에 죽으면 생성물의 해시는 맞고 <code>spec=</code>만 이전 값이므로(§3), 다음 쓰기나 <code>mcctl migrate spec</code>이 다시 렌더링해 마무리한다.</li>
+<li><strong>파일</strong>: <code>servers/&lt;n&gt;/server.yaml</code>, 키 순서 고정, <code>atomicWriteFile</code>로 기록(#749).</li>
+<li><strong>생성</strong>: <code>mkdir servers/&lt;n&gt;</code>(재귀 아님)이 선점 수단입니다. <code>EEXIST</code> → <code>already_exists</code>. CLI와 API 프로세스 간에도 동작합니다.</li>
+<li><strong>업데이트</strong>: <code>load</code>는 읽은 바이트의 sha256을 <code>revision</code>으로 반환합니다. <code>write</code>는 시작 시점과, 모든 비동기 검사(호스트 주소, 가져오기, 월드 스냅샷)가 끝난 뒤 첫 쓰기 직전에 다시 이 값을 비교합니다. 이때 계획의 기준이 된 생성 파일도 같은 시점에 다시 읽습니다. 불일치하면 <code>conflict</code>이며 아무것도 기록하지 않습니다. <code>updateServerSpec(repo, name, mutate)</code>(애플리케이션 헬퍼)는 새로 <code>load</code>하여 한 번 재시도합니다. <code>ponytail:</code> 남은 경합 구간은 <code>atomicWriteFile</code>의 임시 파일 쓰기와 fsync(수 밀리초)뿐이며, 업데이트 유실이 실제로 관찰될 때만 서버별 잠금을 추가합니다.</li>
+<li><strong>월드 보호(R1, R7)</strong>: 렌더링된 <code>LEVEL</code>이나 스토리지가 현재 <code>config.env</code>와 다르면, <code>write</code>는 렌더링된 <code>config.env</code>를 반영한 스냅샷에 대해 ADR-0002의 순수 함수 <code>checkProposed</code>를 실행합니다. 할당 어댑터 자체가 이 저장소를 통해 기록하므로, 포트가 아니라 <code>IWorldAssignmentPort.preview</code>와 같은 스냅샷 리더를 직접 사용합니다. 스토리지 변경은 <code>allowStorageChange</code>가 설정되지 않으면 거부되며(<code>storage_change</code>), 이 옵션은 <code>mcctl migrate worlds</code>만 설정합니다. 같은 쓰기는 정지되지 않은 서버도 거부하므로(어댑터 생성 시 지정한 런타임으로 <code>checkServerStopped</code> 수행, 런타임이 없거나 상태를 읽을 수 없으면 판정 불가), <code>world.level</code>을 수동 편집한 뒤 <code>mcctl migrate spec</code>으로 렌더링해도 ADR-0002 결정 5를 우회할 수 없습니다. 유스케이스는 자체 정지 검사를 유지합니다.</li>
+<li><strong>쓰기 순서</strong>: <code>server.yaml</code>을 먼저 쓰고, 그다음 생성 파일을 씁니다. 그 사이에 크래시가 나면 생성 파일은 해시는 유효하지만 <code>spec=</code>이 이전 값으로 남으며(§3), 다음 쓰기나 <code>mcctl migrate spec</code>이 이를 다시 렌더링하여 중단된 쓰기를 완료합니다.</li>
 </ul>
 <h2 id="3-렌더링">3. 렌더링<a class="headerlink" href="#3-렌더링" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong>경계</strong>: 인프라 내부 인터페이스 <code>ServerSpecRenderer { render(doc, ctx) }</code>. <code>FileServerSpecRepository</code>가 생성자로 받는다. 애플리케이션 코드는 렌더러를 부르지 않으므로 포트가 아니다. 지금은 <code>DockerComposeRenderer</code>만 구현하고, <code>KubernetesManifestRenderer</code>(StatefulSet, Service, PVC)는 #641까지 인터페이스로만 둔다. #641은 렌더러와 함께 스펙 저장·매니페스트 적용에 필요한 k8s 저장소 어댑터를 추가한다. ADR-0001의 <code>apply(spec)</code>는 필요 없다. 삭제(#735)는 월드를 옮기기 전에 <code>removeIncludeEntry</code>로 생성된 include 항목 <code>&lt;n&gt;/docker-compose.yml</code>(남은 항목이 없으면 <code>include:</code> 자체)을 지우고(그 서버의 손으로 쓴 항목이 있으면 거부), 옮긴 뒤 <code>servers/&lt;n&gt;</code>을 지운다. <a href="../0001-container-runtime-ports/#스크립트-제거-s7-delete-serversh735">ADR-0001 S7</a> 참고.</li>
-</ul>
+<p><strong>경계 지점</strong>(인프라 계층, 포트 아님):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// shared/src/infrastructure/adapters/server-spec/ServerSpecRenderer.ts</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">RenderContext</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nx">root</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">templatesDir</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">hostIps</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[];</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nx">read</span><span class="p">(</span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span><span class="w">   </span><span class="c1">// current file content</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">RenderedFile</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">guarded</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">ServerSpecRenderer</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nx">render</span><span class="p">(</span><span class="nx">doc</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerSpecDocument</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="o">:</span><span class="w"> </span><span class="kt">RenderContext</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">RenderedFile</span><span class="p">[];</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
+</code></pre></div>
+<p><code>FileServerSpecRepository</code>(<code>IServerSpecRepository</code> 어댑터)는 생성자에서 렌더러를 받습니다. 애플리케이션 코드는 렌더러를 호출하지 않으므로 렌더러는 포트가 아닙니다. 현재는 <code>DockerComposeRenderer</code>가 구현되어 있습니다. <code>KubernetesManifestRenderer</code>(<code>world.storage</code> 기반 StatefulSet, Service, PVC)는 #641 전까지 인터페이스로만 존재하며, #641에서 렌더러와 함께 k8s 저장소 어댑터에 spec 저장 및 매니페스트 적용에 필요한 기능을 추가합니다. ADR-0001의 <code>apply(spec)</code>은 필요하지 않습니다. 삭제(#735)는 월드를 옮기기 전에 <code>removeIncludeEntry</code>로 생성된 include 항목 <code>&lt;n&gt;/docker-compose.yml</code>을 제거하고(남은 항목이 없으면 <code>include:</code> 자체도 제거), 해당 서버에 대해 수동으로 작성한 항목이 있으면 거부하며, 이후 <code>servers/&lt;n&gt;</code>을 삭제합니다. <a href="../0001-container-runtime-ports/#script-removal-s7-delete-serversh-735">ADR-0001 S7</a>을 참조하십시오.</p>
+<p><strong>Docker 출력물</strong></p>
 <table>
 <thead>
 <tr>
 <th>파일</th>
 <th>방법</th>
-<th>수정 감지</th>
+<th>보호 여부</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>config.env</code></td>
-<td>현재 내용(생성 시 번들 템플릿)에 <code>applyEnvChanges(..., { raw: true })</code>. 값이 다른 키만 바꾸고 스펙에 없는 키는 지운다. 손대지 않은 줄은 바이트 그대로</td>
+<td><code>applyEnvChanges(current ?? bundled _template/config.env, diff, { raw: true })</code>: 값이 다른 키는 설정하고, spec에 없는 키는 제거합니다. 변경하지 않은 줄(주석, 따옴표로 감싼 값)은 바이트 단위로 동일하게 유지됩니다.</td>
 <td>예</td>
 </tr>
 <tr>
 <td><code>docker-compose.yml</code></td>
-<td>번들 <code>_template/docker-compose.yml</code>을 <code>js-yaml</code>로 읽어 서비스 키·<code>container_name</code>, <code>image</code>, 라우터 라벨을 설정하고 <code>dump</code></td>
+<td>번들 <code>_template/docker-compose.yml</code>을 <code>js-yaml</code>로 로드하고, 서비스 키와 <code>container_name</code> → <code>mc-&lt;n&gt;</code>, <code>image</code>, 라우터 레이블을 설정한 뒤 <code>dump</code>합니다.</td>
 <td>예</td>
 </tr>
 <tr>
 <td><code>servers/compose.yml</code></td>
-<td><code>js-yaml</code>로 읽어 같은 항목이 없으면 추가, 다른 항목은 유지. CLI와 API 프로세스가 같은 파일에 서버를 추가하므로 읽기-병합-쓰기 전체를 <code>servers/.compose.yml.lock</code>(<code>acquireFileLock</code>, 백업 잠금과 같은 구현: link 기반, 이 호스트에서 죽은 것이 확실한 보유자는 인계, 약 10초 대기 뒤 <code>locked</code>) 안에서 한다. 잠금 안에서 파일을 새로 읽어 쓰고, 다시 읽어 원래 있던 항목과 새 항목이 모두 있는지 확인하며, 다르면 한 번 재시도. 읽지 못한 파일은 덮어쓰지 않고 아무것도 쓰기 전에 오류로 멈춘다</td>
-<td>아니오(병합)</td>
+<td><code>js-yaml</code>로 로드하고, 동일한 항목이 없으면 <code>&lt;n&gt;/docker-compose.yml</code>을 추가하며, 다른 모든 항목(긴 형식 <code>- path:</code> 포함)은 유지한 채 고정 헤더와 함께 dump합니다. CLI와 API 프로세스가 같은 파일에 서버를 추가하므로, 읽기-병합-쓰기 전체를 <code>servers/.compose.yml.lock</code>(<code>acquireFileLock</code>, 백업 잠금과 공유: 링크 기반, 이 호스트에서 종료가 확인된 보유자의 잠금은 인계, 약 10 s 대기 후 <code>locked</code>) 아래에서 실행합니다. 잠금 내부에서 파일을 새로 읽고, 기록하고, 다시 읽어 기존 항목과 새 항목이 모두 있는지 확인하며, 불일치하면 한 번 재시도합니다. 로드에 실패한 파일은 절대 덮어쓰지 않으며, 아무것도 기록하기 전에 오류로 중단합니다.</td>
+<td>아니요(병합)</td>
 </tr>
 <tr>
 <td><code>data/</code>, <code>logs/</code>, <code>servers/global.env</code></td>
-<td><code>mkdir -p</code>, <code>global.env</code>가 없으면 템플릿에서 복사</td>
+<td><code>mkdir -p</code>. <code>global.env</code>가 없으면 템플릿에서 복사합니다(스크립트와 동일).</td>
 <td>—</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li><strong>env 투영</strong>: <code>TYPE</code>, <code>VERSION</code>(없으면 생략, <code>''</code>이면 <code>VERSION=</code>), <code>MEMORY</code>, <code>LEVEL</code>, <code>PLAYIT_DOMAIN</code>, <code>EXTRA_ARGS</code>, 그다음 <code>env</code>. <code>universe</code>면 <code>EXTRA_ARGS</code> = <code>--universe /worlds/</code> + <code>env.EXTRA_ARGS</code>, <code>data</code>면 <code>env.EXTRA_ARGS ?? ''</code>.</li>
-<li><strong>라우터 호스트명</strong>: <code>&lt;n&gt;.local</code>, <code>hostIps</code>마다 <code>&lt;n&gt;.&lt;ip&gt;.nip.io</code>, <code>playitDomain</code>, <code>customHostnames</code>(중복 제거). 이 생성기 하나가 <code>build_hostnames</code>, <code>init.ts</code>의 <code>buildHostnames</code>/<code>mergeHostnames</code>, <code>HostnameService</code>의 시스템 부분을 대신한다(B4).</li>
-<li><strong>호스트 IP</strong>(<code>resolveHostIps</code>, shared 인프라, 스크립트와 같은 순서): <code>.env</code>의 <code>HOST_IPS</code>, 없으면 <code>HOST_IP</code>(env 코덱으로 읽음), 없으면 <code>ip route get 1</code>의 <code>src</code> 주소, 없으면 <code>hostname -I</code>의 첫 주소, 없으면(macOS) <code>os.networkInterfaces()</code>의 내부가 아닌 첫 IPv4. 모든 단계에서 <code>docker0</code>, <code>br-*</code>, <code>veth*</code> 주소는 건너뛴다. avahi에는 첫 주소를 쓴다.</li>
-<li><strong>헤더</strong>(감지 대상 파일 첫 줄): <code># Generated by mcctl from server.yaml; edits are detected (ADR-0003). mcctl:sha256=&lt;64 hex&gt; spec=&lt;12 hex&gt;</code>. 다른 상태 파일은 없다.</li>
-<li><strong>멱등</strong>: 두 번 렌더링해도 같은 바이트이고, 스펙이 그대로면 쓰기가 없다.</li>
-<li><strong>역할 분담</strong>(PR 2): 렌더러는 파일 본문만 돌려주고 <code>ctx.read</code>로 본문만 읽는다. 헤더는 저장소가 붙이고 검사하므로 렌더러는 헤더를 모른다. 리비전, 저장 위치, 수정 감지, 읽지 못한 <code>servers/compose.yml</code> 같은 모든 검사는 첫 쓰기 전에 끝난다. 쓰기가 중간에 실패하면 이미 바꾼 파일을 원래 내용으로 되돌리고(새로 만든 파일은 지움) 오류를 던진다. 단, 파일에 아직 이 쓰기가 쓴 내용이 있을 때만 되돌린다. 그사이(예: include 잠금 대기 중) 다른 writer가 고친 파일은 그대로 두고 메시지에 적는다. 정의 원천인 <code>server.yaml</code>은 생성 파일이 모두 되돌려졌을 때만 되돌리고, 아니면 새 스펙으로 둔다. 그래서 남는 상태는 전부 옛 내용이거나 새 스펙 + 일부 새 생성 파일뿐이고, <code>mcctl migrate spec</code>이 새 스펙으로 다시 렌더링한다. 되돌리지 못한 파일은 오류에 실린다(<code>unrestoredFiles(error)</code>). <code>mcctl migrate worlds</code>는 <code>mcctl migrate spec</code>이 렌더링할 스펙(<code>load()</code>)이 가리키는 곳에 월드를 두고(새 스펙이면 <code>worlds/</code>에 두고, 이전 스펙이면 되돌리고, 그 밖이면 그대로 두고 확인할 것을 안내), 다음 시작 전에 <code>mcctl migrate spec</code>을 실행하라고 안내한다. 그 스펙과 <code>server.yaml</code>의 저장 위치가 다르면(<code>mcctl migrate spec</code>이 거부하는 경우) <code>server.yaml</code>을 지우고 <code>mcctl migrate worlds</code>를 다시 실행하라고 안내한다(PR 3 리뷰). <code>FileServerSpecRepository.loadFile(name)</code>(포트가 아닌 어댑터 메서드)은 흡수 없이 <code>server.yaml</code>만 읽고, <code>mcctl migrate spec --force</code>가 이것으로 <code>server.yaml</code>에서 다시 렌더링한다. <code>server.yaml</code>이 있으면 compose <code>environment</code> 항목은 스펙 소유가 아니므로 스펙 밖 수정으로 본다(가져오기는 여전히 옮긴다, §4).</li>
+<li><strong>Env 투영</strong>: <code>TYPE</code>, <code>VERSION</code>(없으면 생략, <code>''</code>이면 <code>VERSION=</code>), <code>MEMORY</code>, <code>LEVEL</code>, <code>PLAYIT_DOMAIN</code>, <code>EXTRA_ARGS</code>, 그다음 <code>env</code> 순서입니다. <code>universe</code>일 때 <code>EXTRA_ARGS</code> = <code>--universe /worlds/</code> 뒤에 <code>env.EXTRA_ARGS</code>, <code>data</code>일 때는 <code>env.EXTRA_ARGS ?? ''</code>입니다(빈 값도 <code>global.env</code>를 재정의함, ADR-0002).</li>
+<li><strong>라우터 호스트</strong>: <code>&lt;n&gt;.local</code>, 각 <code>hostIps</code>에 대한 <code>&lt;n&gt;.&lt;ip&gt;.nip.io</code>, <code>playitDomain</code>, <code>customHostnames</code>(중복 제거, 이 순서대로). 이 생성기 하나가 <code>build_hostnames</code>, <code>init.ts</code> <code>buildHostnames</code>/<code>mergeHostnames</code>, 그리고 <code>HostnameService</code>의 시스템 부분(B4)을 대체합니다.</li>
+<li><strong>호스트 IP</strong>(<code>resolveHostIps</code>, 공유 인프라, 스크립트와 같은 순서): <code>.env</code>의 <code>HOST_IPS</code>, 없으면 <code>HOST_IP</code>(쉼표 목록)를 env 코덱으로 읽습니다. 그다음은 <code>ip route get 1</code>의 <code>src</code> 주소, 그다음은 <code>hostname -I</code>의 첫 주소, 그다음(macOS)은 <code>os.networkInterfaces()</code>의 첫 번째 비내부 IPv4입니다. 모든 탐지 단계에서 <code>docker0</code>, <code>br-*</code>, <code>veth*</code>의 주소는 건너뜁니다. Avahi에는 첫 번째 주소가 사용됩니다.</li>
+<li><strong>헤더</strong>(보호 대상 파일의 첫 줄):
+  <code># Generated by mcctl from server.yaml; edits are detected (ADR-0003). mcctl:sha256=&lt;64 hex&gt; spec=&lt;12 hex&gt;</code>
+  <code>sha256</code>은 파일의 나머지 부분에 대한 해시이고, <code>spec</code>은 렌더링의 기준이 된 <code>server.yaml</code> 리비전의 접두사입니다. 다른 상태 파일은 없습니다.</li>
+<li><strong>멱등성</strong>: 두 번 렌더링해도 같은 바이트가 나오며, spec이 바뀌지 않았으면 아무것도 기록하지 않습니다(불필요한 mtime 변경이나 컨테이너 재생성 없음).</li>
+<li><strong>역할 분담</strong>(PR 2): 렌더러는 파일 본문을 반환하고 <code>ctx.read</code>로 본문을 읽습니다. 헤더 추가와 검사는 저장소가 담당하므로 렌더러는 헤더를 보지 않습니다. 모든 검사(리비전, 스토리지, 편집 감지, 읽을 수 없는 <code>servers/compose.yml</code>)는 첫 쓰기 전에 실행됩니다. 쓰기가 도중에 실패하면 오류를 던지기 전에 이미 변경한 모든 파일을 되돌리지만(새 파일은 삭제), 파일에 자신이 기록한 내용이 그대로 있을 때만 그렇게 합니다. 그 사이 다른 작성자가 변경한 파일(예: include 잠금 대기 중)은 그대로 두고 이름을 알립니다. 정의 파일인 <code>server.yaml</code>은 모든 생성 파일이 복원된 경우에만 되돌리며, 그렇지 않으면 새 spec을 유지합니다. 따라서 남는 상태는 모두 이전 내용이거나, 새 spec과 일부 새 생성 파일이며, <code>mcctl migrate spec</code>이 새 spec을 다시 렌더링합니다. 되돌리지 못한 파일은 오류에 포함됩니다(<code>unrestoredFiles(error)</code>). 이 경우 <code>mcctl migrate worlds</code>는 <code>mcctl migrate spec</code>이 렌더링할 spec(<code>load()</code>)이 지정하는 위치에 월드를 배치하고(새 spec: <code>worlds/</code>에 유지, 이전 spec: 원래 위치로 이동, 그 외: 그대로 두고 확인할 사항 안내), 다음 시작 전에 <code>mcctl migrate spec</code>을 실행하라고 안내합니다. 해당 spec과 <code>server.yaml</code>의 스토리지가 서로 다르면(<code>mcctl migrate spec</code>이 거부하는 경우) <code>server.yaml</code>을 삭제하고 <code>mcctl migrate worlds</code>를 다시 실행하라고 안내합니다(PR 3 리뷰). <code>FileServerSpecRepository.loadFile(name)</code>(포트가 아닌 어댑터 전용)은 흡수 없이 <code>server.yaml</code>을 읽으며, <code>mcctl migrate spec --force</code>가 이를 사용해 <code>server.yaml</code>에서 다시 렌더링합니다. <code>server.yaml</code>이 있으면 compose <code>environment</code> 항목은 spec 소유가 아니며 spec 외부의 편집으로 간주됩니다(가져오기는 여전히 이를 이동함, §4).</li>
 </ul>
-<p><strong>수정 감지</strong>(<code>load</code> 시점)</p>
+<p><strong>편집 감지</strong>(<code>load</code> 시):</p>
 <table>
 <thead>
 <tr>
 <th><code>config.env</code></th>
 <th>의미</th>
-<th>처리</th>
+<th>조치</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>해시 일치, <code>spec=</code> 현재</td>
+<td>해시 정상, <code>spec=</code> 최신</td>
 <td>동기화됨</td>
 <td>—</td>
 </tr>
 <tr>
-<td>해시 일치, <code>spec=</code> 이전</td>
-<td><code>server.yaml</code> 손수정 또는 중단된 쓰기</td>
+<td>해시 정상, <code>spec=</code> 이전 값</td>
+<td><code>server.yaml</code> 수동 편집 또는 중단된 쓰기</td>
 <td>다음 쓰기에서 렌더링</td>
 </tr>
 <tr>
-<td>해시 불일치 또는 헤더 없음</td>
-<td><code>config.env</code> 수정(또는 렌더링된 적 없음)</td>
-<td>스펙에 흡수</td>
+<td>해시 불일치 또는 헤더 없음, <code>spec=</code> 최신 또는 없음</td>
+<td><code>config.env</code> 편집됨(또는 렌더링된 적 없음)</td>
+<td>spec으로 흡수(가져오기 1단계와 동일)</td>
 </tr>
 <tr>
-<td>해시 불일치, <code>spec=</code> 이전</td>
-<td>둘 다 고침</td>
-<td><code>edit_conflict</code>. <code>--force</code>가 <code>config.env.bak</code>을 남기고 다시 렌더링</td>
+<td>해시 불일치, <code>spec=</code> 이전 값</td>
+<td>양쪽 모두 편집됨</td>
+<td><code>edit_conflict</code>. <code>mcctl migrate spec &lt;n&gt; --force</code>는 <code>config.env.bak</code>을 기록한 뒤 <code>server.yaml</code>에서 다시 렌더링</td>
 </tr>
 </tbody>
 </table>
@@ -2879,203 +3077,308 @@
 <thead>
 <tr>
 <th><code>docker-compose.yml</code></th>
-<th>처리</th>
+<th>조치</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>해시 일치</td>
-<td>자유롭게 덮어씀(새 mcctl의 템플릿 변경도 반영)</td>
+<td>해시 정상</td>
+<td>자유롭게 덮어씀(새 mcctl의 템플릿 변경 사항도 반영)</td>
 </tr>
 <tr>
 <td>해시 불일치 또는 헤더 없음</td>
-<td>1. 스펙 소유 필드(<code>image</code>, <code>mc-router.*</code> 라벨)를 스펙에 흡수, 2. 알려진 옛 형식(env_file <code>../../.env</code> #685, loading-MOTD 라벨 없음) 정규화, 3. 나머지를 <code>render(spec)</code>과 의미상 비교. 같으면 덮어쓰고, 다르면 보호: compose를 바꾸는 쓰기는 <code>compose_edited</code>(다른 YAML 경로 목록)로 실패, 바꾸지 않는 쓰기는 파일을 그대로 둔다. <code>--force</code>는 <code>docker-compose.yml.bak</code>을 남기고 덮어씀</td>
+<td>1. spec 소유 필드(<code>image</code>, <code>mc-router.*</code> 레이블)를 가져오기 4단계처럼 spec으로 흡수합니다. 2. 알려진 레거시 변형(env_file <code>../../.env</code> #685, 누락된 loading-MOTD 레이블)을 정규화합니다. 3. 나머지를 <code>render(spec)</code>과 의미적으로 비교합니다. 같으면 → 덮어씁니다. 다르면 → 보호: 렌더링된 compose를 변경하는 쓰기는 <code>compose_edited</code>와 차이가 나는 YAML 경로를 반환하며 실패하고, 그 외의 쓰기는 파일을 건드리지 않으며, <code>--force</code>는 <code>docker-compose.yml.bak</code>을 만든 뒤 덮어씁니다.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="4-기존-설치본-가져오기">4. 기존 설치본 가져오기<a class="headerlink" href="#4-기존-설치본-가져오기" title="Permanent link">&para;</a></h2>
+<p><code>importDockerServer(name, ctx)</code>(인프라 계층, 렌더러 옆에 위치):</p>
 <ol>
-<li><strong><code>config.env</code></strong>: <code>TYPE</code>, <code>VERSION</code>, <code>MEMORY</code>, <code>PLAYIT_DOMAIN</code>은 타입 필드로. 빈 <code>VERSION</code>, <code>MEMORY</code>, <code>PLAYIT_DOMAIN</code>은 <code>''</code>로 남겨, 렌더링한 <code>KEY=</code>가 계속 <code>global.env</code>보다 우선한다(PR 3 리뷰). <code>world.level</code> = <code>resolveWorldName(env)</code>(<code>WORLD_NAME</code>은 <code>env</code>에 남김). 나머지 키는 파일 순서대로 <code>env</code>에(알 수 없는 키 보존).</li>
-<li><strong>저장 위치</strong>: ADR-0002의 해석으로 <em>실제</em> <code>EXTRA_ARGS</code>를 구한다. <code>--universe /worlds[/]</code>는 <code>universe</code>, 없음·<code>/data</code>·<code>.</code>는 <code>data</code>. <code>--universe</code> 토큰을 뺀 나머지는 <code>env.EXTRA_ARGS</code>로(<code>global.env</code>에서 왔으면 고정하고 보고). 디렉터리는 교차 확인만 한다.</li>
-<li><strong>fail-closed</strong>: 보간되는 관리 키 값(<code>${...}</code>)이나 다른 <code>--universe</code> 위치는 <code>undetermined</code>다. 그 서버는 가져오지 않고 계속 동작하며, 파일을 고칠 때까지 그 서버에 대한 쓰기는 이유와 함께 실패한다.</li>
-<li><strong>compose</strong>: 서비스 <code>mc-&lt;n&gt;</code> 하나를 기대한다. <code>image</code>와 라우터 라벨은 <code>routing</code>으로, 호스트명은 시스템과 사용자 지정으로 나눈다. <code>EULA</code>가 아닌 <code>environment</code> 항목은 <code>env</code>로 옮긴다. Compose에서는 <code>environment</code>가 <code>env_file</code>보다 우선하므로 키가 겹치면 compose 값을 쓰고 보고한다. 스펙 소유 필드나 옮기는 <code>environment</code> 항목에 <code>${...}</code>가 있으면 <code>undetermined</code>, 그 밖에 있으면 보호한다. <code>$$</code>는 Compose의 리터럴 <code>$</code>라 <code>$</code>로 읽는다. 렌더러는 compose에 넣는 <code>$</code>를 모두 <code>$$</code>로 쓰고, <code>config.env</code> 작성기는 <code>$</code>가 든 값을 작은따옴표로 감싸되, <code>\</code>로 끝나는 값은 거부한다(Compose는 <code>\'</code>를 이스케이프된 따옴표로 읽는다. PR 3 리뷰). §3의 의미 비교는 옮기거나 흡수한 항목을 뺀 compose로 한다.</li>
-<li><strong>보고</strong>: 서버마다 <code>imported</code> | <code>refused</code>(보호된 compose는 경고)와 경고(고정한 <code>EXTRA_ARGS</code>, <code>environment</code> 충돌, 다시 만든 옛 nip.io 호스트, 엄격 규칙 위반 값).</li>
+<li><strong><code>config.env</code></strong>는 <code>parseEnvDocument</code>로 읽습니다: <code>TYPE</code>, <code>VERSION</code>, <code>MEMORY</code>, <code>PLAYIT_DOMAIN</code> → 타입 지정 필드. 빈 <code>VERSION</code>, <code>MEMORY</code>, <code>PLAYIT_DOMAIN</code>은 <code>''</code>로 유지되므로, 렌더링된 <code>KEY=</code>가 계속 <code>global.env</code>를 재정의합니다(PR 3 리뷰). <code>world.level</code> = <code>resolveWorldName(env)</code>(<code>LEVEL</code>, 없으면 레거시 <code>WORLD_NAME</code>, 없으면 <code>world</code>. <code>WORLD_NAME</code>은 <code>env</code>에 남음). 그 밖의 모든 키 → 파일 순서대로 <code>env</code>(알 수 없는 키도 보존).</li>
+<li><strong>스토리지</strong>는 <em>실제 적용되는</em> <code>EXTRA_ARGS</code>에서 결정하며, ADR-0002의 해석 방식을 재사용합니다(config.env는 비어 있어도 우선, 없으면 <code>global.env</code>, 그 안의 값 없는 키는 <code>.env</code> 값을 사용): <code>--universe /worlds[/]</code> → <code>universe</code>, <code>--universe</code>가 없거나 <code>/data</code> 또는 <code>.</code> → <code>data</code>. <code>--universe</code> 토큰은 제거되고 나머지는 <code>env.EXTRA_ARGS</code>로 들어갑니다(<code>global.env</code>에서 온 경우 고정 후 보고). 디렉터리는 교차 확인만 합니다(<code>worlds/&lt;level&gt;</code>은 없지만 <code>servers/&lt;n&gt;/data/&lt;level&gt;</code>이 있으면 경고).</li>
+<li><strong>실패 시 차단</strong>(R7 방식): 보간된 관리 값(따옴표 없거나 큰따옴표로 감싼 <code>${...}</code>)이나 다른 <code>--universe</code> 위치는 <code>undetermined</code>입니다. 해당 서버의 가져오기는 거부되고, 서버는 계속 실행되며, 파일이 수정될 때까지 해당 서버에 대한 쓰기는 사유와 함께 실패합니다.</li>
+<li><strong>Compose</strong>: <code>mc-&lt;n&gt;</code> 서비스 하나를 기대합니다. <code>image</code>와 라우터 레이블 → <code>routing</code>. 호스트 이름은 시스템(<code>&lt;n&gt;.local</code>, <code>&lt;n&gt;.&lt;IPv4&gt;.nip.io</code>, playit 도메인)과 사용자 지정으로 분류됩니다. <code>EULA</code> 이외의 <code>environment</code> 항목은 <code>env</code>로 이동합니다. Compose에서는 <code>environment</code>가 <code>env_file</code>보다 우선하므로 키가 충돌하면 compose 값이 적용되고 충돌을 보고합니다. spec 소유 필드나 이동된 <code>environment</code> 항목에 <code>${...}</code>가 있으면 → <code>undetermined</code>, 그 외 위치에 있으면 → 보호. <code>$$</code>는 Compose의 리터럴 <code>$</code>이므로 <code>$</code>로 읽습니다. 렌더러는 compose에 넣는 모든 <code>$</code>를 <code>$$</code>로 기록하고, <code>config.env</code> 작성기는 <code>$</code>가 포함된 값을 작은따옴표로 감싸며, <code>\</code>로 끝나는 값은 거부합니다(Compose는 <code>\'</code>를 이스케이프된 따옴표로 읽음, PR 3 리뷰). §3의 의미적 비교는 이동 및 흡수된 항목을 제거한 compose를 대상으로 실행합니다.</li>
+<li>서버별 <strong>보고서</strong>(<code>imported</code> | <code>refused</code>, 보호된 compose는 경고)에는 다음 경고가 포함됩니다: 고정된 <code>EXTRA_ARGS</code>, <code>environment</code> 충돌, 현재 <code>HOST_IPS</code>에서 다시 도출된 오래된 nip.io 호스트, 엄격한 생성 규칙이 거부할 값.</li>
 </ol>
-<p><strong>실행 시점</strong>: <code>load</code>가 <code>server.yaml</code>이 없으면 메모리에서 가져오고 첫 쓰기가 파일을 저장한다(읽기는 쓰지 않는다). <code>mcctl migrate spec [&lt;name&gt;|--all] [--dry-run] [--force]</code>는 가져오기·흡수·렌더링을 하고 보고한다(멱등). <code>mcctl upgrade</code>는 <code>server.yaml</code>이 없는 서버와 <code>migrate spec --dry-run</code> 결과를 출력만 하고 아무것도 쓰지 않는다. 한 번도 가져오지 않은 서버는 v2.x에서 지금처럼 동작하고, 손으로 복사해 넣은 서버도 첫 쓰기에서 채택된다.</p>
-<h2 id="5-provisioncreate-serversh-대체">5. provision(<code>create-server.sh</code> 대체)<a class="headerlink" href="#5-provisioncreate-serversh-대체" title="Permanent link">&para;</a></h2>
-<p><code>CreateServerUseCase</code>에 선택 인자 하나 <code>provision?: ServerProvisionDeps</code>(<code>{ specRepo, hostnames?, runtime?, hostIps? }</code>, #670의 <code>assignments?</code> 뒤. #665와 겹치는 생성자 변경을 줄이려고 객체 하나로 받는다)를 추가하고 <code>executeWithConfig(config, options?: CreateServerRunOptions)</code>(<code>{ onProgress?, onLog? }</code>)로 바꾼다. 스크립트를 지웠으므로 이것이 없는 경로와 <code>ShellAdapter.createServer</code>는 ENOENT 대신 명확한 오류를 낸다: <code>create-server.sh was removed in #675; pass specRepo / use ServerSpec provision</code>.</p>
+<p><strong>실행 시점</strong></p>
+<ul>
+<li><strong>지연 실행</strong>: <code>server.yaml</code>이 없으면 <code>load</code>가 메모리에서 가져오기를 수행하고, 첫 쓰기에서 이를 저장합니다. 읽기는 절대 기록하지 않습니다.</li>
+<li><strong><code>mcctl migrate spec [&lt;name&gt;|--all] [--dry-run] [--force]</code></strong>: 가져오기 또는 흡수, 렌더링을 수행하고 보고서를 출력합니다. 멱등적입니다. <code>migrate worlds</code>와 같은 명령 계열입니다.</li>
+<li><strong><code>mcctl upgrade</code></strong>: 아직 <code>server.yaml</code>이 없는 서버(및 <code>migrate spec --dry-run</code> 결과)를 출력하며, 아무것도 기록하지 않습니다.</li>
+<li><strong>가져오지 않은 경우(v2.x)</strong>: 읽는 쪽이 여전히 파일을 읽으므로 지금과 똑같이 동작합니다. 수동으로 복사해 넣은 서버 디렉터리는 첫 쓰기 시 편입됩니다.</li>
+</ul>
+<h2 id="5-프로비저닝create-serversh-대체">5. 프로비저닝(<code>create-server.sh</code> 대체)<a class="headerlink" href="#5-프로비저닝create-serversh-대체" title="Permanent link">&para;</a></h2>
+<p><code>CreateServerUseCase</code>에는 선택적 후행 생성자 매개변수 <code>provision?: ServerProvisionDeps</code>(<code>{ specRepo, hostnames?, runtime?, hostIps? }</code>, #670의 <code>assignments?</code> 다음. 하나의 객체로 묶어 #665와 함께 생성자 변경을 최소화)와 <code>executeWithConfig(config, options?: CreateServerRunOptions)</code>(<code>{ onProgress?, onLog? }</code>)가 추가됩니다. 이 매개변수가 없으면 스크립트가 삭제되었으므로, 해당 경로와 <code>ShellAdapter.createServer</code>는 ENOENT 대신 명확한 오류로 실패합니다: <code>create-server.sh was removed in #675; pass specRepo / use ServerSpec provision</code>. <code>execute</code>(대화형)와 <code>executeWithConfig</code> 모두 같은 흐름을 사용하며, API 라우트는 스크립트를 실행하는 대신 유스케이스를 호출합니다.</p>
 <table>
 <thead>
 <tr>
 <th>#</th>
 <th><code>create-server.sh</code></th>
-<th>TS provision</th>
-<th>진행</th>
+<th>TS 프로비저닝</th>
+<th>진행 상태</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>0</td>
-<td>인자 해석, 이름·월드 옵션 배타·env 값·모드팩 slug 검증</td>
-<td><code>buildCreateSpec</code>(순수) + 검증(<code>parseCreateServerConfig</code>, 순수: 값 객체가 거부한 입력이나, <code>config.env</code>에 쓸 수 없는 seed처럼 생성 규칙이 거부한 스펙은 <code>invalid_spec</code>. API는 SSE 스트림을 열기 전에 실행하므로 JSON과 SSE 모두 400), #670 <code>checkAssign(..., { newServer: true })</code>(배정 스냅샷을 읽음). 통과 전에는 쓰기 없음</td>
+<td>플래그 파싱, 이름 검증, 월드 배타성, env 값, 모드팩 slug</td>
+<td><code>buildCreateSpec(input)</code>(순수 함수. <code>create</code> 시 저장소가 번들 템플릿의 나머지 <code>config.env</code> 키를 문서 값 아래에 추가하므로 유스케이스에는 템플릿이 필요 없음) + 검증(<code>parseCreateServerConfig</code>, 순수 함수: 값 객체가 거부하는 입력이나, <code>config.env</code>에 담을 수 없는 시드처럼 생성 규칙이 거부하는 spec은 <code>invalid_spec</code>. API는 SSE 스트림을 열기 전에 이를 실행하므로 JSON과 SSE 모두 400으로 응답); #670 <code>checkAssign(..., { newServer: true })</code>(할당 스냅샷을 읽음). 이 단계를 통과하기 전에는 아무것도 기록하지 않습니다.</td>
 <td><code>initializing</code>(API)</td>
 </tr>
 <tr>
 <td>1–4</td>
-<td>템플릿 복사, <code>sed</code>, include 추가, <code>docker compose config --quiet</code>, 실패 시 <code>.bak</code> 복원</td>
-<td>한 번의 <code>specRepo.write(doc, { create: true })</code>: <code>mkdir</code> 선점, <code>server.yaml</code>, 렌더링, include 항목(다시 읽어 확인). <code>docker compose config</code>는 뺀다: 파일은 <code>js-yaml</code>로 생성하고, 깨진 프로젝트는 <code>start</code>가 보고한다</td>
+<td><code>cp -RL _template</code>, compose와 <code>config.env</code>에 <code>sed</code> 적용, include 추가, <code>docker compose config --quiet</code>, 실패 시 <code>.bak</code> 복원</td>
+<td>단일 호출 <code>specRepo.write(doc, { create: true })</code>: <code>mkdir</code> 선점, <code>server.yaml</code>, 렌더링, include 항목(다시 읽어 확인, §3). <code>docker compose config</code>는 제거됩니다. 파일은 <code>js-yaml</code>로 생성되며, 손상된 프로젝트는 <code>start</code>가 보고합니다.</td>
 <td><code>creating</code></td>
 </tr>
 <tr>
 <td>5</td>
-<td>avahi <code>&lt;n&gt;.local</code> → 첫 IP, 최선 노력</td>
-<td><code>hostnames.register('&lt;n&gt;.local', hostIps[0])</code>, 건너뛰면 경고</td>
+<td>avahi <code>&lt;n&gt;.local</code> → 첫 번째 IP, 최선 노력</td>
+<td><code>hostnames.register('&lt;n&gt;.local', hostIps[0])</code>. 건너뛰면 경고</td>
 <td><code>configuring</code></td>
 </tr>
 <tr>
 <td>6</td>
-<td><code>--no-start</code>가 아니면 <code>docker compose up -d</code>, <code>sleep 2</code>, <code>ps</code></td>
-<td><code>autoStart === false</code>가 아니면 <code>runtime.start('mc-&lt;n&gt;')</code>, sleep 없음</td>
+<td><code>--no-start</code>가 아니면 <code>docker compose up -d mc-&lt;n&gt;</code>, <code>sleep 2</code>, <code>ps</code></td>
+<td><code>autoStart === false</code>가 아니면 <code>runtime.start('mc-&lt;n&gt;')</code>. sleep 없음</td>
 <td><code>starting</code></td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li><strong>이벤트</strong>: API <code>server-create</code> SSE와 콘솔 <code>CreateServerStatus</code>가 이미 정의한 상태(<code>creating</code>, <code>configuring</code>, <code>starting</code>)를 쓰고, <code>onLog</code>는 <code>server-create-log</code>가 된다. <code>completed</code>/<code>error</code>는 stderr 문자열이 아니라 결과로 정한다(#658). 클라이언트 연결이 끊기면 이벤트만 멈춘다.</li>
-<li><strong>시작 실패</strong>(결정 1): CLI는 원인과 <code>mcctl start &lt;n&gt;</code> 안내 후 종료 코드 1. API는 <code>201</code>/SSE <code>completed</code>에 <code>server.status: 'created'</code>와 <code>warning</code>. PR 3에서 콘솔 <code>CreateServerStatus</code> 처리가 이 경고를 어떻게 보여 주는지 확인한다(경고 대화 상자). JSON <code>POST /api/servers</code>(<code>follow</code> 없음)는 파일을 쓴 뒤 컨테이너 시작을 <code>createTimeoutMs</code>(120초)까지만 기다린다. 넘으면 시작이 백그라운드에서 계속된다는 경고와 함께 같은 응답을 주고, 생성·삭제 대기열은 응답과 함께 다음으로 넘어간다. SSE와 CLI는 30분 시작 제한을 그대로 쓴다.</li>
-<li><strong>정리(#657)</strong>: <code>write({ create: true })</code>는 전부 아니면 전무다. 선점 뒤 실패하면 추가한 include 항목과 만든 디렉터리를 지우고 오류를 던진다. <code>worlds/</code>는 건드리지 않는다. 생성 중 프로세스가 죽으면 <code>servers/&lt;n&gt;</code>이 남을 수 있고 <code>mcctl delete &lt;n&gt;</code>으로 지운다(<code>ponytail:</code> 표시 파일 없음).</li>
-<li><strong>avahi 어댑터</strong>는 <code>README.md</code> sudoers 줄이 허용하는 명령을 셸 없이 argv로 실행한다: <code>sudo -n tee -a /etc/avahi/hosts</code>(stdin <code>&lt;ip&gt; &lt;host&gt;</code>), <code>sudo -n systemctl restart avahi-daemon</code>. sudo 비밀번호는 환경 변수가 아니라 어댑터 옵션으로 받는다. CLI는 <code>--sudo-password</code>, <code>MCCTL_SUDO_PASSWORD</code>, 또는 <code>promptSudoPasswordIfNeeded</code>가 물은 값(sudo가 아니라 mcctl이 묻는다)을, API는 요청의 <code>sudoPassword</code>를 넘긴다. 비밀번호가 있으면 <code>sudo -S -p '' -v</code>가 stdin으로 먼저 읽고 명령에는 전달되지 않는다(#682). 없으면 <code>sudo -n</code>으로 NOPASSWD나 캐시된 자격에 기대고, 실패하면 경고다.</li>
+<li><strong>이벤트</strong>: <code>onProgress(stage, message)</code>는 API <code>server-create</code> SSE 이벤트와 콘솔 <code>CreateServerStatus</code>에 이미 정의된 상태(<code>creating</code>, <code>configuring</code>, <code>starting</code>)를 사용하며, <code>onLog(line)</code>은 <code>server-create-log</code>가 됩니다. API는 먼저 <code>initializing</code>을 보내고, <code>completed</code>/<code>error</code>는 stderr 텍스트가 아닌 결과를 기준으로 보냅니다(#658: <code>error-test</code>라는 이름의 서버도 성공함). 클라이언트 연결이 끊기면 이벤트 전송만 중단되고 프로비저닝은 계속됩니다(현재는 스크립트가 도중에 종료됨).</li>
+<li><strong>시작 실패</strong>(결정 1): CLI는 원인과 <code>mcctl start &lt;n&gt;</code>을 출력하며 종료 코드 1로 끝나고, API는 <code>server.status: 'created'</code>와 <code>warning</code>을 포함해 <code>201</code>/SSE <code>completed</code>로 응답합니다. PR 3에서 콘솔의 <code>CreateServerStatus</code> 처리가 이 경고를 어떻게 표시하는지(경고 대화 상자) 확인합니다. JSON <code>POST /api/servers</code>(<code>follow</code> 없음)는 파일 기록 후 최대 <code>createTimeoutMs</code>(120 s) 동안 컨테이너 시작을 기다립니다. 이 시간이 지나면 시작이 백그라운드에서 계속된다는 경고와 함께 같은 응답을 반환하고, 생성/삭제 큐는 응답과 함께 다음 작업으로 넘어갑니다. SSE와 CLI는 30분 시작 제한을 유지합니다.</li>
+<li><strong>정리(#657)</strong>: <code>write({ create: true })</code>는 전부 성공하거나 전부 취소됩니다. 선점 이후 실패하면 추가한 include 항목과 생성한 디렉터리를 제거한 뒤 오류를 다시 던지므로, 같은 생성을 즉시 재시도할 수 있습니다. <code>worlds/</code>는 절대 건드리지 않습니다(월드는 itzg가 첫 시작 시 생성). 호스트 이름 등록은 지금처럼 최선 노력 방식입니다. 생성 도중 프로세스가 종료되면 <code>servers/&lt;n&gt;</code>이 남을 수 있으며, <code>mcctl delete &lt;n&gt;</code>으로 제거합니다(<code>ponytail:</code> 마커 파일 없음).</li>
+<li><strong>Avahi 어댑터</strong>는 <code>README.md</code>의 sudoers 줄이 허용하는 명령을 셸 없이 argv로 실행합니다: <code>sudo -n tee -a /etc/avahi/hosts</code>(stdin <code>&lt;ip&gt; &lt;host&gt;</code>), 이어서 <code>sudo -n systemctl restart avahi-daemon</code>. sudo 비밀번호는 환경 변수가 아니라 어댑터 옵션입니다. CLI는 <code>--sudo-password</code>, <code>MCCTL_SUDO_PASSWORD</code>, 또는 <code>promptSudoPasswordIfNeeded</code>로 입력받은 값을 전달하고(프롬프트는 sudo가 아니라 mcctl이 표시), API는 요청의 <code>sudoPassword</code>를 전달합니다. 비밀번호가 있으면 <code>sudo -S -p '' -v</code>가 먼저 stdin으로 이를 읽으므로 명령은 비밀번호를 보지 못합니다(#682). 비밀번호가 없으면 <code>sudo -n</code>은 NOPASSWD 또는 캐시된 자격 증명에 의존하며, 실패하면 경고로 처리됩니다. 정확히 일치하는지 검사(#660), IPv4 검사, <code>getStatus</code>를 통한 avahi 존재 여부 확인을 수행합니다.</li>
 </ul>
-<p><strong>옵션 동등성</strong>: 영어판 §5 표가 CLI와 API가 넘기는 모든 옵션을 대응시킨다. 요점: <code>-t</code>의 위치 인자 형식은 없앤다. 모드팩 타입에 버전이 없으면 <code>VERSION</code>을 쓰지 않는다(명시한 <code>LATEST</code>는 쓴다). 메모리를 반영한다(#737). <code>--modpack</code>/<code>--modpack-version</code>/<code>--mod-loader</code>/<code>--exclude-files</code>는 <code>MODRINTH</code>면 <code>MODRINTH_MODPACK</code>/<code>MODRINTH_VERSION</code>/<code>MODRINTH_LOADER</code>/<code>MODRINTH_EXCLUDE_FILES</code>, <code>AUTO_CURSEFORGE</code>면 <code>CF_SLUG</code>/<code>CF_VERSION</code>/<code>CF_LOADER</code>/<code>CF_EXCLUDE_MODS</code>. 화이트리스트는 <code>ENABLE_WHITELIST</code>/<code>WHITELIST</code>(<code>--no-whitelist</code> 우선). <strong>의도된 차이</strong>: 스크립트는 호스트 IP를 찾았을 때만 <code>--playit-domain</code> 값을 라우터 호스트에 넣었지만 TS는 항상 넣는다. <code>--start</code>는 아무것도 하지 않는다.</p>
-<p><strong>bats → vitest</strong>: <code>get_host_ip</code> 4개 → <code>resolveHostIps</code>. <code>register_avahi_hostname</code> 5개 → 가짜 <code>sudo</code>/<code>avahi-daemon</code>으로 avahi 어댑터 시험. 생성 시험 → 임시 루트에서 provision 시험(실패 뒤 재시도 성공 포함). "compose config 실패 시 중단" → "<code>servers/compose.yml</code>을 읽지 못하면 아무것도 쓰지 않고 중단". 심링크 <code>_template</code> → "렌더러는 <code>templatesDir</code>에 쓰지 않는다". 화이트리스트 3개 → 렌더링 시험. <code>sudo-password.bats</code>는 #735까지 남았고, #735가 사례를 avahi 어댑터 시험으로 옮기고 <code>delete-server.sh</code>와 함께 지웠다.</p>
-<h2 id="6-쓰기-경로">6. 쓰기 경로<a class="headerlink" href="#6-쓰기-경로" title="Permanent link">&para;</a></h2>
-<p>모두 PR 3에서 바꾼다. 모든 쓰기는 <code>updateServerSpec(repo, name, mutate)</code>를 거친다. <code>setEnvKey</code>가 관리 키를 타입 필드로 바꾼다.</p>
+<p><strong>옵션 대응</strong>(현재 CLI와 API가 전달하는 모든 플래그)</p>
 <table>
 <thead>
 <tr>
-<th>지금 쓰는 곳</th>
-<th>대상</th>
+<th>스크립트</th>
+<th>CLI / API</th>
+<th>ServerSpec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;name&gt;</code></td>
+<td>name</td>
+<td><code>name</code></td>
+</tr>
+<tr>
+<td><code>-t</code>(기본값 <code>PAPER</code>); 위치 인수 <code>PAPER</code>만 단독 사용</td>
+<td><code>--type</code> / <code>type</code></td>
+<td><code>type</code>. 위치 인수 형식은 제거(호출하는 곳 없음)</td>
+</tr>
+<tr>
+<td><code>-v</code></td>
+<td><code>--version</code> / <code>version</code></td>
+<td><code>version</code>. 버전 없는 모드팩 타입 → <code>VERSION</code> 없음(<code>LATEST</code>가 지정되면 기록), 그 외에는 템플릿 기본값</td>
+</tr>
+<tr>
+<td><code>-m</code></td>
+<td><code>--memory</code> / <code>memory</code></td>
+<td><code>memory</code>(아직 열려 있다면 #737 종료)</td>
+</tr>
+<tr>
+<td><code>-s</code>, <code>-u</code>(<code>-w</code>와 배타적)</td>
+<td><code>--seed</code>, <code>--world-url</code> / <code>seed</code>, <code>worldUrl</code></td>
+<td><code>env.SEED</code>, <code>env.WORLD</code></td>
+</tr>
+<tr>
+<td><code>-w</code></td>
+<td><code>--world</code> / <code>worldName</code></td>
+<td><code>world.level</code>. 월드가 없으면 지금처럼 경고(CLI), 400(API)</td>
+</tr>
+<tr>
+<td><code>--modpack</code></td>
+<td>동일 / <code>modpack</code></td>
+<td><code>MODRINTH</code>: <code>env.MODRINTH_MODPACK</code>, <code>AUTO_CURSEFORGE</code>: <code>env.CF_SLUG</code></td>
+</tr>
+<tr>
+<td><code>--modpack-version</code></td>
+<td>동일 / <code>modpackVersion</code></td>
+<td><code>env.MODRINTH_VERSION</code> / <code>env.CF_VERSION</code></td>
+</tr>
+<tr>
+<td><code>--mod-loader</code></td>
+<td>동일 / <code>modLoader</code></td>
+<td><code>env.MODRINTH_LOADER</code> / <code>env.CF_LOADER</code></td>
+</tr>
+<tr>
+<td><code>--exclude-files</code></td>
+<td>동일 / <code>excludeFiles</code></td>
+<td><code>env.MODRINTH_EXCLUDE_FILES</code> / <code>env.CF_EXCLUDE_MODS</code></td>
+</tr>
+<tr>
+<td><code>--whitelist P</code>, <code>--enable-whitelist</code>, <code>--no-whitelist</code>(우선)</td>
+<td>CLI 전용</td>
+<td><code>env.ENABLE_WHITELIST=TRUE</code>(+ <code>WHITELIST</code>). 템플릿의 화이트리스트 줄은 제거</td>
+</tr>
+<tr>
+<td><code>--playit-domain D</code></td>
+<td>CLI 전용</td>
+<td><code>routing.playitDomain</code>. <strong>의도된 차이</strong>: 스크립트는 호스트 IP를 찾은 경우에만 라우터 호스트에 <code>D</code>를 추가했지만, TS는 항상 추가합니다.</td>
+</tr>
+<tr>
+<td><code>--start</code></td>
+<td>—</td>
+<td>동작 없음(기본값)</td>
+</tr>
+<tr>
+<td><code>--no-start</code></td>
+<td><code>--no-start</code> / <code>autoStart: false</code></td>
+<td><code>start</code> 건너뜀</td>
+</tr>
+<tr>
+<td><code>MCCTL_SUDO_PASSWORD</code></td>
+<td><code>--sudo-password</code> / <code>sudoPassword</code></td>
+<td>avahi 어댑터 옵션</td>
+</tr>
+<tr>
+<td>기본값 <code>MOTD=Welcome to &lt;n&gt;!…</code>, <code>LEVEL=&lt;n&gt;</code></td>
+<td>—</td>
+<td><code>env.MOTD</code>, <code>world.level</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>bats → vitest</strong>: <code>get_host_ip</code> ×4 → <code>resolveHostIps</code>; <code>register_avahi_hostname</code> ×5 → <code>PATH</code>에 가짜 <code>sudo</code>/<code>avahi-daemon</code>을 둔 avahi 어댑터(<code>docker-shell-injection.test.ts</code>와 동일한 방식); create의 디렉터리/config/include 작성, 시드/모드팩 버전 거부, 텍스트 시드 → 임시 루트에서의 provision 테스트(및 "실패 후 재시도가 성공함"); "aborts when compose config fails" → "aborts and writes nothing when <code>servers/compose.yml</code> fails to load"; 심볼릭 링크된 <code>_template</code> → "the renderer never writes <code>templatesDir</code>"; whitelist ×3 → 번들 템플릿 및 <code>ENABLE_WHITELIST=TRUE</code>가 있는 레거시 템플릿을 사용한 render 테스트. <code>sudo-password.bats</code>는 #735까지 유지되었으며, #735에서 해당 케이스를 avahi 어댑터 테스트로 옮기고 <code>delete-server.sh</code>와 함께 삭제했습니다.</p>
+<h2 id="6-write-paths">6. 쓰기 경로<a class="headerlink" href="#6-write-paths" title="Permanent link">&para;</a></h2>
+<p>모두 PR 3에서 다룹니다. 모든 writer는 <code>updateServerSpec(repo, name, mutate)</code>를 거칩니다. <code>setEnvKey(doc, key, value)</code>가 관리 키를 타입이 지정된 필드에 매핑하므로, 범용 config writer에는 키 목록이 필요하지 않습니다.</p>
+<table>
+<thead>
+<tr>
+<th>현재 writer</th>
+<th>쓰는 대상</th>
 <th>PR 3</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>CLI <code>config</code>, <code>whitelist</code>, <code>op</code>(<code>writeConfigValue</code>)</td>
-<td><code>config.env</code> 키</td>
-<td><code>setEnvKey</code>(<code>LEVEL</code>/<code>WORLD_NAME</code>은 #670 배정 경로)</td>
+<td>CLI <code>config</code>, <code>whitelist</code>, <code>op</code> (<code>ShellExecutor.writeConfigValue</code>)</td>
+<td>모든 <code>config.env</code> 키</td>
+<td><code>setEnvKey</code> (<code>LEVEL</code>/<code>WORLD_NAME</code>은 #670의 assign 경로 유지)</td>
 </tr>
 <tr>
-<td>API <code>ConfigService</code>, <code>PlayerFileService</code>, <code>ModConfigService</code>, CLI <code>mod</code></td>
+<td>API PATCH config (<code>ConfigService</code>), <code>PlayerFileService.writeConfigEnv</code>, <code>ModConfigService</code>; CLI <code>mod</code></td>
 <td><code>config.env</code> 키</td>
 <td><code>setEnvKey</code></td>
 </tr>
 <tr>
-<td><code>setServerPlayitDomain</code>(CLI·API playit)</td>
-<td><code>PLAYIT_DOMAIN</code>, 호스트 라벨</td>
-<td><code>routing.playitDomain</code>, 본문 위임 후 <code>@deprecated</code></td>
+<td><code>setServerPlayitDomain</code> (CLI 및 API playit)</td>
+<td><code>PLAYIT_DOMAIN</code> + 호스트 레이블</td>
+<td><code>routing.playitDomain</code>; 본문은 위임, <code>@deprecated</code></td>
 </tr>
 <tr>
 <td>API <code>HostnameService.update</code></td>
-<td>호스트 라벨(정규식)</td>
+<td>호스트 레이블(정규식)</td>
 <td><code>routing.customHostnames</code></td>
 </tr>
 <tr>
-<td>CLI <code>init --reconfigure</code></td>
-<td>모든 호스트 라벨(정규식)</td>
-<td>스펙 변경 없이 모든 서버 다시 렌더링</td>
+<td>CLI <code>init --reconfigure</code> (새 <code>HOST_IP</code>)</td>
+<td>모든 호스트 레이블(정규식)</td>
+<td>모든 서버를 다시 렌더링, spec 변경 없음</td>
 </tr>
 <tr>
 <td>CLI <code>update</code></td>
-<td>이미지 태그, loading-MOTD 라벨</td>
-<td><code>doc.image</code>, 라벨은 템플릿에서</td>
+<td>이미지 태그, 로딩 MOTD 레이블</td>
+<td><code>doc.image</code>; 레이블은 템플릿에서 가져옴</td>
 </tr>
 <tr>
 <td>CLI upgrade <code>server-env-migration</code></td>
-<td><code>env_file</code> 경로</td>
-<td><strong>#736까지 유지</strong>: 가져오지 않은 서버가 남기 때문(결정 4)</td>
+<td><code>env_file</code> 재지정</td>
+<td><strong>#736까지 유지</strong>: 한 번도 import되지 않은 서버에는 여전히 필요함(결정 4)</td>
 </tr>
 <tr>
-<td><code>ConfigEnvWorldAssignmentAdapter.assign/release</code>(#670)</td>
+<td><code>ConfigEnvWorldAssignmentAdapter.assign/release</code> (#670)</td>
 <td><code>LEVEL</code></td>
-<td>저장소를 거쳐 <code>world.level</code></td>
+<td>저장소를 통한 <code>world.level</code></td>
 </tr>
 <tr>
-<td><code>WorldManagementUseCase</code> → <code>shell.setServerConfig</code>, #734부터 <code>assign(world, server, { seed })</code></td>
-<td><code>SEED</code>, <code>LEVEL</code></td>
-<td><code>world.level</code>과 같은 쓰기의 <code>env.SEED</code>(바로 위 행)</td>
+<td><code>WorldManagementUseCase</code> → <code>shell.setServerConfig</code> (<code>SEED</code>, <code>LEVEL</code>); #734 이후 <code>assign(world, server, { seed })</code></td>
+<td><code>config.env</code></td>
+<td><code>world.level</code>과 같은 쓰기에서 <code>env.SEED</code>(위 행)</td>
 </tr>
 <tr>
-<td><code>mcctl migrate worlds</code>(#655)</td>
+<td><code>mcctl migrate worlds</code> (#655)</td>
 <td><code>EXTRA_ARGS</code>, <code>LEVEL</code></td>
 <td><code>allowStorageChange</code>와 함께 <code>world.storage = 'universe'</code></td>
 </tr>
 <tr>
-<td>설정 스냅샷 복원</td>
+<td>config 스냅샷 복원</td>
 <td><code>config.env</code>, compose</td>
-<td>스냅샷에 <code>server.yaml</code>이 있으면 복원 후 렌더링(<code>KNOWN_CONFIG_FILES</code>에 추가), 옛 스냅샷은 파일을 쓴 뒤 흡수</td>
+<td>스냅샷에 <code>server.yaml</code>이 있으면 이를 복원하고 렌더링(<code>KNOWN_CONFIG_FILES</code>에 추가); 이전 스냅샷: 파일을 쓴 뒤 흡수</td>
 </tr>
 <tr>
 <td><code>create-server.sh</code> / <code>delete-server.sh</code></td>
-<td>전부</td>
-<td>provision(§5) / #735의 <code>repo.delete</code></td>
+<td>전체</td>
+<td>provision(§5) / <code>repo.delete</code>를 통한 #735</td>
 </tr>
 </tbody>
 </table>
-<p><strong>#670과 원천 하나.</strong> 쓰기는 <code>server.yaml</code>만 바꾸고 <code>config.env</code>의 <code>LEVEL</code>은 그 투영이다. ADR-0002 어댑터는 컨테이너가 실제로 쓰는 <code>config.env</code>를 계속 <em>읽고</em>, <em>쓰기</em>는 저장소를 거친다. <code>worldAssignment.ts</code>의 순수 규칙은 그대로이고, <code>world.storage === 'data'</code>가 ADR-0002의 <code>internal: true</code>다.</p>
+<p>범위 외: 플랫폼 파일(메인 compose 및 그 playit 서비스, <code>.env</code>, <code>ecosystem.config.js</code>, <code>.mcctl.json</code>).</p>
+<p><strong>#670과 단일 진실 공급원을 공유합니다.</strong> writer가 변경하는 것은 <code>server.yaml</code>뿐이며, <code>config.env</code>의 <code>LEVEL</code>은 그 투영입니다. ADR-0002의 어댑터는 계속 <code>config.env</code>를 <em>읽으며</em>, 이는 올바른 동작입니다. 아직 흡수되지 않은 수동 편집을 포함해 컨테이너가 실제로 사용하는 내용이기 때문입니다. <em>쓰기</em>는 저장소를 거치므로 <code>assign</code>/<code>release</code>는 <code>config.env</code>에 직접 쓰지 않습니다. <code>worldAssignment.ts</code>의 순수 규칙은 변경되지 않으며, <code>world.storage === 'data'</code>는 ADR-0002의 <code>internal: true</code>에 해당합니다.</p>
 <h2 id="7-단계">7. 단계<a class="headerlink" href="#7-단계" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>PR</th>
 <th>내용</th>
-<th>동작 변화</th>
+<th>동작 변경</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1 스키마+가져오기</td>
-<td><code>ServerSpecDocument</code>, 검증, <code>server.yaml</code>만 다루는 <code>load</code>/<code>write</code>(리비전 확인, 렌더링은 아직 없음)와 v2 <code>list</code>/<code>get</code>/<code>save</code>, 가져오기(월드 저장 위치는 #670 배정 어댑터와 같은 <code>effectiveExtraArgs.ts</code> 규칙으로 읽음), <code>mcctl migrate spec</code>(dry run 또는 <code>server.yaml</code>만 씀)</td>
-<td>없음: <code>migrate spec</code>만 쓰고 아직 <code>server.yaml</code>을 읽는 곳이 없다</td>
+<td>1 스키마 + import</td>
+<td><code>ServerSpecDocument</code>, 검증; <code>server.yaml</code>만 대상으로 하는 <code>IServerSpecRepository.load</code>/<code>write</code>(리비전 검사, 아직 렌더링 없음) 및 v2 <code>list</code>/<code>get</code>/<code>save</code>; #670 할당 어댑터와 동일한 <code>effectiveExtraArgs.ts</code> 규칙으로 월드 저장소를 읽는 importer; <code>mcctl migrate spec</code>(dry run 또는 <code>server.yaml</code>만 쓰기)</td>
+<td>없음: <code>migrate spec</code>만 쓰며, 아직 <code>server.yaml</code>을 읽는 곳이 없음</td>
 </tr>
 <tr>
-<td>2 렌더러+쓰기</td>
-<td><code>ServerSpecRenderer</code>, <code>DockerComposeRenderer</code>, 헤더·수정 감지, <code>write</code> 렌더링(<code>.bak</code>을 남기는 <code>force</code>, 저장 위치 보호, 정지 검사를 포함한 R1/R7 월드 보호, include 다시 읽기), <code>mcctl migrate spec</code> 렌더링</td>
+<td>2 렌더러 + 쓰기</td>
+<td><code>ServerSpecRenderer</code>, <code>DockerComposeRenderer</code>, 헤더 및 편집 감지, <code>write</code>가 렌더링(<code>.bak</code>을 남기는 <code>force</code>, 저장소 가드, 중지 여부 확인을 포함한 R1/R7 월드 가드, include 재확인), <code>mcctl migrate spec</code>이 렌더링</td>
 <td><code>migrate spec</code>만 씀</td>
 </tr>
 <tr>
-<td>3 쓰기 경로(#715 S8)</td>
-<td>지금 <code>create-server.sh</code> 출력의 옵션 조합별 골든 파일(스크립트 삭제 전에 bats 하네스로 캡처, 동등성 기준), <code>buildCreateSpec</code>, <code>write({ create: true })</code>(선점, 되돌리기, <code>data/</code>·<code>logs/</code>·<code>global.env</code>), <code>mcctl upgrade</code> 보고, <code>register</code>와 avahi 어댑터, provision, CLI·API 생성(SSE, 시작 실패 경고, 콘솔 확인), §6 전체, <code>create-server.sh</code>와 bats 3개 삭제, <code>IShellPort.createServer</code>·<code>ShellAdapter.createServer</code>·<code>Server.toCliArgs</code>·<code>WorldOptions.toCliArgs</code>·<code>setServerPlayitDomain</code>·<code>replaceRouterHosts</code>·<code>IServerSpecRepository.get</code>에 <code>@deprecated</code>, 셸 생성 경로는 "removed in #675" 오류, 저장소 어댑터 밖에서 <code>config.env</code>나 서버 compose를 쓰면 실패하는 시험(허용 목록: <code>server-env-migration</code>), 문서 EN/KO, <code>test:scripts</code>·<code>verify:package</code> 통과. 3a·3b로 나눌 수 있다</td>
+<td>3 쓰기 경로 (#715 S8)</td>
+<td>패리티 기준으로 삼을, 옵션 조합별 현재 <code>create-server.sh</code>의 골든 출력(삭제 전에 bats 하네스에서 캡처); <code>buildCreateSpec</code>; <code>write({ create: true })</code>(점유, 롤백, <code>data/</code>, <code>logs/</code>, <code>global.env</code>); <code>mcctl upgrade</code> 보고서; <code>IHostnameRegistrarPort.register</code> + avahi 어댑터; provision; CLI 및 API create(SSE 이벤트, 시작 실패 경고, 콘솔 확인); §6의 모든 writer; <code>create-server.sh</code>와 그 bats 파일 3개 삭제; <code>IShellPort.createServer</code>, <code>ShellAdapter.createServer</code>, <code>Server.toCliArgs</code>, <code>WorldOptions.toCliArgs</code>, <code>setServerPlayitDomain</code>, <code>replaceRouterHosts</code>, <code>IServerSpecRepository.get</code>에 <code>@deprecated</code> 지정; 셸 create 경로는 명확한 "removed in #675" 오류로 실패; 저장소 어댑터 외부의 코드가 <code>config.env</code> 또는 서버 compose를 쓰면 실패하는 테스트(허용 목록: <code>server-env-migration</code>); 문서 EN/KO; <code>test:scripts</code> 및 <code>verify:package</code> 통과. 3a(create)와 3b(기타 writer)로 나눌 수 있음.</td>
 <td>있음</td>
 </tr>
 </tbody>
 </table>
-<h1 id="675의-완료-조건-8개는-pr-3에서-모두-충족되므로-675는-pr-3-뒤에-닫는다-이전의-4단계이전-형식-지원-종료는-쓰기-보호-시험과-문서로-줄여-pr-3에-합쳤다-pr-3부터-server-env-migration-말고는-이전-방식으로-쓰는-코드가-없다-serveryaml이-없는-서버는-지연-가져오기로-계속-지원한다-736v300으로-미루는-것-위-deprecated-export-ishellportshelladapter-server-env-migration-삭제-v300에서-serverspec-동작은-바뀌지-않는다">675의 완료 조건 8개는 PR 3에서 모두 충족되므로 <strong>#675는 PR 3 뒤에 닫는다</strong>. 이전의 4단계("이전 형식 지원 종료")는 쓰기 보호 시험과 문서로 줄여 PR 3에 합쳤다. PR 3부터 <code>server-env-migration</code> 말고는 이전 방식으로 쓰는 코드가 없다. <code>server.yaml</code>이 없는 서버는 지연 가져오기로 계속 지원한다. <strong>#736(v3.0.0)으로 미루는 것</strong>: 위 <code>@deprecated</code> export, <code>IShellPort</code>/<code>ShellAdapter</code>, <code>server-env-migration</code> 삭제. v3.0.0에서 ServerSpec 동작은 바뀌지 않는다.<a class="headerlink" href="#675의-완료-조건-8개는-pr-3에서-모두-충족되므로-675는-pr-3-뒤에-닫는다-이전의-4단계이전-형식-지원-종료는-쓰기-보호-시험과-문서로-줄여-pr-3에-합쳤다-pr-3부터-server-env-migration-말고는-이전-방식으로-쓰는-코드가-없다-serveryaml이-없는-서버는-지연-가져오기로-계속-지원한다-736v300으로-미루는-것-위-deprecated-export-ishellportshelladapter-server-env-migration-삭제-v300에서-serverspec-동작은-바뀌지-않는다" title="Permanent link">&para;</a></h1>
-<p>순서: PR 1–2는 #749(#656) 머지 뒤, PR 3은 #670(PR #750으로 머지됨) 뒤, #735는 PR 3 뒤. PR 1의 <code>migrate spec</code>으로 <code>server.yaml</code>을 쓴 뒤 v2 쓰기 경로가 <code>config.env</code>를 바꾼 서버는 헤더가 없으므로, PR 2가 다음 load에서 그 변경을 흡수한다(§3).</p>
-<p><strong>PR 3 메모</strong>(구현 기준):</p>
+<p>#675의 인수 조건 8개는 모두 PR 3에서 충족되므로 <strong>#675는 PR 3 이후 종료됩니다</strong>. 이전의 4단계("구 형식 지원 종료")는 쓰기 가드 테스트와 문서 형태로 PR 3에 통합되었습니다. PR 3부터는 <code>server-env-migration</code>을 제외한 어떤 코드 경로도 이전 방식으로 쓰지 않습니다. <code>server.yaml</code>이 없는 서버는 지연 import를 통해 계속 지원됩니다(수동으로 복사한 서버를 받아들이는 방식이기도 합니다). <strong>#736(v3.0.0)으로 연기</strong>: 위의 <code>@deprecated</code> export, <code>IShellPort</code>/<code>ShellAdapter</code>, <code>server-env-migration</code> 제거. v3.0.0에서 ServerSpec 동작은 변경되지 않습니다.</p>
+<p>순서: PR 1–2는 #749(#656) 병합 후, PR 3은 #670(PR #750에서 병합) 후, #735는 PR 3 뒤에 진행합니다. PR 1의 <code>migrate spec</code>으로 <code>server.yaml</code>이 작성된 뒤 v2 writer가 <code>config.env</code>를 변경한 서버에는 헤더가 없으므로, PR 2가 다음 로드 시 <code>config.env</code> 변경을 흡수합니다(§3).</p>
+<p><strong>PR 3 참고 사항</strong>(구현 기준):</p>
 <ul>
-<li>렌더링한 서버 compose는 모든 문자열을 따옴표로 감싼다. v2 라벨 리더(<code>parseRouterHosts</code>, <code>HostnameService</code>)가 <code>mc-router.host: "..."</code> 형태로 찾기 때문이다.</li>
-<li>§6의 쓰기 경로는 모두 <code>updateServerSpec</code>/<code>setEnvKeys</code>를 거친다. 예외는 <code>setServerPlayitDomain</code>(deprecated v2 export, mcctl은 더 이상 부르지 않음), <code>server-env-migration</code>(#736까지), config 스냅샷 복원이다. 복원은 일관된 묶음을 쓴다: 스냅샷과 <code>mcctl server-backup</code>에 이제 <code>server.yaml</code>이 들어가고, 그것이 없는 #675 이전 묶음은 다음 load에서 흡수한다. 쓰기 감시 테스트가 예외마다 이유를 적는다.</li>
-<li><code>ConfigEnvWorldAssignmentAdapter</code>는 생성자로 저장소를 받는다. 런타임이 있는 저장소가 없으면 <code>LEVEL</code> 변경을 거부한다(R7). 새 월드의 <code>SEED</code>도 같은 쓰기로 들어간다. <code>WorldManagementUseCase</code>가 <code>assign</code>에 넘긴다(#734).</li>
-<li>CLI와 API는 테스트가 바꿔 끼울 수 있는 작은 팩토리(<code>serverSpecRepositories</code>, <code>serverProvision</code>)로 저장소를 만든다. 테스트는 docker, sudo, 실제 플랫폼 루트를 건드리지 않는다.</li>
-<li>provision은 <code>docker compose up</code>에 30분 제한을 둔다(<code>DockerComposeRuntimeAdapter</code>의 <code>startTimeoutMs</code>). 첫 시작에 이미지를 받을 수 있고, 스크립트는 제한이 없었다.</li>
-<li>버전 없는 모드팩 타입은 <code>VERSION</code>을 쓰지 않는다(CLI는 <code>LATEST</code>를 넘겼다). 명시한 <code>LATEST</code>는 쓴다. API가 허용하는 스냅샷·프리릴리스 버전은 그대로 쓴다.</li>
+<li>v2 레이블 리더(<code>parseRouterHosts</code>, <code>HostnameService</code>)가 <code>mc-router.host: "..."</code>와 일치시키므로, 렌더링된 서버 compose는 모든 문자열을 따옴표로 감쌉니다.</li>
+<li>§6의 모든 writer는 <code>updateServerSpec</code>/<code>setEnvKeys</code>를 거칩니다. 예외는 <code>setServerPlayitDomain</code>(사용 중단된 v2 export, mcctl에서 더 이상 호출하지 않음), <code>server-env-migration</code>(#736까지), 그리고 일관된 파일 세트를 쓰는 config 스냅샷 복원입니다. 스냅샷과 <code>mcctl server-backup</code>은 이제 <code>server.yaml</code>을 포함하며, 이것이 없는 #675 이전 세트는 다음 로드 시 흡수됩니다. 쓰기 가드 테스트는 각 예외와 그 이유를 나열합니다.</li>
+<li><code>ConfigEnvWorldAssignmentAdapter</code>는 생성자에서 저장소를 받습니다. 런타임이 있는 저장소가 없으면 <code>LEVEL</code> 변경이 거부됩니다(R7). 새 월드의 <code>SEED</code>는 같은 쓰기에 포함됩니다. <code>WorldManagementUseCase</code>가 이를 <code>assign</code>에 전달합니다(#734).</li>
+<li>CLI와 API는 테스트에서 교체할 수 있는 작은 팩토리(<code>serverSpecRepositories</code>, <code>serverProvision</code>)를 통해 저장소를 생성합니다. 어떤 테스트도 docker, sudo 또는 실제 플랫폼 루트를 실행하지 않습니다.</li>
+<li>프로비저닝은 30분의 <code>docker compose up</code> 타임아웃(<code>DockerComposeRuntimeAdapter</code> <code>startTimeoutMs</code>)으로 서버를 시작합니다. 첫 시작 시 이미지를 pull할 수 있으며, 스크립트에는 타임아웃이 없었습니다.</li>
+<li>버전이 없는 모드팩 타입은 <code>VERSION</code>을 쓰지 않습니다(이전에는 CLI가 <code>LATEST</code>를 전달했습니다). 명시적인 <code>LATEST</code>는 그대로 씁니다. API가 허용하는 스냅샷 및 프리릴리즈 버전은 주어진 그대로 씁니다.</li>
 </ul>
-<h2 id="8-시험tdd">8. 시험(TDD)<a class="headerlink" href="#8-시험tdd" title="Permanent link">&para;</a></h2>
-<p>각 PR에서 실패하는 시험을 먼저 추가한다. 세부 목록은 영어판 §8.</p>
+<h2 id="8-테스트-tdd-각-pr에서-실패하는-테스트-먼저">8. 테스트 (TDD, 각 PR에서 실패하는 테스트 먼저)<a class="headerlink" href="#8-테스트-tdd-각-pr에서-실패하는-테스트-먼저" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>v2 호환</strong>: v2 계약으로 쓴 코드가 컴파일된다(<code>const s: ServerSpec = { name: 'a' }</code>, v2 타입으로 <code>list</code>/<code>get</code>/<code>save</code>/<code>delete</code> 호출). 패키지 루트가 <code>ServerSpec</code>과 <code>IServerSpecRepository</code>를 계속 export한다. <code>save({ name })</code>는 빠진 필드를 나열한 <code>invalid_spec</code>.</li>
-<li>도메인(검증표, <code>buildCreateSpec</code> 옵션별, 호스트명 생성기), 가져오기(옛 템플릿, 따옴표·주석·중복 키, 상속과 <code>--universe</code> 형식은 ADR-0002와 같은 fixture, 보간 거부, compose <code>environment</code> 충돌 보고, compose <code>${...}</code>, image·라벨 흡수, 그 밖의 수정 보호), 렌더링(멱등, 스펙이 그대로면 쓰기 없음, 주석 보존, 헤더, 두 감지표, include 정확 일치·다시 읽기 재시도, 읽지 못한 <code>servers/compose.yml</code> 보존), 저장소(리비전 충돌·재시도, 선점, 실패 뒤 되돌리기와 재시도 성공, 월드 보호), 호스트 IP(우선순위, 가짜 바이너리로 탐지 순서, <code>docker0</code>/<code>br-*</code> 제외), provision·API(골든 동등성, 이벤트 순서, 시작 실패 → <code>completed</code> + <code>created</code> + <code>warning</code>, 이름에 <code>error</code>가 든 서버, sudoers와 같은 avahi argv, 비밀번호는 <code>-S -v</code>에만 쓰고 자식 환경에 넣지 않음), 스크립트 삭제(<code>specRepo</code> 없는 <code>CreateServerUseCase</code>와 <code>ShellAdapter.createServer</code>가 ENOENT가 아니라 "create-server.sh was removed in #675" 메시지로 실패), 쓰기 경로(§6 행마다 하나).</li>
+<li><strong>v2 호환성</strong>: v2 계약에 맞춰 작성한 타입 테스트가 여전히 컴파일되며(<code>const s: ServerSpec = { name: 'a' }</code>; v2 타입으로 <code>repo.list()</code>, <code>repo.get(n)</code>, <code>repo.save(s)</code>, <code>repo.delete(n)</code>), 패키지 루트는 여전히 <code>ServerSpec</code>과 <code>IServerSpecRepository</code>를 export합니다. <code>save({ name })</code>는 누락된 필드를 명시한 <code>invalid_spec</code>으로 실패합니다.</li>
+<li><strong>도메인</strong>: 검증 테이블(create와 import 규칙 비교, <code>env</code>의 관리 키, <code>env.EXTRA_ARGS</code>의 <code>--universe</code>, 문자열이 아닌 스칼라, <code>specVersion</code>), 패리티 테이블의 모든 행에 대한 <code>buildCreateSpec</code>, 호스트 생성기.</li>
+<li>임시 루트에서의 <strong>Import</strong>: 템플릿으로 생성한 서버, 레거시 템플릿 변형, 따옴표/주석/중복 키, <code>WORLD_NAME</code>, <code>global.env</code>/<code>.env</code> 상속 및 모든 <code>--universe</code> 형식(ADR-0002와 공유하는 픽스처), 보간 → 거부, compose <code>environment</code> → 충돌 보고가 포함된 <code>env</code>, compose의 <code>${...}</code>, 수동 편집된 compose 이미지/레이블 흡수, 기타 compose 편집 보호; 보고서 문구.</li>
+<li><strong>렌더링</strong>: 바이트 단위 멱등성, spec이 변경되지 않으면 쓰기 없음, 주석 보존, 헤더 해시, 두 편집 감지 테이블, 긴 형식 항목을 유지한 채 정확한 이름으로 include 추가/제거, 재확인 재시도, 로드할 수 없는 <code>servers/compose.yml</code>은 건드리지 않음, <code>atomicWriteFile</code> 실패 시 기존 파일 유지.</li>
+<li><strong>저장소</strong>: 리비전 충돌 + 1회 재시도, 기존 디렉터리에 대한 create 점유, 렌더링/include 실패 시 롤백 후 재시도 성공, 월드 가드(<code>checkProposed</code>의 <code>conflict</code>, 옵션 없는 <code>storage_change</code>).</li>
+<li><strong>호스트 IP</strong>: <code>.env</code> 우선순위 및 공백 제거; 가짜 바이너리를 사용한 <code>ip route get 1</code> → <code>hostname -I</code> → 인터페이스 순서; <code>docker0</code>/<code>br-*</code> 건너뜀.</li>
+<li><strong>Provision 및 API</strong>: 골든 패리티(파싱한 <code>config.env</code>와 compose가 헤더, 명시적 <code>LEVEL</code>, <code>EXTRA_ARGS</code>, playit 호스트를 제외하고 PR 3 픽스처와 동일); 이벤트 순서; <code>--no-start</code>; SSE <code>creating → configuring → starting → completed</code>, 시작 실패 → <code>completed</code> + <code>status: 'created'</code> + <code>warning</code>, 원인을 포함한 <code>error</code>, <code>error</code>가 포함된 이름; avahi argv가 sudoers 줄과 정확히 일치, 비밀번호는 <code>-S -v</code>에만 전달되고 자식 프로세스 환경에는 절대 포함되지 않음.</li>
+<li><strong>제거된 스크립트</strong>: <code>specRepo</code> 없이 생성한 <code>CreateServerUseCase</code>와 <code>ShellAdapter.createServer</code>는 ENOENT가 아닌 "create-server.sh was removed in #675" 메시지로 거부됩니다.</li>
+<li><strong>Writer</strong>: §6의 각 행마다 spec을 거치는 테스트 하나; #670의 할당 테스트는 저장소 기반 쓰기로도 계속 통과합니다.</li>
 </ul>
 <h2 id="결과">결과<a class="headerlink" href="#결과" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>+</strong> 서버마다 정의가 하나이고 compose는 생성물이므로 k8s 작업(#641)은 호출처를 고치지 않고 렌더러를 추가한다.</li>
-<li><strong>+</strong> 호스트명 생성, env 쓰기, YAML 편집이 각각 구현 하나로 줄고 정규식 YAML 편집이 없어진다.</li>
-<li><strong>+</strong> 생성이 실패하면 스스로 정리하고, 실제 진행 상황을 알리며, bash 없이 동작한다.</li>
-<li><strong>+</strong> <code>IServerSpecRepository</code>/<code>ServerSpec</code>의 v2 소비자 코드가 그대로 컴파일된다.</li>
-<li><strong>−</strong> 렌더링된 compose와 <code>servers/compose.yml</code>의 주석은 사라진다.</li>
-<li><strong>−</strong> 스펙 소유 필드가 아닌 compose 수정이 있으면, 되돌리거나 강제로 다시 렌더링할 때까지 compose를 바꾸는 쓰기가 막힌다.</li>
-<li><strong>−</strong> 파생 상태 두 가지(헤더 해시, 리비전)가 정확해야 한다. 수정 감지표가 시험 계약이다.</li>
-<li><strong>−</strong> v3.0.0까지 저장소에 v2 <code>get</code>/<code>save</code>와 <code>load</code>/<code>write</code>가 함께 있다.</li>
+<li><strong>+</strong> 서버마다 정의가 하나입니다. compose 파일은 출력물이 되므로, k8s 작업(#641)은 호출 지점을 수정하는 대신 렌더러를 추가합니다.</li>
+<li><strong>+</strong> 호스트 생성, env 쓰기, YAML 편집이 각각 하나의 구현만 가집니다. 정규식으로 YAML을 편집하지 않습니다.</li>
+<li><strong>+</strong> create가 스스로 정리하고, 실제 진행 상황을 보고하며, bash 없이도 동작합니다.</li>
+<li><strong>+</strong> <code>IServerSpecRepository</code>/<code>ServerSpec</code>의 v2 사용자는 계속 컴파일됩니다.</li>
+<li><strong>−</strong> 렌더링된 compose 파일(헤더에서 설명)과 <code>servers/compose.yml</code>에서 주석이 사라집니다.</li>
+<li><strong>−</strong> spec이 소유한 필드 밖의 compose 편집은 사용자가 되돌리거나 강제로 다시 렌더링할 때까지 해당 서버의 compose 변경 쓰기를 차단합니다.</li>
+<li><strong>−</strong> 두 가지 파생 상태(헤더 해시, 리비전)가 항상 정확해야 하며, 편집 감지 테이블이 테스트 계약입니다.</li>
+<li><strong>−</strong> v3.0.0까지 저장소는 <code>load</code>/<code>write</code>와 함께 v2 <code>get</code>/<code>save</code>를 유지합니다.</li>
 </ul>
 
 
