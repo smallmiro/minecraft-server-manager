@@ -16,16 +16,20 @@ Docker Minecraft Server 관리 플랫폼에 오신 것을 환영합니다. 이 �
 
 ## 아키텍처 개요
 
-![플레이어는 25565 포트의 mc-router를 거쳐 Paper 또는 Vanilla 서버에 접속합니다. 각 서버는 월드를 따로 저장하며 관리자는 mcctl로 서버를 관리합니다.](../assets/images/compose-architecture.png)
+[![mc-router는 플레이어를 Paper 또는 Vanilla로 연결합니다. 호스트의 CLI와 선택 사항인 PM2 서비스가 Docker 컨테이너를 관리합니다.](../assets/images/compose-runtime.png)](../assets/images/compose-runtime.png)
 
-**접속과 라우팅** — 기본 Docker Compose 환경에서 플레이어는 Minecraft Java에 호스트 이름을 입력합니다. 아래 두 주소는 모두 TCP 25565 포트의 `mc-router`로 연결됩니다. 라우터는 요청한 서버만 시작하고, 일정 시간 아무도 접속하지 않으면 서버를 중지할 수 있습니다.
+**단일 호스트의 Docker Compose 구성** · [구성도 크게 보기](../assets/images/compose-runtime.png)
+
+**게임 접속** — 두 호스트 이름은 같은 서버 주소를 가리킵니다. TCP 25565에서 연결을 받는 `mc-router`는 Minecraft 접속 요청에 담긴 호스트 이름을 Docker의 `mc-router.host` 라벨과 대조합니다. 일치하는 컨테이너로 `minecraft-net`을 통해 연결을 전달합니다. 자동 스케일링을 켜면 접속 요청이 들어올 때 해당 서버를 시작하고, 설정한 시간 동안 플레이어가 없으면 중지합니다.
 
 | 플레이어가 입력하는 주소 | 컨테이너 | 게임 서버 |
 |---|---|---|
 | `myserver.192.168.1.100.nip.io:25565` | `mc-myserver` | Paper 1.21.1 |
 | `creative.192.168.1.100.nip.io:25565` | `mc-creative` | Vanilla 1.20.4 |
 
-**서버와 저장소** — 컨테이너마다 별도 월드를 사용합니다. 서버를 중지해도 월드 데이터는 호스트에 남습니다. 점선은 관리자가 `mcctl` CLI나 웹 콘솔로 컨테이너를 관리하는 경로입니다. 플레이어는 라우터를 통해 접속합니다.
+**관리** — 호스트에서 실행하는 `mcctl` CLI는 Docker Compose를 직접 제어합니다. 웹 콘솔을 설치하면 브라우저는 `mcctl-console`의 5000번 포트에 접속하고, 콘솔은 `mcctl-api`의 5001번 포트로 요청을 보냅니다. 두 서비스는 호스트에서 PM2가 실행합니다.
+
+**저장소** — 서버마다 `servers/<name>/data`를 컨테이너의 `/data`에 마운트합니다. 기본 구성에서는 모든 서버가 호스트의 `worlds/`를 `/worlds`에 함께 마운트합니다. 각 서버는 `LEVEL`로 지정한 폴더(`worlds/<LEVEL>`)에 월드를 저장합니다. 컨테이너를 중지해도 파일은 호스트에 남습니다.
 
 ## 주요 기능
 

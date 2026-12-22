@@ -16,16 +16,20 @@ Welcome to Docker Minecraft Server Management Platform. This guide will help you
 
 ## Architecture Overview
 
-![Players connect to mc-router on port 25565. It selects Paper or Vanilla, each with its own world data. Administrators manage the servers with mcctl.](../assets/images/compose-architecture.png)
+[![mc-router routes players to Paper or Vanilla. The CLI and the optional PM2 services manage Docker containers on the host.](../assets/images/compose-runtime.png)](../assets/images/compose-runtime.png)
 
-**Players and routing.** In the default Docker Compose setup, players enter a hostname in Minecraft Java. Both addresses below reach `mc-router` on TCP 25565. It starts the requested server on demand and can stop it after a period of inactivity.
+**Docker Compose on a single host** · [Open the full-size diagram](../assets/images/compose-runtime.png)
+
+**Game traffic.** Both hostnames point to the same host. On TCP 25565, `mc-router` matches the hostname in the Minecraft handshake to the `mc-router.host` Docker label. It forwards the connection to the selected container on `minecraft-net`. With auto-scaling enabled, a connection can wake the server. The router stops it after the configured idle period.
 
 | Address entered by the player | Container | Game server |
 |---|---|---|
 | `myserver.192.168.1.100.nip.io:25565` | `mc-myserver` | Paper 1.21.1 |
 | `creative.192.168.1.100.nip.io:25565` | `mc-creative` | Vanilla 1.20.4 |
 
-**Servers and storage.** Each container uses a separate world. Stopping a server leaves its data on the host. The dotted arrow shows how administrators use the `mcctl` CLI or the web console to manage the containers. Players connect through the router.
+**Management.** The host's `mcctl` CLI controls Docker Compose directly. With the optional web console, the browser connects to `mcctl-console` on port 5000. The console calls `mcctl-api` on port 5001. PM2 runs both services on the host.
+
+**Storage.** Each server mounts its own `servers/<name>/data` at `/data`. By default, all servers mount the same `worlds/` directory at `/worlds`. Each server uses the folder `worlds/<LEVEL>` selected by its `LEVEL` setting. Stopping the container leaves these files on the host.
 
 ## Key Features
 
