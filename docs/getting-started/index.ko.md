@@ -53,7 +53,7 @@ Docker Minecraft Server 관리 플랫폼에 오신 것을 환영합니다. 이 �
 
     **워커 장애 시 복구** — 실제 Pod와 복제본의 배치를 확인하세요. 노드 A에서 게임을 다시 시작하려면 컨트롤 플레인이 정상이어야 하며, 노드 A에 Pod를 배치할 여유 자원이 있고 볼륨을 다시 연결할 수 있어야 합니다. 노드 두 대만으로 고가용성이 보장되지는 않습니다.
 
-소스에서 빌드하는 프리뷰 버전은 [Kubernetes 사전 준비](kubernetes-prerequisites.md)를 확인한 뒤 [클러스터 설치 및 관리](kubernetes.md)를 따라 하세요.
+mcctl 3.6.0 이상에서는 [Kubernetes 사전 준비](kubernetes-prerequisites.md)를 확인한 뒤 [클러스터 설치 및 관리](kubernetes.md)를 따라 하세요.
 
 ## 주요 기능
 
