@@ -94,16 +94,18 @@ jobs:
       - name: Push images
         run: |
           VERSION=${VERSION#v}
+          # GHCR intermittently answers "unknown blob" to parallel layer uploads. Layers already sent are kept.
+          push() { for try in 1 2 3 4 5; do docker push "$1" && return; sleep $((try * 10)); done; return 1; }
           for arch in amd64 arm64; do
             gunzip -c "images-$arch/images.tar.gz" | docker load
             for app in api console; do
               docker tag "mc641/$app:dev" "$REGISTRY/mcctl/$app:$VERSION-$arch"
-              docker push "$REGISTRY/mcctl/$app:$VERSION-$arch"
+              push "$REGISTRY/mcctl/$app:$VERSION-$arch"
             done
           done
+          # Docker manifest lists take no annotations; GITHUB_TOKEN pushes link the packages to this repository.
           for app in api console; do
             docker buildx imagetools create -t "$REGISTRY/mcctl/$app:$VERSION" \
-              --annotation "index:org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
               "$REGISTRY/mcctl/$app:$VERSION-amd64" "$REGISTRY/mcctl/$app:$VERSION-arm64"
           done
       - name: Push chart
