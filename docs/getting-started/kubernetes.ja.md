@@ -7,8 +7,8 @@
 管理者 PC の Bash で以下のコマンドを実行します。mcctl 3.6.0 以降を使用し、同じリリースタグをチェックアウトしてください。`v3.6.0` には[実地検証済み](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)のアプリケーションコードがそのまま含まれています。このシェルの `mcctl` 関数は、ビルドしたばかりの CLI を使用します。このガイドの最後まで、このターミナルは開いたままにしてください。
 
 ```bash
-git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
-cd mcctl-preview
+git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
+cd mcctl-k8s
 git switch --detach v3.6.0
 pnpm install --frozen-lockfile
 pnpm --filter '@minecraft-docker/mcctl...' build

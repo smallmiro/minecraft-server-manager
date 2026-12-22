@@ -53,7 +53,7 @@ Choose either **k3s** or **MicroK8s** for the cluster. In both examples, players
 
     **Recovery after a worker failure.** Check actual Pod and replica placement. To restart the game on node A, the control plane must remain available, node A must have capacity to schedule the Pod, and the volume must be able to reattach. Two nodes alone do not guarantee high availability.
 
-For the source preview, check the [Kubernetes prerequisites](kubernetes-prerequisites.md), then [install and manage mcctl on your cluster](kubernetes.md).
+From mcctl 3.6.0, check the [Kubernetes prerequisites](kubernetes-prerequisites.md), then [install and manage mcctl on your cluster](kubernetes.md).
 
 ## Key Features
 
