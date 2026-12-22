@@ -4,12 +4,12 @@
 
 ## 1. CLI とイメージをまとめてビルドする
 
-管理者 PC の Bash で以下のコマンドを実行します。プレビュー版は[実地検証済みのコミット](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)に固定してください。このシェルの `mcctl` 関数は、ビルドしたばかりの CLI を使用します。このガイドの最後まで、このターミナルは開いたままにしてください。
+管理者 PC の Bash で以下のコマンドを実行します。mcctl 3.6.0 以降を使用し、同じリリースタグをチェックアウトしてください。`v3.6.0` には[実地検証済み](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)のアプリケーションコードがそのまま含まれています。このシェルの `mcctl` 関数は、ビルドしたばかりの CLI を使用します。このガイドの最後まで、このターミナルは開いたままにしてください。
 
 ```bash
 git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-preview
 cd mcctl-preview
-git switch --detach cf0a5ff412ada82139b5fc0b3e0c1f60641ef7eb
+git switch --detach v3.6.0
 pnpm install --frozen-lockfile
 pnpm --filter '@minecraft-docker/mcctl...' build
 export MCCTL_SRC="$PWD"
@@ -17,7 +17,7 @@ mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
 mcctl --version
 ```
 
-このチェックアウトでは `3.5.0` と表示されます。`git rev-parse HEAD` でプレビュー版を確認し、ハッシュを上記のコミットと照合してください。
+このチェックアウトでは `3.6.0` と表示されます。イメージとバージョンが一致していれば、npm でインストールした CLI（`npm install -g @minecraft-docker/mcctl@3.6.0`）も同じように使用できます。
 
 ノードから読み取れるレジストリにサインインし、例のプレフィックスを置き換えます。デフォルトのターゲットは `linux/amd64` です。arm64 の場合は、ビルド前に `export PLATFORM=linux/arm64` を実行してください。ローカルイメージを各ノードに直接インポートする場合は、両方のプッシュを省略してください。
 
@@ -186,7 +186,7 @@ mcctl start alpine
 
 ## テスト済みの構成
 
-[実地テスト](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)では、コミット `cf0a5ff4`、Helm 4.3.3、2 レプリカの Longhorn 1.13.1、L2 モードの MetalLB 0.16.2、mc-router 1.57.4、Minecraft Java 1.21.1 を使用しました。1 台の Windows ホスト上の 2 つの WSL 2 ディストリビューションで、それぞれ独自の Ubuntu 24.04 amd64 カーネルとディスクを持つ QEMU/KVM ゲストを実行しました。TAP インターフェイスで両ゲストをプライベートな Linux ブリッジに接続しました。ワーカーの停止は、その QEMU プロセスのみを終了させることで行いました。テストでは、コントロールプレーンとルーターが稼働したまま、ゲームワーカー 1 台が失われるケースを対象としました。物理ホストの喪失は対象外です。ゲームのプローブでは、プレイヤーアカウントでサインインせずに、MOTD とオンライン認証リクエストを確認しました。
+[実地テスト](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151)では、コミット `cf0a5ff4`（v3.6.0 としてリリースされたアプリケーションコード）、Helm 4.3.3、2 レプリカの Longhorn 1.13.1、L2 モードの MetalLB 0.16.2、mc-router 1.57.4、Minecraft Java 1.21.1 を使用しました。1 台の Windows ホスト上の 2 つの WSL 2 ディストリビューションで、それぞれ独自の Ubuntu 24.04 amd64 カーネルとディスクを持つ QEMU/KVM ゲストを実行しました。TAP インターフェイスで両ゲストをプライベートな Linux ブリッジに接続しました。ワーカーの停止は、その QEMU プロセスのみを終了させることで行いました。テストでは、コントロールプレーンとルーターが稼働したまま、ゲームワーカー 1 台が失われるケースを対象としました。物理ホストの喪失は対象外です。ゲームのプローブでは、プレイヤーアカウントでサインインせずに、MOTD とオンライン認証リクエストを確認しました。
 
 | ディストリビューション | 設定と名前空間 | 検証記録 |
 |---|---|---|
