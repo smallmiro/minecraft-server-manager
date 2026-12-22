@@ -181,6 +181,22 @@ class RealSite(unittest.TestCase):
             self.assertNotIn('<header class="ml-header">', embedded)
             self.assertIn('<div class="top ml-project-nav">', embedded)
 
+    def test_definition_matches_across_search_and_ai_sources(self):
+        def plain(text):
+            return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>|`", "", text))).strip()
+        with open(os.path.join(self.out, "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        with open(os.path.join(self.out, "llms.txt"), encoding="utf-8") as f:
+            guide = plain(f.read())
+        graph = json.loads(re.search(r'application/ld\+json">(.*?)</script>', page, re.S)[1])["@graph"]
+        faq = next(node for node in graph if node["@type"] == "FAQPage")["mainEntity"]
+        answers = {q["name"]: q["acceptedAnswer"]["text"] for q in faq}
+        body = plain(page.partition("</head>")[2])
+        for name in ("What is Minecraft Server Manager (mcctl)?", "Can I run it on Kubernetes?",
+                     "Can friends outside my home network join without port forwarding?"):
+            self.assertIn(plain(answers[name]), body)
+            self.assertIn(plain(answers[name]), guide)
+
     def test_mcctl_keyword(self):
         for rel in ("index.html", "ko/index.html", "ja/index.html"):
             p = self.read(rel)
