@@ -12,7 +12,7 @@ mcctl config myserver
 
 # 설정 변경
 mcctl config myserver MEMORY 8G
-mcctl config myserver MOTD "환영합니다!"
+mcctl config myserver MOTD "Welcome!"
 mcctl config myserver MAX_PLAYERS 50
 
 # 일반적인 설정을 위한 단축 옵션
@@ -95,7 +95,7 @@ mcctl config myserver --command-block # 커맨드 블록 활성화
 |------|------|--------|-------|
 | `TAILSCALE_AUTH_KEY` | 사이드카의 첫 로그인에 쓰는 auth key(`tskey-...`). `tailscale/state`에 노드 ID가 생기기 전까지만 setup에 필요합니다. 시크릿입니다 | - | `mcctl tailscale setup`, `mcctl init --tailscale-key` |
 | `TAILSCALE_HOSTNAME` | 사이드카의 tailnet 이름(소문자 DNS 레이블 하나). MagicDNS 이름은 `<name>.<tailnet>.ts.net`입니다 | `mcctl` | `mcctl tailscale setup --hostname` |
-| `TAILSCALE_CONSOLE_URL` | tailnet에서 콘솔의 `https://<MagicDNS 이름>`. 콘솔은 정확히 이 origin의 로그인을 허용합니다 | - | `setup`, `start`가 기록 |
+| `TAILSCALE_CONSOLE_URL` | tailnet에서 콘솔의 `https://<MagicDNS name>`. 콘솔은 정확히 이 origin의 로그인을 허용합니다 | - | `setup`, `start`가 기록 |
 | `TAILSCALE_IPV4` | `minecraft-net`에서 사이드카의 고정 주소. 네트워크 서브넷의 마지막 사용 가능 주소입니다(`172.28.0.0/16`이면 `172.28.255.254`). 값이 없으면 compose 서비스는 `172.28.255.254`를 사용합니다 | - | `setup`이 기록 |
 | `ROUTER_RECEIVE_PROXY_PROTOCOL` | mc-router가 PROXY protocol 헤더를 읽도록 합니다(라우터의 `RECEIVE_PROXY_PROTOCOL`) | `false` | `setup`이 기록 |
 | `ROUTER_TRUSTED_PROXIES` | mc-router가 PROXY 헤더를 받아들이는 주소(라우터의 `TRUSTED_PROXIES`). `<TAILSCALE_IPV4>/32`로, 사이드카만 신뢰하며 서브넷 전체는 신뢰하지 않습니다 | 빈 값 | `setup`이 기록 |
@@ -152,7 +152,7 @@ mcctl-api는 시작할 때 `.env`에서 이 키들을 읽습니다. 변경은 `m
 
 **읽기 전용 키:** `TAILSCALE_CONSOLE_URL`(`mcctl tailscale setup`과 `start`가 기록), `TAILSCALE_IPV4`(`setup`이 기록하며 `start`는 읽기만 함), `ROUTER_RECEIVE_PROXY_PROTOCOL`, `ROUTER_TRUSTED_PROXIES` (`setup`이 기록. 스코프 `router`: mc-router를 재생성할 때 적용), `MINECRAFT_NETWORK` (`mcctl init`이 이 이름의 네트워크를 만듭니다. 이름을 바꾸려면 `mcctl down`, `docker network create <name>`, `.env` 수정, `mcctl up` 순서로 진행), `MINECRAFT_SUBNET` (`mcctl init`이 네트워크를 만들 때만 사용하며, 이미 있는 네트워크는 서브넷을 유지), `COMPOSE_PROJECT_NAME` (변경하면 기존 컨테이너와 네트워크가 고아가 되므로 CLI 전용).
 
-**Runtime-managed (PM2):** `AUTH_MODE`(api)는 `ecosystem.config.cjs`에서 옵니다. 변경하려면 `mcctl console init`을 다시 실행하세요. 이전 버전에서 생성된 ecosystem 파일은 `BETTER_AUTH_SECRET`, `BETTER_AUTH_BASE_URL`도 주입하지만 ecosystem에 정의돼 있는 동안은 ecosystem 값이 `.env`보다 우선하고 Platform Settings에는 읽기 전용으로 표시됩니다. `mcctl upgrade`를 실행하면 두 키가 `.env`로 옮겨지고(시크릿은 그대로라 세션 유지, 백업 `ecosystem.config.cjs.bak-<타임스탬프>` 생성), 이후 `mcctl console service restart --console`로 적용합니다.
+**Runtime-managed (PM2):** `AUTH_MODE`(api)는 `ecosystem.config.cjs`에서 옵니다. 변경하려면 `mcctl console init`을 다시 실행하세요. 이전 버전에서 생성된 ecosystem 파일은 `BETTER_AUTH_SECRET`, `BETTER_AUTH_BASE_URL`도 주입하지만 ecosystem에 정의돼 있는 동안은 ecosystem 값이 `.env`보다 우선하고 Platform Settings에는 읽기 전용으로 표시됩니다. `mcctl upgrade`를 실행하면 두 키가 `.env`로 옮겨지고(시크릿은 그대로라 세션 유지, 백업 `ecosystem.config.cjs.bak-<timestamp>` 생성), 이후 `mcctl console service restart --console`로 적용합니다.
 
 
 **Legacy:** `API_ACCESS_MODE`, `BETTER_AUTH_TRUSTED_ORIGINS`, `BETTER_AUTH_URL`, `MCCTL_API_IMAGE`, `MCCTL_CONSOLE_IMAGE`, `MCCTL_CONSOLE_PORT`, `MCCTL_CORS_ORIGIN`, `MCCTL_JWT_EXPIRY`, `MCCTL_JWT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `DEFAULT_MEMORY`, `DEFAULT_VERSION`. `DEFAULT_MEMORY`와 `DEFAULT_VERSION`은 어떤 생성 경로도 읽지 않습니다.
@@ -414,7 +414,7 @@ mcctl router start
 mcctl create survival -t PAPER -v 1.21.1
 
 # 설정
-mcctl config survival MOTD "서바이벌 서버 - 행운을 빕니다!"
+mcctl config survival MOTD "Survival Server - Good luck!"
 mcctl config survival DIFFICULTY hard
 mcctl config survival MODE survival
 mcctl config survival MAX_PLAYERS 30
@@ -433,7 +433,7 @@ mcctl stop survival && mcctl start survival
 mcctl create creative -t VANILLA -v 1.21.1
 
 # 설정
-mcctl config creative MOTD "크리에이티브 모드 - 자유롭게 건축하세요!"
+mcctl config creative MOTD "Creative Mode - Build freely!"
 mcctl config creative DIFFICULTY peaceful
 mcctl config creative MODE creative
 mcctl config creative MAX_PLAYERS 20
@@ -451,7 +451,7 @@ mcctl stop creative && mcctl start creative
 mcctl create modded -t FORGE -v 1.20.4
 
 # 설정
-mcctl config modded MOTD "모드 서버 - 향상된 경험"
+mcctl config modded MOTD "Modded Server - Enhanced Experience"
 mcctl config modded DIFFICULTY normal
 mcctl config modded MODE survival
 mcctl config modded MEMORY 8G
@@ -471,7 +471,7 @@ mcctl stop modded && mcctl start modded
 mcctl create fabric -t FABRIC -v 1.21.1
 
 # 설정
-mcctl config fabric MOTD "Fabric 서버 - 성능 모드"
+mcctl config fabric MOTD "Fabric Server - Performance Mods"
 mcctl config fabric DIFFICULTY normal
 mcctl config fabric MODE survival
 mcctl config fabric MEMORY 6G
@@ -495,7 +495,7 @@ mcctl stop fabric && mcctl start fabric
 HOST_IP=192.168.1.100
 
 # config.env
-MOTD=${HOST_IP}를 통해 접속하세요
+MOTD=Connect via ${HOST_IP}
 ```
 
 이 방식은 손으로 쓴 줄에서만 동작합니다. `mcctl config`, 웹 콘솔, `server.yaml`로 설정한 값은 작은따옴표로 감싸 쓰므로 `${...}`가 그대로 남습니다. `TYPE`, `VERSION`, `MEMORY`, `LEVEL`, `PLAYIT_DOMAIN`, `EXTRA_ARGS`나 서버 이미지에는 `${...}`를 쓰지 마세요. mcctl이 그런 값을 `server.yaml`로 가져올 수 없습니다.

@@ -16,26 +16,16 @@ Welcome to Docker Minecraft Server Management Platform. This guide will help you
 
 ## Architecture Overview
 
-```mermaid
-flowchart TB
-    subgraph clients["Minecraft Clients"]
-        C1["myserver.192.168.1.100.nip.io:25565"]
-        C2["creative.192.168.1.100.nip.io:25565"]
-    end
+![Players connect to mc-router on port 25565. It selects Paper or Vanilla, each with its own world data. Administrators manage the servers with mcctl.](../assets/images/compose-architecture.png)
 
-    subgraph router["mc-router (:25565)"]
-        R["Hostname-based routing + Auto-scaling"]
-    end
+**Players and routing.** In the default Docker Compose setup, players enter a hostname in Minecraft Java. Both addresses below reach `mc-router` on TCP 25565. It starts the requested server on demand and can stop it after a period of inactivity.
 
-    subgraph servers["Minecraft Servers"]
-        S1["mc-myserver<br/>(Paper 1.21.1)"]
-        S2["mc-creative<br/>(Vanilla 1.20.4)"]
-    end
+| Address entered by the player | Container | Game server |
+|---|---|---|
+| `myserver.192.168.1.100.nip.io:25565` | `mc-myserver` | Paper 1.21.1 |
+| `creative.192.168.1.100.nip.io:25565` | `mc-creative` | Vanilla 1.20.4 |
 
-    clients --> router
-    router --> S1
-    router --> S2
-```
+**Servers and storage.** Each container uses a separate world. Stopping a server leaves its data on the host. The dotted arrow shows how administrators use the `mcctl` CLI or the web console to manage the containers. Players connect through the router.
 
 ## Key Features
 

@@ -139,7 +139,7 @@ mcctl backup push
 ```bash
 mcctl create myserver -t PAPER -v 1.21.1
 mcctl world assign survival myserver
-mcctl backup push -m "업그레이드 전"
+mcctl backup push -m "Before upgrade"
 ```
 
 ## 전역 옵션

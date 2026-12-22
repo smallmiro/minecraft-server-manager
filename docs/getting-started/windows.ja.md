@@ -173,7 +173,7 @@ Windows ホストの LAN アドレスが `192.168.1.42`、サーバー名が `su
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tailscale.ps1 -Action status
     ```
 
-別のネットワーク上の許可された tailnet 端末から、表示された HTTPS ダッシュボード URL を開き、ダッシュボードのアカウントでサインインします。Minecraft Java Edition では `<サーバー名>.<tailnet-IPv4>.nip.io:25565` を使います。たとえばサイドカーのアドレスが `100.64.0.5` なら、`survival.100.64.0.5.nip.io:25565` です。Windows の再起動後にサービスを起動し、保存されたノードが同じ ID で再接続することを確認します。 [mcctl の Tailscale サイドカー](../advanced/networking.md#tailscale-sidecar-recommended)
+別のネットワーク上の許可された tailnet 端末から、表示された HTTPS ダッシュボード URL を開き、ダッシュボードのアカウントでサインインします。Minecraft Java Edition では `<server>.<tailnet-IPv4>.nip.io:25565` を使います。たとえばサイドカーのアドレスが `100.64.0.5` なら、`survival.100.64.0.5.nip.io:25565` です。Windows の再起動後にサービスを起動し、保存されたノードが同じ ID で再接続することを確認します。 [mcctl の Tailscale サイドカー](../advanced/networking.md#tailscale-sidecar-recommended)
 
 ## エラーから復旧する {#recovery}
 

@@ -813,7 +813,7 @@ mcctl console service enable
 
 두 단계를 실행합니다.
 
-1. `sudo env PATH=<mcctl을 실행 중인 Node.js의 디렉터리>:$PATH pm2 startup -u <user> --hp <home>`으로 PM2를 systemd(Linux) 또는 launchd(macOS)에 등록합니다. 터미널이 없으면 `sudo -n`으로 실행하므로 비밀번호를 기다리지 않고 실패합니다. root이면 `sudo` 없이 실행합니다.
+1. `sudo env PATH=<directory of the Node.js running mcctl>:$PATH pm2 startup -u <user> --hp <home>`으로 PM2를 systemd(Linux) 또는 launchd(macOS)에 등록합니다. 터미널이 없으면 `sudo -n`으로 실행하므로 비밀번호를 기다리지 않고 실패합니다. root이면 `sudo` 없이 실행합니다.
 2. `pm2 save`로 현재 프로세스 목록을 저장합니다. `mcctl console service start`도 목록을 저장하므로, 시작해 둔 서비스는 재부팅 후 복구됩니다.
 
 단계가 실패하면 직접 실행할 한 줄을 출력하고 종료 코드 1로 끝납니다. PM2가 `PATH`에 있어야 하며, 없으면 설치 안내를 출력하고 종료 코드 1로 끝납니다. `PM2_HOME`은 디렉터리 이름이 `.pm2`일 때만 지원합니다.

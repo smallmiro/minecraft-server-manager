@@ -96,8 +96,8 @@ mcctl backup push
 #### CLI 모드
 
 ```bash
-mcctl backup push -m "서버 업그레이드 전"
-mcctl backup push -m "주간 백업"
+mcctl backup push -m "Before server upgrade"
+mcctl backup push -m "Weekly backup"
 ```
 
 ### 백업 히스토리 보기
@@ -144,8 +144,8 @@ mcctl backup restore abc1234 --force  # 묻지 않습니다(스크립트용)
 - **먼저 모든 서버를 중지하세요.** 실행 중인 서버가 하나라도 있거나 Docker 상태를 조회할 수 없으면 복원을 거부합니다.
 - 결과는 백업 커밋과 정확히 같습니다. 그 커밋 이후에 생긴 파일은 섞이지 않고 제거됩니다.
 - `worlds/.locks`는 건드리지 않습니다.
-- 서버 내부 월드(`servers/<이름>/data/<LEVEL>`)는 커밋에 있는 서버만 복원합니다. 서버의 현재 `LEVEL`이 커밋의 월드와 다르면 거부합니다(`restore_conflict`).
-- 교체된 데이터는 `~/minecraft-servers/backups/restore-previous/<시각>/`에 남습니다. 최근 3개만 두고, 복원이 성공하면 더 오래된 것은 지웁니다.
+- 서버 내부 월드(`servers/<name>/data/<LEVEL>`)는 커밋에 있는 서버만 복원합니다. 서버의 현재 `LEVEL`이 커밋의 월드와 다르면 거부합니다(`restore_conflict`).
+- 교체된 데이터는 `~/minecraft-servers/backups/restore-previous/<timestamp>/`에 남습니다. 최근 3개만 두고, 복원이 성공하면 더 오래된 것은 지웁니다.
 
 !!! warning "복원 중 자동 기동"
     mc-router는 플레이어가 접속하면 서버를 띄울 수 있습니다. 복원은 실행 중인 서버를 두 번 확인하지만, 마지막 확인 뒤 복원이 끝나기 전에 서버가 뜨는 것까지는 막지 못합니다. 복원하기 전에 `mc-router`를 멈추거나 아무도 접속하지 않게 하세요.
@@ -153,7 +153,7 @@ mcctl backup restore abc1234 --force  # 묻지 않습니다(스크립트용)
 !!! danger "데이터 덮어쓰기 경고"
     복원은 현재 월드 데이터를 교체합니다. 먼저 백업하는 것을 고려하세요:
     ```bash
-    mcctl backup push -m "복원 전 백업"
+    mcctl backup push -m "Backup before restore"
     mcctl backup restore abc1234
     ```
 
@@ -190,7 +190,7 @@ mcctl-api 없이 쓰려면 일반 cron 작업을 사용합니다:
 ## 백업되는 내용
 
 - `worlds/` 디렉터리 전체(`worlds/.locks` 제외)
-- 서버 내부 월드: 월드가 `worlds/`에 없는 서버의 `servers/<이름>/data/<LEVEL>`(있으면 `<LEVEL>_nether`, `<LEVEL>_the_end` 포함)
+- 서버 내부 월드: 월드가 `worlds/`에 없는 서버의 `servers/<name>/data/<LEVEL>`(있으면 `<LEVEL>_nether`, `<LEVEL>_the_end` 포함)
 
 실행 중인 서버는 복사 전에 디스크에 기록합니다. 순서는 `save-off` → `save-all flush` → 복사 → `save-on`이고, 백업이 실패해도 `save-on`은 보냅니다. 실행 중인 서버가 RCON에 응답하지 않으면, 쓰는 중인 월드를 복사하지 않고 백업을 실패로 끝냅니다.
 
@@ -218,7 +218,7 @@ mcctl-api 없이 쓰려면 일반 cron 작업을 사용합니다:
 mcctl backup push --allow-missing
 ```
 
-웹 콘솔에서는 백업 대화상자에서 **Remove worlds I deleted on purpose**를 체크합니다. 예약 백업은 이 옵션을 쓰지 않고, 실패 메시지에 이 명령을 남깁니다. `servers/<이름>/` 디렉터리 전체를 지운 경우는 의도한 삭제로 봅니다.
+웹 콘솔에서는 백업 대화상자에서 **Remove worlds I deleted on purpose**를 체크합니다. 예약 백업은 이 옵션을 쓰지 않고, 실패 메시지에 이 명령을 남깁니다. `servers/<name>/` 디렉터리 전체를 지운 경우는 의도한 삭제로 봅니다.
 
 ---
 
@@ -317,7 +317,7 @@ Error: A restore did not finish; recover manually from .../backups/restore-previ
 
 복원이 실패했고 되돌리기도 끝까지 하지 못한 상태입니다. 복구하기 전까지 이후의 push와 복원은 모두 막힙니다:
 
-1. `backups/restore-previous/<시각>/INCOMPLETE`를 엽니다. 대상마다 실제 경로(`live`)와 이전 데이터를 둔 곳(`previous`)이 적혀 있습니다.
+1. `backups/restore-previous/<timestamp>/INCOMPLETE`를 엽니다. 대상마다 실제 경로(`live`)와 이전 데이터를 둔 곳(`previous`)이 적혀 있습니다.
 2. 대상마다 `live`가 없거나 잘못되었으면 `previous`를 `live`로 되돌립니다. 복원이 이미 옮겨 넣은 데이터는 `.new/` 아래에 있습니다.
 3. `INCOMPLETE` 파일을 지웁니다.
 
@@ -326,15 +326,15 @@ Error: A restore did not finish; recover manually from .../backups/restore-previ
 `unsupported_layout`은 다음 중 하나입니다:
 
 - 월드 안에 심볼릭 링크가 있습니다(심볼릭 링크는 백업·복원하지 않습니다).
-- `worlds/`, `servers/<이름>/`, `backups/`가 서로 다른 파일시스템에 있습니다(복원은 디렉터리를 옮기므로 같은 파일시스템이어야 합니다).
+- `worlds/`, `servers/<name>/`, `backups/`가 서로 다른 파일시스템에 있습니다(복원은 디렉터리를 옮기므로 같은 파일시스템이어야 합니다).
 
-### 예전 `worlds.bak.<시각>` 디렉터리
+### 예전 `worlds.bak.<timestamp>` 디렉터리
 
-이전 버전은 복원할 때마다 `worlds/` 옆에 `worlds.bak.<시각>` 사본을 남겼습니다. 이제는 만들지 않습니다. 필요 없으면 직접 지우세요:
+이전 버전은 복원할 때마다 `worlds/` 옆에 `worlds.bak.<timestamp>` 사본을 남겼습니다. 이제는 만들지 않습니다. 필요 없으면 직접 지우세요:
 
 ```bash
 ls -d ~/minecraft-servers/worlds.bak.*
-rm -rf ~/minecraft-servers/worlds.bak.<시각>
+rm -rf ~/minecraft-servers/worlds.bak.<timestamp>
 ```
 
 ### 대용량 파일 오류
@@ -351,7 +351,7 @@ git lfs install
 git lfs track "*.dat"
 git lfs track "*.mca"
 git add .gitattributes
-git commit -m "Git LFS 활성화"
+git commit -m "Enable Git LFS"
 ```
 
 ---

@@ -479,7 +479,7 @@ mcctl config myserver ONLINE_MODE true
 
 ```bash
 # ~/minecraft-servers/.env에서
-RCON_PASSWORD=매우-안전한-랜덤-비밀번호
+RCON_PASSWORD=a-very-secure-random-password
 ```
 
 ### 서버 활동 모니터링

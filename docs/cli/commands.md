@@ -1667,6 +1667,7 @@ mcctl world release [world] [options]
 
 | Option | Description |
 |--------|-------------|
+| `--force` | Accepted but ignored. Stop the server before releasing its world. |
 
 **Examples:**
 

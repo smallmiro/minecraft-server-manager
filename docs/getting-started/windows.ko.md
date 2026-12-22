@@ -173,7 +173,7 @@ Windows 호스트 주소가 `192.168.1.42`, 서버 이름이 `survival`이라면
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tailscale.ps1 -Action status
     ```
 
-다른 네트워크에 있는 허용된 tailnet 기기에서 표시된 HTTPS 대시보드 URL을 열고 대시보드 계정으로 로그인하세요. Minecraft Java에서는 `<서버명>.<tailnet-IPv4>.nip.io:25565`로 접속하세요. 예를 들어 사이드카 주소가 `100.64.0.5`라면 `survival.100.64.0.5.nip.io:25565`입니다. Windows를 재부팅한 뒤 설치된 서비스를 다시 시작해 저장된 노드가 같은 ID로 연결되는지 확인하세요. [mcctl Tailscale 사이드카](../advanced/networking.md#tailscale-사이드카-권장)
+다른 네트워크에 있는 허용된 tailnet 기기에서 표시된 HTTPS 대시보드 URL을 열고 대시보드 계정으로 로그인하세요. Minecraft Java에서는 `<server>.<tailnet-IPv4>.nip.io:25565`로 접속하세요. 예를 들어 사이드카 주소가 `100.64.0.5`라면 `survival.100.64.0.5.nip.io:25565`입니다. Windows를 재부팅한 뒤 설치된 서비스를 다시 시작해 저장된 노드가 같은 ID로 연결되는지 확인하세요. [mcctl Tailscale 사이드카](../advanced/networking.md#tailscale-사이드카-권장)
 
 ## 실패 복구 {#recovery}
 

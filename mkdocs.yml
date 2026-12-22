@@ -91,12 +91,61 @@ plugins:
             Agent Collaboration: 에이전트 협업
             RCON Protocol: RCON 프로토콜
             Architecture Decisions: 아키텍처 결정
+            "ADR-0001: Container Runtime Ports": "ADR-0001 · 컨테이너 런타임 포트"
+            "ADR-0002: World-Server Assignment": "ADR-0002 · 월드와 서버 배정"
+            "ADR-0003: Server Spec": "ADR-0003 · 서버 명세"
+            "ADR-0004: Kubernetes runtime": "ADR-0004 · Kubernetes 런타임"
         - locale: ja
           name: 日本語
           build: true
           nav_translations:
             Get Started: はじめに
+            Home: ホーム
+            Overview: 概要
+            Installation: インストール
             Windows setup: Windows のセットアップ
+            Quick Start: クイックスタート
+            Kubernetes prerequisites (k3s, MicroK8s): Kubernetes の事前準備（k3s、MicroK8s）
+            Install and manage on Kubernetes: Kubernetes への導入と管理
+            Guides: ガイド
+            Servers: サーバー
+            Start & Stop: 起動と停止
+            Server Types: サーバーの種類
+            Configuration: 設定
+            Mods & Plugins: MOD とプラグイン
+            Direct Download: 直接ダウンロード
+            Modpacks: MOD パック
+            Web Console: Web コンソール
+            Setup Guide: セットアップガイド
+            Using the Console: コンソールの使い方
+            Audit Logs: 監査ログ
+            Networking: ネットワーク
+            Connecting to Servers: サーバーへの接続
+            External Access (playit.gg): 外部からの接続（playit.gg）
+            Operations: 運用
+            Backup: バックアップ
+            Upgrade Runbook: アップグレード手順
+            Troubleshooting: トラブルシューティング
+            Reference: リファレンス
+            CLI: CLI
+            Commands: コマンド
+            Console Commands: コンソールコマンド
+            Audit Log: 監査ログ
+            RCON Commands: RCON コマンド
+            REST API: REST API
+            Endpoints: エンドポイント
+            Environment Variables: 環境変数
+            Server Definition (server.yaml): サーバー定義（server.yaml）
+            Development: 開発
+            Git Workflow: Git ワークフロー
+            CLI Architecture: CLI のアーキテクチャ
+            Agent Collaboration: エージェントの連携
+            RCON Protocol: RCON プロトコル
+            Architecture Decisions: アーキテクチャ決定記録
+            "ADR-0001: Container Runtime Ports": "ADR-0001 · コンテナランタイムのポート"
+            "ADR-0002: World-Server Assignment": "ADR-0002 · ワールドとサーバーの割り当て"
+            "ADR-0003: Server Spec": "ADR-0003 · サーバー仕様"
+            "ADR-0004: Kubernetes runtime": "ADR-0004 · Kubernetes ランタイム"
 
 markdown_extensions:
   - pymdownx.highlight:
@@ -183,13 +232,13 @@ nav:
 extra:
   alternate:
     - name: English
-      link: /en/
+      link: ./
       lang: en
     - name: 한국어
-      link: /ko/
+      link: ko/
       lang: ko
     - name: 日本語
-      link: /ja/
+      link: ja/
       lang: ja
   social:
     - icon: material/robot-outline

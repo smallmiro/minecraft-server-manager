@@ -73,19 +73,9 @@ mcctl status
 
 ## 아키텍처
 
-```mermaid
-flowchart TB
-    subgraph router["mc-router (:25565)"]
-        direction LR
-        R[호스트네임 라우팅]
-    end
+![플레이어는 25565 포트의 mc-router를 거쳐 Paper 또는 Vanilla 서버에 접속합니다. 각 서버는 월드를 따로 저장하며 관리자는 mcctl로 서버를 관리합니다.](assets/images/compose-architecture.png)
 
-    C1[server1.local] --> router
-    C2[server2.local] --> router
-
-    router --> S1[mc-server1]
-    router --> S2[mc-server2]
-```
+Docker Compose에서는 `server1.local`과 `server2.local`이 25565 포트를 함께 씁니다. 라우터는 호스트 이름을 보고 접속할 서버를 고릅니다. 관리자는 플레이어의 접속과 별개로 CLI와 웹 콘솔에서 서버를 관리합니다. [계층별 동작 방식 보기](getting-started/index.md)
 
 ## 문서
 
