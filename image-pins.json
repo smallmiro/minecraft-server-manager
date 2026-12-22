@@ -1,6 +1,6 @@
 {
-  "release": "3.5.0",
-  "checkedAt": "2026-12-21",
+  "release": "3.6.0",
+  "checkedAt": "2026-12-22",
   "images": [
     {
       "image": "eclipse-temurin:25-jre",
@@ -57,7 +57,7 @@
     },
     {
       "image": "itzg/minecraft-server:java25",
-      "digest": "sha256:e44d2a0cf87c724118efbe88ef4cd167104fc0c216b95942f1bd83ff06b6c529",
+      "digest": "sha256:449633450b38c64262a1717193a6c7b7ff45902c6d4caed22032f8f325de8242",
       "platforms": [
         "linux/amd64",
         "linux/arm64",
