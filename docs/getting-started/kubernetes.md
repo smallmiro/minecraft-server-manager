@@ -2,35 +2,25 @@
 
 Start with the [k3s and MicroK8s prerequisites and architecture](kubernetes-prerequisites.md). This walkthrough deploys mcctl from the administrator PC, creates a server named `survival` and manages it from the CLI and web console. Docker Compose remains the default runtime.
 
-## 1. Build the CLI and images together
+## 1. Install the CLI and download the installer
 
-Run these commands in Bash on the administrator PC. Use mcctl 3.6.0 or later and check out the matching release tag. `v3.6.0` contains the [field-tested](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) application code. The `mcctl` function in this shell selects the CLI you just built. Keep this terminal open for the rest of the guide.
+Run these commands in Bash on the administrator PC. From mcctl 3.6.2, each release publishes the API and console images for amd64 and arm64 and the Helm chart on GitHub Container Registry. Install the CLI from npm and download the installer scripts for the same version. The chart pins the images to its own version, so keep the CLI and the chart on one version. Keep this terminal open for the rest of the guide.
 
 ```bash
-git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
-cd mcctl-k8s
-git switch --detach v3.6.0
-pnpm install --frozen-lockfile
-pnpm --filter '@minecraft-docker/mcctl...' build
-export MCCTL_SRC="$PWD"
-mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
+export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
+install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"
+for f in install.py check_access.py stage.py; do
+  curl -fsSLO "https://raw.githubusercontent.com/smallmiro/minecraft-server-manager/v$MCCTL_VERSION/deploy/kubernetes/$f"
+done
 ```
 
-This checkout reports `3.6.0`. The CLI from npm (`npm install -g @minecraft-docker/mcctl@3.6.0`) works the same way when its version matches the images.
-
-Sign in to a registry the nodes can read and replace the example prefix. The default target is `linux/amd64`. For arm64, run `export PLATFORM=linux/arm64` before building. Skip both pushes if you import the local images directly on every node.
-
-```bash
-export PREFIX=registry.example.org/mcctl TAG=lab1
-bash deploy/kubernetes/images/build.sh
-docker push "$PREFIX/api:$TAG"
-docker push "$PREFIX/console:$TAG"
-```
+The nodes pull `ghcr.io/smallmiro/mcctl/api` and `ghcr.io/smallmiro/mcctl/console` without credentials. For a private registry or an offline cluster, build the images from the release tag with `deploy/kubernetes/images/build.sh`, push them to your registry and set `images.api` and `images.console` in `site.yaml`. mcctl 3.6.0 and 3.6.1 published no images or chart. For those versions, check out the release tag, build the images and run `install.py` from `deploy/kubernetes`.
 
 ## 2. Prepare namespaces and credentials
 
-Prepare a private directory outside the repository and set `KEYDIR` to its path. Write a random API key and a separate random auth secret (at least 32 bytes each) as single-line files without a trailing newline. Name the files `api-key`, `auth-secret`, `email` and `password`. Supply the administrator email and a strong password with 8–128 characters including uppercase, lowercase and a digit. Keep the two API key copies identical. Keep the auth secret stable across upgrades.
+Prepare a private directory outside `$MCCTL_DIR` and set `KEYDIR` to its path. Write a random API key and a separate random auth secret (at least 32 bytes each) as single-line files without a trailing newline. Name the files `api-key`, `auth-secret`, `email` and `password`. Supply the administrator email and a strong password with 8–128 characters including uppercase, lowercase and a digit. Keep the two API key copies identical. Keep the auth secret stable across upgrades.
 
 ```bash
 export KEYDIR="$HOME/.config/mcctl-lab"  # Directory containing the four files
@@ -49,16 +39,13 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 
 ## 3. Deploy and verify permissions
 
-Use a new tag for each build or pin the image digests. Set `router.address` to the reserved MetalLB address.
+Set `router.address` to the reserved MetalLB address.
 
-Save the following in `deploy/kubernetes/site.yaml`. Replace the example domain with the domain you configured in DNS. Keep secrets out of Helm values. The default ClusterIP management services require a private connection. For external HTTPS, set `management.ingress` to true, configure two HTTPS origins, DNS, an Ingress controller and the corresponding TLS secrets in each namespace.
+Save the following in `$MCCTL_DIR/site.yaml`. Replace the example domain with the domain you configured in DNS. Keep secrets out of Helm values. The default ClusterIP management services require a private connection. For external HTTPS, set `management.ingress` to true, configure two HTTPS origins, DNS, an Ingress controller and the corresponding TLS secrets in each namespace.
 
 ```yaml
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
 storage: {className: longhorn, worldSize: 10Gi}
-images:
-  console: registry.example.org/mcctl/console:lab1
-  api: registry.example.org/mcctl/api:lab1
 router: {address: 192.0.2.12, domain: games.example.org}
 management:
   ingress: false
@@ -67,9 +54,9 @@ management:
 ```
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
-python3 -B install.py --context "$CTX" -f site.yaml
-python3 -B install.py --context "$CTX" -f site.yaml --apply
+cd "$MCCTL_DIR"
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 kubectl --context "$CTX" -n "$NS_CONTROL" get deploy,svc,pvc
@@ -94,7 +81,7 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" port-forward svc/mcctl-console 5000:50
 Open `http://127.0.0.1:5000/login`. The BFF uses `http://mcctl-api.mc-control:5001` internally. The external CLI uses its own origin and key.
 
 ```bash
-# Return to the original shell where you built the CLI
+# Return to the original shell from step 1
 export MCCTL_RUNTIME=kubernetes MCCTL_API_URL=http://127.0.0.1:5001
 export MCCTL_API_KEY="$(cat "$KEYDIR/api-key")"
 mcctl audit list --json
@@ -127,7 +114,7 @@ LAN, Tailscale and playit end at `mc-router:25565`. Each server has a DNS name u
 
 ## Upgrade and recover
 
-Rerun the same install command and values after changing the image digests. Keep the context, release name and namespaces stable. Recreate strategy keeps a single SQLite writer. After the first successful login, the bootstrap Secret can be removed. Use `--initialized` on subsequent runs with the existing console database. Verify login, permissions, server status and the original PVC UIDs. Inspect Pod events and bootstrap logs if readiness fails. A pending LoadBalancer needs a matching pool. Inspect CSI events for stuck attachments before retrying.
+To upgrade, set `MCCTL_VERSION` to the new release, install the CLI and download the scripts again as in step 1, then rerun the install command with the same values. Keep the context, release name and namespaces stable. Recreate strategy keeps a single SQLite writer. After the first successful login, the bootstrap Secret can be removed. Use `--initialized` on subsequent runs with the existing console database. Verify login, permissions, server status and the original PVC UIDs. Inspect Pod events and bootstrap logs if readiness fails. A pending LoadBalancer needs a matching pool. Inspect CSI events for stuck attachments before retrying.
 
 Use `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"` and roll back to a compatible revision after checking database compatibility. Stop the game servers and disconnect optional agents before `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`. The chart retains state and identity claims. Game resources are created by the API and remain in the server namespace. Keep all three namespaces, Secrets and retained PVCs for reinstall. Deleting a namespace destroys its claims. Back up the data separately before removal.
 
@@ -144,7 +131,7 @@ A management API 503 can leave a deletion partially complete. Block new starts a
 3. An operator runs the staging command on the machine holding the copy. It requires tar and kubectl with permission to create a fresh PVC and a temporary Pod, exec into that Pod and delete it. Staging uploads the entire prepared servers and worlds directories. It publishes the claim as a read-only migration source after the transfer Pod exits. The external CLI uses only the authenticated API. Size the source and destination claims for the data.
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
+cd "$MCCTL_DIR"
 python3 stage.py --context "$CTX" --servers "$NS_SERVERS" \
   --claim compose-copy --size 10Gi /private/offline-copy
 mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1

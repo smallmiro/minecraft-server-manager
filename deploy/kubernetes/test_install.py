@@ -1,4 +1,6 @@
 import unittest
+from unittest import mock
+
 import install
 
 
@@ -24,3 +26,11 @@ class Preflight(unittest.TestCase):
         self.assertNotIn(("mc-console", "mcctl-admin"), secrets)
         self.assertIn(("mc-control", "mcctl-tailscale"), secrets)
         self.assertIn(("mc-control", "mcctl-playit"), secrets)
+
+    def test_published_chart_defaults(self):
+        oci = "oci://ghcr.io/smallmiro/charts/mcctl"
+        with mock.patch("install.subprocess.check_output", return_value="images: {api: a}\n") as helm:
+            self.assertEqual(install.defaults(oci, "3.6.2"), {"images": {"api": "a"}})
+        helm.assert_called_once_with(["helm", "show", "values", oci, "--version", "3.6.2"], text=True)
+        with self.assertRaises(ValueError):
+            install.defaults(oci, None)

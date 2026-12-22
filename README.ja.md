@@ -34,7 +34,7 @@
 
 ## Kubernetes
 
-すでに **k3s または MicroK8s** を運用している場合は、**mcctl 3.6.0** 以降では、[`v3.6.0` リリース](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)を使用して、コンソール、管理 API、ゲームルーターを Helm でデプロイできます。CLI は管理者 PC で実行します。プレイヤーは TCP 25565 の 1 つのアドレスに接続します。ルーターはホスト名に応じて要求されたサーバーを起動し、Pod が停止してもワールドは Longhorn に保持されます。
+すでに **k3s または MicroK8s** を運用している場合、Kubernetes ランタイムは **mcctl 3.6.0** から利用できます。**3.6.2** からはリリースごとに Helm チャートとイメージを GitHub Container Registry に公開しているため、リポジトリの取得やビルドなしで、コンソール、管理 API、ゲームルーターを Helm でデプロイできます。CLI は管理者 PC で実行します。プレイヤーは TCP 25565 の 1 つのアドレスに接続します。ルーターはホスト名に応じて要求されたサーバーを起動し、Pod が停止してもワールドは Longhorn に保持されます。
 
 | はじめに | English | 한국어 | 日本語 |
 |---|---|---|---|
@@ -92,7 +92,7 @@
 [番号付きの Windows ターミナルプレビューリリース](https://github.com/smallmiro/minecraft-server-manager/releases)を選択し、インストールとメンテナンスには同じバージョンを使用してください。Windows に Node.js 18 以降がインストールされている状態で、PowerShell で以下のコマンドを実行します。新規セットアップでは、インストーラーが Ubuntu WSL 2 ディストリビューション `minecraft-os` を作成します。
 
 ```powershell
-$Version = '3.6.1'
+$Version = '3.6.2'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 変更履歴
+
+### [3.6.2] - 2026-12-22
+
+Kubernetes の API とコンソールのイメージと Helm チャートを GitHub Container Registry に公開するようになり、k3s や MicroK8s へのインストールにリポジトリの取得やビルドが不要になりました。[k3s ガイド](docs/usage/kubernetes.ja.md)
 
 ### [3.6.1] - 2026-12-22
 

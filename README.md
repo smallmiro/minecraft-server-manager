@@ -32,7 +32,7 @@ The table below covers the default Docker Compose setup. For an existing cluster
 
 ## Kubernetes
 
-Already running **k3s or MicroK8s**? From **mcctl 3.6.0**, use the [`v3.6.0` release](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0) to deploy the console, management API and game router with Helm. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
+Already running **k3s or MicroK8s**? The Kubernetes runtime ships with **mcctl 3.6.0**. From **3.6.2**, each release publishes the Helm chart and images on GitHub Container Registry, so you deploy the console, management API and game router with Helm without cloning or building. The CLI runs on the administrator PC. Players connect to one address on TCP 25565. The router starts the requested server by hostname, and Longhorn keeps its world when the Pod stops.
 
 | Get started | English | 한국어 | 日本語 |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a 
 Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
 ```powershell
-$Version = '3.6.1'
+$Version = '3.6.2'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1150,6 +1150,10 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.6.2] - 2026-12-22
+
+The Kubernetes API and console images and the Helm chart are published on GitHub Container Registry, so installing on k3s or MicroK8s needs no clone or build. [k3s guide](docs/usage/kubernetes.md)
 
 ### [3.6.1] - 2026-12-22
 

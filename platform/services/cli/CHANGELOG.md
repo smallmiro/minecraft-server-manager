@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.2] - 2026-12-22
+
+> **Upgrade notes.** The CLI, API and console behave as in 3.6.1. `mcctl update` installs it; no `mcctl upgrade` step is needed. Kubernetes installs from 3.6.2 on use the published chart and images; an existing 3.6.x cluster upgrades by rerunning `install.py` with `--chart oci://ghcr.io/smallmiro/charts/mcctl --version 3.6.2` and the same values, after removing the `images` entries that pointed at self-built images.
+
+### Added
+
+- Each release publishes the Kubernetes API and console images for linux/amd64 and linux/arm64 (`ghcr.io/smallmiro/mcctl/api`, `ghcr.io/smallmiro/mcctl/console`) and the Helm chart (`oci://ghcr.io/smallmiro/charts/mcctl`) on GitHub Container Registry. The published images are the ones that passed the per-architecture smoke tests, and the chart version matches the release and pins those images (#1100).
+- `install.py` accepts `--chart` (a directory or an `oci://` reference) and `--version`, so it runs on its own against the published chart (#1100).
+
+### Documentation
+
+- The k3s guide, the Kubernetes install page and the prerequisites (EN/KO/JA) install without cloning or building: install the CLI from npm, download the three installer scripts for the release and run `install.py` against the published chart. Building the images remains a note for private registries and for 3.6.0 and 3.6.1 (#1100).
+- The landing page describes mcctl as a self-hosted manager for Docker Compose and Kubernetes (#1102).
+
 ## [3.6.1] - 2026-12-22
 
 > **Upgrade notes.** Documentation-only release. The CLI, API, console and container images behave as in 3.6.0. `mcctl update` installs it; no `mcctl upgrade` step is needed.

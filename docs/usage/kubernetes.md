@@ -34,7 +34,7 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.4+k3s1 \
 
 Run `sudo k3s kubectl get nodes -o wide` on the server and wait until every node is `Ready`.
 
-**Administrator PC.** Use a Linux or WSL Bash shell with kubectl, Helm 3.18+ or 4, Python 3 with PyYAML, Node.js 22 and Docker Buildx. The kubeconfig on the server is readable only by root, so copy it through a temporary file. On the server node:
+**Administrator PC.** Use a Linux or WSL Bash shell with kubectl, Helm 3.18+ or 4, Python 3 with PyYAML, Node.js 22 and curl. The kubeconfig on the server is readable only by root, so copy it through a temporary file. On the server node:
 
 ```bash
 sudo install -m 600 -o "$USER" /etc/rancher/k3s/k3s.yaml ~/k3s.yaml
@@ -86,20 +86,19 @@ Point a wildcard DNS record such as `*.games.example.org`, or one record per ser
 
 ## 2. Install and connect mcctl {#k3s-install-mcctl}
 
-Use the same mcctl version for the CLI and the images. Build the API and console images from the release tag, push them to a registry the nodes can read and install the CLI from npm:
+From mcctl 3.6.2, each release publishes the API and console images for amd64 and arm64 and the Helm chart on GitHub Container Registry, so nothing needs to be cloned or built. Install the CLI from npm and download the three installer scripts for the same version. The chart pins the images to its own version, so keep the CLI and the chart on one version.
 
 ```bash
-git clone --branch v3.6.0 --depth 1 https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
-cd mcctl-k8s
-export MCCTL_SRC="$PWD" PREFIX=registry.example.org/mcctl TAG=3.6.0
-bash deploy/kubernetes/images/build.sh
-docker push "$PREFIX/api:$TAG"
-docker push "$PREFIX/console:$TAG"
-npm install -g @minecraft-docker/mcctl@3.6.0
+export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
+install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"
+for f in install.py check_access.py stage.py; do
+  curl -fsSLO "https://raw.githubusercontent.com/smallmiro/minecraft-server-manager/v$MCCTL_VERSION/deploy/kubernetes/$f"
+done
 ```
 
-For arm64 nodes run `export PLATFORM=linux/arm64` before the build. Without a registry, skip the pushes: run `docker save -o mcctl-images.tar "$PREFIX/api:$TAG" "$PREFIX/console:$TAG"`, copy the file to every node and run `sudo k3s ctr images import mcctl-images.tar` there.
+The nodes pull `ghcr.io/smallmiro/mcctl/api` and `ghcr.io/smallmiro/mcctl/console` without credentials. For a private registry or an offline cluster, build the images from the release tag with `deploy/kubernetes/images/build.sh`, push them to your registry and set `images.api` and `images.console` in `site.yaml`. mcctl 3.6.0 and 3.6.1 published no images or chart. For those versions, check out the release tag, build the images and run `install.py` from `deploy/kubernetes`.
 
 Create the credentials and namespaces. The files must be single lines without a trailing newline. The console password needs 8–128 characters with uppercase, lowercase and a digit. Keep the auth secret stable across upgrades.
 
@@ -126,18 +125,15 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 Write the site values and install the chart. `router.address` is the reserved MetalLB address and `router.domain` is the DNS zone you pointed at it. The first `install.py` run is a preflight; `--apply` installs. `check_access.py` should end with `Namespace RBAC checks passed`.
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
+cd "$MCCTL_DIR"
 cat > site.yaml <<'EOF'
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
 storage: {className: longhorn, worldSize: 10Gi}
-images:
-  api: registry.example.org/mcctl/api:3.6.0
-  console: registry.example.org/mcctl/console:3.6.0
 router: {address: 192.0.2.12, domain: games.example.org, idleAfter: 10m}
 management: {ingress: false, apiUrl: http://127.0.0.1:5001, consoleUrl: http://127.0.0.1:5000}
 EOF
-python3 -B install.py --context "$CTX" -f site.yaml
-python3 -B install.py --context "$CTX" -f site.yaml --apply
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 ```

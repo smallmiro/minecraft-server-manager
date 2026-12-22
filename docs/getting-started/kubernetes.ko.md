@@ -2,35 +2,25 @@
 
 [k3s·MicroK8s 사전 준비와 구조도](kubernetes-prerequisites.md)를 먼저 확인하세요. 이 예제에서는 관리자 PC에서 클러스터에 mcctl을 배포하고 `survival` 서버를 만든 뒤 CLI와 웹 콘솔로 관리합니다. 기본 런타임은 Docker Compose입니다.
 
-## 1. 같은 소스에서 CLI와 이미지 빌드
+## 1. CLI 설치와 설치 스크립트 다운로드
 
-아래 명령은 관리자 PC의 Bash에서 실행합니다. mcctl 3.6.0 이상을 사용하고 같은 릴리스 태그를 체크아웃합니다. `v3.6.0`에는 [실증한](https://github.com/smallmiro/minecraft-server-manager/issues/1058#issuecomment-7917312151) 애플리케이션 코드가 그대로 들어 있습니다. 이 셸에서 `mcctl`은 방금 빌드한 CLI를 가리킵니다. 설치 후에도 이 터미널을 열어 두세요.
+아래 명령은 관리자 PC의 Bash에서 실행합니다. mcctl 3.6.2부터는 릴리스마다 API·콘솔 이미지(amd64, arm64)와 Helm 차트를 GitHub Container Registry에 발행합니다. CLI는 npm에서 설치하고, 같은 버전의 설치 스크립트를 내려받습니다. 차트는 자기 버전의 이미지를 고정하므로 CLI와 차트의 버전을 맞추세요. 설치 후에도 이 터미널을 열어 두세요.
 
 ```bash
-git clone https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
-cd mcctl-k8s
-git switch --detach v3.6.0
-pnpm install --frozen-lockfile
-pnpm --filter '@minecraft-docker/mcctl...' build
-export MCCTL_SRC="$PWD"
-mcctl() { node "$MCCTL_SRC/platform/services/cli/dist/index.js" "$@"; }
+export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
+install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"
+for f in install.py check_access.py stage.py; do
+  curl -fsSLO "https://raw.githubusercontent.com/smallmiro/minecraft-server-manager/v$MCCTL_VERSION/deploy/kubernetes/$f"
+done
 ```
 
-이 체크아웃의 버전 출력은 `3.6.0`입니다. 이미지와 버전이 같다면 npm으로 설치한 CLI(`npm install -g @minecraft-docker/mcctl@3.6.0`)도 똑같이 사용할 수 있습니다.
-
-노드에서 읽을 수 있는 레지스트리에 로그인하고 예시 주소를 변경하세요. 기본 대상은 `linux/amd64`입니다. arm64용 이미지는 빌드 전에 `export PLATFORM=linux/arm64`를 실행하세요. 로컬 이미지를 모든 노드에 직접 가져오는 경우에는 두 push 명령을 생략합니다.
-
-```bash
-export PREFIX=registry.example.org/mcctl TAG=lab1
-bash deploy/kubernetes/images/build.sh
-docker push "$PREFIX/api:$TAG"
-docker push "$PREFIX/console:$TAG"
-```
+노드는 인증 없이 `ghcr.io/smallmiro/mcctl/api`와 `ghcr.io/smallmiro/mcctl/console`을 받습니다. 사설 레지스트리나 오프라인 클러스터라면 릴리스 태그에서 `deploy/kubernetes/images/build.sh`로 이미지를 빌드해 레지스트리에 푸시하고 `site.yaml`에 `images.api`와 `images.console`을 지정하세요. mcctl 3.6.0과 3.6.1은 이미지와 차트를 발행하지 않았습니다. 이 버전은 릴리스 태그를 받아 이미지를 빌드하고 `deploy/kubernetes`에서 `install.py`를 실행해야 합니다.
 
 ## 2. 네임스페이스와 인증 정보 준비
 
-저장소 밖에 접근이 제한된 디렉터리를 만들고 `KEYDIR`에 경로를 지정합니다. API 키와 인증용 비밀값은 각각 32바이트 이상의 난수로 생성합니다. 파일 끝에 줄바꿈을 넣지 않습니다. 파일 이름은 `api-key`, `auth-secret`, `email`, `password`입니다. 관리자 이메일과 영문 대소문자와 숫자가 포함된 8~128자 비밀번호를 준비합니다. API 키 사본 두 개는 같아야 하며 인증용 비밀값은 업그레이드 후에도 유지합니다.
+`$MCCTL_DIR` 밖에 접근이 제한된 디렉터리를 만들고 `KEYDIR`에 경로를 지정합니다. API 키와 인증용 비밀값은 각각 32바이트 이상의 난수로 생성합니다. 파일 끝에 줄바꿈을 넣지 않습니다. 파일 이름은 `api-key`, `auth-secret`, `email`, `password`입니다. 관리자 이메일과 영문 대소문자와 숫자가 포함된 8~128자 비밀번호를 준비합니다. API 키 사본 두 개는 같아야 하며 인증용 비밀값은 업그레이드 후에도 유지합니다.
 
 ```bash
 export KEYDIR="$HOME/.config/mcctl-lab"  # 미리 준비한 파일 네 개의 경로
@@ -49,16 +39,13 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 
 ## 3. 배포 설정과 권한 검사
 
-아래 두 이미지에는 빌드할 때마다 새 태그를 쓰거나 다이제스트를 고정하세요. `router.address`에는 예약한 MetalLB 주소를 지정합니다.
+`router.address`에는 예약한 MetalLB 주소를 지정합니다.
 
-다음 내용을 `deploy/kubernetes/site.yaml`로 저장한 뒤 예시 도메인을 DNS에서 준비한 도메인으로 바꿉니다. Helm 값에 비밀값을 넣지 마세요. 기본 관리 Service는 ClusterIP로 구성하므로 사설 연결이 필요합니다. 외부 HTTPS로 공개하려면 `management.ingress`를 true로 지정하고 두 HTTPS 주소, DNS, Ingress 컨트롤러, 네임스페이스별 TLS Secret을 준비합니다.
+다음 내용을 `$MCCTL_DIR/site.yaml`로 저장한 뒤 예시 도메인을 DNS에서 준비한 도메인으로 바꿉니다. Helm 값에 비밀값을 넣지 마세요. 기본 관리 Service는 ClusterIP로 구성하므로 사설 연결이 필요합니다. 외부 HTTPS로 공개하려면 `management.ingress`를 true로 지정하고 두 HTTPS 주소, DNS, Ingress 컨트롤러, 네임스페이스별 TLS Secret을 준비합니다.
 
 ```yaml
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
 storage: {className: longhorn, worldSize: 10Gi}
-images:
-  console: registry.example.org/mcctl/console:lab1
-  api: registry.example.org/mcctl/api:lab1
 router: {address: 192.0.2.12, domain: games.example.org}
 management:
   ingress: false
@@ -67,9 +54,9 @@ management:
 ```
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
-python3 -B install.py --context "$CTX" -f site.yaml
-python3 -B install.py --context "$CTX" -f site.yaml --apply
+cd "$MCCTL_DIR"
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 kubectl --context "$CTX" -n "$NS_CONTROL" get deploy,svc,pvc
@@ -94,7 +81,7 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" port-forward svc/mcctl-console 5000:50
 브라우저로 `http://127.0.0.1:5000/login`에 접속합니다. BFF는 클러스터 내부에서 `http://mcctl-api.mc-control:5001`로 요청합니다. 외부 CLI는 별도 접속 주소와 키를 사용합니다.
 
 ```bash
-# CLI를 빌드한 첫 번째 터미널에서 실행
+# 1단계의 첫 번째 터미널에서 실행
 export MCCTL_RUNTIME=kubernetes MCCTL_API_URL=http://127.0.0.1:5001
 export MCCTL_API_KEY="$(cat "$KEYDIR/api-key")"
 mcctl audit list --json
@@ -127,7 +114,7 @@ LAN, Tailscale, playit은 모두 `mc-router:25565`로 연결합니다. 기본 �
 
 ## 업그레이드와 복구
 
-이미지 다이제스트를 바꾸고 같은 설정으로 설치 명령을 다시 실행합니다. 컨텍스트와 릴리스 이름, 네임스페이스는 유지합니다. Recreate 전략으로 SQLite를 쓰는 프로세스를 하나로 제한합니다. 최초 로그인 후 관리자 초기화 Secret을 제거할 수 있습니다. 이때 기존 콘솔 DB를 사용하는 다음 설치부터 `--initialized`를 추가합니다. 로그인, 권한, 서버 상태와 PVC UID를 확인합니다. 준비가 지연되면 Pod 이벤트와 초기화 로그를 봅니다. LoadBalancer가 대기 중이면 주소 풀을 확인합니다. 볼륨 연결이 멈추면 CSI 이벤트를 먼저 확인합니다.
+업그레이드할 때는 `MCCTL_VERSION`을 새 릴리스로 바꾸고 1단계처럼 CLI를 설치하고 스크립트를 다시 내려받은 뒤, 같은 설정으로 설치 명령을 다시 실행합니다. 컨텍스트와 릴리스 이름, 네임스페이스는 유지합니다. Recreate 전략으로 SQLite를 쓰는 프로세스를 하나로 제한합니다. 최초 로그인 후 관리자 초기화 Secret을 제거할 수 있습니다. 이때 기존 콘솔 DB를 사용하는 다음 설치부터 `--initialized`를 추가합니다. 로그인, 권한, 서버 상태와 PVC UID를 확인합니다. 준비가 지연되면 Pod 이벤트와 초기화 로그를 봅니다. LoadBalancer가 대기 중이면 주소 풀을 확인합니다. 볼륨 연결이 멈추면 CSI 이벤트를 먼저 확인합니다.
 
 `helm history mcctl -n "$NS_CONTROL" --kube-context "$CTX"`에서 이력을 보고 DB 호환성을 확인한 뒤 호환되는 리비전으로 롤백합니다. 제거 전 게임 서버를 정지하고 에이전트 연결을 해제한 뒤 `helm uninstall mcctl -n "$NS_CONTROL" --kube-context "$CTX"`를 실행합니다. 차트는 관리 및 인증 PVC를 보존합니다. API가 만든 게임 리소스는 서버 네임스페이스에 남습니다. 재설치를 위해 네임스페이스와 Secret, PVC를 유지합니다. 네임스페이스를 삭제하면 PVC도 삭제되므로 제거 전에 데이터를 따로 백업하세요.
 
@@ -144,7 +131,7 @@ LAN, Tailscale, playit은 모두 `mc-router:25565`로 연결합니다. 기본 �
 3. 운영자가 복사본을 가진 PC에서 준비 명령을 실행합니다. tar와 kubectl이 필요하며 새 PVC와 임시 Pod 만들기, Pod 명령 실행과 삭제 권한이 있어야 합니다. 준비한 servers와 worlds 디렉터리 전체를 전송합니다. 전송용 Pod가 종료되면 해당 PVC를 읽기 전용 이전 입력으로 등록합니다. 외부 CLI는 인증된 API만 사용합니다. 원본과 대상 PVC가 데이터를 수용할 수 있는지 확인합니다.
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
+cd "$MCCTL_DIR"
 python3 stage.py --context "$CTX" --servers "$NS_SERVERS" \
   --claim compose-copy --size 10Gi /private/offline-copy
 mcctl migrate cluster valley --source-server alpine --source-claim compose-copy --id import1

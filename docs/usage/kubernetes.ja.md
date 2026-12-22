@@ -34,7 +34,7 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.4+k3s1 \
 
 サーバーで `sudo k3s kubectl get nodes -o wide` を実行し、すべてのノードが `Ready` になるまで待ちます。
 
-**管理用 PC。** kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、Node.js 22、Docker Buildx を備えた Linux または WSL の Bash シェルを使います。サーバー上の kubeconfig は root しか読み取れないため、一時ファイルを経由してコピーします。サーバーノードで次を実行します。
+**管理用 PC。** kubectl、Helm 3.18 以降または 4、Python 3 と PyYAML、Node.js 22、curl を備えた Linux または WSL の Bash シェルを使います。サーバー上の kubeconfig は root しか読み取れないため、一時ファイルを経由してコピーします。サーバーノードで次を実行します。
 
 ```bash
 sudo install -m 600 -o "$USER" /etc/rancher/k3s/k3s.yaml ~/k3s.yaml
@@ -86,20 +86,19 @@ EOF
 
 ## 2. mcctl をインストールして接続する {#k3s-install-mcctl}
 
-CLI とイメージには同じバージョンの mcctl を使います。リリースタグから API とコンソールのイメージをビルドし、ノードから読み取れるレジストリにプッシュして、CLI は npm からインストールします。
+mcctl 3.6.2 からは、リリースごとに API とコンソールのイメージ（amd64、arm64）と Helm チャートを GitHub Container Registry に公開しているため、リポジトリの取得やビルドは不要です。CLI は npm からインストールし、同じバージョンのインストールスクリプト 3 つをダウンロードします。チャートは自身のバージョンのイメージを固定するため、CLI とチャートのバージョンをそろえてください。
 
 ```bash
-git clone --branch v3.6.0 --depth 1 https://github.com/smallmiro/minecraft-server-manager.git mcctl-k8s
-cd mcctl-k8s
-export MCCTL_SRC="$PWD" PREFIX=registry.example.org/mcctl TAG=3.6.0
-bash deploy/kubernetes/images/build.sh
-docker push "$PREFIX/api:$TAG"
-docker push "$PREFIX/console:$TAG"
-npm install -g @minecraft-docker/mcctl@3.6.0
+export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
+install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"
+for f in install.py check_access.py stage.py; do
+  curl -fsSLO "https://raw.githubusercontent.com/smallmiro/minecraft-server-manager/v$MCCTL_VERSION/deploy/kubernetes/$f"
+done
 ```
 
-arm64 ノードの場合は、ビルド前に `export PLATFORM=linux/arm64` を実行します。レジストリがない場合はプッシュを省略し、`docker save -o mcctl-images.tar "$PREFIX/api:$TAG" "$PREFIX/console:$TAG"` を実行してファイルを各ノードにコピーし、そこで `sudo k3s ctr images import mcctl-images.tar` を実行してください。
+ノードは認証なしで `ghcr.io/smallmiro/mcctl/api` と `ghcr.io/smallmiro/mcctl/console` を取得します。プライベートレジストリやオフラインのクラスタでは、リリースタグから `deploy/kubernetes/images/build.sh` でイメージをビルドしてレジストリにプッシュし、`site.yaml` で `images.api` と `images.console` を指定してください。mcctl 3.6.0 と 3.6.1 はイメージとチャートを公開していません。これらのバージョンでは、リリースタグを取得してイメージをビルドし、`deploy/kubernetes` で `install.py` を実行してください。
 
 認証情報と名前空間を作成します。各ファイルは末尾に改行のない 1 行にする必要があります。コンソールのパスワードは、大文字・小文字・数字を含む 8～128 文字にします。認証シークレットはアップグレード後も変更しないでください。
 
@@ -126,18 +125,15 @@ kubectl --context "$CTX" -n "$NS_CONSOLE" create secret generic mcctl-admin \
 サイト固有の値を書き出してチャートをインストールします。`router.address` は予約した MetalLB のアドレス、`router.domain` はそのアドレスに向けた DNS ゾーンです。1 回目の `install.py` はプリフライトで、`--apply` を付けるとインストールします。`check_access.py` の出力は `Namespace RBAC checks passed` で終わるはずです。
 
 ```bash
-cd "$MCCTL_SRC/deploy/kubernetes"
+cd "$MCCTL_DIR"
 cat > site.yaml <<'EOF'
 namespaces: {control: mc-control, console: mc-console, servers: mc-servers}
 storage: {className: longhorn, worldSize: 10Gi}
-images:
-  api: registry.example.org/mcctl/api:3.6.0
-  console: registry.example.org/mcctl/console:3.6.0
 router: {address: 192.0.2.12, domain: games.example.org, idleAfter: 10m}
 management: {ingress: false, apiUrl: http://127.0.0.1:5001, consoleUrl: http://127.0.0.1:5000}
 EOF
-python3 -B install.py --context "$CTX" -f site.yaml
-python3 -B install.py --context "$CTX" -f site.yaml --apply
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml
+python3 -B install.py --context "$CTX" --chart "$CHART" --version "$MCCTL_VERSION" -f site.yaml --apply
 python3 -B check_access.py --context "$CTX" --control "$NS_CONTROL" \
   --console "$NS_CONSOLE" --servers "$NS_SERVERS"
 ```

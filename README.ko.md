@@ -34,7 +34,7 @@
 
 ## Kubernetes
 
-이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? **mcctl 3.6.0**부터 [`v3.6.0` 릴리스](https://github.com/smallmiro/minecraft-server-manager/tree/v3.6.0)를 사용해 Helm으로 콘솔, 관리 API, 게임 라우터를 배포하십시오. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
+이미 **k3s 또는 MicroK8s**를 운영하고 있습니까? Kubernetes 런타임은 **mcctl 3.6.0**부터 포함됩니다. **3.6.2**부터는 릴리스마다 Helm 차트와 이미지를 GitHub Container Registry에 발행하므로, 레포를 받거나 빌드하지 않고 Helm으로 콘솔, 관리 API, 게임 라우터를 배포할 수 있습니다. CLI는 관리자 PC에서 실행됩니다. 플레이어는 TCP 25565의 단일 주소로 접속합니다. 라우터는 호스트 이름에 따라 요청된 서버를 시작하며, Pod가 중지되어도 Longhorn이 월드를 보존합니다.
 
 | 시작하기 | English | 한국어 | 日本語 |
 |---|---|---|---|
@@ -92,7 +92,7 @@
 [버전 번호가 있는 Windows 터미널 프리뷰 릴리즈](https://github.com/smallmiro/minecraft-server-manager/releases)를 선택하고 설치와 유지 관리에 같은 버전을 사용하십시오. Windows에 Node.js 18 이상이 설치되어 있다면 PowerShell에서 다음 명령을 실행하십시오. 새로 설치하는 경우 설치 프로그램이 Ubuntu WSL 2 배포판 `minecraft-os`를 생성합니다.
 
 ```powershell
-$Version = '3.6.1'
+$Version = '3.6.2'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1162,6 +1162,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 변경 로그
+
+### [3.6.2] - 2026-12-22
+
+Kubernetes API·콘솔 이미지와 Helm 차트를 GitHub Container Registry에 발행하므로 k3s나 MicroK8s에 설치할 때 레포를 받거나 빌드할 필요가 없습니다. [k3s 가이드](docs/usage/kubernetes.ko.md)
 
 ### [3.6.1] - 2026-12-22
 
