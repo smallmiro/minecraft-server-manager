@@ -10,7 +10,8 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/smallmiro)
 
 > **공식 웹사이트:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/?utm_source=github&utm_medium=readme&utm_id=mcctl)<br>
-> **문서:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/ko/)
+> **문서:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/ko/)<br>
+> **가이드:** [Docker 마인크래프트 서버 만들기](https://www.mirolab.dev/docker-minecraft-server/ko/?utm_source=github&utm_medium=readme&utm_id=mcctl)
 
 유휴 시 자동 종료와 웹 콘솔을 갖춘 Docker 기반 Minecraft 서버 관리자입니다.
 
