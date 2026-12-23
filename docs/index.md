@@ -1,6 +1,6 @@
 # Minecraft Docker Server Manager
 
-**mcctl** is an open-source Docker Minecraft server manager. It runs multiple Minecraft Java Edition servers behind one port with mc-router, starts a server when a player connects and stops it when idle, and manages everything from a CLI and a web console. For an overview, visit the [official mcctl website](https://www.mirolab.dev/mcctl/).
+**mcctl** is an open-source Docker Minecraft server manager. It runs multiple Minecraft Java Edition servers behind one port with mc-router, starts a server when a player connects and stops it when idle, and manages everything from a CLI and a web console. For an overview, visit the [official mcctl website](https://www.mirolab.dev/mcctl/). New to Docker? Start with the [Docker Minecraft server guide](https://www.mirolab.dev/docker-minecraft-server/).
 
 ## Features
 

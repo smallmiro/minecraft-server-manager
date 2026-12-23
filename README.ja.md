@@ -10,7 +10,8 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/smallmiro)
 
 > **公式サイト:** [www.mirolab.dev/mcctl](https://www.mirolab.dev/mcctl/?utm_source=github&utm_medium=readme&utm_id=mcctl)<br>
-> **ドキュメント:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/ja/)
+> **ドキュメント:** [ReadTheDocs](https://minecraft-server-manager.readthedocs.io/en/latest/ja/)<br>
+> **ガイド:** [Docker で Minecraft サーバーを立てる](https://www.mirolab.dev/docker-minecraft-server/ja/?utm_source=github&utm_medium=readme&utm_id=mcctl)
 
 アイドル時の自動停止と Web コンソールを備えた、Docker ベースの Minecraft サーバーマネージャーです。
 
