@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, afterAll, vi } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -26,5 +26,22 @@ describe('console sqlite handle (#673)', () => {
     expect(sqlite.pragma('synchronous', { simple: true })).toBe(1);
     expect(sqlite.pragma('foreign_keys', { simple: true })).toBe(1);
     sqlite.close();
+  });
+
+  // next build loads this module in parallel workers; sharing one file there hits SQLITE_BUSY (#1109)
+  it('keeps next build off the database file', async () => {
+    vi.resetModules();
+    const file = join(dir, 'build.db');
+    process.env.DATABASE_URL = file;
+    process.env.NEXT_PHASE = 'phase-production-build';
+    try {
+      const { sqlite } = await import('../db');
+      expect(sqlite.memory).toBe(true);
+      expect(sqlite.prepare('SELECT 1 FROM users LIMIT 1').all()).toEqual([]);
+      expect(existsSync(file)).toBe(false);
+      sqlite.close();
+    } finally {
+      delete process.env.NEXT_PHASE;
+    }
   });
 });
