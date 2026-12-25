@@ -119,7 +119,7 @@ vi.mock('fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('fs')>();
   return {
     ...actual,
-    realpathSync: (path: string) => path,
+    realpathSync: { native: (path: string) => path },
     existsSync: vi.fn(() => true),
     readFileSync: vi.fn(),
     writeFileSync: vi.fn(),

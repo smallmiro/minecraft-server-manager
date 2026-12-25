@@ -58,6 +58,18 @@ describe('world reset guards (#1126)', () => {
     expect(existsSync(join(root, 'elsewhere', 'w', 'level.dat'))).toBe(true);
   });
 
+  it('compares the folders that the system opens', async () => {
+    // The system follows bridge before "..", so worlds is disk/store, where w leads elsewhere.
+    mkdirSync(join(root, 'disk', 'sub'), { recursive: true });
+    mkdirSync(join(root, 'disk', 'store'));
+    symlinkSync(join(root, 'elsewhere', 'w'), join(root, 'disk', 'store', 'w'));
+    mkdirSync(join(root, 'store', 'w'), { recursive: true });
+    symlinkSync('disk/sub', join(root, 'bridge'));
+    symlinkSync('bridge/../store', join(root, 'worlds'));
+    expect((await reset()).statusCode).toBe(409);
+    expect(existsSync(join(root, 'elsewhere', 'w', 'level.dat'))).toBe(true);
+  });
+
   it('refuses a world that is a link to the world of another server', async () => {
     mkdirSync(join(root, 'worlds', 'other'), { recursive: true });
     writeFileSync(join(root, 'worlds', 'other', 'level.dat'), 'x');
