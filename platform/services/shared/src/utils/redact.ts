@@ -188,16 +188,16 @@ export function redact(value: unknown): unknown {
 
 /** Prose ("bad password joke" is a kick reason) or vanilla syntax without passwords. */
 const NO_PASSWORDS = new RegExp('^\\s*/?(?:minecraft:)?(?:say|me|tell|msg|w|tellraw|teammsg|tm|title|kick|ban|ban-ip|broadcast|bc|' +
-  'give|team|scoreboard|tag|op|deop|whitelist|pardon|pardon-ip|tp|teleport|effect|gamerule|execute|clear|setblock|fill|summon|' +
+  'give|team\\s+(?:add|empty|join|leave|list|modify|remove)|scoreboard|tag|op|deop|whitelist|pardon|pardon-ip|tp|teleport|effect|gamerule|execute|clear|setblock|fill|summon|' +
   'item|xp|experience|time|weather|advancement|bossbar|attribute|trigger|function)\\s', 'i');
 const EXECUTE = /^\s*\/?(?:minecraft:)?execute\s/i;
 
-const LOGIN = /^(?:login|register|unregister|changepassword|changepass|changepw)$/;
+const LOGIN = /^(?:(?:force)?(?:login|register)|unregister|changepassword|changepass|changepw)$/;
 /** Only trusted where a command name or an auth plugin's subcommand stands. */
 const LOGIN_SHORT = /^(?:l|reg|cp|password|passwd)$/;
-const SECRET_WORD = /(?:pass(?:w(?:or)?d|phrase|code|-?change)?|pwd|secret|token|credential|(?:api|auth|private|access|license)[._-]?key)$/;
+const SECRET_WORD = /(?:pass(?:w(?:or)?d|phrase|code|-?change)|(?:^|[._-]|set)(?:pass|pw)|pwd|secret|token|credential|(?:api|auth|private|access|license)[._-]?key)$/;
 /** As the command itself, "battlepass" is a plugin and "token give Steve 5" a currency. */
-const SECRET_COMMAND = /^(?:set)?(?:password|passwd|pass|secret|token)$/;
+const SECRET_COMMAND = /^(?:set)?(?:password|passwd|pass|pw|secret|token)$/;
 
 /**
  * Mask the secrets of a console command, keeping the rest readable for the
@@ -222,12 +222,12 @@ function redactSimple(command: string): string {
   // Words at even indexes, the whitespace between them at odd ones.
   const parts = text.trim().split(/(\s+)/);
   const word = (i: number) => (parts[i] ?? '').toLowerCase().replace(/^\/?(?:[\w-]{1,40}:)?/, '');
-  const isHead = (i: number) => i === 0 || (i === 4 && word(0) === 'sudo');
+  const isHead = (i: number) => i === 0 || (i >= 4 && i <= 6 && word(i - 4) === 'sudo');
 
   for (let i = 0; i < parts.length; i += 2) {
     const name = word(i);
     // The word after an auth plugin's subcommand is the player, worth keeping.
-    const auth = i === 2 && /auth|login/.test(word(0));
+    const auth = i > 0 && isHead(i - 2) && /auth|login/.test(word(i - 2));
     if (auth && name === 'unregister') continue;
     const login = LOGIN.test(name) || (LOGIN_SHORT.test(name) && (auth || isHead(i))) || (auth && name === 'update');
     const secret = i > 0 ? SECRET_WORD.test(name) : SECRET_COMMAND.test(name) && (name.startsWith('set') || parts.length === 3);

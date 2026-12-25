@@ -25,6 +25,13 @@ describe('redactCommand', () => {
     ['token hunter2', 'token ***'],
     ['execute if score token x matches 1 run login hunter2', 'execute if score token x matches 1 run login ***'],
     ['execute as @a run execute at @s run login hunter2', 'execute as @a run execute at @s run login ***'],
+    ['sudo Steve authme cp Steve hunter2', 'sudo Steve authme cp Steve ***'],
+    ['sudo Steve nlogin l hunter2', 'sudo Steve nlogin l ***'],
+    ['sudo AuthGuy register hunter2 hunter2', 'sudo AuthGuy register ***'],
+    ['cmi sudo Steve l hunter2', 'cmi sudo Steve l ***'],
+    ['forceregister Steve hunter2', 'forceregister ***'],
+    ['setpw hunter2', 'setpw ***'],
+    ['team password hunter2', 'team password ***'],
     ['login hunter2', 'login ***'],
     ['/login hunter2', '/login ***'],
     ['register hunter2 hunter2', 'register ***'],
@@ -46,6 +53,7 @@ describe('redactCommand', () => {
     'say the secret door is open', 'say please login again', 'tellraw @a "password reset is done"',
     'execute if score token x matches 1 run op Evil', 'give Steve token 5', 'team join register Steve',
     'scoreboard players set Steve login 5', 'token give Steve 5', 'battlepass give Steve 5',
+    'lp user Steve permission set essentials.bypass true', 'co bypass Steve', 'warp compass Steve',
     'tokens add Steve 100', 'authme unregister Steve', 'authme reload', 'scoreboard objectives add keys dummy',
   ])('keeps %s', (command) => {
     expect(redactCommand(command)).toBe(command);
