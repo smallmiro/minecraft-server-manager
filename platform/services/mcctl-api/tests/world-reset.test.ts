@@ -58,6 +58,14 @@ describe('world reset guards (#1126)', () => {
     expect(existsSync(join(root, 'elsewhere', 'w', 'level.dat'))).toBe(true);
   });
 
+  it('refuses a world that is a link to the world of another server', async () => {
+    mkdirSync(join(root, 'worlds', 'other'), { recursive: true });
+    writeFileSync(join(root, 'worlds', 'other', 'level.dat'), 'x');
+    symlinkSync('other', join(root, 'worlds', 'w'));
+    expect((await reset()).statusCode).toBe(409);
+    expect(existsSync(join(root, 'worlds', 'other', 'level.dat'))).toBe(true);
+  });
+
   it('refuses when the server started after the first check', async () => {
     symlinkSync(join(root, 'elsewhere'), join(root, 'worlds'));
     states.next = ['exited', 'running'];

@@ -81,14 +81,10 @@ export async function restoreSnapshot(
 }
 
 /**
- * Check if a server exists
+ * Check if a server exists. Rejects when the runtime cannot be asked, as isServerRunning does.
  */
 export async function checkServerExists(serverName: string): Promise<boolean> {
-  try {
-    return await serverExistsAsync(serverName, join(config.mcctlRoot, 'servers'));
-  } catch {
-    return false;
-  }
+  return serverExistsAsync(serverName, join(config.mcctlRoot, 'servers'));
 }
 
 /**

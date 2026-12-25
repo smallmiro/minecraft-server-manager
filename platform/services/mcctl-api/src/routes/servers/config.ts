@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
 import { managementActor } from '../../lib/management-client.js';
-import { join, sep } from 'path';
+import { join, relative } from 'path';
 import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from 'fs';
 import {
   serverExistsAsync,
@@ -413,15 +413,18 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         });
       }
 
-      // worlds/ may be a link to another disk, but a world in it must not lead elsewhere (#1126)
-      if (!realpathSync(worldPath).startsWith(realpathSync(join(config.mcctlRoot, 'worlds')) + sep)) {
-        return reply.code(409).send({
-          error: 'Conflict',
-          message: `World '${worldName}' is a link to a folder outside worlds/. Reset it by hand.`,
-        });
-      }
       // Again, right before deleting: the checks above took time.
       if (await refuseUnlessStopped()) return reply;
+
+      // worlds/ may be a link to another disk, but a world in it must not lead elsewhere or to another
+      // server's world (#1126). Nothing is awaited between this check and the deletion.
+      const worldsDir = join(config.mcctlRoot, 'worlds');
+      if (realpathSync(worldPath) !== join(realpathSync(worldsDir), relative(worldsDir, worldPath))) {
+        return reply.code(409).send({
+          error: 'Conflict',
+          message: `World '${worldName}' is a link to another folder. Reset it by hand.`,
+        });
+      }
 
       // Delete world directory contents, preserving .meta file
       const entries = readdirSync(worldPath, { withFileTypes: true });

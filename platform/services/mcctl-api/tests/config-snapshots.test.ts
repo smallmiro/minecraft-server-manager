@@ -58,6 +58,7 @@ function createMockSnapshot(serverName: string, description?: string) {
 vi.mock('../src/services/config-snapshot-service.js', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/services/config-snapshot-service.js')>(),
   getConfigSnapshotUseCase: vi.fn(() => ({})),
+  checkServerExists: vi.fn((await importOriginal<typeof import('../src/services/config-snapshot-service.js')>()).checkServerExists),
   createSnapshot: vi.fn().mockImplementation(async (serverName: string, description?: string) => {
     const s = createMockSnapshot(serverName, description);
     return {
@@ -444,6 +445,32 @@ describe('Config Snapshot Routes', () => {
 
       expect(response.statusCode).toBe(409);
       expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('does not rebuild a server that was deleted while the safety snapshot was taken (#1126)', async () => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      const { checkServerExists, restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+      vi.mocked(checkServerExists).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/testserver/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('answers 503, not 404, when the runtime cannot tell whether the server exists (#1126)', async () => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      const { checkServerExists } = await import('../src/services/config-snapshot-service.js');
+      const { RuntimeUnavailableError } = await import('@minecraft-docker/shared');
+      const url = '/api/servers/testserver/config-snapshots';
+      for (const request of [
+        { method: 'GET', url }, { method: 'POST', url, payload: {} }, { method: 'POST', url: `${url}/${snapshot.id}/restore`, payload: {} },
+      ] as const) {
+        vi.mocked(checkServerExists).mockRejectedValueOnce(new RuntimeUnavailableError('docker down'));
+        expect((await app.inject(request)).statusCode).toBe(503);
+      }
     });
 
     it('does not rebuild a deleted server from its snapshot (#1126)', async () => {
