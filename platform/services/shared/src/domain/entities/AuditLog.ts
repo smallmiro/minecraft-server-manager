@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { AuditActionEnum } from '../value-objects/AuditAction.js';
+import { redact, redactText } from '../../utils/redact.js';
 
 /**
  * AuditLog entity data
@@ -52,9 +53,10 @@ export class AuditLog {
     this._actor = data.actor;
     this._targetType = data.targetType;
     this._targetName = data.targetName;
-    this._details = data.details;
+    // Every write and read passes here, so rows stored before #1124 are masked too.
+    this._details = redact(data.details) as Record<string, unknown> | null;
     this._status = data.status;
-    this._errorMessage = data.errorMessage;
+    this._errorMessage = data.errorMessage && redactText(data.errorMessage);
     this._timestamp = data.timestamp ?? new Date();
   }
 
