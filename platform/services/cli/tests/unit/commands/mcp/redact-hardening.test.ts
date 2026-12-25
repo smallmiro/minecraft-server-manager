@@ -12,6 +12,18 @@ describe('redactText on less regular formats', () => {
     ['list with an anchor', 'api-keys: &keys\n- hunter2'],
     ['list with a comment line', 'api-keys:\n# mine\n- hunter2'],
     ['map with a comment line', 'tokens:\n  a: 1\n# other\n  b: hunter2'],
+    ['commented secret after a secret', 'RCON_PASSWORD=abc\n#CF_API_KEY=hunter2\nMOTD=x'],
+    ['commented secret in yaml', 'database:\n  password: abc\n  # password: hunter2\n  host: x'],
+    ['hash line in a block scalar', 'token: |\n  # hunter2\nmotd: ok'],
+    ['commented list item', 'api-keys:\n# - hunter2\n- a'],
+    ['secret inside a named value', '{"name":"api-key","value":{"password": "hunter2"}}'],
+    ['flow map inside a named value', '- {name: token, value: {password: hunter2}}'],
+    ['named value with spaces', '- name: DB_PASSWORD\n  value: my hunter2'],
+    ['hash inside an array string', 'tokens = ["a # b",\n"hunter2"]'],
+    ['leading comma array', 'tokens = ["a"\n,"hunter2"]'],
+    ['block comment in an array', 'tokens = [ "a", /* x */\n"hunter2" ]'],
+    ['crlf array with a comment', 'tokens = [\r\n# old ]\r\n"hunter2",\r\n]'],
+    ['flag before an assignment', 'run --key password: hunter2'],
     ['open double quote', 'API_TOKEN="abc\nhunter2"\nmotd=ok'],
     ['properties continuation', 'rcon.password=abc\\\nhunter2\nmotd=ok'],
     ['bracket in a comment', 'tokens = [\n# old ]\n"hunter2",\n]'],
@@ -47,6 +59,15 @@ describe('redactText on less regular formats', () => {
     expect(redactText(`[12:00:00] ${broken}\n${rest}`)).toContain(rest);
   });
 
+  it('recognises Forge timestamps', () => {
+    const rest = '[25Dec2026 12:00:01.123] [Server thread/INFO]: Done';
+    expect(redactText(`[25Dec2026 12:00:00.123] Bad key: {\n${rest}`)).toContain(rest);
+  });
+
+  it('keeps harmless comments after a secret', () => {
+    expect(redactText('rcon.password=x\n# Max players\nmax-players=20')).toBe('rcon.password=***\n# Max players\nmax-players=20');
+  });
+
   it('masks a password that starts with a bracket without masking the file', () => {
     expect(redactText('rcon.password={x9k2\nmotd=hi\nmax-players=20')).toBe('rcon.password=***\nmotd=hi\nmax-players=20');
   });
@@ -56,13 +77,15 @@ describe('redact', () => {
   // File content reaches 5 MB; a quadratic pattern would hang the server.
   it.each([
     '<token ', '<password', '<token>', '<token><![CDATA[', '--', '/l ', '://a', 'key="', 'key: [', 'name:',
-    'name: token ', 'value:', 'value="', '\x1b[', '#', ' ', '\\',
+    'name: token ', 'value:', 'value="', '\x1b[', '#', ' ', '\\', '\\"', ' #', ' //', '/*', '"', '[',
   ])('scales linearly on repeated %j', (part) => {
     const count = Math.ceil(400_000 / part.length);
     const start = Date.now();
     redact(part.repeat(count));
     redact((part + '\n').repeat(count));
     redact('password: ' + part.repeat(count));
+    redact('tokens = [' + part.repeat(count) + ',');
+    redact('tokens = [\n' + part.repeat(count) + '\r\n]');
     expect(Date.now() - start).toBeLessThan(2000);
   }, 15_000);
 

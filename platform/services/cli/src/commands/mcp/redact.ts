@@ -28,7 +28,7 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/(\/api\/webhooks\/|hooks\.slack\.com\/services\/)[^\s"']+/g, '$1' + MASK],
   [/(\bBearer\s+)[\w.~+/=-]{8,}/gi, '$1' + MASK],
   [/((?:password|passwd|secret|token)['"]?[ \t]+(?:to|is|as)[ \t]+)\S+/gi, '$1' + MASK],
-  [/(--[\w-]{0,40}(?:password|pass|token|secret|key)[ \t]+)\S+/gi, '$1' + MASK],
+  [/(--[\w-]{0,40}(?:password|pass|token|secret|key)[ \t]+)\S.*/gi, '$1' + MASK],
   [/(\/(?:login|register|changepassword)[ \t]+)\S.*/gi, '$1' + MASK],
   [/((?<![\w/])\/(?:[\w-]{1,40}:)?(?:l|login|reg|register|changepw|changepass|authme)[ \t]+)\S.*/gi, '$1' + MASK],
   [/\b(tskey-|gh[opsu]_|github_pat_|glpat-)[\w-]+/g, MASK],
@@ -41,9 +41,9 @@ const ASSIGNMENT = /(?<![\w.-])([\w.-]+)\\?["']?\]?[ \t]*[:=]/g;
 
 /** `name: RCON_PASSWORD`, whose secret sits in a neighbouring `value`. */
 const NAMED = /(?<![\w.-])(?:name|key)\\?["']?[ \t]*[:=][ \t]*\\?["']?([\w.-]+)/gi;
-const VALUE = /((?<![\w.-])\w{0,20}value\\?["']?[ \t]*[:=][ \t]*)(\\?"(?:[^"\\]|\\[^"])*\\?"|'[^']*'|[^\s,}]+)/gi;
+const VALUE = /((?<![\w.-])\w{0,20}value\\?["']?[ \t]*[:=][ \t]*)(\\?"(?:[^"\\]|\\[^"])*\\?"|'[^']*'|\S.*)/gi;
 
-const LOG_LINE = /^\[?(\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d/;
+const LOG_LINE = /^\[?(\d{4}-\d\d-\d\d[ T]|\d\d[A-Za-z]{3}\d{4} )?\d\d:\d\d:\d\d/;
 
 interface Block {
   indent: number;
@@ -56,11 +56,30 @@ interface Block {
   continued: boolean;
 }
 
-const uncommented = (s: string) => s.replace(/(^|\s)(#|\/\/).*$/, '').trimEnd();
-const brackets = (s: string) => {
-  const code = uncommented(s.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, ''));
-  return (code.match(/[[{]/g)?.length ?? 0) - (code.match(/[\]}]/g)?.length ?? 0);
-};
+/** Net bracket depth of a line outside strings and comments, and its last significant character. */
+function scan(line: string): { depth: number; last: string } {
+  let depth = 0;
+  let last = '';
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (/\s/.test(c)) continue;
+    const afterSpace = i === 0 || /\s/.test(line[i - 1]!);
+    if (afterSpace && (c === '#' || line.startsWith('//', i))) break;
+    if (line.startsWith('/*', i)) {
+      const end = line.indexOf('*/', i + 2);
+      if (end < 0) break;
+      i = end + 1;
+      continue;
+    }
+    if (c === '\\') i++;
+    else if (c === '"' || c === "'") {
+      for (i++; i < line.length && line[i] !== c; i++) if (line[i] === '\\') i++;
+    } else if (c === '[' || c === '{') depth++;
+    else if (c === ']' || c === '}') depth--;
+    last = c;
+  }
+  return { depth, last };
+}
 const continues = (s: string) => /(^|[^\\])(\\\\)*\\\r?$/.test(s);
 
 function openQuote(value: string): string | undefined {
@@ -72,11 +91,12 @@ function openQuote(value: string): string | undefined {
 
 function openBlock(line: string, value: string): Block {
   const quote = openQuote(value);
+  const { depth, last } = /^[[{]/.test(value) ? scan(value) : { depth: 0, last: '' };
   return {
     indent: /^[ \t]*(- )*/.exec(line)![0].length,
     list: /^([#&!].*)?$/.test(value),
     // Only a value that visibly goes on: `{x9k2` is a password, `[minecraft:foo` a log message.
-    depth: /^[[{]/.test(value) && /[[{,]$/.test(uncommented(value)) ? brackets(value) : 0,
+    depth: /[[{,"']/.test(last) ? depth : 0,
     quote,
     quoteLines: quote?.length === 3 ? 200 : 20,
     continued: continues(value),
@@ -95,13 +115,13 @@ function covers(block: Block, line: string): boolean {
     return true;
   }
   if (block.depth > 0) {
-    block.depth += brackets(line);
+    block.depth += scan(line).depth;
     return true;
   }
   const indent = line.length - line.trimStart().length;
   if (block.list && indent === block.indent && /^[[{]/.test(trimmed)) {
     block.list = false;
-    block.depth = brackets(line);
+    block.depth = scan(line).depth;
     return true;
   }
   return !trimmed || indent > block.indent || (block.list && indent === block.indent && trimmed.startsWith('- '));
@@ -123,13 +143,14 @@ export function redactText(text: string): string {
         out.push(line.trim() ? MASK : line);
         continue;
       }
-      // An unindented comment does not end a YAML list or map.
-      if (/^\s*#/.test(line)) {
-        out.push(line);
-        continue;
-      }
     }
-    block = undefined;
+    // An unindented comment does not end a YAML list or map, but may hold a secret itself.
+    const comment = block && !LOG_LINE.test(line) && /^\s*(#|\/\/)/.test(line);
+    if (comment && block!.list) {
+      out.push(MASK);
+      continue;
+    }
+    if (!comment) block = undefined;
 
     const wasNamed = named;
     named = [...line.matchAll(NAMED)].some((match) => isSecretName(match[1]!));
@@ -139,7 +160,7 @@ export function redactText(text: string): string {
     for (const match of masked.matchAll(ASSIGNMENT)) {
       if (!isSecretName(match[1]!) && !(wasNamed && /value$/i.test(match[1]!))) continue;
       const end = match.index + match[0].length;
-      block = openBlock(masked, masked.slice(end).trim());
+      if (!comment) block = openBlock(masked, masked.slice(end).trim());
       masked = masked.slice(0, end) + MASK;
       break;
     }
