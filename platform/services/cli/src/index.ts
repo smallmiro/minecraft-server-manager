@@ -462,7 +462,7 @@ async function main(): Promise<void> {
   // Ahead of everything that may print: stdout carries JSON-RPC only.
   if (command === 'mcp') {
     const { mcpCommand } = await import('./commands/mcp/server.js');
-    process.exitCode = await mcpCommand(flags['allow-destructive']);
+    process.exitCode = await mcpCommand(flags['allow-destructive'], positional);
     return;
   }
 

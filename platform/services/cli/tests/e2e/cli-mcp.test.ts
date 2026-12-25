@@ -56,8 +56,8 @@ describe('mcctl mcp', () => {
     expect(names.includes('delete_server')).toBe(flags.length > 0);
   });
 
-  it('refuses a value for --allow-destructive (#1117)', async () => {
-    const result = await runCli(['mcp', '--allow-destructive=yes'], { env: { MCCTL_API_URL: url, MCCTL_API_KEY: 'k', HOME: home } });
+  it.each([['--allow-destructive=yes'], ['--allow-destructive', 'false'], ['--allow-destructive', '--', 'false'], ['serve']])('refuses arguments: %s %s %s (#1117)', async (...args) => {
+    const result = await runCli(['mcp', ...args.filter(Boolean)], { env: { MCCTL_API_URL: url, MCCTL_API_KEY: 'k', HOME: home } });
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('--allow-destructive takes no value');

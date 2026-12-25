@@ -211,11 +211,11 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 
 호출할 때마다 대상을 `confirm`에 똑같이 적어야 하며, 다르면 아무 일도 하지 않습니다. 대상을 잘못 고르는 실수를 막는 장치입니다. **사용자가 동의했다는 증거는 아닙니다.** 이 값은 AI가 직접 채웁니다. 실제 승인은 클라이언트가 띄우는 확인 질문이므로, 이 도구들을 항상 허용으로 바꾸거나 모든 도구를 자동 승인하는 클라이언트에서 쓰지 마세요.
 
-- **먼저 백업하세요.** 월드를 건드리기 전에는 `push_backup`, 설정 파일을 바꾸기 전에는 `create_config_snapshot`을 요청하세요. 삭제한 파일과 서버는 되돌릴 수 없습니다.
+- **먼저 백업하세요.** 월드를 건드리기 전에는 `push_backup`을 요청하세요. 설정 스냅샷은 mcctl이 관리하는 설정만 담고 데이터 폴더의 파일은 담지 않으므로, 파일을 교체하기 전에는 다른 이름으로 사본을 저장해 달라고 하세요. 삭제한 파일과 서버는 되돌릴 수 없습니다.
 - `restore_backup`은 일부를 복원하지 않을 수 있습니다. AI에게 `skipped`로 전달되니 확인해 달라고 하세요.
 - 실행 중인 서버는 바꾼 파일을 덮어쓰거나 다음 시작 때에야 읽을 수 있습니다. 먼저 중지하세요.
 - AI에게는 비밀 값이 `***`로 보이므로, `write_file`은 `***`가 들어 있는 내용을 거부합니다. 이런 파일은 직접 편집하세요.
-- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다.
+- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다. 이때 `delete_server`는 월드·플러그인·모드가 든 볼륨을 남기고, `restore_backup`은 그 백업에 해당하는 월드 하나만 교체합니다.
 
 ## AI가 한 일 확인하기
 

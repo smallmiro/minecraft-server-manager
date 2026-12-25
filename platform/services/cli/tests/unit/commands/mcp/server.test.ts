@@ -292,6 +292,13 @@ describe('mcctl mcp tools', () => {
         ['POST', server + '/config-snapshots/id-1/restore', { createSnapshotBeforeRestore: true }]],
     ];
 
+    /** Every single call must stay without a request: call() forgets the requests of the one before. */
+    const refused = async (tool: string, args: Record<string, unknown>) => {
+      const { isError, text } = await call(tool, args);
+      expect([tool, args, isError, requests]).toEqual([tool, args, true, []]);
+      return text;
+    };
+
     it('adds the destructive tools, all marked as such', async () => {
       await connect(true);
       const { tools } = await client.listTools();
@@ -314,9 +321,8 @@ describe('mcctl mcp tools', () => {
       await connect(true);
       const value = String(args[target]);
       for (const confirm of [undefined, '', true, value + ' ', ' ' + value, value.toUpperCase(), 'yes']) {
-        expect([confirm, (await call(tool, { ...args, confirm })).isError]).toEqual([confirm, true]);
+        await refused(tool, { ...args, confirm });
       }
-      expect(requests).toEqual([]);
     });
 
     it.each([
@@ -330,36 +336,36 @@ describe('mcctl mcp tools', () => {
       ['delete_world', { world: '..' }, '..'],
     ])('%s refuses %j', async (tool, args, confirm) => {
       await connect(true);
-      expect((await call(tool, { ...args, confirm })).isError).toBe(true);
-      expect(requests).toEqual([]);
+      await refused(tool, { ...args, confirm });
     });
 
     it.each(['', '/', '.', '..', './a', 'a/..', 'a/../b', '/a', 'a/', 'a//b', 'a\\b', 'a\0b', 'a\nb'])(
       'file tools refuse the path %j', async (path) => {
         await connect(true);
         const args = { name: 's', path, confirm: path };
-        expect((await call('delete_file', args)).isError).toBe(true);
-        expect((await call('write_file', { ...args, content: 'x' })).isError).toBe(true);
-        expect((await call('rename_file', { ...args, newPath: 'ok' })).isError).toBe(true);
-        expect((await call('rename_file', { ...args, path: 'ok', newPath: path, confirm: 'ok' })).isError).toBe(true);
-        expect(requests).toEqual([]);
+        await refused('delete_file', args);
+        await refused('write_file', { ...args, content: 'x' });
+        await refused('rename_file', { ...args, newPath: 'ok' });
+        await refused('rename_file', { ...args, path: 'ok', newPath: path, confirm: 'ok' });
       });
 
     it('write_file refuses the mask that browse_files shows instead of a secret', async () => {
       await connect(true);
-      const { isError, text } = await call('write_file',
-        { name: 's', path: 'a.yml', content: 'password: ***\n', overwrite: true, confirm: 'a.yml' });
-      expect(isError).toBe(true);
-      expect(text).toMatch(/masked/);
-      expect(requests).toEqual([]);
+      expect(await refused('write_file',
+        { name: 's', path: 'a.yml', content: 'password: ***\n', overwrite: true, confirm: 'a.yml' })).toMatch(/masked/);
     });
 
     it('offers only what a cluster supports', async () => {
       capabilities = runtimeCapabilities('kubernetes', { archives: true, worldJobs: true });
       await connect(true);
       expect((await names()).filter((n) => DESTRUCTIVE.includes(n))).toEqual(['delete_server', 'restore_backup']);
+      replies['/api/backup/history'] = [200, { commits: [{ hash: 'archive-w-1' }], total: 1 }];
       await call('restore_backup', { backup: 'archive-w-1', confirm: 'archive-w-1' });
-      expect(JSON.parse(requests[0]!.body)).toEqual({ commitHash: 'archive-w-1', confirm: true });
+      expect(requests.map((r) => [r.method, r.url])).toEqual([['GET', '/api/backup/history'], ['POST', '/api/backup/restore']]);
+      expect(JSON.parse(requests[1]!.body)).toEqual({ commitHash: 'archive-w-1', confirm: true });
+      // The cluster would take this for the start of archive-w-1.
+      expect((await call('restore_backup', { backup: 'archive-w', confirm: 'archive-w' })).isError).toBe(true);
+      expect(requests.map((r) => r.method)).toEqual(['GET']);
     });
 
     it('leaves out the tools whose safeguards an older API does not have', async () => {

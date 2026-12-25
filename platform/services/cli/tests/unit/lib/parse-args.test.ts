@@ -53,6 +53,12 @@ describe('parseArgs', () => {
     expect(r.positional).toEqual(['srv', 'a', 'b']);
   });
 
+  it('never takes the word after --allow-destructive as its value (#1117)', () => {
+    const r = parseArgs(['mcp', '--allow-destructive', 'false']);
+    expect(r.flags).toEqual({ 'allow-destructive': true });
+    expect(r.positional).toEqual(['false']);
+  });
+
   it('takes the value of --version after a command, but --version alone before one is the flag (#824)', () => {
     expect(parseArgs(['create', 'x', '--version', '1.21.1']).flags).toEqual({ version: '1.21.1' });
     expect(parseArgs(['create', 'x', '-v', '1.21.1']).flags).toEqual({ version: '1.21.1' });

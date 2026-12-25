@@ -17,7 +17,7 @@ export const serverPath = (name: string) => '/servers/' + apiSegment(name);
 export function writeTools(server: McpServer, api: ManagementApi) {
   return <Shape extends z.ZodRawShape>(
     enabled: boolean, name: string, destructiveHint: boolean, description: string, shape: Shape,
-    writes: (args: z.infer<z.ZodObject<Shape>>) => Write[],
+    writes: (args: z.infer<z.ZodObject<Shape>>) => Write[] | Promise<Write[]>,
   ) => {
     if (!enabled) return;
     server.registerTool(
@@ -27,7 +27,7 @@ export function writeTools(server: McpServer, api: ManagementApi) {
       async (args: unknown) => {
         const results: unknown[] = [];
         // In order, stopping at the first failure.
-        for (const [method, path, body] of writes(args as z.infer<z.ZodObject<Shape>>)) {
+        for (const [method, path, body] of await writes(args as z.infer<z.ZodObject<Shape>>)) {
           results.push(await api.request(path, method, body, TIMEOUT_MS).catch((error: Error) => {
             // The answer's text is not safe to pass on, but most writes record why they failed.
             if (error instanceof ManagementApiError) {

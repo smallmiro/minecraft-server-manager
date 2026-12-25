@@ -201,7 +201,7 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 | Tool | Does | `confirm` repeats |
 |---|---|---|
 | `delete_server` | Delete a server, also a running one. Settings, plugins and mods are lost; its world in `worlds/` is kept | `name` |
-| `reset_world` | Erase the world folder of a stopped server | `name` |
+| `reset_world` | Erase the contents of the world folder of a stopped server | `name` |
 | `delete_world` | Delete a world with its `_nether` and `_the_end` folders | `world` |
 | `write_file` | Create a text file. Replaces an existing one only with `overwrite` | `path` |
 | `delete_file` | Delete one file, never a folder | `path` |
@@ -211,11 +211,11 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 
 Each call must repeat its target in `confirm`, or nothing happens. This protects against a mixed-up target. **It does not prove that you agreed**: the AI fills it in by itself. Your approval is the question that the client asks, so never allow these tools permanently and never use them in a client that approves everything automatically.
 
-- **Back up first.** Ask for `push_backup` before worlds are touched and `create_config_snapshot` before settings files are. A deleted file or server has no undo.
+- **Back up first.** Ask for `push_backup` before worlds are touched. Config snapshots cover the settings that mcctl manages, not the files in the data folder: ask the AI to save a copy under another name before it replaces one. A deleted file or server has no undo.
 - `restore_backup` can leave parts out. The AI sees them as `skipped`; ask for them.
 - A running server can overwrite a file that you change, or read it only at the next start. Stop it first.
 - The AI sees masked secrets as `***`, so `write_file` refuses content that contains it. Edit such files yourself.
-- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server` and `restore_backup`.
+- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server`, which keeps the volume with the world, plugins and mods, and `restore_backup`, which replaces the one world that the backup belongs to.
 
 ## Check what the AI did
 

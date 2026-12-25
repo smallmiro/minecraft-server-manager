@@ -24,27 +24,28 @@ export function registerDestructiveTools(server: McpServer, api: ManagementApi, 
   /** `target` is the argument that confirm must repeat. */
   const tool = <Shape extends z.ZodRawShape>(
     enabled: boolean, name: string, target: keyof Shape & string, description: string, shape: Shape,
-    write: (args: z.infer<z.ZodObject<Shape>>) => Write,
+    write: (args: z.infer<z.ZodObject<Shape>>) => Write | Promise<Write>,
   ) => register(
     enabled, name, true,
     `${description} Call this only after the user has approved this exact change. confirm must repeat ${target} exactly.`,
     { ...shape, confirm: z.string().describe(`The value of ${target}, repeated exactly`) },
-    (input) => {
+    async (input) => {
       const args = input as z.infer<z.ZodObject<Shape>> & { confirm: string };
       if (args.confirm !== (args as Record<string, unknown>)[target]) {
         throw new Error(`Nothing was changed: confirm must be exactly the value of ${target}.`);
       }
-      return [write(args)];
+      return [await write(args)];
     },
   );
 
   tool(features.servers, 'delete_server', 'name',
-    'Delete a server, stopping it first when it runs. Its settings, plugins and mods are lost'
-      + (cluster ? '.' : '; its world in worlds/ is kept. Use push_backup first to keep a copy of the worlds.'),
+    'Delete a server, stopping it first when it runs, also with players online. ' + (cluster
+      ? 'Its volume with the world, plugins and mods is kept.'
+      : 'Its settings, plugins and mods are lost; its world in worlds/ is kept.'),
     { name: resource }, ({ name }) => ['DELETE', serverPath(name)]);
 
   tool(guarded && features.worlds, 'reset_world', 'name',
-    'Erase the contents of the current world folder of a stopped server, so that the next start generates a new world. '
+    'Erase the contents of the current world folder of a stopped server (except .meta), so that the next start generates a new world. '
       + 'Separate _nether and _the_end folders are not erased. Use push_backup first.',
     { name: resource }, ({ name }) => ['POST', serverPath(name) + '/world/reset']);
 
@@ -56,8 +57,8 @@ export function registerDestructiveTools(server: McpServer, api: ManagementApi, 
   const running = ' A running server can overwrite the change or read it only at the next start.';
 
   tool(files, 'write_file', 'path',
-    'Create a text file in the server data folder. overwrite=true replaces an existing file completely: read it first, '
-      + 'and use create_config_snapshot. Content with *** is refused, because browse_files shows secrets that way.' + running,
+    'Create a text file in the server data folder. overwrite=true replaces an existing file completely, and '
+      + 'config snapshots do not cover this folder: first save the old content under another name. Content with *** is refused, because browse_files shows secrets that way.' + running,
     { name: resource, path: filePath, content: z.string(), overwrite: z.boolean().default(false) },
     ({ name, path, content, overwrite }) => {
       if (content.includes('***')) {
@@ -76,11 +77,22 @@ export function registerDestructiveTools(server: McpServer, api: ManagementApi, 
     ({ name, path, newPath }) => ['POST', serverPath(name) + '/files/rename?recursive=false', { oldPath: path, newPath }]);
 
   tool(features.backups && (cluster || guarded), 'restore_backup', 'backup',
-    'Replace the current worlds with a backup from get_backups. All servers must be stopped. Changes since that backup are '
-      + 'lost, so use push_backup first. Tell the user what the answer lists in skipped: it was not restored.',
-    // A cluster names its backups, git has commit hashes.
-    { backup: cluster ? resource : z.string().regex(/^[0-9a-f]{7,40}$/i, 'must be a commit hash') },
-    ({ backup }) => ['POST', '/backup/restore', { commitHash: backup, ...(cluster && { confirm: true }) }]);
+    (cluster
+      ? 'Replace one world with a backup of it from get_backups. The server that uses the world must be stopped. '
+      : 'Replace the current worlds with a backup from get_backups. All servers must be stopped. ')
+      + 'Changes since that backup are lost, so use push_backup first. Tell the user what the answer lists in skipped: it was not restored.',
+    // git has commit hashes. A cluster has names, of which the API takes seven characters or more.
+    { backup: cluster ? z.string().min(7) : z.string().regex(/^[0-9a-f]{7,40}$/i, 'must be a commit hash') },
+    async ({ backup }) => {
+      if (cluster) {
+        // The cluster also accepts the start of a name, which can belong to the backup of another world.
+        const { commits } = await api.request<{ commits: Array<{ hash: string }> }>('/backup/history');
+        if (!commits.some(({ hash }) => hash === backup)) {
+          throw new Error('Nothing was changed: get_backups lists no backup with exactly this name.');
+        }
+      }
+      return ['POST', '/backup/restore', { commitHash: backup, ...(cluster && { confirm: true }) }];
+    });
 
   tool(guarded && features.configSnapshots, 'restore_config_snapshot', 'snapshotId',
     'Replace the settings of a stopped server with a snapshot from get_config_snapshots. '

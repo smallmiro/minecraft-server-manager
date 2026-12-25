@@ -18,10 +18,16 @@ export async function createMcpServer(api: ManagementApi, allowDestructive = fal
   return server;
 }
 
+/** Extra arguments are refused: `--allow-destructive false` would otherwise turn the option on. */
+export function allowsDestructive(flag: string | boolean | undefined, extra: string[]): boolean {
+  if (extra.length || typeof flag === 'string') throw new Error('mcctl mcp takes no arguments, and --allow-destructive takes no value');
+  return flag === true;
+}
+
 /** stdout belongs to JSON-RPC: anything for the user goes to stderr. */
-export async function mcpCommand(allowDestructive: string | boolean = false, env = process.env): Promise<number> {
+export async function mcpCommand(flag?: string | boolean, extra: string[] = [], env = process.env): Promise<number> {
   try {
-    if (typeof allowDestructive !== 'boolean') throw new Error('--allow-destructive takes no value');
+    const allowDestructive = allowsDestructive(flag, extra);
     const api = ManagementApi.fromUrl(env.MCCTL_API_URL, env.MCCTL_API_KEY, 'mcp', 'mcctl mcp');
     await (await createMcpServer(api, allowDestructive)).connect(new StdioServerTransport());
     return 0;
