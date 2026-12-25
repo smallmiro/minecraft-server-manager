@@ -347,12 +347,14 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
           return reply.code(409).send({ error: 'Conflict', message: `Path '${userPath}' already exists` });
         }
         try {
-          writeFileSync(file, content);
+          try {
+            writeFileSync(file, content);
+          } finally {
+            closeSync(file); // can report a full disk too
+          }
         } catch (error) {
           rmSync(targetPath, { force: true }); // half a file would also refuse the next try
           throw error;
-        } finally {
-          closeSync(file);
         }
       } else {
         atomicWriteFileSync(targetPath, content);
@@ -689,7 +691,7 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
             // File exceeded size limit — remove the partial file and any previously uploaded files
             rmSync(resolvedFilePath, { force: true });
             for (const prev of uploaded) {
-              const prevPath = validatePath(baseDir, join(userPath.replace(/^\/+/, ''), prev));
+              const prevPath = validatePath(baseDir, join(userPath.replace(/^\/+/, ''), prev), false);
               if (prevPath) rmSync(prevPath, { force: true });
             }
             return reply.code(413).send({ error: 'PayloadTooLarge', message: `File "${fileName}" exceeds ${MAX_UPLOAD_SIZE / 1024 / 1024}MB limit` });

@@ -419,7 +419,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       // worlds/ may be a link to another disk, but a world in it must not lead elsewhere or to another
       // server's world (#1126). Nothing is awaited between this check and the deletion.
       const worldsDir = join(config.mcctlRoot, 'worlds');
-      if (realpathSync(worldPath) !== join(realpathSync(worldsDir), relative(worldsDir, worldPath))) {
+      if (realpathSync.native(worldPath) !== join(realpathSync.native(worldsDir), relative(worldsDir, worldPath))) {
         return reply.code(409).send({
           error: 'Conflict',
           message: `World '${worldName}' is a link to another folder. Reset it by hand.`,
