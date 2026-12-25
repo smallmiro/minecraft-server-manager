@@ -20,8 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- On Docker Compose hosts, API requests that identify themselves as the remote CLI are recorded as `cli:remote` instead of `api:console` for players, worlds, mods, settings, hostnames and the router (#1114).
-- Restoring a config snapshot through the web console or the API now stops, before anything changes, if the safety snapshot fails or cannot save a file that would be replaced (turn the safety snapshot off to restore anyway), if the server is paused or restarting, or if the server was deleted (create it again first). `mcctl config-snapshot restore` works as before and makes no safety snapshot (#1126).
+- On Docker Compose hosts, API requests that carry a valid API key and identify themselves as the remote CLI are recorded as `cli:remote` instead of `api:console` for players, worlds, mods, settings, hostnames and the router (#1114).
+- Restoring a config snapshot through the web console or the API now stops, before anything changes, if the safety snapshot fails or cannot save a file that would be replaced (turn the safety snapshot off to restore anyway), if the server is paused or restarting (unless the API request sets `force`), or if the server was deleted (create it again first). `mcctl config-snapshot restore` works as before and makes no safety snapshot (#1126).
 - Resetting a world is refused if the folder of that world is a link to another location. A linked `worlds/` folder still works (#1126).
 
 ### Fixed

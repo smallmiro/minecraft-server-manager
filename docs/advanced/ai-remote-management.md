@@ -160,7 +160,7 @@ Except for the plugin, these ways store the key as plain text in the client's co
 | "Ban Steve on survival for griefing." | Bans the player with the reason |
 | "What did you change today?" | Reads the audit log |
 
-Your client asks before it runs a tool, unless you allowed it. Read-only tools change nothing, so you can allow them permanently, except `browse_files` if the data folder holds secrets that [masking](#security) may miss. Keep the question for the tools marked **Disruptive** below.
+Your client asks before it runs a tool, unless you allowed it. Read-only tools change nothing, but what they return goes to the AI provider, and [masking](#security) can miss a secret in a log or file. Allow them permanently only if you accept that. Keep the question for the tools marked **Disruptive** below.
 
 Changed settings and mods apply after `stop` and `start`. A `restart` does not apply them, except on Kubernetes.
 
