@@ -15,7 +15,7 @@ const line = z.string().regex(/^[^\r\n]+$/, 'must be one non-empty line');
 const resource = z.string().min(1);
 
 /** The server settings an AI may change: the API's fields without its passwords. */
-const settings = z.strictObject({
+const shape = {
   difficulty: z.enum(['peaceful', 'easy', 'normal', 'hard']),
   gameMode: z.enum(['survival', 'creative', 'adventure', 'spectator']),
   levelType: z.enum(['default', 'flat', 'largeBiomes', 'amplified', 'buffet']),
@@ -29,15 +29,29 @@ const settings = z.strictObject({
   ...fields(z.string(), ['motd', 'level', 'seed', 'icon', 'memory', 'initMemory', 'maxMemory', 'jvmXxOpts', 'tz',
     'resourcePack', 'resourcePackSha1', 'resourcePackPrompt', 'websocketAddress', 'websocketAllowedOrigins',
     'paperConfigRepo', 'pufferfishConfigRepo', 'purpurConfigRepo', 'serverPropertiesRepoUrl']),
-}).partial();
+};
+const settings = z.strictObject(shape).partial();
 
-function fields<T extends z.ZodType>(type: T, names: string[]): Record<string, T> {
-  return Object.fromEntries(names.map((name) => [name, type]));
+/** The fields mcctl-api can change on Kubernetes. Any other one fails the whole change. */
+const clusterSettings = settings.pick({
+  difficulty: true, gameMode: true, maxPlayers: true, pvp: true, motd: true, memory: true, viewDistance: true,
+  simulationDistance: true, allowFlight: true, allowNether: true, spawnProtection: true, enableWhitelist: true,
+  enforceWhitelist: true,
+});
+
+function fields<T extends z.ZodType, Name extends string>(type: T, names: Name[]) {
+  return Object.fromEntries(names.map((name) => [name, type])) as Record<Name, T>;
 }
 
 function need<T>(value: T | undefined, name: string): T {
   if (value === undefined) throw new Error(`This action needs "${name}".`);
   return value;
+}
+
+/** Refuse arguments the action does not use: dropping them would do something else than asked. */
+function only(action: string, given: Record<string, unknown>, ...used: string[]) {
+  const extra = Object.keys(given).filter((key) => given[key] !== undefined && !used.includes(key));
+  if (extra.length) throw new Error(`"${action}" does not use: ${extra.join(', ')}.`);
 }
 
 /** Tier 2: everyday changes that can be undone. The API records each one in the audit log. */
@@ -102,7 +116,9 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
 
   tool(features.players, 'moderate_player', true,
     'Kick, ban, whitelist or op a player, or turn the whitelist on or off. ' +
-    'All actions except whitelist_on and whitelist_off need player. Kick needs a running server.', {
+    'All actions except whitelist_on and whitelist_off need player. Kick needs a running server. ' +
+    'op and deop only write the file read at startup: on a running server use run_rcon with "op <player>" or ' +
+    '"deop <player>" instead, or the change waits for a restart.', {
       name: resource.describe('server'),
       action: z.enum(['kick', 'ban', 'unban', 'whitelist_add', 'whitelist_remove', 'whitelist_on', 'whitelist_off', 'op', 'deop']),
       player: z.string().regex(/^\S{1,16}$/).optional(),
@@ -111,6 +127,9 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
     }, ({ name, action, player, reason, level }) => {
       const base = serverPath(name);
       const who = () => need(player, 'player');
+      only(action, { player, reason, level },
+        ...(action === 'whitelist_on' || action === 'whitelist_off' ? [] : ['player']),
+        ...(action === 'kick' || action === 'ban' ? ['reason'] : []), ...(action === 'op' ? ['level'] : []));
       switch (action) {
         case 'kick': return [['POST', base + '/kick', { player: who(), reason }]];
         case 'ban': return [['POST', base + '/bans', { player: who(), reason }]];
@@ -133,6 +152,8 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
       filename: resource.optional(),
     }, ({ name, action, slugs, source, filename }) => {
       const base = serverPath(name) + '/mods';
+      only(action, { slugs, source, filename },
+        ...(action === 'add' ? ['slugs', 'source'] : action === 'remove' ? ['slugs'] : ['filename']));
       if (action === 'add') return [['POST', base, { slugs: need(slugs, 'slugs'), source }]];
       if (action === 'remove') {
         const [slug, ...more] = need(slugs, 'slugs');
@@ -145,7 +166,7 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
   tool(features.config, 'update_server_config', true,
     'Change settings of one server; get_server shows the current ones. Passwords cannot be changed here. ' +
     'Create a config snapshot first. Changes apply after ' + (cluster ? 'a restart.' : 'stop, then start.'),
-    { name: resource, changes: settings.refine((c) => Object.keys(c).length > 0, 'Give at least one setting.') },
+    { name: resource, changes: (cluster ? clusterSettings : settings).refine((c) => Object.keys(c).length > 0, 'Give at least one setting.') },
     ({ name, changes }) => [['PATCH', serverPath(name) + '/config', changes]]);
 
   tool(features.configSnapshots, 'create_config_snapshot', false,
@@ -170,6 +191,7 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
       server: resource.optional().describe('assign only'),
     }, ({ world, action, server: serverName }) => {
       const base = '/worlds/' + apiSegment(world);
+      only(action, { server: serverName }, ...(action === 'assign' ? ['server'] : []));
       if (action === 'assign') return [['POST', base + '/assign', { serverName: need(serverName, 'server') }]];
       return action === 'release' ? [['POST', base + '/release']] : [['POST', base + '/map/render', {}]];
     });

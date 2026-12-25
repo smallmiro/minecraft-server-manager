@@ -37,6 +37,8 @@ const execCommandSchema = {
       command: {
         type: 'string',
         minLength: 1,
+        // No NUL: a process argument cannot hold one
+        pattern: '^[^\\u0000]*$',
         description: 'RCON command to execute',
       },
     },

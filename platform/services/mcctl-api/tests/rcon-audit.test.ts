@@ -68,6 +68,12 @@ describe('RCON audit log (#1116)', () => {
       expect(logs.some((l) => l.errorMessage?.includes('exit code 1'))).toBe(true);
     });
 
+  it.each(['/api/servers/survival/exec', '/servers/survival/console/exec'])(
+    'POST %s refuses a NUL byte, which no process argument can hold', async (url) => {
+      expect((await exec(url, 'login hunter2\0')).statusCode).toBe(400);
+      expect(serverConsole.calls).toEqual([]);
+    });
+
   it('does not record an unknown server', async () => {
     expect((await exec('/api/servers/ghost/exec', 'list')).statusCode).toBe(404);
     expect(await entries()).toEqual([]);
