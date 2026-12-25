@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../../lib/management-client.js';
 import { join } from 'path';
 import {
   serverExistsAsync,
@@ -157,7 +158,7 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
 
       await writeAuditLog({
         action: AuditActionEnum.SERVER_HOSTNAME_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: {
@@ -184,7 +185,7 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.SERVER_HOSTNAME_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { customHostnames },
@@ -249,7 +250,7 @@ const hostnamesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     const errorMessage = result.success ? null : [result.error, result.stderr].filter(Boolean).join(': ') || 'Unknown error';
     await writeAuditLog({
       action: AuditActionEnum.SERVER_HOSTNAME_UPDATE,
-      actor: 'api:console',
+      actor: managementActor(request),
       targetType: 'server',
       targetName: name,
       details: { applied: true },

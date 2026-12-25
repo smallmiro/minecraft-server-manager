@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import {
   getRouterDetailInfoAsync,
   getAvahiStatusAsync,
@@ -343,11 +344,11 @@ const routerPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         500: ErrorResponseSchema,
       },
     },
-  }, async (_request, reply) => {
+  }, async (request, reply) => {
     const audit = (status: 'success' | 'failure', errorMessage: string | null) =>
       writeAuditLog({
         action: AuditActionEnum.ROUTER_RESTART,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'service',
         targetName: 'mc-router',
         status,

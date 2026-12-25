@@ -8,6 +8,7 @@ export function hasManagementKey(request: FastifyRequest): boolean {
 
 /** This marker identifies a client, never a user or role. */
 export function managementActor(request: FastifyRequest): string {
-  return request.headers['x-mcctl-client'] === 'cli' && hasManagementKey(request)
-    ? 'cli:remote' : 'api:console';
+  const client = request.headers['x-mcctl-client'];
+  return (client === 'cli' || client === 'mcp') && hasManagementKey(request)
+    ? `${client}:remote` : 'api:console';
 }
