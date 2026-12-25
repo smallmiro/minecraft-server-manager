@@ -2,8 +2,9 @@ import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } fro
 import fp from 'fastify-plugin';
 import { managementActor } from '../../lib/management-client.js';
 import multipart from '@fastify/multipart';
+import { Type } from '@sinclair/typebox';
 import { resolve, join, basename, dirname } from 'path';
-import { existsSync, statSync, readdirSync, readFileSync, mkdirSync, renameSync, rmSync, realpathSync, createReadStream, createWriteStream } from 'fs';
+import { existsSync, lstatSync, statSync, writeFileSync, readdirSync, readFileSync, mkdirSync, renameSync, rmSync, realpathSync, createReadStream, createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { serverExistsAsync, AuditActionEnum } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../../services/audit-log-service.js';
@@ -34,13 +35,13 @@ interface FileReadRoute {
 
 interface FileWriteRoute {
   Params: ServerNameParams;
-  Querystring: { path: string };
+  Querystring: { path: string; overwrite?: boolean };
   Body: { content: string };
 }
 
 interface FileDeleteRoute {
   Params: ServerNameParams;
-  Querystring: { path: string };
+  Querystring: { path: string; recursive?: boolean };
 }
 
 interface FileMkdirRoute {
@@ -50,6 +51,7 @@ interface FileMkdirRoute {
 
 interface FileRenameRoute {
   Params: ServerNameParams;
+  Querystring: { recursive?: boolean };
   Body: { oldPath: string; newPath: string };
 }
 
@@ -79,6 +81,7 @@ function getServerDataDir(serverName: string): string {
 
 /**
  * Validate path to prevent path traversal attacks (including symlink escape).
+ * The result can be the data folder itself, which must not be deleted or renamed.
  * Returns the resolved absolute path or null if invalid.
  */
 function validatePath(baseDir: string, userPath: string): string | null {
@@ -86,10 +89,12 @@ function validatePath(baseDir: string, userPath: string): string | null {
   if (!resolved.startsWith(baseDir + '/') && resolved !== baseDir) {
     return null;
   }
-  // If path exists, resolve symlinks and re-check
-  if (existsSync(resolved)) {
+  // Resolve symlinks in the part of the path that exists: a new file can still land behind one (#1126).
+  let existing = resolved;
+  while (existing !== baseDir && !isPresent(existing)) existing = dirname(existing);
+  if (isPresent(existing)) {
     try {
-      const realResolved = realpathSync(resolved);
+      const realResolved = realpathSync(existing);
       const realBase = realpathSync(baseDir);
       if (!realResolved.startsWith(realBase + '/') && realResolved !== realBase) {
         return null;
@@ -100,6 +105,21 @@ function validatePath(baseDir: string, userPath: string): string | null {
   }
   return resolved;
 }
+
+/** Unlike existsSync, true for a symlink whose target is missing. */
+function isPresent(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const PathQuery = { path: Type.Optional(Type.String()) };
+const RecursiveQuery = {
+  recursive: Type.Optional(Type.Boolean({ default: true, description: 'false refuses a directory with 409' })),
+};
 
 /**
  * Get actor string from request headers
@@ -263,7 +283,12 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       description: 'Write content to a file in server data directory',
       tags: ['servers', 'files'],
       params: ServerNameParamsSchema,
+      querystring: Type.Object({
+        ...PathQuery,
+        overwrite: Type.Optional(Type.Boolean({ default: true, description: 'false refuses an existing file with 409' })),
+      }),
       response: {
+        409: ErrorResponseSchema,
         404: ErrorResponseSchema,
         403: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -301,7 +326,17 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         return reply.code(400).send({ error: 'BadRequest', message: 'Cannot write to a directory' });
       }
 
-      atomicWriteFileSync(targetPath, content);
+      if (request.query.overwrite === false) {
+        try {
+          // Exclusive: a file created since the checks above is not replaced either.
+          writeFileSync(targetPath, content, { flag: 'wx' });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+          return reply.code(409).send({ error: 'Conflict', message: `Path '${userPath}' already exists` });
+        }
+      } else {
+        atomicWriteFileSync(targetPath, content);
+      }
 
       const actor = getActor(request);
       await writeAuditLog({
@@ -347,7 +382,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       description: 'Delete a file or directory from server data',
       tags: ['servers', 'files'],
       params: ServerNameParamsSchema,
+      querystring: Type.Object({ ...PathQuery, ...RecursiveQuery }),
       response: {
+        409: ErrorResponseSchema,
         404: ErrorResponseSchema,
         403: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -371,6 +408,10 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!targetPath) {
         return reply.code(403).send({ error: 'Forbidden', message: 'Path traversal detected' });
       }
+      // '.' or 'a/..' names the data folder as well (#1126).
+      if (targetPath === baseDir) {
+        return reply.code(400).send({ error: 'BadRequest', message: 'Cannot delete root directory' });
+      }
 
       if (!existsSync(targetPath)) {
         return reply.code(404).send({ error: 'NotFound', message: `Path '${userPath}' not found` });
@@ -378,6 +419,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       const stat = statSync(targetPath);
       const isDirectory = stat.isDirectory();
+      if (isDirectory && request.query.recursive === false) {
+        return reply.code(409).send({ error: 'Conflict', message: `Path '${userPath}' is a directory` });
+      }
 
       rmSync(targetPath, { recursive: true, force: true });
 
@@ -488,7 +532,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       description: 'Rename a file or directory in server data',
       tags: ['servers', 'files'],
       params: ServerNameParamsSchema,
+      querystring: Type.Object(RecursiveQuery),
       response: {
+        409: ErrorResponseSchema,
         404: ErrorResponseSchema,
         403: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -517,6 +563,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!resolvedOld || !resolvedNew) {
         return reply.code(403).send({ error: 'Forbidden', message: 'Path traversal detected' });
       }
+      if (resolvedOld === baseDir || resolvedNew === baseDir) {
+        return reply.code(400).send({ error: 'BadRequest', message: 'Cannot rename root directory' });
+      }
 
       if (!existsSync(resolvedOld)) {
         return reply.code(404).send({ error: 'NotFound', message: `Path '${oldPath}' not found` });
@@ -524,6 +573,10 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       if (existsSync(resolvedNew)) {
         return reply.code(409).send({ error: 'Conflict', message: `Path '${newPath}' already exists` });
+      }
+
+      if (request.query.recursive === false && statSync(resolvedOld).isDirectory()) {
+        return reply.code(409).send({ error: 'Conflict', message: `Path '${oldPath}' is a directory` });
       }
 
       renameSync(resolvedOld, resolvedNew);
