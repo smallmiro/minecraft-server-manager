@@ -215,7 +215,7 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 - `restore_backup`은 일부를 복원하지 않을 수 있습니다. AI에게 `skipped`로 전달되니 확인해 달라고 하세요.
 - 실행 중인 서버는 바꾼 파일을 덮어쓰거나 다음 시작 때에야 읽을 수 있습니다. 먼저 중지하세요.
 - AI에게는 비밀 값이 `***`로 보이므로, `write_file`은 `***`가 들어 있는 내용을 거부합니다. 이런 파일은 직접 편집하세요.
-- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다. 이때 `delete_server`는 월드·플러그인·모드가 든 볼륨을 남기고, `restore_backup`은 그 백업에 해당하는 월드 하나만 교체합니다.
+- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다. 이때 `delete_server`는 월드·플러그인·모드가 든 볼륨을 남기고, `restore_backup`은 그 백업에 해당하는 월드 하나만 교체합니다. 그 월드를 쓰는 서버만 중지하면 됩니다.
 
 ## AI가 한 일 확인하기
 

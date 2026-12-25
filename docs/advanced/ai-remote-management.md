@@ -215,7 +215,7 @@ Each call must repeat its target in `confirm`, or nothing happens. This protects
 - `restore_backup` can leave parts out. The AI sees them as `skipped`; ask for them.
 - A running server can overwrite a file that you change, or read it only at the next start. Stop it first.
 - The AI sees masked secrets as `***`, so `write_file` refuses content that contains it. Edit such files yourself.
-- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server`, which keeps the volume with the world, plugins and mods, and `restore_backup`, which replaces the one world that the backup belongs to.
+- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server`, which keeps the volume with the world, plugins and mods, and `restore_backup`, which replaces the one world that the backup belongs to. Only the server that uses this world must be stopped.
 
 ## Check what the AI did
 

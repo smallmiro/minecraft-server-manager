@@ -366,6 +366,7 @@ describe('mcctl mcp tools', () => {
       // The cluster would take this for the start of archive-w-1.
       expect((await call('restore_backup', { backup: 'archive-w', confirm: 'archive-w' })).isError).toBe(true);
       expect(requests.map((r) => r.method)).toEqual(['GET']);
+      await refused('restore_backup', { backup: 'save1', confirm: 'save1' }); // shorter than the API takes
     });
 
     it('leaves out the tools whose safeguards an older API does not have', async () => {

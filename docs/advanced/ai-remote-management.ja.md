@@ -215,7 +215,7 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 - `restore_backup` は一部を復元しないことがあります。AI には `skipped` として伝わるので、内容を確認してください。
 - 稼働中のサーバーは、変更したファイルを上書きしたり、次の起動時まで読み込まなかったりします。先に停止してください。
 - AI には秘密の値が `***` と見えるため、`write_file` は `***` を含む内容を拒否します。そのようなファイルは自分で編集してください。
-- mcctl-api が `mcctl` より古い場合は、`delete_server` と `delete_world` だけを提供します。Kubernetes では `delete_server` と `restore_backup` だけを提供します。この場合、`delete_server` はワールド・プラグイン・Mod の入ったボリュームを残し、`restore_backup` はそのバックアップに対応するワールド 1 つだけを置き換えます。
+- mcctl-api が `mcctl` より古い場合は、`delete_server` と `delete_world` だけを提供します。Kubernetes では `delete_server` と `restore_backup` だけを提供します。この場合、`delete_server` はワールド・プラグイン・Mod の入ったボリュームを残し、`restore_backup` はそのバックアップに対応するワールド 1 つだけを置き換えます。停止が必要なのは、そのワールドを使うサーバーだけです。
 
 ## AI の操作を確認する
 
