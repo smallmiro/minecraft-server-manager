@@ -220,7 +220,9 @@ describe('mcctl mcp tools', () => {
   it('does not apply hostnames when saving them failed', async () => {
     replies = { [server + '/hostnames']: [409, {}] };
     await connect();
-    expect((await call('set_hostnames', { name: 's', hostnames: ['a.example'], apply: true })).isError).toBe(true);
+    const { isError, text } = await call('set_hostnames', { name: 's', hostnames: ['a.example'], apply: true });
+    expect(isError).toBe(true);
+    expect(text).toMatch(/HTTP 409.*get_audit_logs/);
     expect(requests).toHaveLength(1);
   });
 

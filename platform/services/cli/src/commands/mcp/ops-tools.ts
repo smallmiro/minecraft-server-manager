@@ -58,7 +58,10 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
         // In order, stopping at the first failure.
         for (const [method, path, body] of writes(args as z.infer<z.ZodObject<Shape>>)) {
           results.push(await api.request(path, method, body, TIMEOUT_MS).catch((error: Error) => {
-            if (error instanceof ManagementApiError) throw error;
+            // The answer's text is not safe to pass on, but most writes record why they failed.
+            if (error instanceof ManagementApiError) {
+              throw new Error(error.message + ' get_audit_logs with status failure may show the reason.');
+            }
             throw new Error(error.message + ' The change may still have happened: check the current state before retrying.');
           }));
         }
@@ -141,8 +144,7 @@ export function registerOpsTools(server: McpServer, api: ManagementApi, { runtim
 
   tool(features.config, 'update_server_config', true,
     'Change settings of one server; get_server shows the current ones. Passwords cannot be changed here. ' +
-    'Create a config snapshot first. See restartRequired and recreateRequired in the answer' +
-    (cluster ? '.' : ': apply them with stop, then start.'),
+    'Create a config snapshot first. Changes apply after ' + (cluster ? 'a restart.' : 'stop, then start.'),
     { name: resource, changes: settings.refine((c) => Object.keys(c).length > 0, 'Give at least one setting.') },
     ({ name, changes }) => [['PATCH', serverPath(name) + '/config', changes]]);
 
