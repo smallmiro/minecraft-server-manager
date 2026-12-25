@@ -165,7 +165,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         500: WorldErrorResponseSchema,
       },
     },
-  }, async (request, reply) => {
+  }, async (_request, reply) => {
     try {
       const useCase = fastify.container.worldManagementUseCase();
       const worlds = await useCase.listWorlds();
