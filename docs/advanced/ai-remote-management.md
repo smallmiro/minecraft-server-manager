@@ -3,7 +3,7 @@
 `mcctl mcp` lets an AI client such as Claude Code manage your Minecraft servers from another computer. You ask in plain language, for example "Why did survival stop?", and the AI reads the state and logs, or restarts the server, through mcctl-api.
 
 !!! note "Version"
-    `mcctl mcp` is newer than v3.6.2. If `mcctl --help` does not list `mcp`, update mcctl.
+    `mcctl mcp` needs mcctl 3.7.0 or later. Update the Minecraft host too: with an older mcctl-api, some features are missing and the audit log does not mark what the AI did.
 
 ## How it works
 
@@ -22,6 +22,8 @@ AI client ── stdio ── mcctl mcp ── HTTPS ──▶ mcctl-api (5001) 
 | **Change** | Start and stop servers, run console commands, kick and ban, install mods, change settings, push a backup |
 | **Only with [`--allow-destructive`](#tools-that-lose-data)** | Delete a server, world or file; edit files; reset a world; restore a backup or config snapshot |
 | **Not available** | `mcctl init` and `mcctl upgrade`; console users; world upload; live log streaming |
+
+The AI client must run on your computer, because it starts `mcctl mcp` there. claude.ai in a browser and the mobile apps cannot use it.
 
 !!! warning "Console commands are powerful"
     `run_rcon` can run any console command, including `op`, `stop` and commands that alter the world. It is available without `--allow-destructive`, so leaving that option out does not make the AI harmless.
@@ -77,6 +79,8 @@ Never open port 5001 to the internet. `mcctl mcp` accepts only an HTTPS address,
     ```
 
     The address is `https://<host>.<tailnet>.ts.net:8443`. Only devices in your tailnet can reach it. Turn it off with `sudo tailscale serve --https=8443 off`.
+
+    HTTPS certificates are recorded in a [public log](https://tailscale.com/docs/how-to/set-up-https-certificates), including the name of the machine. Rename the machine first if its name is private.
 
     The [Tailscale sidecar](networking.md#tailscale-sidecar-recommended) of mcctl does not publish mcctl-api, so it cannot be used for this.
 

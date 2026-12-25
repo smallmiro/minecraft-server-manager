@@ -3,7 +3,7 @@
 `mcctl mcp` を使うと、Claude Code などの AI クライアントから、別のコンピューターにある Minecraft サーバーを管理できます。「survival はなぜ止まったの？」のように普段の言葉で頼むと、AI が mcctl-api を通じて状態やログを読み取ったり、サーバーを再起動したりします。
 
 !!! note "バージョン"
-    `mcctl mcp` は v3.6.2 より後に追加されました。`mcctl --help` に `mcp` が表示されない場合は、mcctl を更新してください。
+    `mcctl mcp` には mcctl 3.7.0 以降が必要です。Minecraft ホストも更新してください。mcctl-api が古いと一部の機能が使えず、AI が行った操作を監査ログで区別できません。
 
 ## 仕組み
 
@@ -22,6 +22,8 @@ AI クライアント ── stdio ── mcctl mcp ── HTTPS ──▶ mcctl
 | **変更** | サーバーの起動・停止、コンソールコマンドの実行、キック・BAN、Mod の導入、設定変更、バックアップのプッシュ |
 | **[`--allow-destructive`](#destructive-tools) を付けたときだけ** | サーバー・ワールド・ファイルの削除、ファイルの編集、ワールドのリセット、バックアップや設定スナップショットの復元 |
 | **提供なし** | `mcctl init`・`mcctl upgrade`、コンソールユーザーの管理、ワールドのアップロード、ログのリアルタイム配信 |
+
+AI クライアントが `mcctl mcp` を起動するため、クライアントは手元のコンピューターで動作している必要があります。ブラウザーの claude.ai とモバイルアプリからは使えません。
 
 !!! warning "コンソールコマンドは強力です"
     `run_rcon` は、`op` や `stop`、ワールドを書き換えるコマンドを含め、あらゆるコンソールコマンドを実行できます。`--allow-destructive` がなくても使えるため、このオプションを外しても AI が被害を出せなくなるわけではありません。
@@ -77,6 +79,8 @@ AUTH_API_KEY: 'mctk_...',
     ```
 
     アドレスは `https://<host>.<tailnet>.ts.net:8443` です。自分の tailnet のデバイスだけが接続できます。無効にするには `sudo tailscale serve --https=8443 off` を実行します。
+
+    HTTPS 証明書は、コンピューター名とともに[公開ログ](https://tailscale.com/docs/how-to/set-up-https-certificates)に記録されます。名前を公開したくない場合は、先にコンピューター名を変更してください。
 
     mcctl の [Tailscale サイドカー](networking.md#tailscale-sidecar-recommended)は mcctl-api を公開しないため、この用途には使えません。
 
