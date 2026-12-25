@@ -61,6 +61,7 @@
 - **대화형 CLI**: 서버 생성, 플레이어 관리 등을 안내형 프롬프트로 진행합니다
 - **서버 정의(`server.yaml`)**: 각 서버는 `servers/<name>/server.yaml`로 정의되며, mcctl이 이를 바탕으로 `config.env`와 compose 파일을 작성합니다(`mcctl migrate spec`으로 기존 서버를 가져옵니다)
 - **Tailscale 원격 접속(프리뷰)**: Tailscale 사이드카(`mcctl tailscale`)를 통해 HTTPS로 콘솔을 열고 tailnet 플레이어가 접속할 수 있습니다. Paper, Purpur, Folia 서버에서는 실제 플레이어 IP가 표시됩니다
+- **AI 원격 관리(MCP)**: Claude Code 같은 AI 클라이언트에 다른 컴퓨터의 서버 진단, 재시작, 변경을 맡길 수 있습니다 (`mcctl mcp`, [가이드](docs/advanced/ai-remote-management.ko.md))
 - **관리 콘솔**: 원격 관리를 위한 웹 콘솔(포트 5000) + REST API(포트 5001)
 - **서버 파일 관리자**: 드래그 앤 드롭을 지원하며 서버 파일을 탐색, 편집, 업로드/다운로드합니다
 - **server.properties 편집기**: server.properties 설정을 위한 FORM/RAW 전환형 인라인 편집기
@@ -93,7 +94,7 @@
 [버전 번호가 있는 Windows 터미널 프리뷰 릴리즈](https://github.com/smallmiro/minecraft-server-manager/releases)를 선택하고 설치와 유지 관리에 같은 버전을 사용하십시오. Windows에 Node.js 18 이상이 설치되어 있다면 PowerShell에서 다음 명령을 실행하십시오. 새로 설치하는 경우 설치 프로그램이 Ubuntu WSL 2 배포판 `minecraft-os`를 생성합니다.
 
 ```powershell
-$Version = '3.6.2'
+$Version = '3.7.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1163,6 +1164,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 변경 로그
+
+### [3.7.0] - 2026-12-25
+
+Claude Code 같은 AI 클라이언트와 대화하며 다른 컴퓨터의 서버를 관리할 수 있습니다. `mcctl mcp`와 Claude Code 플러그인이 mcctl-api에 연결합니다. 데이터를 잃을 수 있는 도구는 기본으로 꺼져 있습니다. 감사 로그에는 더 이상 비밀번호가 평문으로 저장되지 않습니다. [AI 원격 관리 가이드](docs/advanced/ai-remote-management.ko.md)
 
 ### [3.6.2] - 2026-12-22
 

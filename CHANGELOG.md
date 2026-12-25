@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-25
+
+> **Upgrade notes.** Run `mcctl update`. No `mcctl upgrade` step is needed. If you ever changed `rconPassword` or `websocketPassword` through the web console or the API, change them again after the update: earlier versions stored the values in the audit log ([details](https://minecraft-server-manager.readthedocs.io/en/latest/cli/audit-log/)). To manage servers with an AI client, update both the Minecraft host and your own computer to 3.7.0. For an existing Kubernetes installation, follow [Upgrade and recover](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/#upgrade-and-recover).
+
+### Added
+
+- **AI remote management** (#1114, #1115, #1116). `mcctl mcp` is an MCP server that lets an AI client such as Claude Code manage servers on another computer through mcctl-api: 11 tools to look at state, logs, players, worlds, mods, backups and files, and 11 to start and stop servers, run console commands, moderate players, change settings and mods, and push backups. It accepts only HTTPS or `localhost` addresses and masks passwords and tokens that it recognizes before output reaches the AI.
+- `mcctl mcp --allow-destructive` adds eight tools that can lose data, such as deleting a server, resetting a world, editing files and restoring a backup. They are off by default, and each call must repeat its target in `confirm` (#1117).
+- **Claude Code plugin** (#1118). `/plugin marketplace add smallmiro/minecraft-server-manager` and `/plugin install mcctl@mcctl` set up the connection and add the skill `mcctl-ops`, which makes the AI diagnose first, save the configuration before a change and ask before it deletes something.
+- The audit log records changes made through `mcctl mcp` with the actor `mcp:remote` (#1114), and has the new actions `server.rcon`, `backup.push` and `backup.restore`. Console commands are recorded with only the parts that look like passwords masked (#1116).
+
+### Changed
+
+- Changes to players, worlds, mods, settings, hostnames and the router made with the remote CLI are recorded as `cli:remote` instead of `api:console` (#1114).
+- Restoring a config snapshot stops if the safety snapshot of the current settings cannot be made. Turn the safety snapshot off to restore anyway (#1126).
+- Resetting a world is refused if the folder of that world is a link to another location. A linked `worlds/` folder still works (#1126).
+
+### Fixed
+
+- File delete and rename in mcctl-api refuse paths such as `.` that resolve to the whole data folder, and writes no longer follow a link out of it (#1126).
+- World reset checks again that the server is stopped just before it deletes files (#1126).
+- Restoring a backup reports the parts that it skipped (#1126).
+- Building the web console no longer fails now and then with `SQLITE_BUSY` (#1109).
+
+### Security
+
+- The audit log masks passwords before it stores an entry, and in older entries when it shows or exports them. It recognizes them by field name and common notation (#1124).
+
+### Documentation
+
+- New guide [AI Remote Management (MCP)](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/ai-remote-management/) in English, Korean and Japanese (#1119).
+- The READMEs and the documentation home page link to the Docker Minecraft server guide (#1110).
+
 ## [3.6.2] - 2026-12-22
 
 > **Upgrade notes.** The CLI, API and console behave as in 3.6.1. `mcctl update` installs it; no `mcctl upgrade` step is needed. Kubernetes installs from 3.6.2 on use the published chart and images; an existing 3.6.x cluster upgrades by rerunning `install.py` with `--chart oci://ghcr.io/smallmiro/charts/mcctl --version 3.6.2` and the same values, after removing the `images` entries that pointed at self-built images.

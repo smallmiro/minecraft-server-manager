@@ -59,6 +59,7 @@ Already running **k3s or MicroK8s**? The Kubernetes runtime ships with **mcctl 3
 - **Interactive CLI**: Guided prompts for server creation, player management, and more
 - **Server Definition (`server.yaml`)**: Each server is described by `servers/<name>/server.yaml`; mcctl writes its `config.env` and compose file from it (`mcctl migrate spec` imports older servers)
 - **Tailscale Remote Access (preview)**: Open the console over HTTPS and let tailnet players connect through a Tailscale sidecar (`mcctl tailscale`); Paper, Purpur and Folia servers see real player IPs
+- **AI Remote Management (MCP)**: Ask an AI client such as Claude Code to diagnose, restart or change servers on another computer (`mcctl mcp`, [guide](docs/advanced/ai-remote-management.md))
 - **Management Console**: Web Console (port 5000) + REST API (port 5001) for remote management
 - **Server File Manager**: Browse, edit, upload/download server files with drag-and-drop support
 - **server.properties Editor**: Inline FORM/RAW toggle editor for server.properties configuration
@@ -89,7 +90,7 @@ Use Windows 11 22H2 or later with hardware virtualization enabled. Sign in as a 
 Choose a [numbered Windows terminal preview release](https://github.com/smallmiro/minecraft-server-manager/releases) and use the same version for installation and maintenance. With Node.js 18 or later installed on Windows, run these commands in PowerShell. The installer creates the Ubuntu WSL 2 distribution `minecraft-os` on a fresh setup.
 
 ```powershell
-$Version = '3.6.2'
+$Version = '3.7.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1151,6 +1152,10 @@ cat /etc/avahi/hosts
 ---
 
 ## Changelog
+
+### [3.7.0] - 2026-12-25
+
+Manage servers on another computer by talking to an AI client such as Claude Code: `mcctl mcp` and a Claude Code plugin connect it to mcctl-api. Tools that can lose data are off by default. The audit log no longer stores passwords in plain text. [AI remote management guide](docs/advanced/ai-remote-management.md)
 
 ### [3.6.2] - 2026-12-22
 

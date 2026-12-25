@@ -2,24 +2,24 @@
 
 CLI tool for managing Docker Minecraft servers with mc-router.
 
-## What's new in 3.6.2
+## What's new in 3.7.0
 
-**Run mcctl on Kubernetes.** Install the console, management API and mc-router on an existing k3s or MicroK8s cluster with the Helm chart and images published on GitHub Container Registry (`oci://ghcr.io/smallmiro/charts/mcctl`), with no clone or build. This CLI then manages servers, logs, RCON, worlds, backups and maps through the cluster API: set `MCCTL_RUNTIME=kubernetes`, `MCCTL_API_URL` and `MCCTL_API_KEY`, and run `mcctl capabilities`. Docker Compose stays the default. See the [k3s guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/kubernetes/).
+**Manage your servers with an AI client.** `mcctl mcp` lets Claude Code and other MCP clients look at, diagnose and change servers on another computer through mcctl-api. In Claude Code, run `/plugin marketplace add smallmiro/minecraft-server-manager` and `/plugin install mcctl@mcctl`. Tools that can lose data are off by default. See the [AI remote management guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/ai-remote-management/).
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.6.2" install
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.7.0" install
 ```
 
 On a dedicated host, these optional commands start the WSL 2 server and its configured LAN services before Windows sign-in and check the scheduled tasks. Use `startup disable` to turn it off.
 
 ```powershell
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.6.2" startup enable
-npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.6.2" startup status
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.7.0" startup enable
+npx.cmd --yes "@minecraft-docker/mcctl-wsl@3.7.0" startup status
 ```
 
-See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.6.2)
+See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/windows/) for the Node-free PowerShell ZIP, LAN settings and recovery. [Release notes and checksums](https://github.com/smallmiro/minecraft-server-manager/releases/tag/v3.7.0)
 
 ## Features
 
@@ -28,6 +28,7 @@ See the [Windows guide](https://minecraft-server-manager.readthedocs.io/en/lates
 - **Interactive mode**: Guided prompts for all operations
 - **World management**: Assign and release worlds between servers
 - **Backup system**: GitHub-based world backup and restore
+- **Kubernetes runtime** for k3s and MicroK8s ([k3s guide](https://minecraft-server-manager.readthedocs.io/en/latest/usage/kubernetes/))
 - [Tailscale remote access (preview)](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/networking/#tailscale-sidecar-recommended) lets devices on your tailnet open the HTTPS dashboard and join your servers. Run `mcctl tailscale setup` to opt in.
 
 ## Installation
@@ -107,6 +108,12 @@ Docker Compose remains the default. Set `MCCTL_RUNTIME=kubernetes` on the admini
 - Linux or macOS
 
 ## Changelog
+
+### v3.7.0 (2026-12-25)
+
+- `mcctl mcp`: MCP server for managing servers from an AI client, with a Claude Code plugin; tools that can lose data need `--allow-destructive` (#1115–#1118).
+- The audit log masks passwords and records AI changes as `mcp:remote`, console commands, backups and restores (#1114, #1116, #1124).
+- Safer file changes, config restores, world resets and backup restores in mcctl-api (#1126).
 
 ### v3.6.2 (2026-12-22)
 
