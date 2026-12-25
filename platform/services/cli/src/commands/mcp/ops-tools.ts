@@ -15,7 +15,7 @@ const line = z.string().regex(/^[^\r\n]+$/, 'must be one non-empty line');
 const resource = z.string().min(1);
 
 /** The server settings an AI may change: the API's fields without its passwords. */
-const settings = z.strictObject({
+const shape = {
   difficulty: z.enum(['peaceful', 'easy', 'normal', 'hard']),
   gameMode: z.enum(['survival', 'creative', 'adventure', 'spectator']),
   levelType: z.enum(['default', 'flat', 'largeBiomes', 'amplified', 'buffet']),
@@ -29,7 +29,8 @@ const settings = z.strictObject({
   ...fields(z.string(), ['motd', 'level', 'seed', 'icon', 'memory', 'initMemory', 'maxMemory', 'jvmXxOpts', 'tz',
     'resourcePack', 'resourcePackSha1', 'resourcePackPrompt', 'websocketAddress', 'websocketAllowedOrigins',
     'paperConfigRepo', 'pufferfishConfigRepo', 'purpurConfigRepo', 'serverPropertiesRepoUrl']),
-}).partial();
+};
+const settings = z.strictObject(shape).partial();
 
 /** The fields mcctl-api can change on Kubernetes. Any other one fails the whole change. */
 const clusterSettings = settings.pick({
