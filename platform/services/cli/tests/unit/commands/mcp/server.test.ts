@@ -13,6 +13,9 @@ const ALL = ['browse_files', 'get_access_lists', 'get_audit_logs', 'get_backups'
 const OPS = ['create_config_snapshot', 'create_server', 'manage_mods', 'manage_world', 'moderate_player', 'push_backup',
   'restart_router', 'run_rcon', 'server_power', 'set_hostnames', 'update_server_config'];
 
+const DESTRUCTIVE = ['delete_file', 'delete_server', 'delete_world', 'rename_file', 'reset_world', 'restore_backup',
+  'restore_config_snapshot', 'write_file'];
+
 describe('mcctl mcp tools', () => {
   let http: Server, client: Client, capabilities: RuntimeCapabilities;
   let requests: Array<{ method?: string; url: string; headers: IncomingHttpHeaders; body: string }>;
@@ -39,9 +42,9 @@ describe('mcctl mcp tools', () => {
     http.close();
   });
 
-  async function connect() {
+  async function connect(allowDestructive?: boolean) {
     const { port } = http.address() as { port: number };
-    const server = await createMcpServer(ManagementApi.fromUrl('http://127.0.0.1:' + port, 'fixture-key', 'mcp'));
+    const server = await createMcpServer(ManagementApi.fromUrl('http://127.0.0.1:' + port, 'fixture-key', 'mcp'), allowDestructive);
     const [a, b] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
@@ -268,5 +271,108 @@ describe('mcctl mcp tools', () => {
     expect((await call('update_server_config', { name: 's', changes: { hardcore: true } })).isError).toBe(true);
     expect(requests).toEqual([]);
     expect((await call('update_server_config', { name: 's', changes: { motd: 'hi' } })).isError).toBe(false);
+  });
+
+  describe('with --allow-destructive (#1117)', () => {
+    const HASH = 'abc1234';
+    /** Tool, arguments, name of the argument that confirm repeats, and the expected request. */
+    const CALLS: Array<[string, Record<string, unknown>, string, [string, string, unknown?]]> = [
+      ['delete_server', { name: 's' }, 'name', ['DELETE', server]],
+      ['reset_world', { name: 's' }, 'name', ['POST', server + '/world/reset']],
+      ['delete_world', { world: 'w' }, 'world', ['DELETE', '/api/worlds/w']],
+      ['write_file', { name: 's', path: 'plugins/a b.yml', content: 'x: 1' }, 'path',
+        ['PUT', server + '/files/write?path=plugins%2Fa+b.yml&overwrite=false', { content: 'x: 1' }]],
+      ['write_file', { name: 's', path: 'a.yml', content: '', overwrite: true }, 'path',
+        ['PUT', server + '/files/write?path=a.yml&overwrite=true', { content: '' }]],
+      ['delete_file', { name: 's', path: 'a.yml' }, 'path', ['DELETE', server + '/files?path=a.yml&recursive=false']],
+      ['rename_file', { name: 's', path: 'a.yml', newPath: 'b/c.yml' }, 'path',
+        ['POST', server + '/files/rename?recursive=false', { oldPath: 'a.yml', newPath: 'b/c.yml' }]],
+      ['restore_backup', { backup: HASH }, 'backup', ['POST', '/api/backup/restore', { commitHash: HASH }]],
+      ['restore_config_snapshot', { name: 's', snapshotId: 'id-1' }, 'snapshotId',
+        ['POST', server + '/config-snapshots/id-1/restore', { createSnapshotBeforeRestore: true }]],
+    ];
+
+    /** Every single call must stay without a request: call() forgets the requests of the one before. */
+    const refused = async (tool: string, args: Record<string, unknown>) => {
+      const { isError, text } = await call(tool, args);
+      expect([tool, args, isError, requests]).toEqual([tool, args, true, []]);
+      return text;
+    };
+
+    it('adds the destructive tools, all marked as such', async () => {
+      await connect(true);
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name).sort()).toEqual([...ALL, ...OPS, ...DESTRUCTIVE].sort());
+      for (const { name, annotations, description } of tools.filter((t) => DESTRUCTIVE.includes(t.name))) {
+        expect([name, annotations]).toMatchObject([name, { readOnlyHint: false, destructiveHint: true }]);
+        expect([name, description]).toEqual([name, expect.stringMatching(/user has approved/)]);
+      }
+    });
+
+    it.each(CALLS)('%s %j sends one request', async (tool, args, target, [method, url, body]) => {
+      await connect(true);
+      expect((await call(tool, { ...args, confirm: args[target] })).isError).toBe(false);
+      expect(requests).toHaveLength(1);
+      expect([requests[0]!.method, requests[0]!.url]).toEqual([method, url]);
+      expect(requests[0]!.body ? JSON.parse(requests[0]!.body) : undefined).toEqual(body);
+    });
+
+    it.each(CALLS)('%s %j does nothing without the exact confirmation', async (tool, args, target) => {
+      await connect(true);
+      const value = String(args[target]);
+      for (const confirm of [undefined, '', true, value + ' ', ' ' + value, value.toUpperCase(), 'yes']) {
+        await refused(tool, { ...args, confirm });
+      }
+    });
+
+    it.each([
+      ['delete_server', { name: 's', force: true }, 's'],
+      ['delete_server', { name: 's', deleteWorld: true }, 's'],
+      ['restore_config_snapshot', { name: 's', snapshotId: 'id', force: true }, 'id'],
+      ['restore_config_snapshot', { name: 's', snapshotId: 'id', createSnapshotBeforeRestore: false }, 'id'],
+      ['restore_backup', { backup: 'HEAD~10' }, 'HEAD~10'],
+      ['restore_backup', { backup: 'abc123' }, 'abc123'],
+      ['delete_server', { name: '..' }, '..'],
+      ['delete_world', { world: '..' }, '..'],
+    ])('%s refuses %j', async (tool, args, confirm) => {
+      await connect(true);
+      await refused(tool, { ...args, confirm });
+    });
+
+    it.each(['', '/', '.', '..', './a', 'a/..', 'a/../b', '/a', 'a/', 'a//b', 'a\\b', 'a\0b', 'a\nb'])(
+      'file tools refuse the path %j', async (path) => {
+        await connect(true);
+        const args = { name: 's', path, confirm: path };
+        await refused('delete_file', args);
+        await refused('write_file', { ...args, content: 'x' });
+        await refused('rename_file', { ...args, newPath: 'ok' });
+        await refused('rename_file', { ...args, path: 'ok', newPath: path, confirm: 'ok' });
+      });
+
+    it('write_file refuses the mask that browse_files shows instead of a secret', async () => {
+      await connect(true);
+      expect(await refused('write_file',
+        { name: 's', path: 'a.yml', content: 'password: ***\n', overwrite: true, confirm: 'a.yml' })).toMatch(/masked/);
+    });
+
+    it('offers only what a cluster supports', async () => {
+      capabilities = runtimeCapabilities('kubernetes', { archives: true, worldJobs: true });
+      await connect(true);
+      expect((await names()).filter((n) => DESTRUCTIVE.includes(n))).toEqual(['delete_server', 'restore_backup']);
+      replies['/api/backup/history'] = [200, { commits: [{ hash: 'archive-w-1' }], total: 1 }];
+      await call('restore_backup', { backup: 'archive-w-1', confirm: 'archive-w-1' });
+      expect(requests.map((r) => [r.method, r.url])).toEqual([['GET', '/api/backup/history'], ['POST', '/api/backup/restore']]);
+      expect(JSON.parse(requests[1]!.body)).toEqual({ commitHash: 'archive-w-1', confirm: true });
+      // The cluster would take this for the start of archive-w-1.
+      expect((await call('restore_backup', { backup: 'archive-w', confirm: 'archive-w' })).isError).toBe(true);
+      expect(requests.map((r) => r.method)).toEqual(['GET']);
+      await refused('restore_backup', { backup: 'save1', confirm: 'save1' }); // shorter than the API takes
+    });
+
+    it('leaves out the tools whose safeguards an older API does not have', async () => {
+      delete (capabilities.features as Partial<RuntimeCapabilities['features']>).guardedChanges;
+      await connect(true);
+      expect((await names()).filter((n) => DESTRUCTIVE.includes(n))).toEqual(['delete_server', 'delete_world']);
+    });
   });
 });

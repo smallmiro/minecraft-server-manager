@@ -20,10 +20,11 @@ AI client ── stdio ── mcctl mcp ── HTTPS ──▶ mcctl-api (5001) 
 |---|---|
 | **Look** | Server state, logs, players, worlds, mods, backups, audit log, files |
 | **Change** | Start and stop servers, run console commands, kick and ban, install mods, change settings, push a backup |
-| **Not available** | Delete a server, world or file; edit files; restore a backup or config snapshot; `mcctl init` and `mcctl upgrade`; console users; world upload; live log streaming |
+| **Only with [`--allow-destructive`](#tools-that-lose-data)** | Delete a server, world or file; edit files; reset a world; restore a backup or config snapshot |
+| **Not available** | `mcctl init` and `mcctl upgrade`; console users; world upload; live log streaming |
 
 !!! warning "Console commands are powerful"
-    `run_rcon` can run any console command, including `op`, `stop` and commands that alter the world. "Not available" above means that there is no tool for it, not that a console command cannot cause damage.
+    `run_rcon` can run any console command, including `op`, `stop` and commands that alter the world. It is available without `--allow-destructive`, so leaving that option out does not make the AI harmless.
 
 ## Set up
 
@@ -186,6 +187,35 @@ The list depends on the runtime: Kubernetes offers fewer tools than Docker Compo
 
 !!! warning "Removing operator rights"
     The op and deop actions of `moderate_player` write the file that a server reads at startup. On a running server, ask the AI to run `deop <player>` as a console command, so that it takes effect immediately.
+
+### Tools that lose data
+
+These tools are off by default. To offer them, start the server with `--allow-destructive`. A separate entry, which you enable only when you need it, is safer than adding the option to your everyday one:
+
+```bash
+claude mcp add --scope user --transport stdio mcctl-admin \
+  --env MCCTL_API_URL="$MCCTL_API_URL" --env MCCTL_API_KEY="$MCCTL_API_KEY" \
+  -- mcctl mcp --allow-destructive
+```
+
+| Tool | Does | `confirm` repeats |
+|---|---|---|
+| `delete_server` | Delete a server, also a running one. Settings, plugins and mods are lost; its world in `worlds/` is kept | `name` |
+| `reset_world` | Erase the contents of the world folder of a stopped server | `name` |
+| `delete_world` | Delete a world with its `_nether` and `_the_end` folders | `world` |
+| `write_file` | Create a text file. Replaces an existing one only with `overwrite` | `path` |
+| `delete_file` | Delete one file, never a folder | `path` |
+| `rename_file` | Rename or move one file, never a folder | `path` |
+| `restore_backup` | Replace the current worlds with a backup. All servers must be stopped | `backup` |
+| `restore_config_snapshot` | Restore the settings of a stopped server. The current settings are saved first | `snapshotId` |
+
+Each call must repeat its target in `confirm`, or nothing happens. This protects against a mixed-up target. **It does not prove that you agreed**: the AI fills it in by itself. Your approval is the question that the client asks, so never allow these tools permanently and never use them in a client that approves everything automatically.
+
+- **Back up first.** Ask for `push_backup` before worlds are touched. Config snapshots cover the settings that mcctl manages, not the files in the data folder: ask the AI to save a copy under another name before it replaces one. A deleted file or server has no undo.
+- `restore_backup` can leave parts out. The AI sees them as `skipped`; ask for them.
+- A running server can overwrite a file that you change, or read it only at the next start. Stop it first.
+- The AI sees masked secrets as `***`, so `write_file` refuses content that contains it. Edit such files yourself.
+- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server`, which keeps the volume with the world, plugins and mods, and `restore_backup`, which replaces the one world that the backup belongs to. Only the server that uses this world must be stopped.
 
 ## Check what the AI did
 

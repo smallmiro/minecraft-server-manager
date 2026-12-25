@@ -108,7 +108,7 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     if (!status.value.configured) {
       return reply.code(400).send({ error: 'BadRequest', message: 'Backup not configured' });
     }
-    const r = await backup().history(20);
+    const r = await backup().history(cluster ? 100 : 20); // a cluster has one per world
     if (!r.ok) return sendError(reply, r.error);
     const commits = r.value.map((c) => ({
       hash: cluster ? c.hash : shortHash(c.hash)!,

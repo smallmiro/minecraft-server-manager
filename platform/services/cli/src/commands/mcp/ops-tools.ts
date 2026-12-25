@@ -1,18 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { RuntimeCapabilities } from '@minecraft-docker/shared';
-import { redact } from '@minecraft-docker/shared/utils';
 import { z } from 'zod';
-import { apiSegment, ManagementApiError, type ManagementApi } from '../../infrastructure/adapters/ManagementApi.js';
-
-/** Method, API path and JSON body. */
-type Write = [method: string, path: string, body?: unknown];
-
-/** Creating, stopping and backing up are slow. fetch itself gives up after 300 seconds. */
-const TIMEOUT_MS = 290_000;
+import { apiSegment, type ManagementApi } from '../../infrastructure/adapters/ManagementApi.js';
+import { resource, serverPath, writeTools, type Write } from './write-tool.js';
 
 // A line break would end the console command built from the value.
 const line = z.string().regex(/^[^\r\n]+$/, 'must be one non-empty line');
-const resource = z.string().min(1);
 
 /** The server settings an AI may change: the API's fields without its passwords. */
 const shape = {
@@ -58,33 +51,7 @@ function only(action: string, given: Record<string, unknown>, ...used: string[])
 export function registerOpsTools(server: McpServer, api: ManagementApi, { runtime, features }: RuntimeCapabilities) {
   const cluster = runtime === 'kubernetes';
 
-  const tool = <Shape extends z.ZodRawShape>(
-    enabled: boolean, name: string, destructiveHint: boolean, description: string, shape: Shape,
-    writes: (args: z.infer<z.ZodObject<Shape>>) => Write[],
-  ) => {
-    if (!enabled) return;
-    server.registerTool(
-      name,
-      // Strict: a misspelled or unsupported argument must not be dropped silently on a write.
-      { description, inputSchema: z.strictObject(shape), annotations: { readOnlyHint: false, destructiveHint } },
-      async (args: unknown) => {
-        const results: unknown[] = [];
-        // In order, stopping at the first failure.
-        for (const [method, path, body] of writes(args as z.infer<z.ZodObject<Shape>>)) {
-          results.push(await api.request(path, method, body, TIMEOUT_MS).catch((error: Error) => {
-            // The answer's text is not safe to pass on, but most writes record why they failed.
-            if (error instanceof ManagementApiError) {
-              throw new Error(error.message + ' get_audit_logs with status failure may show the reason.');
-            }
-            throw new Error(error.message + ' The change may still have happened: check the current state before retrying.');
-          }));
-        }
-        return { content: [{ type: 'text' as const, text: JSON.stringify(redact(results.length === 1 ? results[0] : results)) }] };
-      },
-    );
-  };
-
-  const serverPath = (name: string) => '/servers/' + apiSegment(name);
+  const tool = writeTools(server, api);
 
   tool(features.servers, 'server_power', true,
     'Start, stop or restart one server. Stop and restart disconnect its players.' +
