@@ -86,7 +86,8 @@ export const ServerDetailSchema = Type.Object({
 
 // Request Schemas
 export const ExecCommandRequestSchema = Type.Object({
-  command: Type.String({ minLength: 1, maxLength: 1024 }),
+  // No NUL: a process argument cannot hold one
+  command: Type.String({ minLength: 1, maxLength: 1024, pattern: '^[^\\u0000]*$' }),
 });
 
 // Response Schemas

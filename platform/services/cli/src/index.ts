@@ -153,7 +153,7 @@ ${colors.cyan('Commands:')}
   ${colors.bold('down')}                       Stop all infrastructure
   ${colors.bold('router')} <start|stop|restart>  Manage mc-router only
   ${colors.bold('create')} <name> [options]    Create a new server
-  ${colors.bold('mcp')}                        MCP server (stdio, read-only); needs MCCTL_API_URL and MCCTL_API_KEY
+  ${colors.bold('mcp')}                        MCP server for AI clients (stdio); needs MCCTL_API_URL and MCCTL_API_KEY
   ${colors.bold('delete')} <name> [options]    Delete a server (asks first; its world is kept in worlds/)
     -y, --yes                 Skip confirmation
     --force                   Delete even if players are online (implies --yes)

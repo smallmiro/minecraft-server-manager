@@ -210,6 +210,14 @@ describe('mcctl mcp tools', () => {
     ['manage_world', { world: 'w', action: 'assign' }],
     ['manage_world', { world: '..', action: 'release' }],
     ['set_hostnames', { name: 's' }],
+    // An argument the action does not use must not be dropped silently.
+    ['manage_world', { world: 'w', action: 'release', server: 'a' }],
+    ['moderate_player', { name: 's', action: 'whitelist_on', player: 'Steve' }],
+    ['moderate_player', { name: 's', action: 'deop', player: 'Steve', level: 1 }],
+    ['moderate_player', { name: 's', action: 'unban', player: 'Steve', reason: 'x' }],
+    ['manage_mods', { name: 's', action: 'remove', slugs: ['a'], source: 'modrinth' }],
+    ['manage_mods', { name: 's', action: 'add', slugs: ['a'], filename: 'a.jar' }],
+    ['manage_mods', { name: 's', action: 'exclude', filename: 'a.jar', slugs: ['a'] }],
     ['create_server', { name: 's', sudoPassword: 'x' }],
   ])('%s refuses %j without calling the API', async (tool, args) => {
     await connect();
@@ -252,5 +260,13 @@ describe('mcctl mcp tools', () => {
     expect(requests).toEqual([]);
     expect((await call('push_backup', { stop: true })).isError).toBe(false);
     expect(JSON.parse(requests[0]!.body)).toEqual({ stop: true });
+  });
+
+  it('offers only the settings a cluster accepts', async () => {
+    capabilities = runtimeCapabilities('kubernetes');
+    await connect();
+    expect((await call('update_server_config', { name: 's', changes: { hardcore: true } })).isError).toBe(true);
+    expect(requests).toEqual([]);
+    expect((await call('update_server_config', { name: 's', changes: { motd: 'hi' } })).isError).toBe(false);
   });
 });
