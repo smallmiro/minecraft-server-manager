@@ -2710,6 +2710,25 @@ API は `POST /api/tailscale/setup` と `POST /api/tailscale/start` で同じフ
 
 ---
 
+## AI リモート管理
+
+### mcctl mcp
+
+Claude Code などの AI クライアントが mcctl-api を通じてサーバーを管理できるように、標準入出力で [MCP](https://modelcontextprotocol.io/) サーバーを起動します。AI クライアントが起動するコマンドなので、通常は自分で実行しません。設定、ツール、セキュリティは [AI リモート管理](../advanced/ai-remote-management.md)を参照してください。
+
+```bash
+MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp
+```
+
+| 環境変数 | 説明 |
+|---|---|
+| `MCCTL_API_URL` | mcctl-api のアドレス。HTTPS、または `localhost` への HTTP |
+| `MCCTL_API_KEY` | mcctl-api の API キー |
+
+どちらも必須です。ローカルの mcctl データディレクトリや Docker がなくても動作し、接続できない場合は stderr にメッセージを出力してコード 1 で終了します。
+
+---
+
 ## 監査ログ
 
 ### mcctl audit

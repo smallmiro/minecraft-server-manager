@@ -56,6 +56,7 @@ mcctl audit list [options]
 | Prefix | Actions |
 |--------|---------|
 | `server.` | `create`, `delete`, `start`, `stop`, `restart`, `config`, `hostname` |
+| `server.` | `rcon` (written by mcctl-api, so by the web console, API calls and the MCP server; `details.command` holds the command with passwords masked. The local `mcctl exec` writes none) |
 | `player.` | `join`, `leave`, `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
 | `world.` | `create`, `delete`, `assign`, `release`, `map.render` |
 | `mod.` | `add`, `remove` |
@@ -64,6 +65,7 @@ mcctl audit list [options]
 | `tailscale.` | `setup`, `start`, `stop` (written by mcctl-api, so by the web console and API calls; `mcctl tailscale` writes none) |
 | `platform.` | `settings.update` |
 | `file.` | `read`, `write`, `delete`, `mkdir`, `rename`, `upload`, `download` |
+| `backup.` | `push`, `restore` (written by mcctl-api only) |
 | `backup.schedule.` | `create`, `update`, `delete`, `enable`, `disable`, `run` |
 | `config.snapshot.` | `create`, `delete`, `restore` |
 | `config.snapshot.schedule.` | `create`, `update`, `delete`, `enable`, `disable` |
