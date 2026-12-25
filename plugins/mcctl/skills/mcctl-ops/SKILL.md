@@ -34,7 +34,7 @@ For settings (`update_server_config`) and mods (`manage_mods`):
 
 1. `create_config_snapshot` with a description of what is about to change. Without this tool (Kubernetes), note the current settings from `get_server`.
 2. Make the change. On Docker Compose, `level` (the world) can change only while the server is stopped, so stop it first and send `level` in a call of its own.
-3. Apply it with `server_power`. Docker Compose: stop, then start; a restart does not apply it. Kubernetes: restart; a quick stop and start may not apply it.
+3. If the server was stopped before, leave it stopped: the change applies at the next start, so say that and finish. Otherwise apply it with `server_power`. Docker Compose: stop, then start; a restart does not apply it. Kubernetes: restart; a quick stop and start may not apply it.
 4. Read `get_server_logs` until the server reports `Done` after this start, or an error. Starting can take minutes.
 5. If it fails, show the error and propose to go back, by undoing the change with the same tool or with `restore_config_snapshot` if it is offered. Wait for the user's answer. Do not try one change after another.
 
@@ -47,7 +47,7 @@ These exist only when the user started a server with `--allow-destructive`: `del
 For each call:
 
 1. Look up the exact target. Never guess a name from a vague request.
-2. Plan how to protect what can be lost. Worlds: `push_backup`; on Kubernetes it stops every server. Text files: a copy under another name with `write_file`. Other files, such as JARs, cannot be copied with these tools, and reading them as text would damage the copy. Config snapshots do not cover the data folder.
+2. Plan how to protect what can be lost. Worlds: `push_backup`; on Kubernetes it stops every server, so note which ones run and start them again afterwards, before a console command or, for a restore, after it. Text files: a copy under another name with `write_file`. Other files, such as JARs, cannot be copied with these tools, and reading them as text would damage the copy. Config snapshots do not cover the data folder.
 3. Tell the user the exact target, what is lost, and the backup you will make first or that there is none. Then ask. An earlier general request, such as "clean up the servers", is not approval of a particular deletion.
 4. Only after a clear yes, make the backup and check that it succeeded. If it did not, stop and say so. Then call the tool with `confirm` repeating the target. `confirm` guards against a mixed-up target; it is not the user's approval.
 5. Report the result. After `restore_backup`, name everything listed in `skipped`.
