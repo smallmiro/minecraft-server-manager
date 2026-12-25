@@ -132,10 +132,11 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     }
     const { commitHash } = request.body;
     const r = await backup().restore(commitHash);
-    await audit(request, AuditActionEnum.BACKUP_RESTORE, commitHash, null, r.ok ? undefined : r.error);
+    const details = r.ok && r.value.skipped.length ? { skipped: r.value.skipped } : null;
+    await audit(request, AuditActionEnum.BACKUP_RESTORE, commitHash, details, r.ok ? undefined : r.error);
     if (!r.ok) return sendError(reply, r.error);
     for (const s of r.value.skipped) fastify.log.warn(`restore skipped ${s}`);
-    return reply.send({ success: true, message: `Restored to commit ${commitHash}` });
+    return reply.send({ success: true, message: `Restored to commit ${commitHash}`, skipped: r.value.skipped });
   });
 };
 

@@ -5,6 +5,7 @@ import {
   type SnapshotDiff,
   serverExistsAsync,
   getContainerStatusAsync,
+  invalidateContainerStates,
 } from '@minecraft-docker/shared';
 import { config } from '../config/index.js';
 import { currentContainer } from '../plugins/container.js';
@@ -91,9 +92,10 @@ export async function checkServerExists(serverName: string): Promise<boolean> {
 }
 
 /**
- * Check if a server container is running. Rejects (RuntimeUnavailableError)
+ * Check if a server container is running (or paused or restarting). Rejects (RuntimeUnavailableError)
  * when the runtime cannot be asked: "cannot tell" is not "stopped" (#669).
  */
 export async function isServerRunning(serverName: string): Promise<boolean> {
-  return (await getContainerStatusAsync(`mc-${serverName}`)) === 'running';
+  invalidateContainerStates(); // a cached answer can predate a start by two seconds
+  return ['running', 'paused', 'restarting'].includes(await getContainerStatusAsync(`mc-${serverName}`));
 }

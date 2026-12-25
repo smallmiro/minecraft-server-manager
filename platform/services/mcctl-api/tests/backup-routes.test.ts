@@ -251,8 +251,14 @@ describe('Backup routes on the world backup port (#732)', () => {
     it('restores through the port without waiting for input (#4)', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/backup/restore', payload: { commitHash: 'abc1234' } });
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ success: true, message: 'Restored to commit abc1234' });
+      expect(res.json()).toEqual({ success: true, message: 'Restored to commit abc1234', skipped: [] });
       expect(port.restore).toHaveBeenCalledWith('abc1234');
+    });
+
+    it('names what it did not restore (#1126)', async () => {
+      port.restore.mockResolvedValue({ ok: true, value: { commit: HASH, previousDir: '', skipped: ['worlds/old: no server'] } });
+      const res = await app.inject({ method: 'POST', url: '/api/backup/restore', payload: { commitHash: 'abc1234' } });
+      expect(res.json().skipped).toEqual(['worlds/old: no server']);
     });
 
     it.each([

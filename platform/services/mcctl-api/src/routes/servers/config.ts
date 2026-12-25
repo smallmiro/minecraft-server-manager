@@ -1,11 +1,12 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
 import { managementActor } from '../../lib/management-client.js';
-import { join } from 'path';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'fs';
+import { join, sep } from 'path';
+import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from 'fs';
 import {
   serverExistsAsync,
   getContainerStatusAsync,
+  invalidateContainerStates,
   AuditActionEnum,
   WORLD_NAME_PATTERN,
   WorldAssignmentError,
@@ -375,13 +376,17 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       }
 
       // Check if server is stopped - must be fully stopped to reset world
-      const status = await getContainerStatusAsync(containerName);
-      if (status === 'running' || status === 'paused' || status === 'restarting' || status === 'created') {
-        return reply.code(409).send({
+      const refuseUnlessStopped = async () => {
+        invalidateContainerStates(); // a cached answer can predate a start by two seconds
+        const status = await getContainerStatusAsync(containerName);
+        if (status !== 'running' && status !== 'paused' && status !== 'restarting' && status !== 'created') return false;
+        await reply.code(409).send({
           error: 'Conflict',
           message: `Server must be stopped before resetting world (current status: ${status}). Please stop the server first.`,
         });
-      }
+        return true;
+      };
+      if (await refuseUnlessStopped()) return reply;
 
       // Only the sole, non-internal user of worlds/<LEVEL> may wipe it, and the
       // world name comes from the same parser as every assignment check (#670)
@@ -407,6 +412,16 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
           message: `World '${worldName}' not found`,
         });
       }
+
+      // worlds/ may be a link to another disk, but a world in it must not lead elsewhere (#1126)
+      if (!realpathSync(worldPath).startsWith(realpathSync(join(config.mcctlRoot, 'worlds')) + sep)) {
+        return reply.code(409).send({
+          error: 'Conflict',
+          message: `World '${worldName}' is a link to a folder outside worlds/. Reset it by hand.`,
+        });
+      }
+      // Again, right before deleting: the checks above took time.
+      if (await refuseUnlessStopped()) return reply;
 
       // Delete world directory contents, preserving .meta file
       const entries = readdirSync(worldPath, { withFileTypes: true });

@@ -415,6 +415,49 @@ describe('Config Snapshot Routes', () => {
       expect(restoreSnapshot).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['fails', async () => { throw new Error('disk full'); }, 500],
+      ['misses a file that the restore would overwrite', async () => ({ ...createMockSnapshot('testserver'), files: [], toJSON: () => ({}) }), 409],
+    ])('restores nothing when the safety snapshot %s (#1126)', async (_case, create, status) => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      writeFileSync(join(TEST_SERVERS_DIR, 'testserver', 'server.properties'), 'motd=current');
+      const { createSnapshot, restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+      vi.mocked(createSnapshot).mockImplementationOnce(create as never);
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/testserver/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode, response.body).toBe(status);
+      expect(response.json().message).toMatch(/nothing was restored/i);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('restores nothing when the server started while the safety snapshot was taken (#1126)', async () => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      const { isServerRunning, restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+      vi.mocked(isServerRunning).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/testserver/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('does not rebuild a deleted server from its snapshot (#1126)', async () => {
+      const snapshot = createMockSnapshot('deleted-server', 'Old');
+      const { restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/deleted-server/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
     it('returns 409 when the restored config.env breaks a world assignment rule (#670)', async () => {
       const snapshot = createMockSnapshot('testserver', 'Old world');
       const { restoreSnapshot } = await import('../src/services/config-snapshot-service.js');

@@ -19,6 +19,8 @@ export interface RuntimeCapabilities {
     hostServices: boolean;
     consoleUsers: boolean;
     configSnapshots: boolean;
+    /** File changes honour overwrite=false and recursive=false, and restores stop without a safety snapshot (#1126). */
+    guardedChanges: boolean;
   };
   /** Deployment inputs only. No health, reachability or third-party credentials. */
   connections: {
@@ -52,6 +54,7 @@ export function runtimeCapabilities(
       worlds: host || !!settings.worldJobs, backups: host || !!settings.archives,
       blueMap: host || !!(settings.archives && settings.mapService), files: host, mods: host, players: host,
       router: host, platformSettings: host, hostServices: host, consoleUsers: host, configSnapshots: host,
+      guardedChanges: host,
     },
     connections: {
       routerAddress: settings.routerAddress || null,
