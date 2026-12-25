@@ -604,6 +604,52 @@ describe('Server Files API', () => {
       expect(existsSync(data('keep.txt'))).toBe(true);
     });
 
+    it('refuses the data folder reached through a link to its parent', async () => {
+      symlinkSync('..', data('up'));
+      const del = await app.inject({ method: 'DELETE', url: files, query: { path: 'up/data' } });
+      expect(del.statusCode).toBe(400);
+      const rename = await app.inject({ method: 'POST', url: files + '/rename', payload: { oldPath: 'up/data', newPath: 'x' } });
+      expect(rename.statusCode).toBe(400);
+      expect(readFileSync(data('keep.txt'), 'utf-8')).toBe('keep');
+    });
+
+    it('checks the folder that the system opens for a link through a link', async () => {
+      // The system follows bridge before "..", so this link leads to outside/target, not data/target.
+      for (const dir of [join(outside, 'sub'), join(outside, 'target'), data('target')]) mkdirSync(dir);
+      symlinkSync(join(outside, 'sub'), data('bridge'));
+      symlinkSync('bridge/../target', data('link'));
+      const res = await app.inject({
+        method: 'PUT', url: files + '/write', query: { path: 'link/new.txt', overwrite: 'false' }, payload: { content: 'x' },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(existsSync(join(outside, 'target', 'new.txt'))).toBe(false);
+    });
+
+    it('writes the file that was checked, through a link in a linked folder', async () => {
+      mkdirSync(data('nested', 'sub'), { recursive: true });
+      writeFileSync(data('x'), 'old');
+      writeFileSync(join(data(), '..', 'x'), 'not yours');
+      symlinkSync('nested/sub', data('alias'));
+      symlinkSync('../../x', data('nested', 'sub', 'save'));
+      const res = await app.inject({ method: 'PUT', url: files + '/write', query: { path: 'alias/save' }, payload: { content: 'new' } });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(readFileSync(data('x'), 'utf-8')).toBe('new');
+      expect(readFileSync(join(data(), '..', 'x'), 'utf-8')).toBe('not yours');
+    });
+
+    it('answers an upload that it refuses', async () => {
+      symlinkSync(join(outside, 'gone'), data('big.bin'));
+      const boundary = 'x-boundary';
+      const res = await app.inject({
+        method: 'POST', url: files + '/upload', query: { path: '/' },
+        headers: { 'content-type': 'multipart/form-data; boundary=' + boundary },
+        payload: `--${boundary}\r\nContent-Disposition: form-data; name="f"; filename="big.bin"\r\n`
+          + `Content-Type: application/octet-stream\r\n\r\n${'a'.repeat(1024 * 1024)}\r\n--${boundary}--\r\n`,
+      });
+      expect(res.json().files).toEqual([]);
+      expect(existsSync(join(outside, 'gone'))).toBe(false);
+    });
+
     it('still creates files and folders in new places inside the data folder', async () => {
       expect((await app.inject({ method: 'POST', url: files + '/mkdir', query: { path: 'x/y' } })).statusCode).toBe(200);
       const write = await app.inject({ method: 'PUT', url: files + '/write', query: { path: 'x/y/z.txt' }, payload: { content: 'z' } });

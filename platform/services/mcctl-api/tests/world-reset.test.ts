@@ -48,7 +48,7 @@ describe('world reset guards (#1126)', () => {
     const res = await reset();
     expect(res.statusCode, res.body).toBe(200);
     expect(existsSync(join(root, 'elsewhere', 'w', 'level.dat'))).toBe(false);
-    expect(states.fresh).toBeGreaterThan(0);
+    expect(states.fresh).toBe(2); // both checks ask Docker again
   });
 
   it('refuses a world that is a link out of worlds/', async () => {
@@ -56,6 +56,14 @@ describe('world reset guards (#1126)', () => {
     symlinkSync(join(root, 'elsewhere', 'w'), join(root, 'worlds', 'w'));
     expect((await reset()).statusCode).toBe(409);
     expect(existsSync(join(root, 'elsewhere', 'w', 'level.dat'))).toBe(true);
+  });
+
+  it('refuses a world that is a link to the world of another server', async () => {
+    mkdirSync(join(root, 'worlds', 'other'), { recursive: true });
+    writeFileSync(join(root, 'worlds', 'other', 'level.dat'), 'x');
+    symlinkSync('other', join(root, 'worlds', 'w'));
+    expect((await reset()).statusCode).toBe(409);
+    expect(existsSync(join(root, 'worlds', 'other', 'level.dat'))).toBe(true);
   });
 
   it('refuses when the server started after the first check', async () => {
