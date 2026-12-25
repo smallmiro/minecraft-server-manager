@@ -1349,6 +1349,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
     
   
     アップグレード手順
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI リモート管理（MCP）
   
 
     
@@ -2699,6 +2729,34 @@
     <span class="md-ellipsis">
       
         mcctl tailscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-リモート管理" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI リモート管理
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AI リモート管理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mcctl-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl mcp
       
     </span>
   </a>
@@ -4404,6 +4462,34 @@
     <span class="md-ellipsis">
       
         mcctl tailscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-リモート管理" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI リモート管理
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AI リモート管理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mcctl-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl mcp
       
     </span>
   </a>
@@ -7757,10 +7843,49 @@
 <p>ノードが返せないフィールドは <code>null</code> になります。<code>authUrl</code> は <code>backendState</code> が <code>NeedsLogin</code> の間のみ追加されます。<code>proxyProtocol</code> が <code>true</code> になるのは、<code>.env</code> で PROXY が要求され、サイドカーの稼働中の serve 設定が PROXY を送信し、かつ実行中の mc-router がサイドカーを受け入れている間のみです。<code>proxyProtocolPending</code> は、要求済みだがまだ有効になっていない間 <code>true</code> になります。このときテキスト出力には <code>waiting for mc-router</code> と表示され、<code>mcctl tailscale start</code> の実行が提案されます。これにより PROXY が有効になるか、mc-router に必要な対応が表示されます。</p>
 <p><code>mcctl init</code> にはオプションの Tailscale 手順があります。<code>--tailscale-key &lt;key&gt;</code> を指定するとそのキーでセットアップし、<code>--no-tailscale</code> を指定するとスキップします。ターミナルがなく、どちらのフラグも指定されていない場合、この手順はスキップされます。セットアップに失敗しても <code>init</code> は失敗しません。<code>mcctl tailscale setup</code> を再実行してください。</p>
 <hr />
+<h2 id="ai-リモート管理">AI リモート管理<a class="headerlink" href="#ai-リモート管理" title="Permanent link">&para;</a></h2>
+<h3 id="mcctl-mcp">mcctl mcp<a class="headerlink" href="#mcctl-mcp" title="Permanent link">&para;</a></h3>
+<p>Claude Code などの AI クライアントが mcctl-api を通じてサーバーを管理できるように、標準入出力で <a href="https://modelcontextprotocol.io/">MCP</a> サーバーを起動します。AI クライアントが起動するコマンドなので、通常は自分で実行しません。設定、ツール、セキュリティは <a href="../../advanced/ai-remote-management/">AI リモート管理</a>を参照してください。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a><span class="nv">MCCTL_API_URL</span><span class="o">=</span>&lt;url&gt;<span class="w"> </span><span class="nv">MCCTL_API_KEY</span><span class="o">=</span>&lt;key&gt;<span class="w"> </span>mcctl<span class="w"> </span>mcp<span class="w"> </span><span class="o">[</span>--allow-destructive<span class="o">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>オプション</th>
+<th>説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--allow-destructive</code></td>
+<td><a href="../../advanced/ai-remote-management/#destructive-tools">データを失う可能性があるツール</a>（削除、ファイル編集、リセット、復元）も提供</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>環境変数</th>
+<th>説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MCCTL_API_URL</code></td>
+<td>mcctl-api のアドレス。HTTPS、または <code>localhost</code> への HTTP</td>
+</tr>
+<tr>
+<td><code>MCCTL_API_KEY</code></td>
+<td>mcctl-api の API キー</td>
+</tr>
+</tbody>
+</table>
+<p>どちらも必須です。ローカルの mcctl データディレクトリや Docker がなくても動作し、接続できない場合は stderr にメッセージを出力してコード 1 で終了します。</p>
+<hr />
 <h2 id="監査ログ">監査ログ<a class="headerlink" href="#監査ログ" title="Permanent link">&para;</a></h2>
 <h3 id="mcctl-audit">mcctl audit<a class="headerlink" href="#mcctl-audit" title="Permanent link">&para;</a></h3>
 <p>CLI、API、Web コンソールで実行された操作の監査ログを表示・整理します。詳細、アクション名、設定については<a href="../audit-log/">監査ログ</a>を参照してください。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>&lt;list<span class="p">|</span>stats<span class="p">|</span>purge&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>&lt;list<span class="p">|</span>stats<span class="p">|</span>purge&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7830,7 +7955,7 @@
 <p><code>NO_COLOR</code> が空でない値に設定されている場合、mcctl は ANSI カラーコードを出力しません(<a href="https://no-color.org">no-color.org</a> を参照)。空の値は無視されます。</p>
 <h3 id="mcctl_sudo_password">MCCTL_SUDO_PASSWORD<a class="headerlink" href="#mcctl_sudo_password" title="Permanent link">&para;</a></h3>
 <p>root 権限が必要な操作(mDNS の登録/登録解除)用の sudo パスワードを指定します。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SUDO_PASSWORD</span><span class="o">=</span><span class="s2">"your-password"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-173-1" name="__codelineno-173-1" href="#__codelineno-173-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SUDO_PASSWORD</span><span class="o">=</span><span class="s2">"your-password"</span>
 </code></pre></div>
 <p><strong>使用するコマンド</strong>:</p>
 <ul>
@@ -7838,23 +7963,23 @@
 <li><code>mcctl delete</code> - mDNS ホスト名の登録解除用</li>
 </ul>
 <p><strong>例（CI/CD）</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-173-1" name="__codelineno-173-1" href="#__codelineno-173-1"></a><span class="c1"># GitHub Actions の例</span>
-<a id="__codelineno-173-2" name="__codelineno-173-2" href="#__codelineno-173-2"></a>-<span class="w"> </span>name:<span class="w"> </span>Create<span class="w"> </span>Minecraft<span class="w"> </span>Server
-<a id="__codelineno-173-3" name="__codelineno-173-3" href="#__codelineno-173-3"></a><span class="w">  </span>env:
-<a id="__codelineno-173-4" name="__codelineno-173-4" href="#__codelineno-173-4"></a><span class="w">    </span>MCCTL_SUDO_PASSWORD:<span class="w"> </span><span class="si">${</span><span class="p">{ secrets.SUDO_PASSWORD </span><span class="si">}</span><span class="o">}</span>
-<a id="__codelineno-173-5" name="__codelineno-173-5" href="#__codelineno-173-5"></a><span class="w">  </span>run:<span class="w"> </span><span class="p">|</span>
-<a id="__codelineno-173-6" name="__codelineno-173-6" href="#__codelineno-173-6"></a><span class="w">    </span>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-174-1" name="__codelineno-174-1" href="#__codelineno-174-1"></a><span class="c1"># GitHub Actions の例</span>
+<a id="__codelineno-174-2" name="__codelineno-174-2" href="#__codelineno-174-2"></a>-<span class="w"> </span>name:<span class="w"> </span>Create<span class="w"> </span>Minecraft<span class="w"> </span>Server
+<a id="__codelineno-174-3" name="__codelineno-174-3" href="#__codelineno-174-3"></a><span class="w">  </span>env:
+<a id="__codelineno-174-4" name="__codelineno-174-4" href="#__codelineno-174-4"></a><span class="w">    </span>MCCTL_SUDO_PASSWORD:<span class="w"> </span><span class="si">${</span><span class="p">{ secrets.SUDO_PASSWORD </span><span class="si">}</span><span class="o">}</span>
+<a id="__codelineno-174-5" name="__codelineno-174-5" href="#__codelineno-174-5"></a><span class="w">  </span>run:<span class="w"> </span><span class="p">|</span>
+<a id="__codelineno-174-6" name="__codelineno-174-6" href="#__codelineno-174-6"></a><span class="w">    </span>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">セキュリティ</p>
 <p>sudo パスワードは CI/CD のシークレットを使って安全に保管してください。パスワードをバージョン管理にコミットしないでください。</p>
 </div>
 <p><strong>代替手段</strong>: <code>--sudo-password</code> オプションを直接使用します:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-174-1" name="__codelineno-174-1" href="#__codelineno-174-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>--sudo-password<span class="w"> </span><span class="s2">"your-password"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-175-1" name="__codelineno-175-1" href="#__codelineno-175-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>--sudo-password<span class="w"> </span><span class="s2">"your-password"</span>
 </code></pre></div>
 <h3 id="mcctl_root">MCCTL_ROOT<a class="headerlink" href="#mcctl_root" title="Permanent link">&para;</a></h3>
 <p><code>--root</code> が指定されていない場合に使用されるデータディレクトリです（デフォルト: <code>~/minecraft-servers</code>）。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-175-1" name="__codelineno-175-1" href="#__codelineno-175-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_ROOT</span><span class="o">=</span>/opt/minecraft
+<div class="highlight"><pre><span></span><code><a id="__codelineno-176-1" name="__codelineno-176-1" href="#__codelineno-176-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_ROOT</span><span class="o">=</span>/opt/minecraft
 </code></pre></div>
 
 

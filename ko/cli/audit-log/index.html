@@ -1349,6 +1349,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
     
   
     업그레이드 런북
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 원격 관리 (MCP)
   
 
     
@@ -1906,6 +1936,17 @@
   
     <nav class="md-nav" aria-label="개요">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#passwords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        비밀번호
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#플레이어-접속-기록" class="md-nav__link">
@@ -2758,6 +2799,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#passwords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        비밀번호
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#플레이어-접속-기록" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2937,6 +2989,12 @@
 <li><strong>감사 유지보수</strong>: 로그 삭제 작업</li>
 </ul>
 <p>로그는 SQLite 데이터베이스 <code>&lt;root&gt;/data/audit.db</code>(기본값 <code>~/minecraft-servers/data/audit.db</code>)에 저장됩니다. 오래된 항목은 <code>mcctl audit purge</code>를 실행하거나 <a href="#설정">자동 정리</a>를 켰을 때만 삭제됩니다.</p>
+<h3 id="passwords">비밀번호<a class="headerlink" href="#passwords" title="Permanent link">&para;</a></h3>
+<p>비밀번호, 토큰, 키는 항목을 저장하기 전에 <code>details</code>와 <code>error_message</code>에서 <code>***</code>로 가립니다. 바뀐 설정의 이름은 <code>changedFields</code>에 그대로 남습니다. 필드 이름과 흔한 표기 형식을 기준으로 가리므로, 자유롭게 쓴 문장 속 비밀번호는 알아내지 못합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">mcctl 3.6.2 이하에서 비밀번호를 바꾼 적이 있다면</p>
+<p>웹 콘솔이나 API로 <code>rconPassword</code>나 <code>websocketPassword</code>를 바꾸면 이전 값과 새 값이 평문으로 저장되었습니다. 이후 버전은 이 항목을 보여줄 때 값을 가리지만 <code>audit.db</code>와 그 백업, 예전에 내보낸 파일에는 값이 남아 있습니다. 먼저 업그레이드한 다음 해당 비밀번호를 다시 바꾸세요. 예전 항목은 <code>mcctl audit purge</code>나 <a href="#설정">자동 정리</a>로 삭제되지만, 지운 데이터가 데이터베이스 파일 안에 한동안 남을 수 있습니다.</p>
+</div>
 <h3 id="플레이어-접속-기록">플레이어 접속 기록<a class="headerlink" href="#플레이어-접속-기록" title="Permanent link">&para;</a></h3>
 <p><code>player.join</code>과 <code>player.leave</code>는 Minecraft 서버 접속과 퇴장을 기록합니다. 서버 이름이나 <code>player:Steve</code>처럼 저장된 수행자로 필터링할 수 있습니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span>--action<span class="w"> </span>player.join<span class="w"> </span>--target<span class="w"> </span>survival
@@ -3012,6 +3070,10 @@
 <td><code>create</code>, <code>delete</code>, <code>start</code>, <code>stop</code>, <code>restart</code>, <code>config</code>, <code>hostname</code></td>
 </tr>
 <tr>
+<td><code>server.</code></td>
+<td><code>rcon</code> (mcctl-api가 기록하므로 웹 콘솔, API 호출, MCP 서버의 명령만 남습니다. <code>details.command</code>에 비밀번호를 가린 명령이 들어 있습니다. 로컬 <code>mcctl exec</code>는 기록하지 않습니다)</td>
+</tr>
+<tr>
 <td><code>player.</code></td>
 <td><code>join</code>, <code>leave</code>, <code>whitelist.add</code>, <code>whitelist.remove</code>, <code>whitelist.toggle</code>, <code>ban</code>, <code>unban</code>, <code>op</code>, <code>op.level</code>, <code>deop</code>, <code>kick</code></td>
 </tr>
@@ -3042,6 +3104,10 @@
 <tr>
 <td><code>file.</code></td>
 <td><code>read</code>, <code>write</code>, <code>delete</code>, <code>mkdir</code>, <code>rename</code>, <code>upload</code>, <code>download</code></td>
+</tr>
+<tr>
+<td><code>backup.</code></td>
+<td><code>push</code>, <code>restore</code> (mcctl-api만 기록합니다)</td>
 </tr>
 <tr>
 <td><code>backup.schedule.</code></td>

@@ -1349,6 +1349,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
     
   
     Upgrade Runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Remote Management (MCP)
   
 
     
@@ -2699,6 +2729,34 @@
     <span class="md-ellipsis">
       
         mcctl tailscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-remote-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Remote Management
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AI Remote Management">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mcctl-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl mcp
       
     </span>
   </a>
@@ -4404,6 +4462,34 @@
     <span class="md-ellipsis">
       
         mcctl tailscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-remote-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Remote Management
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AI Remote Management">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mcctl-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl mcp
       
     </span>
   </a>
@@ -7757,10 +7843,49 @@ This migration command is for existing servers created before this change.</p>
 <p>Fields the node cannot answer are <code>null</code>. <code>authUrl</code> is added only while <code>backendState</code> is <code>NeedsLogin</code>. <code>proxyProtocol</code> is <code>true</code> only while <code>.env</code> wants PROXY, the sidecar's live serve config sends it and the running mc-router accepts the sidecar. <code>proxyProtocolPending</code> is <code>true</code> while it is wanted but not active yet; the text output then says <code>waiting for mc-router</code> and suggests <code>mcctl tailscale start</code>, which turns it on or says what mc-router needs.</p>
 <p><code>mcctl init</code> has an optional Tailscale step: <code>--tailscale-key &lt;key&gt;</code> sets it up with that key, <code>--no-tailscale</code> skips it. Without a terminal and without either flag the step is skipped. A failed setup does not fail <code>init</code>; run <code>mcctl tailscale setup</code> again.</p>
 <hr />
+<h2 id="ai-remote-management">AI Remote Management<a class="headerlink" href="#ai-remote-management" title="Permanent link">&para;</a></h2>
+<h3 id="mcctl-mcp">mcctl mcp<a class="headerlink" href="#mcctl-mcp" title="Permanent link">&para;</a></h3>
+<p>Start an <a href="https://modelcontextprotocol.io/">MCP</a> server on stdin and stdout, so that an AI client such as Claude Code can manage servers through mcctl-api. The AI client starts this command; you normally do not run it yourself. Setup, tools and security: <a href="../../advanced/ai-remote-management/">AI Remote Management</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a><span class="nv">MCCTL_API_URL</span><span class="o">=</span>&lt;url&gt;<span class="w"> </span><span class="nv">MCCTL_API_KEY</span><span class="o">=</span>&lt;key&gt;<span class="w"> </span>mcctl<span class="w"> </span>mcp<span class="w"> </span><span class="o">[</span>--allow-destructive<span class="o">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--allow-destructive</code></td>
+<td>Also offer the <a href="../../advanced/ai-remote-management/#tools-that-lose-data">tools that lose data</a>: delete, edit files, reset and restore</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Environment variable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MCCTL_API_URL</code></td>
+<td>Address of mcctl-api: HTTPS, or HTTP to <code>localhost</code></td>
+</tr>
+<tr>
+<td><code>MCCTL_API_KEY</code></td>
+<td>API key of mcctl-api</td>
+</tr>
+</tbody>
+</table>
+<p>Both are required. The command works without a local mcctl data directory or Docker, and exits with code 1 and a message on stderr when it cannot connect.</p>
+<hr />
 <h2 id="audit-log">Audit Log<a class="headerlink" href="#audit-log" title="Permanent link">&para;</a></h2>
 <h3 id="mcctl-audit">mcctl audit<a class="headerlink" href="#mcctl-audit" title="Permanent link">&para;</a></h3>
 <p>Show and clean up the audit log of actions taken with the CLI, the API and the web console. Details, action names and settings: <a href="../audit-log/">Audit Log</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>&lt;list<span class="p">|</span>stats<span class="p">|</span>purge&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>&lt;list<span class="p">|</span>stats<span class="p">|</span>purge&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7830,7 +7955,7 @@ This migration command is for existing servers created before this change.</p>
 <p>When <code>NO_COLOR</code> is set to a non-empty value, mcctl prints no ANSI color codes (see <a href="https://no-color.org">no-color.org</a>). An empty value is ignored.</p>
 <h3 id="mcctl_sudo_password">MCCTL_SUDO_PASSWORD<a class="headerlink" href="#mcctl_sudo_password" title="Permanent link">&para;</a></h3>
 <p>Provides sudo password for operations requiring root access (mDNS registration/deregistration).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SUDO_PASSWORD</span><span class="o">=</span><span class="s2">"your-password"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-173-1" name="__codelineno-173-1" href="#__codelineno-173-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SUDO_PASSWORD</span><span class="o">=</span><span class="s2">"your-password"</span>
 </code></pre></div>
 <p><strong>Used by:</strong></p>
 <ul>
@@ -7838,23 +7963,23 @@ This migration command is for existing servers created before this change.</p>
 <li><code>mcctl delete</code> - For deregistering mDNS hostname</li>
 </ul>
 <p><strong>Example (CI/CD):</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-173-1" name="__codelineno-173-1" href="#__codelineno-173-1"></a><span class="c1"># GitHub Actions example</span>
-<a id="__codelineno-173-2" name="__codelineno-173-2" href="#__codelineno-173-2"></a>-<span class="w"> </span>name:<span class="w"> </span>Create<span class="w"> </span>Minecraft<span class="w"> </span>Server
-<a id="__codelineno-173-3" name="__codelineno-173-3" href="#__codelineno-173-3"></a><span class="w">  </span>env:
-<a id="__codelineno-173-4" name="__codelineno-173-4" href="#__codelineno-173-4"></a><span class="w">    </span>MCCTL_SUDO_PASSWORD:<span class="w"> </span><span class="si">${</span><span class="p">{ secrets.SUDO_PASSWORD </span><span class="si">}</span><span class="o">}</span>
-<a id="__codelineno-173-5" name="__codelineno-173-5" href="#__codelineno-173-5"></a><span class="w">  </span>run:<span class="w"> </span><span class="p">|</span>
-<a id="__codelineno-173-6" name="__codelineno-173-6" href="#__codelineno-173-6"></a><span class="w">    </span>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-174-1" name="__codelineno-174-1" href="#__codelineno-174-1"></a><span class="c1"># GitHub Actions example</span>
+<a id="__codelineno-174-2" name="__codelineno-174-2" href="#__codelineno-174-2"></a>-<span class="w"> </span>name:<span class="w"> </span>Create<span class="w"> </span>Minecraft<span class="w"> </span>Server
+<a id="__codelineno-174-3" name="__codelineno-174-3" href="#__codelineno-174-3"></a><span class="w">  </span>env:
+<a id="__codelineno-174-4" name="__codelineno-174-4" href="#__codelineno-174-4"></a><span class="w">    </span>MCCTL_SUDO_PASSWORD:<span class="w"> </span><span class="si">${</span><span class="p">{ secrets.SUDO_PASSWORD </span><span class="si">}</span><span class="o">}</span>
+<a id="__codelineno-174-5" name="__codelineno-174-5" href="#__codelineno-174-5"></a><span class="w">  </span>run:<span class="w"> </span><span class="p">|</span>
+<a id="__codelineno-174-6" name="__codelineno-174-6" href="#__codelineno-174-6"></a><span class="w">    </span>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Security</p>
 <p>Store sudo passwords securely using CI/CD secrets. Never commit passwords to version control.</p>
 </div>
 <p><strong>Alternative:</strong> Use <code>--sudo-password</code> option directly:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-174-1" name="__codelineno-174-1" href="#__codelineno-174-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>--sudo-password<span class="w"> </span><span class="s2">"your-password"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-175-1" name="__codelineno-175-1" href="#__codelineno-175-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>--sudo-password<span class="w"> </span><span class="s2">"your-password"</span>
 </code></pre></div>
 <h3 id="mcctl_root">MCCTL_ROOT<a class="headerlink" href="#mcctl_root" title="Permanent link">&para;</a></h3>
 <p>Data directory used when <code>--root</code> is not given (default: <code>~/minecraft-servers</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-175-1" name="__codelineno-175-1" href="#__codelineno-175-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_ROOT</span><span class="o">=</span>/opt/minecraft
+<div class="highlight"><pre><span></span><code><a id="__codelineno-176-1" name="__codelineno-176-1" href="#__codelineno-176-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_ROOT</span><span class="o">=</span>/opt/minecraft
 </code></pre></div>
 
 

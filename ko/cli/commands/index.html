@@ -1349,6 +1349,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
     
   
     업그레이드 런북
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 원격 관리 (MCP)
   
 
     
@@ -2699,6 +2729,34 @@
     <span class="md-ellipsis">
       
         mcctl tailscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-원격-관리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI 원격 관리
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AI 원격 관리">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mcctl-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl mcp
       
     </span>
   </a>
@@ -4404,6 +4462,34 @@
     <span class="md-ellipsis">
       
         mcctl tailscale
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-원격-관리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI 원격 관리
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AI 원격 관리">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mcctl-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mcctl mcp
       
     </span>
   </a>
@@ -7757,10 +7843,49 @@
 <p>노드가 답할 수 없는 필드는 <code>null</code>입니다. <code>authUrl</code>은 <code>backendState</code>가 <code>NeedsLogin</code>일 때만 추가됩니다. <code>proxyProtocol</code>은 <code>.env</code>가 PROXY를 원하고, 사이드카의 실제 serve 설정이 PROXY를 보내며, 실행 중인 mc-router가 사이드카를 받아들일 때만 <code>true</code>입니다. <code>proxyProtocolPending</code>은 원하지만 아직 활성이 아닐 때 <code>true</code>이며, 이때 텍스트 출력은 <code>waiting for mc-router</code>와 함께 <code>mcctl tailscale start</code>를 안내합니다. 이 명령이 PROXY를 켜거나 mc-router에 필요한 조치를 알려 줍니다.</p>
 <p><code>mcctl init</code>에는 선택적인 Tailscale 단계가 있습니다. <code>--tailscale-key &lt;key&gt;</code>는 그 키로 설정하고, <code>--no-tailscale</code>은 건너뜁니다. 터미널이 없고 두 플래그도 없으면 이 단계를 건너뜁니다. 설정이 실패해도 <code>init</code>은 실패하지 않으므로 <code>mcctl tailscale setup</code>을 다시 실행하세요.</p>
 <hr />
+<h2 id="ai-원격-관리">AI 원격 관리<a class="headerlink" href="#ai-원격-관리" title="Permanent link">&para;</a></h2>
+<h3 id="mcctl-mcp">mcctl mcp<a class="headerlink" href="#mcctl-mcp" title="Permanent link">&para;</a></h3>
+<p>Claude Code 같은 AI 클라이언트가 mcctl-api를 통해 서버를 관리할 수 있도록 표준 입출력으로 <a href="https://modelcontextprotocol.io/">MCP</a> 서버를 시작합니다. AI 클라이언트가 실행하는 명령이므로 보통 직접 실행하지 않습니다. 설정, 도구, 보안은 <a href="../../advanced/ai-remote-management/">AI 원격 관리</a>를 참고하세요.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a><span class="nv">MCCTL_API_URL</span><span class="o">=</span>&lt;url&gt;<span class="w"> </span><span class="nv">MCCTL_API_KEY</span><span class="o">=</span>&lt;key&gt;<span class="w"> </span>mcctl<span class="w"> </span>mcp<span class="w"> </span><span class="o">[</span>--allow-destructive<span class="o">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--allow-destructive</code></td>
+<td><a href="../../advanced/ai-remote-management/#destructive-tools">데이터를 잃을 수 있는 도구</a>(삭제, 파일 편집, 초기화, 복원)도 제공</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>환경 변수</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MCCTL_API_URL</code></td>
+<td>mcctl-api 주소. HTTPS 또는 <code>localhost</code>의 HTTP</td>
+</tr>
+<tr>
+<td><code>MCCTL_API_KEY</code></td>
+<td>mcctl-api의 API 키</td>
+</tr>
+</tbody>
+</table>
+<p>둘 다 필요합니다. 로컬 mcctl 데이터 디렉터리나 Docker 없이 동작하며, 연결할 수 없으면 stderr에 메시지를 출력하고 코드 1로 종료합니다.</p>
+<hr />
 <h2 id="감사-로그">감사 로그<a class="headerlink" href="#감사-로그" title="Permanent link">&para;</a></h2>
 <h3 id="mcctl-audit">mcctl audit<a class="headerlink" href="#mcctl-audit" title="Permanent link">&para;</a></h3>
 <p>CLI, API, 웹 콘솔에서 수행한 작업의 감사 로그를 조회하고 정리합니다. 자세한 내용, 액션 이름, 설정은 <a href="../audit-log/">감사 로그</a>에 있습니다.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>&lt;list<span class="p">|</span>stats<span class="p">|</span>purge&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>&lt;list<span class="p">|</span>stats<span class="p">|</span>purge&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7830,7 +7955,7 @@
 <p><code>NO_COLOR</code>가 비어 있지 않은 값으로 설정되면 mcctl은 ANSI 색 코드를 출력하지 않습니다(<a href="https://no-color.org">no-color.org</a> 참고). 빈 값은 무시합니다.</p>
 <h3 id="mcctl_sudo_password">MCCTL_SUDO_PASSWORD<a class="headerlink" href="#mcctl_sudo_password" title="Permanent link">&para;</a></h3>
 <p>root 권한이 필요한 작업(mDNS 등록/해제)에 sudo 비밀번호를 제공합니다.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SUDO_PASSWORD</span><span class="o">=</span><span class="s2">"your-password"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-173-1" name="__codelineno-173-1" href="#__codelineno-173-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_SUDO_PASSWORD</span><span class="o">=</span><span class="s2">"your-password"</span>
 </code></pre></div>
 <p><strong>사용하는 명령어:</strong></p>
 <ul>
@@ -7838,23 +7963,23 @@
 <li><code>mcctl delete</code> - mDNS 호스트명 해제</li>
 </ul>
 <p><strong>예제 (CI/CD):</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-173-1" name="__codelineno-173-1" href="#__codelineno-173-1"></a><span class="c1"># GitHub Actions 예제</span>
-<a id="__codelineno-173-2" name="__codelineno-173-2" href="#__codelineno-173-2"></a>-<span class="w"> </span>name:<span class="w"> </span>Create<span class="w"> </span>Minecraft<span class="w"> </span>Server
-<a id="__codelineno-173-3" name="__codelineno-173-3" href="#__codelineno-173-3"></a><span class="w">  </span>env:
-<a id="__codelineno-173-4" name="__codelineno-173-4" href="#__codelineno-173-4"></a><span class="w">    </span>MCCTL_SUDO_PASSWORD:<span class="w"> </span><span class="si">${</span><span class="p">{ secrets.SUDO_PASSWORD </span><span class="si">}</span><span class="o">}</span>
-<a id="__codelineno-173-5" name="__codelineno-173-5" href="#__codelineno-173-5"></a><span class="w">  </span>run:<span class="w"> </span><span class="p">|</span>
-<a id="__codelineno-173-6" name="__codelineno-173-6" href="#__codelineno-173-6"></a><span class="w">    </span>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-174-1" name="__codelineno-174-1" href="#__codelineno-174-1"></a><span class="c1"># GitHub Actions 예제</span>
+<a id="__codelineno-174-2" name="__codelineno-174-2" href="#__codelineno-174-2"></a>-<span class="w"> </span>name:<span class="w"> </span>Create<span class="w"> </span>Minecraft<span class="w"> </span>Server
+<a id="__codelineno-174-3" name="__codelineno-174-3" href="#__codelineno-174-3"></a><span class="w">  </span>env:
+<a id="__codelineno-174-4" name="__codelineno-174-4" href="#__codelineno-174-4"></a><span class="w">    </span>MCCTL_SUDO_PASSWORD:<span class="w"> </span><span class="si">${</span><span class="p">{ secrets.SUDO_PASSWORD </span><span class="si">}</span><span class="o">}</span>
+<a id="__codelineno-174-5" name="__codelineno-174-5" href="#__codelineno-174-5"></a><span class="w">  </span>run:<span class="w"> </span><span class="p">|</span>
+<a id="__codelineno-174-6" name="__codelineno-174-6" href="#__codelineno-174-6"></a><span class="w">    </span>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>-t<span class="w"> </span>PAPER<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.21.1
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">보안</p>
 <p>sudo 비밀번호는 CI/CD secrets를 사용하여 안전하게 저장하세요. 비밀번호를 버전 관리에 커밋하지 마세요.</p>
 </div>
 <p><strong>대안:</strong> <code>--sudo-password</code> 옵션 직접 사용:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-174-1" name="__codelineno-174-1" href="#__codelineno-174-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>--sudo-password<span class="w"> </span><span class="s2">"your-password"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-175-1" name="__codelineno-175-1" href="#__codelineno-175-1"></a>mcctl<span class="w"> </span>create<span class="w"> </span>myserver<span class="w"> </span>--sudo-password<span class="w"> </span><span class="s2">"your-password"</span>
 </code></pre></div>
 <h3 id="mcctl_root">MCCTL_ROOT<a class="headerlink" href="#mcctl_root" title="Permanent link">&para;</a></h3>
 <p><code>--root</code>를 주지 않았을 때 쓰는 데이터 디렉토리입니다(기본값: <code>~/minecraft-servers</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-175-1" name="__codelineno-175-1" href="#__codelineno-175-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_ROOT</span><span class="o">=</span>/opt/minecraft
+<div class="highlight"><pre><span></span><code><a id="__codelineno-176-1" name="__codelineno-176-1" href="#__codelineno-176-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_ROOT</span><span class="o">=</span>/opt/minecraft
 </code></pre></div>
 
 

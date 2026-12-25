@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1466,6 +1468,34 @@
     
   
     Upgrade Runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Remote Management (MCP)
   
 
     
@@ -2927,7 +2957,7 @@
 <p>Start with the <a href="../kubernetes-prerequisites/">k3s and MicroK8s prerequisites and architecture</a>. This walkthrough deploys mcctl from the administrator PC, creates a server named <code>survival</code> and manages it from the CLI and web console. Docker Compose remains the default runtime.</p>
 <h2 id="1-install-the-cli-and-download-the-installer">1. Install the CLI and download the installer<a class="headerlink" href="#1-install-the-cli-and-download-the-installer" title="Permanent link">&para;</a></h2>
 <p>Run these commands in Bash on the administrator PC. From mcctl 3.6.2, each release publishes the API and console images for amd64 and arm64 and the Helm chart on GitHub Container Registry. Install the CLI from npm and download the installer scripts for the same version. The chart pins the images to its own version, so keep the CLI and the chart on one version. Keep this terminal open for the rest of the guide.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_VERSION</span><span class="o">=</span><span class="m">3</span>.6.2<span class="w"> </span><span class="nv">MCCTL_DIR</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/mcctl-k8s"</span><span class="w"> </span><span class="nv">CHART</span><span class="o">=</span>oci://ghcr.io/smallmiro/charts/mcctl
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCCTL_VERSION</span><span class="o">=</span><span class="m">3</span>.7.0<span class="w"> </span><span class="nv">MCCTL_DIR</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/mcctl-k8s"</span><span class="w"> </span><span class="nv">CHART</span><span class="o">=</span>oci://ghcr.io/smallmiro/charts/mcctl
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span><span class="s2">"@minecraft-docker/mcctl@</span><span class="nv">$MCCTL_VERSION</span><span class="s2">"</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mcctl<span class="w"> </span>--version
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>install<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$MCCTL_DIR</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MCCTL_DIR</span><span class="s2">"</span>

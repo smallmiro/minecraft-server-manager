@@ -1349,6 +1349,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
     
   
     Upgrade Runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Remote Management (MCP)
   
 
     
@@ -1906,6 +1936,17 @@
   
     <nav class="md-nav" aria-label="Overview">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#passwords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passwords
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#player-connections" class="md-nav__link">
@@ -2758,6 +2799,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#passwords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passwords
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#player-connections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2937,6 +2989,12 @@
 <li><strong>Audit maintenance</strong>: log purge operations</li>
 </ul>
 <p>Logs are stored in the SQLite database <code>&lt;root&gt;/data/audit.db</code> (default <code>~/minecraft-servers/data/audit.db</code>). Old entries are deleted only by <code>mcctl audit purge</code> or when <a href="#configuration">automatic cleanup</a> is enabled.</p>
+<h3 id="passwords">Passwords<a class="headerlink" href="#passwords" title="Permanent link">&para;</a></h3>
+<p>Passwords, tokens and keys are masked as <code>***</code> in <code>details</code> and <code>error_message</code> before an entry is stored. The name of a changed setting stays visible in <code>changedFields</code>. Masking goes by field names and common patterns, so it cannot recognize a password inside free text.</p>
+<div class="admonition warning">
+<p class="admonition-title">If you changed a password with mcctl 3.6.2 or earlier</p>
+<p>Changing <code>rconPassword</code> or <code>websocketPassword</code> through the web console or the API stored the old and new values in plain text. Newer versions mask those entries when they show them, but <code>audit.db</code>, its backups and earlier exports still contain the values. Upgrade first, then change those passwords again. The old entries are removed by <code>mcctl audit purge</code> or <a href="#configuration">automatic cleanup</a>, but deleted data can remain in the database file for a while.</p>
+</div>
 <h3 id="player-connections">Player connections<a class="headerlink" href="#player-connections" title="Permanent link">&para;</a></h3>
 <p><code>player.join</code> and <code>player.leave</code> record connections to a Minecraft server. Filter them by the server name or by the recorded actor, such as <code>player:Steve</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span>--action<span class="w"> </span>player.join<span class="w"> </span>--target<span class="w"> </span>survival
@@ -3012,6 +3070,10 @@
 <td><code>create</code>, <code>delete</code>, <code>start</code>, <code>stop</code>, <code>restart</code>, <code>config</code>, <code>hostname</code></td>
 </tr>
 <tr>
+<td><code>server.</code></td>
+<td><code>rcon</code> (written by mcctl-api, so by the web console, API calls and the MCP server; <code>details.command</code> holds the command with passwords masked. The local <code>mcctl exec</code> writes none)</td>
+</tr>
+<tr>
 <td><code>player.</code></td>
 <td><code>join</code>, <code>leave</code>, <code>whitelist.add</code>, <code>whitelist.remove</code>, <code>whitelist.toggle</code>, <code>ban</code>, <code>unban</code>, <code>op</code>, <code>op.level</code>, <code>deop</code>, <code>kick</code></td>
 </tr>
@@ -3042,6 +3104,10 @@
 <tr>
 <td><code>file.</code></td>
 <td><code>read</code>, <code>write</code>, <code>delete</code>, <code>mkdir</code>, <code>rename</code>, <code>upload</code>, <code>download</code></td>
+</tr>
+<tr>
+<td><code>backup.</code></td>
+<td><code>push</code>, <code>restore</code> (written by mcctl-api only)</td>
 </tr>
 <tr>
 <td><code>backup.schedule.</code></td>

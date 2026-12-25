@@ -1349,6 +1349,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
     
   
     アップグレード手順
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-remote-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI リモート管理（MCP）
   
 
     
@@ -1906,6 +1936,17 @@
   
     <nav class="md-nav" aria-label="概要">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#passwords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        パスワード
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#プレイヤーの接続" class="md-nav__link">
@@ -2758,6 +2799,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#passwords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        パスワード
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#プレイヤーの接続" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2937,6 +2989,12 @@
 <li><strong>監査メンテナンス</strong>: ログの削除（パージ）操作</li>
 </ul>
 <p>ログは SQLite データベース <code>&lt;root&gt;/data/audit.db</code>（デフォルト <code>~/minecraft-servers/data/audit.db</code>）に保存されます。古いエントリは、<code>mcctl audit purge</code> を実行した場合、または <a href="#configuration">自動クリーンアップ</a> が有効な場合にのみ削除されます。</p>
+<h3 id="passwords">パスワード<a class="headerlink" href="#passwords" title="Permanent link">&para;</a></h3>
+<p>パスワード、トークン、キーは、エントリを保存する前に <code>details</code> と <code>error_message</code> の中で <code>***</code> に置き換えられます。変更した設定の名前は <code>changedFields</code> にそのまま残ります。フィールド名と一般的な表記をもとに判定するため、自由に書かれた文章の中のパスワードは検出できません。</p>
+<div class="admonition warning">
+<p class="admonition-title">mcctl 3.6.2 以前でパスワードを変更したことがある場合</p>
+<p>Web コンソールまたは API で <code>rconPassword</code> や <code>websocketPassword</code> を変更すると、変更前と変更後の値が平文で保存されていました。新しいバージョンでは表示時に値が隠されますが、<code>audit.db</code> とそのバックアップ、以前エクスポートしたファイルには値が残っています。先にアップグレードしてから、該当するパスワードをもう一度変更してください。古いエントリは <code>mcctl audit purge</code> または <a href="#configuration">自動クリーンアップ</a> で削除されますが、削除したデータがデータベースファイル内にしばらく残ることがあります。</p>
+</div>
 <h3 id="プレイヤーの接続">プレイヤーの接続<a class="headerlink" href="#プレイヤーの接続" title="Permanent link">&para;</a></h3>
 <p><code>player.join</code> と <code>player.leave</code> は Minecraft サーバーへの接続を記録します。サーバー名や、<code>player:Steve</code> などの記録されたアクターで絞り込むことができます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mcctl<span class="w"> </span>audit<span class="w"> </span>list<span class="w"> </span>--action<span class="w"> </span>player.join<span class="w"> </span>--target<span class="w"> </span>survival
@@ -3012,6 +3070,10 @@
 <td><code>create</code>, <code>delete</code>, <code>start</code>, <code>stop</code>, <code>restart</code>, <code>config</code>, <code>hostname</code></td>
 </tr>
 <tr>
+<td><code>server.</code></td>
+<td><code>rcon</code> (mcctl-api が記録するため、Web コンソール、API 呼び出し、MCP サーバーのコマンドだけが残ります。<code>details.command</code> にはパスワードを伏せたコマンドが入ります。ローカルの <code>mcctl exec</code> は記録しません)</td>
+</tr>
+<tr>
 <td><code>player.</code></td>
 <td><code>join</code>, <code>leave</code>, <code>whitelist.add</code>, <code>whitelist.remove</code>, <code>whitelist.toggle</code>, <code>ban</code>, <code>unban</code>, <code>op</code>, <code>op.level</code>, <code>deop</code>, <code>kick</code></td>
 </tr>
@@ -3042,6 +3104,10 @@
 <tr>
 <td><code>file.</code></td>
 <td><code>read</code>, <code>write</code>, <code>delete</code>, <code>mkdir</code>, <code>rename</code>, <code>upload</code>, <code>download</code></td>
+</tr>
+<tr>
+<td><code>backup.</code></td>
+<td><code>push</code>, <code>restore</code> (mcctl-api のみが記録します)</td>
 </tr>
 <tr>
 <td><code>backup.schedule.</code></td>
