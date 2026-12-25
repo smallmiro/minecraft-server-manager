@@ -184,6 +184,9 @@ The list depends on the runtime: Kubernetes offers fewer tools than Docker Compo
 
 "Disruptive" is the `destructiveHint` that MCP clients can use to decide when to ask you.
 
+!!! warning "Removing operator rights"
+    The op and deop actions of `moderate_player` write the file that a server reads at startup. On a running server, ask the AI to run `deop <player>` as a console command, so that it takes effect immediately.
+
 ## Check what the AI did
 
 Every change is recorded in the audit log with the actor `mcp:remote`. Run this on the host, or filter by actor in the [web console](../console/audit-log-ui.md):

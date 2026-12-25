@@ -184,6 +184,9 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
 "영향 큼"은 MCP 클라이언트가 언제 확인을 받을지 정할 때 참고하는 `destructiveHint` 값입니다.
 
+!!! warning "운영자 권한 회수"
+    `moderate_player`의 op·deop은 서버가 시작할 때 읽는 파일만 바꿉니다. 실행 중인 서버에서는 `deop <플레이어>`를 콘솔 명령으로 실행해 달라고 요청해야 바로 적용됩니다.
+
 ## AI가 한 일 확인하기
 
 모든 변경은 감사 로그에 `mcp:remote`로 기록됩니다. 호스트에서 다음을 실행하거나 [웹 콘솔](../console/audit-log-ui.md)에서 작업자로 필터링하세요.

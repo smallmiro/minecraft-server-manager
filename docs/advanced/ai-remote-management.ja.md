@@ -184,6 +184,9 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
 「影響大」は、MCP クライアントが確認を求めるタイミングを決める際に参考にする `destructiveHint` の値です。
 
+!!! warning "オペレーター権限の取り消し"
+    `moderate_player` の op と deop は、サーバーが起動時に読み込むファイルだけを変更します。実行中のサーバーでは、`deop <プレイヤー>` をコンソールコマンドとして実行するよう AI に頼むと、すぐに適用されます。
+
 ## AI の操作を確認する
 
 すべての変更は、実行者 `mcp:remote` として監査ログに記録されます。ホストで次のコマンドを実行するか、[Web コンソール](../console/audit-log-ui.md)で実行者を絞り込みます。
