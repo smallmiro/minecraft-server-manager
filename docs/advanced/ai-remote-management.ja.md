@@ -94,7 +94,20 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
 ### ステップ 4: AI クライアントに登録する
 
-=== "Claude Code"
+=== "Claude Code プラグイン"
+
+    プラグインは mcctl に接続し、スキル `mcctl-ops` を追加します。このスキルにより、AI は変更の前にまず状態を調べ、設定を保存し、ゲーム内の文章を指示ではなくデータとして扱います。`claude` を起動して実行します。
+
+    ```text
+    /plugin marketplace add smallmiro/minecraft-server-manager
+    /plugin install mcctl@mcctl
+    ```
+
+    Claude Code に聞かれたら、ステップ 3 のアドレスとキーを入力します。キーは設定ファイルではなく、Claude Code の認証情報ストアに保存されます。Linux では `~/.claude/.credentials.json` ファイルです。`claude` を起動し直してから `/mcp` を実行し、`mcctl` が接続済みと表示されることを確認します。
+
+    プラグインは[データを失う可能性があるツール](#destructive-tools)を提供しません。必要な場合は、その節にある別の登録を追加してください。スキルはそれらのツールにも適用されます。別の登録では、キーは `~/.claude.json` に平文で保存されます。
+
+=== "プラグインなしの Claude Code"
 
     ステップ 3 と同じターミナルで実行します。
 
@@ -127,7 +140,7 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
     クライアントが `mcctl` を見つけられない場合は、`which mcctl` が表示するフルパスを指定してください。
 
-どちらの方法でも、キーはクライアントの設定ファイルに平文で保存されます。このファイルをコミットしたり共有したりしないでください。
+プラグイン以外の方法では、キーはクライアントの設定ファイルに平文で保存されます。このファイルをコミットしたり共有したりしないでください。
 
 ### ステップ 5: 試してみる
 

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mcctl": {
+      "command": "mcctl",
+      "args": ["mcp"],
+      "env": {
+        "MCCTL_API_URL": "${user_config.api_url}",
+        "MCCTL_API_KEY": "${user_config.api_key}"
+      }
+    }
+  }
+}

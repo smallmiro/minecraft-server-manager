@@ -94,7 +94,20 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
 ### 4단계: AI 클라이언트에 등록
 
-=== "Claude Code"
+=== "Claude Code 플러그인"
+
+    플러그인은 mcctl에 연결하고 `mcctl-ops` 스킬을 추가합니다. 이 스킬은 AI가 바꾸기 전에 먼저 살펴보고, 설정을 저장해 두고, 게임에서 온 글을 지시가 아닌 데이터로 다루게 합니다. `claude`를 실행하고 입력하세요.
+
+    ```text
+    /plugin marketplace add smallmiro/minecraft-server-manager
+    /plugin install mcctl@mcctl
+    ```
+
+    Claude Code가 물으면 3단계의 주소와 키를 입력합니다. 키는 설정 파일이 아니라 Claude Code의 자격 증명 저장소에 보관됩니다. Linux에서는 `~/.claude/.credentials.json` 파일입니다. `claude`를 다시 시작한 뒤 `/mcp`를 입력해 `mcctl`이 연결됨으로 표시되는지 확인하세요.
+
+    플러그인은 [데이터를 잃을 수 있는 도구](#destructive-tools)를 제공하지 않습니다. 필요하면 그 절에 나온 별도 항목을 추가하세요. 스킬은 그 도구들에도 적용됩니다. 별도 항목은 키를 `~/.claude.json`에 평문으로 저장합니다.
+
+=== "플러그인 없이 Claude Code"
 
     3단계와 같은 터미널에서 실행합니다.
 
@@ -127,7 +140,7 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
     클라이언트가 `mcctl`을 찾지 못하면 `which mcctl`이 출력하는 전체 경로를 넣으세요.
 
-두 방법 모두 키를 클라이언트 설정 파일에 평문으로 저장합니다. 이 파일을 커밋하거나 공유하지 마세요.
+플러그인을 제외한 방법은 키를 클라이언트 설정 파일에 평문으로 저장합니다. 이 파일을 커밋하거나 공유하지 마세요.
 
 ### 5단계: 사용해 보기
 
