@@ -48,7 +48,7 @@ describe('world reset guards (#1126)', () => {
     const res = await reset();
     expect(res.statusCode, res.body).toBe(200);
     expect(existsSync(join(root, 'elsewhere', 'w', 'level.dat'))).toBe(false);
-    expect(states.fresh).toBeGreaterThan(0);
+    expect(states.fresh).toBe(2); // both checks ask Docker again
   });
 
   it('refuses a world that is a link out of worlds/', async () => {
