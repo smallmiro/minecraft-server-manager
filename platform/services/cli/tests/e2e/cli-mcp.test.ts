@@ -26,8 +26,8 @@ describe('mcctl mcp', () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  it.each(['docker-compose', 'kubernetes'])('writes only JSON-RPC to stdout (%s)', async (runtime) => {
-    const child = spawn('node', [join(__dirname, '../../dist/index.js'), 'mcp'], {
+  it.each([['docker-compose', []], ['docker-compose', ['--allow-destructive']], ['kubernetes', []]])('writes only JSON-RPC to stdout (%s %j)', async (runtime, flags) => {
+    const child = spawn('node', [join(__dirname, '../../dist/index.js'), 'mcp', ...flags], {
       env: { PATH: process.env.PATH, HOME: home, MCCTL_RUNTIME: runtime, MCCTL_API_URL: url, MCCTL_API_KEY: 'fixture-key' },
     });
     let stdout = '';
@@ -51,7 +51,16 @@ describe('mcctl mcp', () => {
     await closed;
     const lines = stdout.trimEnd().split('\n').map((line) => JSON.parse(line));
     expect(lines.map((line) => [line.jsonrpc, line.id])).toEqual([['2.0', 1], ['2.0', 2], ['2.0', 3]]);
-    expect(lines[1].result.tools.length).toBeGreaterThan(0);
+    const names = lines[1].result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toContain('get_overview');
+    expect(names.includes('delete_server')).toBe(flags.length > 0);
+  });
+
+  it('refuses a value for --allow-destructive (#1117)', async () => {
+    const result = await runCli(['mcp', '--allow-destructive=yes'], { env: { MCCTL_API_URL: url, MCCTL_API_KEY: 'k', HOME: home } });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('--allow-destructive takes no value');
   });
 
   it.each([

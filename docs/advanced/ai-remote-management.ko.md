@@ -20,10 +20,11 @@ AI 클라이언트 ── stdio ── mcctl mcp ── HTTPS ──▶ mcctl-ap
 |---|---|
 | **조회** | 서버 상태, 로그, 플레이어, 월드, 모드, 백업, 감사 로그, 파일 |
 | **변경** | 서버 시작·중지, 콘솔 명령 실행, 추방·차단, 모드 설치, 설정 변경, 백업 푸시 |
-| **제공하지 않음** | 서버·월드·파일 삭제, 파일 편집, 백업·설정 스냅샷 복원, `mcctl init`·`mcctl upgrade`, 콘솔 사용자 관리, 월드 업로드, 실시간 로그 스트림 |
+| **[`--allow-destructive`](#destructive-tools)를 켰을 때만** | 서버·월드·파일 삭제, 파일 편집, 월드 초기화, 백업·설정 스냅샷 복원 |
+| **제공하지 않음** | `mcctl init`·`mcctl upgrade`, 콘솔 사용자 관리, 월드 업로드, 실시간 로그 스트림 |
 
 !!! warning "콘솔 명령은 강력합니다"
-    `run_rcon`은 `op`, `stop`, 월드를 바꾸는 명령까지 모든 콘솔 명령을 실행할 수 있습니다. 위의 "제공하지 않음"은 전용 도구가 없다는 뜻이며, 콘솔 명령으로 피해를 줄 수 없다는 뜻은 아닙니다.
+    `run_rcon`은 `op`, `stop`, 월드를 바꾸는 명령까지 모든 콘솔 명령을 실행할 수 있습니다. `--allow-destructive` 없이도 쓸 수 있으므로, 이 옵션을 끈다고 AI가 피해를 줄 수 없게 되는 것은 아닙니다.
 
 ## 설정
 
@@ -186,6 +187,35 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
 !!! warning "운영자 권한 회수"
     `moderate_player`의 op·deop은 서버가 시작할 때 읽는 파일만 바꿉니다. 실행 중인 서버에서는 `deop <플레이어>`를 콘솔 명령으로 실행해 달라고 요청해야 바로 적용됩니다.
+
+### 데이터를 잃을 수 있는 도구 {#destructive-tools}
+
+이 도구들은 기본으로 꺼져 있습니다. 쓰려면 `--allow-destructive`를 붙여 시작합니다. 평소 쓰는 항목에 옵션을 추가하기보다, 필요할 때만 켜는 항목을 따로 등록하는 편이 안전합니다.
+
+```bash
+claude mcp add --scope user --transport stdio mcctl-admin \
+  --env MCCTL_API_URL="$MCCTL_API_URL" --env MCCTL_API_KEY="$MCCTL_API_KEY" \
+  -- mcctl mcp --allow-destructive
+```
+
+| 도구 | 하는 일 | `confirm`에 반복할 값 |
+|---|---|---|
+| `delete_server` | 서버 삭제. 실행 중이어도 중지하고 삭제합니다. 설정·플러그인·모드는 사라지고 `worlds/`의 월드는 남습니다 | `name` |
+| `reset_world` | 중지된 서버의 월드 폴더 내용 삭제 | `name` |
+| `delete_world` | 월드와 `_nether`·`_the_end` 폴더 삭제 | `world` |
+| `write_file` | 텍스트 파일 생성. 기존 파일은 `overwrite`를 지정할 때만 교체합니다 | `path` |
+| `delete_file` | 파일 하나 삭제. 폴더는 거부합니다 | `path` |
+| `rename_file` | 파일 하나의 이름 변경·이동. 폴더는 거부합니다 | `path` |
+| `restore_backup` | 현재 월드를 백업으로 교체. 모든 서버가 중지돼 있어야 합니다 | `backup` |
+| `restore_config_snapshot` | 중지된 서버의 설정 복원. 현재 설정을 먼저 저장합니다 | `snapshotId` |
+
+호출할 때마다 대상을 `confirm`에 똑같이 적어야 하며, 다르면 아무 일도 하지 않습니다. 대상을 잘못 고르는 실수를 막는 장치입니다. **사용자가 동의했다는 증거는 아닙니다.** 이 값은 AI가 직접 채웁니다. 실제 승인은 클라이언트가 띄우는 확인 질문이므로, 이 도구들을 항상 허용으로 바꾸거나 모든 도구를 자동 승인하는 클라이언트에서 쓰지 마세요.
+
+- **먼저 백업하세요.** 월드를 건드리기 전에는 `push_backup`, 설정 파일을 바꾸기 전에는 `create_config_snapshot`을 요청하세요. 삭제한 파일과 서버는 되돌릴 수 없습니다.
+- `restore_backup`은 일부를 복원하지 않을 수 있습니다. AI에게 `skipped`로 전달되니 확인해 달라고 하세요.
+- 실행 중인 서버는 바꾼 파일을 덮어쓰거나 다음 시작 때에야 읽을 수 있습니다. 먼저 중지하세요.
+- AI에게는 비밀 값이 `***`로 보이므로, `write_file`은 `***`가 들어 있는 내용을 거부합니다. 이런 파일은 직접 편집하세요.
+- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다.
 
 ## AI가 한 일 확인하기
 

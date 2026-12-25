@@ -2717,8 +2717,12 @@ Fields the node cannot answer are `null`. `authUrl` is added only while `backend
 Start an [MCP](https://modelcontextprotocol.io/) server on stdin and stdout, so that an AI client such as Claude Code can manage servers through mcctl-api. The AI client starts this command; you normally do not run it yourself. Setup, tools and security: [AI Remote Management](../advanced/ai-remote-management.md).
 
 ```bash
-MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp
+MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp [--allow-destructive]
 ```
+
+| Option | Description |
+|---|---|
+| `--allow-destructive` | Also offer the [tools that lose data](../advanced/ai-remote-management.md#tools-that-lose-data): delete, edit files, reset and restore |
 
 | Environment variable | Description |
 |---|---|

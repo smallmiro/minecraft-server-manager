@@ -2717,8 +2717,12 @@ API は `POST /api/tailscale/setup` と `POST /api/tailscale/start` で同じフ
 Claude Code などの AI クライアントが mcctl-api を通じてサーバーを管理できるように、標準入出力で [MCP](https://modelcontextprotocol.io/) サーバーを起動します。AI クライアントが起動するコマンドなので、通常は自分で実行しません。設定、ツール、セキュリティは [AI リモート管理](../advanced/ai-remote-management.md)を参照してください。
 
 ```bash
-MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp
+MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp [--allow-destructive]
 ```
+
+| オプション | 説明 |
+|---|---|
+| `--allow-destructive` | [データを失う可能性があるツール](../advanced/ai-remote-management.md#destructive-tools)（削除、ファイル編集、リセット、復元）も提供 |
 
 | 環境変数 | 説明 |
 |---|---|
