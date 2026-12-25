@@ -13,6 +13,13 @@ CLI와 mcctl-api(웹 콘솔도 제공)가 감사 로그를 기록합니다. 예�
 
 로그는 SQLite 데이터베이스 `<root>/data/audit.db`(기본값 `~/minecraft-servers/data/audit.db`)에 저장됩니다. 오래된 항목은 `mcctl audit purge`를 실행하거나 [자동 정리](#설정)를 켰을 때만 삭제됩니다.
 
+### 비밀번호 { #passwords }
+
+비밀번호, 토큰, 키는 항목을 저장하기 전에 `details`와 `error_message`에서 `***`로 가립니다. 바뀐 설정의 이름은 `changedFields`에 그대로 남습니다. 필드 이름과 흔한 표기 형식을 기준으로 가리므로, 자유롭게 쓴 문장 속 비밀번호는 알아내지 못합니다.
+
+!!! warning "mcctl 3.6.2 이하에서 비밀번호를 바꾼 적이 있다면"
+    웹 콘솔이나 API로 `rconPassword`나 `websocketPassword`를 바꾸면 이전 값과 새 값이 평문으로 저장되었습니다. 이후 버전은 이 항목을 보여줄 때 값을 가리지만 `audit.db`와 그 백업, 예전에 내보낸 파일에는 값이 남아 있습니다. 먼저 업그레이드한 다음 해당 비밀번호를 다시 바꾸세요. 예전 항목은 `mcctl audit purge`나 [자동 정리](#설정)로 삭제되지만, 지운 데이터가 데이터베이스 파일 안에 한동안 남을 수 있습니다.
+
 ### 플레이어 접속 기록
 
 `player.join`과 `player.leave`는 Minecraft 서버 접속과 퇴장을 기록합니다. 서버 이름이나 `player:Steve`처럼 저장된 수행자로 필터링할 수 있습니다.
