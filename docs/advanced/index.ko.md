@@ -50,6 +50,14 @@
 
     [:octicons-arrow-right-24: 업그레이드 런북](upgrade-runbook.ko.md)
 
+-   :material-robot-outline:{ .lg .middle } **AI 원격 관리 (MCP)**
+
+    ---
+
+    Claude Code 같은 AI 클라이언트로 서버를 조회하고 운영합니다
+
+    [:octicons-arrow-right-24: AI 원격 관리 가이드](ai-remote-management.ko.md)
+
 -   :material-console:{ .lg .middle } **RCON**
 
     ---
@@ -333,4 +341,5 @@ mcctl console myserver
 - **[네트워킹 가이드](networking.ko.md)** - 호스트네임 라우팅 설정
 - **[백업 가이드](backup.ko.md)** - 자동 백업 설정
 - **[업그레이드 런북](upgrade-runbook.ko.md)** - 전체 구성요소 업그레이드 및 검증
+- **[AI 원격 관리 (MCP)](ai-remote-management.ko.md)** - AI 클라이언트로 서버 관리
 - **[RCON 스펙](rcon.ko.md)** - 원격 콘솔 프로토콜 상세

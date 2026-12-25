@@ -56,6 +56,7 @@ mcctl audit list [options]
 | 접두사 | 액션 |
 |--------|------|
 | `server.` | `create`, `delete`, `start`, `stop`, `restart`, `config`, `hostname` |
+| `server.` | `rcon` (mcctl-api가 기록하므로 웹 콘솔, API 호출, MCP 서버의 명령만 남습니다. `details.command`에 비밀번호를 가린 명령이 들어 있습니다. 로컬 `mcctl exec`는 기록하지 않습니다) |
 | `player.` | `join`, `leave`, `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
 | `world.` | `create`, `delete`, `assign`, `release`, `map.render` |
 | `mod.` | `add`, `remove` |
@@ -64,6 +65,7 @@ mcctl audit list [options]
 | `tailscale.` | `setup`, `start`, `stop` (mcctl-api가 기록하므로 웹 콘솔과 API 호출에서 남고, `mcctl tailscale`은 기록하지 않습니다) |
 | `platform.` | `settings.update` |
 | `file.` | `read`, `write`, `delete`, `mkdir`, `rename`, `upload`, `download` |
+| `backup.` | `push`, `restore` (mcctl-api만 기록합니다) |
 | `backup.schedule.` | `create`, `update`, `delete`, `enable`, `disable`, `run` |
 | `config.snapshot.` | `create`, `delete`, `restore` |
 | `config.snapshot.schedule.` | `create`, `update`, `delete`, `enable`, `disable` |

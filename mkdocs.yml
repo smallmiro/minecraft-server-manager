@@ -75,6 +75,7 @@ plugins:
             Operations: 운영
             Backup: 백업
             Upgrade Runbook: 업그레이드 런북
+            AI Remote Management (MCP): AI 원격 관리 (MCP)
             Troubleshooting: 문제 해결
             Reference: 레퍼런스
             CLI: CLI
@@ -127,6 +128,7 @@ plugins:
             Operations: 運用
             Backup: バックアップ
             Upgrade Runbook: アップグレード手順
+            AI Remote Management (MCP): AI リモート管理（MCP）
             Troubleshooting: トラブルシューティング
             Reference: リファレンス
             CLI: CLI
@@ -203,6 +205,7 @@ nav:
           - Overview: advanced/index.md
           - Backup: advanced/backup.md
           - Upgrade Runbook: advanced/upgrade-runbook.md
+          - AI Remote Management (MCP): advanced/ai-remote-management.md
       - Kubernetes:
           - Kubernetes prerequisites (k3s, MicroK8s): getting-started/kubernetes-prerequisites.md
           - k3s Guide: usage/kubernetes.md

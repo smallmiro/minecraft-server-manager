@@ -56,6 +56,7 @@ mcctl audit list [options]
 | プレフィックス | アクション |
 |--------|---------|
 | `server.` | `create`, `delete`, `start`, `stop`, `restart`, `config`, `hostname` |
+| `server.` | `rcon` (mcctl-api が記録するため、Web コンソール、API 呼び出し、MCP サーバーのコマンドだけが残ります。`details.command` にはパスワードを伏せたコマンドが入ります。ローカルの `mcctl exec` は記録しません) |
 | `player.` | `join`, `leave`, `whitelist.add`, `whitelist.remove`, `whitelist.toggle`, `ban`, `unban`, `op`, `op.level`, `deop`, `kick` |
 | `world.` | `create`, `delete`, `assign`, `release`, `map.render` |
 | `mod.` | `add`, `remove` |
@@ -64,6 +65,7 @@ mcctl audit list [options]
 | `tailscale.` | `setup`、`start`、`stop`（mcctl-api によって記録されるため、Web コンソールおよび API 呼び出しで記録されます。`mcctl tailscale` では記録されません） |
 | `platform.` | `settings.update` |
 | `file.` | `read`, `write`, `delete`, `mkdir`, `rename`, `upload`, `download` |
+| `backup.` | `push`, `restore` (mcctl-api のみが記録します) |
 | `backup.schedule.` | `create`, `update`, `delete`, `enable`, `disable`, `run` |
 | `config.snapshot.` | `create`, `delete`, `restore` |
 | `config.snapshot.schedule.` | `create`, `update`, `delete`, `enable`, `disable` |
