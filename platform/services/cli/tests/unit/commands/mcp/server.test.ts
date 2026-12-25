@@ -10,18 +10,23 @@ import { ManagementApi } from '../../../../src/infrastructure/adapters/Managemen
 const ALL = ['browse_files', 'get_access_lists', 'get_audit_logs', 'get_backups', 'get_config_snapshots',
   'get_mods', 'get_overview', 'get_server', 'get_server_logs', 'get_worlds', 'list_players'];
 
-describe('mcctl mcp read tools', () => {
+const OPS = ['create_config_snapshot', 'create_server', 'manage_mods', 'manage_world', 'moderate_player', 'push_backup',
+  'restart_router', 'run_rcon', 'server_power', 'set_hostnames', 'update_server_config'];
+
+describe('mcctl mcp tools', () => {
   let http: Server, client: Client, capabilities: RuntimeCapabilities;
-  let requests: Array<{ method?: string; url: string; headers: IncomingHttpHeaders }>;
+  let requests: Array<{ method?: string; url: string; headers: IncomingHttpHeaders; body: string }>;
   let replies: Record<string, [number, unknown]>;
 
   beforeEach(async () => {
     capabilities = runtimeCapabilities('docker-compose');
     requests = [];
     replies = {};
-    http = createServer((req, res) => {
+    http = createServer(async (req, res) => {
       const url = req.url!;
-      requests.push({ method: req.method, url, headers: req.headers });
+      const request = { method: req.method, url, headers: req.headers, body: '' };
+      requests.push(request);
+      for await (const chunk of req) request.body += chunk;
       const [status, body] = url === '/api/capabilities' ? [200, capabilities] : replies[url.split('?')[0]!] ?? [200, {}];
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(body));
@@ -50,16 +55,21 @@ describe('mcctl mcp read tools', () => {
   };
   const urls = () => requests.map(r => r.url).sort();
 
-  it('lists only read-only Tier 1 tools', async () => {
+  it('marks which tools read, change and disrupt', async () => {
     await connect();
-    expect(await names()).toEqual(ALL);
-    for (const tool of (await client.listTools()).tools) expect(tool.annotations?.readOnlyHint).toBe(true);
+    expect(await names()).toEqual([...ALL, ...OPS].sort());
+    const additive = ['create_config_snapshot', 'create_server', 'manage_world', 'push_backup'];
+    for (const { name, annotations } of (await client.listTools()).tools) {
+      expect([name, annotations?.readOnlyHint]).toEqual([name, ALL.includes(name)]);
+      if (OPS.includes(name)) expect([name, annotations?.destructiveHint]).toEqual([name, !additive.includes(name)]);
+    }
   });
 
   it('hides tools for features the runtime does not support', async () => {
     capabilities = runtimeCapabilities('kubernetes');
     await connect();
-    expect(await names()).toEqual(['get_audit_logs', 'get_overview', 'get_server', 'get_server_logs']);
+    expect(await names()).toEqual(['create_server', 'get_audit_logs', 'get_overview', 'get_server', 'get_server_logs',
+      'run_rcon', 'server_power', 'set_hostnames', 'update_server_config']);
     await call('get_overview');
     expect(urls()).toEqual(['/api/capabilities', '/api/servers-status']);
   });
@@ -139,5 +149,106 @@ describe('mcctl mcp read tools', () => {
     replies = { '/api/servers/s/logs': [500, { message: 'fixture-key' }] };
     const failed = await call('get_server_logs', { name: 's' });
     expect(failed).toEqual({ isError: true, text: 'Management API unavailable (HTTP 500).' });
+  });
+
+  const server = '/api/servers/s';
+  it.each<[string, Record<string, unknown>, Array<[string, string, unknown?]>]>([
+    ['server_power', { name: 'a b', action: 'start' }, [['POST', '/api/servers/a%20b/start']]],
+    ['server_power', { name: 's', action: 'stop' }, [['POST', server + '/stop']]],
+    ['server_power', { name: 's', action: 'restart' }, [['POST', server + '/restart']]],
+    ['create_server', { name: 's', type: 'PAPER', version: '1.21.1', memory: '4G', autoStart: false },
+      [['POST', '/api/servers', { name: 's', type: 'PAPER', version: '1.21.1', memory: '4G', autoStart: false }]]],
+    ['run_rcon', { name: 's', command: 'say hi' }, [['POST', server + '/exec', { command: 'say hi' }]]],
+    ['moderate_player', { name: 's', action: 'kick', player: 'Steve', reason: 'afk' }, [['POST', server + '/kick', { player: 'Steve', reason: 'afk' }]]],
+    ['moderate_player', { name: 's', action: 'ban', player: 'Steve' }, [['POST', server + '/bans', { player: 'Steve' }]]],
+    ['moderate_player', { name: 's', action: 'unban', player: 'Steve' }, [['DELETE', server + '/bans/Steve']]],
+    ['moderate_player', { name: 's', action: 'whitelist_add', player: 'Steve' }, [['POST', server + '/whitelist', { player: 'Steve' }]]],
+    ['moderate_player', { name: 's', action: 'whitelist_remove', player: 'Steve' }, [['DELETE', server + '/whitelist/Steve']]],
+    ['moderate_player', { name: 's', action: 'whitelist_on' }, [['PUT', server + '/whitelist/status', { enabled: true }]]],
+    ['moderate_player', { name: 's', action: 'whitelist_off' }, [['PUT', server + '/whitelist/status', { enabled: false }]]],
+    ['moderate_player', { name: 's', action: 'op', player: 'Steve', level: 2 }, [['POST', server + '/ops', { player: 'Steve', level: 2 }]]],
+    ['moderate_player', { name: 's', action: 'deop', player: 'Steve' }, [['DELETE', server + '/ops/Steve']]],
+    ['manage_mods', { name: 's', action: 'add', slugs: ['sodium', 'lithium'] }, [['POST', server + '/mods', { slugs: ['sodium', 'lithium'] }]]],
+    ['manage_mods', { name: 's', action: 'remove', slugs: ['a/b'] }, [['DELETE', server + '/mods/a%2Fb']]],
+    ['manage_mods', { name: 's', action: 'exclude', filename: 'a+b.jar' }, [['PATCH', server + '/mods/installed/a%2Bb.jar/exclude', { excluded: true }]]],
+    ['manage_mods', { name: 's', action: 'include', filename: 'a.jar' }, [['PATCH', server + '/mods/installed/a.jar/exclude', { excluded: false }]]],
+    ['update_server_config', { name: 's', changes: { maxPlayers: 10, pvp: false, motd: 'hi' } }, [['PATCH', server + '/config', { maxPlayers: 10, pvp: false, motd: 'hi' }]]],
+    ['create_config_snapshot', { name: 's', description: 'before' }, [['POST', server + '/config-snapshots', { description: 'before' }]]],
+    ['create_config_snapshot', { name: 's' }, [['POST', server + '/config-snapshots', {}]]],
+    ['push_backup', { message: 'nightly' }, [['POST', '/api/backup/push', { message: 'nightly' }]]],
+    ['manage_world', { world: 'w', action: 'assign', server: 's' }, [['POST', '/api/worlds/w/assign', { serverName: 's' }]]],
+    ['manage_world', { world: 'w', action: 'release' }, [['POST', '/api/worlds/w/release']]],
+    ['manage_world', { world: 'w', action: 'render_map' }, [['POST', '/api/worlds/w/map/render', {}]]],
+    ['set_hostnames', { name: 's', hostnames: ['mc.example.com'] }, [['PUT', server + '/hostnames', { customHostnames: ['mc.example.com'] }]]],
+    ['set_hostnames', { name: 's', hostnames: [], apply: true }, [['PUT', server + '/hostnames', { customHostnames: [] }], ['POST', server + '/hostnames/apply']]],
+    ['set_hostnames', { name: 's', apply: true }, [['POST', server + '/hostnames/apply']]],
+    ['restart_router', {}, [['POST', '/api/router/restart']]],
+  ])('%s %j writes through the API', async (tool, args, expected) => {
+    await connect();
+    expect((await call(tool, args)).isError).toBe(false);
+    expect(requests.map((r) => [r.method, r.url, ...(r.body ? [JSON.parse(r.body)] : [])])).toEqual(expected);
+    for (const request of requests) expect(request.headers['x-mcctl-client']).toBe('mcp');
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['server_power', { name: '..', action: 'stop' }],
+    ['server_power', { name: 's', action: 'delete' }],
+    ['run_rcon', { name: '..', command: 'list' }],
+    ['run_rcon', { name: 's', command: '' }],
+    ['run_rcon', { name: 's', command: 'list\nstop' }],
+    ['moderate_player', { name: 's', action: 'ban' }],
+    ['moderate_player', { name: 's', action: 'unban', player: '..' }],
+    ['moderate_player', { name: 's', action: 'whitelist_add', player: 'Steve reason' }],
+    ['moderate_player', { name: 's', action: 'kick', player: 'Steve', reason: 'a\nb' }],
+    ['manage_mods', { name: 's', action: 'add' }],
+    ['manage_mods', { name: 's', action: 'remove', slugs: ['a', 'b'] }],
+    ['manage_mods', { name: 's', action: 'remove', slugs: ['..'] }],
+    ['manage_mods', { name: 's', action: 'exclude' }],
+    ['update_server_config', { name: 's', changes: {} }],
+    ['update_server_config', { name: 's', changes: { rconPassword: 'x' } }],
+    ['update_server_config', { name: 's', changes: { unknown: 1 } }],
+    ['manage_world', { world: 'w', action: 'assign' }],
+    ['manage_world', { world: '..', action: 'release' }],
+    ['set_hostnames', { name: 's' }],
+    ['create_server', { name: 's', sudoPassword: 'x' }],
+  ])('%s refuses %j without calling the API', async (tool, args) => {
+    await connect();
+    expect((await call(tool, args)).isError).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
+  it('does not apply hostnames when saving them failed', async () => {
+    replies = { [server + '/hostnames']: [409, {}] };
+    await connect();
+    expect((await call('set_hostnames', { name: 's', hostnames: ['a.example'], apply: true })).isError).toBe(true);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('masks secrets in command output', async () => {
+    replies = { [server + '/exec']: [200, { success: true, output: 'rcon.password=hunter2' }] };
+    await connect();
+    const { text } = await call('run_rcon', { name: 's', command: 'x' });
+    expect(text).toContain('***');
+    expect(text).not.toContain('hunter2');
+  });
+
+  it('says that a write without an answer may still have happened', async () => {
+    await connect();
+    http.closeAllConnections();
+    http.close();
+    const { isError, text } = await call('server_power', { name: 's', action: 'stop' });
+    expect(isError).toBe(true);
+    expect(text).toMatch(/may still .*check/i);
+  });
+
+  it('asks for consent to stop every server before a cluster backup', async () => {
+    capabilities = runtimeCapabilities('kubernetes', { archives: true });
+    await connect();
+    const push = (await client.listTools()).tools.find((t) => t.name === 'push_backup');
+    expect(push?.annotations?.destructiveHint).toBe(true);
+    expect((await call('push_backup', {})).isError).toBe(true);
+    expect(requests).toEqual([]);
+    expect((await call('push_backup', { stop: true })).isError).toBe(false);
+    expect(JSON.parse(requests[0]!.body)).toEqual({ stop: true });
   });
 });

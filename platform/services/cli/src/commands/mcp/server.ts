@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { RuntimeCapabilities } from '@minecraft-docker/shared';
 import { ManagementApi } from '../../infrastructure/adapters/ManagementApi.js';
+import { registerOpsTools } from './ops-tools.js';
 import { registerReadTools } from './read-tools.js';
 
 export async function createMcpServer(api: ManagementApi): Promise<McpServer> {
@@ -11,6 +12,7 @@ export async function createMcpServer(api: ManagementApi): Promise<McpServer> {
   const { version } = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf-8'));
   const server = new McpServer({ name: 'mcctl', version });
   registerReadTools(server, api, capabilities);
+  registerOpsTools(server, api, capabilities);
   return server;
 }
 
