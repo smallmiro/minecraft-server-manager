@@ -38,7 +38,9 @@ export function registerReadTools(server: McpServer, api: ManagementApi, { runti
   const query = (params: Record<string, string | number | undefined>) => {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) if (value !== undefined) search.set(key, String(value));
-    return search.size ? '?' + search : '';
+    // Not search.size: Node 18 before 18.16 lacks it, and filters would be dropped silently.
+    const text = search.toString();
+    return text ? '?' + text : '';
   };
 
   tool(true, 'get_overview', 'Runtime capabilities, status of all servers and mc-router routes.', {}, () => ({
