@@ -13,6 +13,13 @@ CLI と mcctl-api（Web コンソールも提供します）は、たとえば�
 
 ログは SQLite データベース `<root>/data/audit.db`（デフォルト `~/minecraft-servers/data/audit.db`）に保存されます。古いエントリは、`mcctl audit purge` を実行した場合、または [自動クリーンアップ](#configuration) が有効な場合にのみ削除されます。
 
+### パスワード { #passwords }
+
+パスワード、トークン、キーは、エントリを保存する前に `details` と `error_message` の中で `***` に置き換えられます。変更した設定の名前は `changedFields` にそのまま残ります。フィールド名と一般的な表記をもとに判定するため、自由に書かれた文章の中のパスワードは検出できません。
+
+!!! warning "mcctl 3.6.2 以前でパスワードを変更したことがある場合"
+    Web コンソールまたは API で `rconPassword` や `websocketPassword` を変更すると、変更前と変更後の値が平文で保存されていました。新しいバージョンでは表示時に値が隠されますが、`audit.db` とそのバックアップ、以前エクスポートしたファイルには値が残っています。先にアップグレードしてから、該当するパスワードをもう一度変更してください。古いエントリは `mcctl audit purge` または [自動クリーンアップ](#configuration) で削除されますが、削除したデータがデータベースファイル内にしばらく残ることがあります。
+
 ### プレイヤーの接続
 
 `player.join` と `player.leave` は Minecraft サーバーへの接続を記録します。サーバー名や、`player:Steve` などの記録されたアクターで絞り込むことができます。
