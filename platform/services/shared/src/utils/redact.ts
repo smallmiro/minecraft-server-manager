@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 
 /**
- * Mask secrets before API output reaches a model. Deliberately over-masks:
+ * Mask secrets before text reaches a model or the audit log. Deliberately over-masks:
  * losing part of a harmless line is cheaper than leaking a password.
  */
 const MASK = '***';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redact, redactText } from '../../../../src/commands/mcp/redact.js';
+import { redact, redactText } from '../src/utils/redact.js';
 
 describe('redactText', () => {
   it.each([
