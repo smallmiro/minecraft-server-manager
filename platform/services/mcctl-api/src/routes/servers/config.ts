@@ -1,10 +1,12 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
-import { join } from 'path';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'fs';
+import { managementActor } from '../../lib/management-client.js';
+import { join, relative } from 'path';
+import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from 'fs';
 import {
   serverExistsAsync,
   getContainerStatusAsync,
+  invalidateContainerStates,
   AuditActionEnum,
   WORLD_NAME_PATTERN,
   WorldAssignmentError,
@@ -227,7 +229,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
             // PROXY is already written and cannot be rolled back: audit it and say so in the error
             await writeAuditLog({
               action: AuditActionEnum.SERVER_CONFIG_UPDATE,
-              actor: 'api:console',
+              actor: managementActor(request),
               targetType: 'server',
               targetName: name,
               details: {
@@ -273,7 +275,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.SERVER_CONFIG_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { changedFields: result.changedFields, changes, restartRequired: result.restartRequired, recreateRequired, recreated },
@@ -305,7 +307,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.SERVER_CONFIG_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { updates },
@@ -374,13 +376,17 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       }
 
       // Check if server is stopped - must be fully stopped to reset world
-      const status = await getContainerStatusAsync(containerName);
-      if (status === 'running' || status === 'paused' || status === 'restarting' || status === 'created') {
-        return reply.code(409).send({
+      const refuseUnlessStopped = async () => {
+        invalidateContainerStates(); // a cached answer can predate a start by two seconds
+        const status = await getContainerStatusAsync(containerName);
+        if (status !== 'running' && status !== 'paused' && status !== 'restarting' && status !== 'created') return false;
+        await reply.code(409).send({
           error: 'Conflict',
           message: `Server must be stopped before resetting world (current status: ${status}). Please stop the server first.`,
         });
-      }
+        return true;
+      };
+      if (await refuseUnlessStopped()) return reply;
 
       // Only the sole, non-internal user of worlds/<LEVEL> may wipe it, and the
       // world name comes from the same parser as every assignment check (#670)
@@ -407,6 +413,19 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         });
       }
 
+      // Again, right before deleting: the checks above took time.
+      if (await refuseUnlessStopped()) return reply;
+
+      // worlds/ may be a link to another disk, but a world in it must not lead elsewhere or to another
+      // server's world (#1126). Nothing is awaited between this check and the deletion.
+      const worldsDir = join(config.mcctlRoot, 'worlds');
+      if (realpathSync.native(worldPath) !== join(realpathSync.native(worldsDir), relative(worldsDir, worldPath))) {
+        return reply.code(409).send({
+          error: 'Conflict',
+          message: `World '${worldName}' is a link to another folder. Reset it by hand.`,
+        });
+      }
+
       // Delete world directory contents, preserving .meta file
       const entries = readdirSync(worldPath, { withFileTypes: true });
 
@@ -421,7 +440,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { worldName, type: 'reset' },
@@ -442,7 +461,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { type: 'reset' },

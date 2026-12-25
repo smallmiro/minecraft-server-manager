@@ -1,6 +1,7 @@
 import { MAP_CONTENT_TYPES } from '../lib/map-content.js';
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import { clusterWorldRoutes } from './cluster-worlds.js';
 import { join, basename } from 'path';
 import { tmpdir } from 'os';
@@ -662,7 +663,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!result.success) {
         await writeAuditLog({
           action: AuditActionEnum.WORLD_CREATE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { seed, serverName },
@@ -675,7 +676,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: result.worldName!,
         details: { seed: result.seed, serverName: result.serverName, started: result.started },
@@ -692,7 +693,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { seed, serverName },
@@ -743,7 +744,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!result.success) {
         await writeAuditLog({
           action: AuditActionEnum.WORLD_ASSIGN,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { serverName },
@@ -756,7 +757,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_ASSIGN,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: result.worldName!,
         details: { serverName: result.serverName },
@@ -771,7 +772,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_ASSIGN,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { serverName },
@@ -821,7 +822,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!result.success) {
         await writeAuditLog({
           action: AuditActionEnum.WORLD_RELEASE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { force },
@@ -834,7 +835,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_RELEASE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: result.worldName!,
         details: { previousServer: result.previousServer, force },
@@ -851,7 +852,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_RELEASE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { force },
@@ -900,7 +901,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!result.success) {
         await writeAuditLog({
           action: AuditActionEnum.WORLD_DELETE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { force },
@@ -913,7 +914,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: result.worldName!,
         details: { size: result.size, force },
@@ -928,7 +929,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { force },
@@ -1063,7 +1064,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       if (!result.success) {
         await writeAuditLog({
           action: AuditActionEnum.WORLD_CREATE,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { source: 'upload', filename: uploadedFilename },
@@ -1086,7 +1087,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: result.worldName,
         details: { source: 'upload', filename: uploadedFilename },
@@ -1100,7 +1101,7 @@ const worldsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_CREATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { source: 'upload', filename: uploadedFilename },
@@ -1194,7 +1195,7 @@ function registerMapRender(fastify: FastifyInstance) {
         write('done', result);
         await writeAuditLog({
           action: AuditActionEnum.WORLD_MAP_RENDER,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { dimensions: result.maps, force: Boolean(force) },
@@ -1205,7 +1206,7 @@ function registerMapRender(fastify: FastifyInstance) {
         write('error', { message });
         await writeAuditLog({
           action: AuditActionEnum.WORLD_MAP_RENDER,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'world',
           targetName: name,
           details: { dimensions, force: Boolean(force) },
@@ -1223,7 +1224,7 @@ function registerMapRender(fastify: FastifyInstance) {
       const result = await renderer.renderWorld(name, { dimensions, force });
       await writeAuditLog({
         action: AuditActionEnum.WORLD_MAP_RENDER,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { dimensions: result.maps, force: Boolean(force) },
@@ -1235,7 +1236,7 @@ function registerMapRender(fastify: FastifyInstance) {
       fastify.log.error(error, 'Failed to render world map');
       await writeAuditLog({
         action: AuditActionEnum.WORLD_MAP_RENDER,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'world',
         targetName: name,
         details: { dimensions, force: Boolean(force) },

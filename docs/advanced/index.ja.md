@@ -50,6 +50,14 @@
 
     [:octicons-arrow-right-24: アップグレード手順書](upgrade-runbook.md)
 
+-   :material-robot-outline:{ .lg .middle } **AI リモート管理（MCP）**
+
+    ---
+
+    Claude Code などの AI クライアントでサーバーを確認・操作します
+
+    [:octicons-arrow-right-24: AI リモート管理ガイド](ai-remote-management.md)
+
 -   :material-console:{ .lg .middle } **RCON**
 
     ---
@@ -333,4 +341,5 @@ mcctl console myserver
 - **[ネットワークガイド](networking.md)** - ホスト名ルーティングの設定
 - **[バックアップガイド](backup.md)** - 自動バックアップの設定
 - **[アップグレード手順書](upgrade-runbook.md)** - 全コンポーネントのアップグレードと検証
+- **[AI リモート管理（MCP）](ai-remote-management.md)** - AI クライアントでサーバーを管理
 - **[RCON 仕様](rcon.md)** - リモートコンソールプロトコルの詳細

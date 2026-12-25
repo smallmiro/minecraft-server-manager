@@ -14,6 +14,9 @@ export enum AuditActionEnum {
   SERVER_CONFIG_UPDATE = 'server.config',
   SERVER_HOSTNAME_UPDATE = 'server.hostname',
 
+  // Console command (#1116); details.command has its secrets masked
+  SERVER_RCON = 'server.rcon',
+
   // Player connections
   PLAYER_JOIN = 'player.join',
   PLAYER_LEAVE = 'player.leave',
@@ -64,6 +67,10 @@ export enum AuditActionEnum {
   FILE_RENAME = 'file.rename',
   FILE_UPLOAD = 'file.upload',
   FILE_DOWNLOAD = 'file.download',
+
+  // World backup (#1116)
+  BACKUP_PUSH = 'backup.push',
+  BACKUP_RESTORE = 'backup.restore',
 
   // Backup schedule management
   BACKUP_SCHEDULE_CREATE = 'backup.schedule.create',

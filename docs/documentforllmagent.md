@@ -1,6 +1,6 @@
 # mcctl - Docker Minecraft Server Management CLI
 
-> **Version**: 3.6.2
+> **Version**: 3.7.0
 > **Last Updated**: 2026-12-22
 > **Purpose**: Comprehensive knowledge base for LLM agents (ChatGPT, Gemini, Claude, NotebookLM) to answer all mcctl questions
 
@@ -3218,6 +3218,11 @@ A: `mcctl update` updates the CLI and service packages to newer versions. `mcctl
 
 ## 16. Version History
 
+### Version 3.7.0 (2026-12-25)
+
+- AI remote management: `mcctl mcp` is a stdio MCP server over mcctl-api (`MCCTL_API_URL`, `MCCTL_API_KEY`; HTTPS or loopback only) with 11 read-only and 11 operating tools; `--allow-destructive` adds 8 tools that can lose data, each with `confirm`. Claude Code plugin `mcctl@mcctl` with the skill `mcctl-ops` (`plugins/mcctl`). Audit actor `mcp:remote`, actions `server.rcon`, `backup.push`, `backup.restore` (#1114–#1119). Guide: `docs/advanced/ai-remote-management.md`.
+- Passwords are masked in the audit log (#1124). Path, link and stop-state guards for file changes, config restore, world reset and backup restore (#1126).
+
 ### Version 3.6.2 (2026-12-22)
 
 - Kubernetes: each release publishes the API and console images (`ghcr.io/smallmiro/mcctl/{api,console}`, amd64 and arm64) and the Helm chart (`oci://ghcr.io/smallmiro/charts/mcctl`) on GHCR. `install.py` takes `--chart` and `--version`; the docs install from npm and the published chart without cloning (#1100). Landing page definition update (#1102).
@@ -3807,4 +3812,4 @@ No product behavior changes; documentation and contributor workflow only.
 
 ---
 
-*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.6.2.*
+*This document was generated as a comprehensive knowledge base for LLM agent consumption. Version 3.7.0.*

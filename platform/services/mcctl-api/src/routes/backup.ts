@@ -1,6 +1,9 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
-import type { WorldBackupError } from '@minecraft-docker/shared';
+import { AuditActionEnum, type WorldBackupError } from '@minecraft-docker/shared';
+import { redactText } from '@minecraft-docker/shared/utils';
+import { managementActor } from '../lib/management-client.js';
+import { writeAuditLog } from '../services/audit-log-service.js';
 import { backupErrorStatus, shortHash } from '../lib/world-backup.js';
 import {
   BackupStatusResponseSchema,
@@ -44,6 +47,15 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     return reply.code(status).send({ error: name, message: error.message });
   };
 
+  const audit = (
+    request: FastifyRequest, action: AuditActionEnum, targetName: string,
+    details: Record<string, unknown> | null, error?: WorldBackupError,
+  ) => writeAuditLog({
+    action, actor: managementActor(request), targetType: 'backup', targetName, details,
+    status: error ? 'failure' : 'success',
+    errorMessage: error ? redactText(error.message) : null,
+  });
+
   fastify.get('/api/backup/status', {
     schema: {
       description: 'Get backup configuration status',
@@ -70,7 +82,12 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     }
     const { message, allowMissing } = request.body ?? {};
     const r = await backup().push({ message, allowMissing: allowMissing === true });
-    if (!r.ok) return sendError(reply, r.error);
+    const note = message === undefined ? {} : { message: redactText(message) };
+    if (!r.ok) {
+      await audit(request, AuditActionEnum.BACKUP_PUSH, 'worlds', note, r.error);
+      return sendError(reply, r.error);
+    }
+    await audit(request, AuditActionEnum.BACKUP_PUSH, r.value.commit || 'worlds', { ...note, changed: r.value.changed });
     for (const w of [...r.value.warnings, ...r.value.skipped]) fastify.log.warn(`backup: ${w}`);
     return reply.send({
       success: true,
@@ -91,7 +108,7 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     if (!status.value.configured) {
       return reply.code(400).send({ error: 'BadRequest', message: 'Backup not configured' });
     }
-    const r = await backup().history(20);
+    const r = await backup().history(cluster ? 100 : 20); // a cluster has one per world
     if (!r.ok) return sendError(reply, r.error);
     const commits = r.value.map((c) => ({
       hash: cluster ? c.hash : shortHash(c.hash)!,
@@ -115,9 +132,11 @@ const backupPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     }
     const { commitHash } = request.body;
     const r = await backup().restore(commitHash);
+    const details = r.ok && r.value.skipped.length ? { skipped: r.value.skipped } : null;
+    await audit(request, AuditActionEnum.BACKUP_RESTORE, commitHash, details, r.ok ? undefined : r.error);
     if (!r.ok) return sendError(reply, r.error);
     for (const s of r.value.skipped) fastify.log.warn(`restore skipped ${s}`);
-    return reply.send({ success: true, message: `Restored to commit ${commitHash}` });
+    return reply.send({ success: true, message: `Restored to commit ${commitHash}`, skipped: r.value.skipped });
   });
 };
 

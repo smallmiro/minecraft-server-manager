@@ -43,7 +43,8 @@ function ensureDbDirectory(dbPath: string): void {
   }
 }
 
-const dbPath = getDatabasePath();
+// next build imports this module from parallel workers. Sharing one file there fails with SQLITE_BUSY (#1109).
+const dbPath = process.env.NEXT_PHASE === 'phase-production-build' ? ':memory:' : getDatabasePath();
 ensureDbDirectory(dbPath);
 
 /**

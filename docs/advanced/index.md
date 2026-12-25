@@ -50,6 +50,14 @@ The platform provides several advanced features for production deployments and c
 
     [:octicons-arrow-right-24: Upgrade Runbook](upgrade-runbook.md)
 
+-   :material-robot-outline:{ .lg .middle } **AI Remote Management (MCP)**
+
+    ---
+
+    Let an AI client such as Claude Code watch and operate your servers
+
+    [:octicons-arrow-right-24: AI Remote Management Guide](ai-remote-management.md)
+
 -   :material-console:{ .lg .middle } **RCON**
 
     ---
@@ -333,4 +341,5 @@ See the [Troubleshooting Guide](../troubleshooting/index.md) for more details.
 - **[Networking Guide](networking.md)** - Configure hostname routing
 - **[Backup Guide](backup.md)** - Set up automatic backups
 - **[Upgrade Runbook](upgrade-runbook.md)** - Upgrade every component and verify
+- **[AI Remote Management (MCP)](ai-remote-management.md)** - Let an AI client manage your servers
 - **[RCON Specification](rcon.md)** - Remote console protocol details

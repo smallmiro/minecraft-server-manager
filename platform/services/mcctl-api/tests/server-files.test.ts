@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FastifyInstance } from 'fastify';
-import { mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync } from 'fs';
+import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, lstatSync, symlinkSync } from 'fs';
 import { join } from 'path';
 
 const TEST_PLATFORM_PATH = join(import.meta.dirname, '.tmp-server-files-test');
@@ -563,6 +563,136 @@ describe('Server Files API', () => {
       });
 
       expect(res.statusCode).toBe(403);
+    });
+  });
+
+  // ==================== GUARDS (#1126) ====================
+
+  describe('guards against changing more than the caller named', () => {
+    const data = (...parts: string[]) => join(TEST_PLATFORM_PATH, 'servers', 'srv1', 'data', ...parts);
+    const files = '/api/servers/srv1/files';
+    const outside = join(TEST_PLATFORM_PATH, 'outside');
+
+    beforeEach(() => {
+      setupServer('srv1', { dataFiles: { 'keep.txt': 'keep', 'a/b.txt': 'b' } });
+      mkdirSync(outside);
+    });
+
+    it.each(['.', './', '/.', '//', 'a/..', '/a/../', 'a/b.txt/../..'])('refuses to delete or rename the data folder as %j', async (path) => {
+      const del = await app.inject({ method: 'DELETE', url: files, query: { path } });
+      expect(del.statusCode).toBe(400);
+      const from = await app.inject({ method: 'POST', url: files + '/rename', payload: { oldPath: path, newPath: 'x' } });
+      expect(from.statusCode).toBe(400);
+      const to = await app.inject({ method: 'POST', url: files + '/rename', payload: { oldPath: 'a', newPath: path } });
+      expect(to.statusCode).toBe(400);
+      expect(readFileSync(data('keep.txt'), 'utf-8')).toBe('keep');
+      expect(existsSync(data('a', 'b.txt'))).toBe(true);
+    });
+
+    it('refuses a new path behind a link that leaves the data folder', async () => {
+      symlinkSync(outside, data('out'));
+      symlinkSync(join(outside, 'new.txt'), data('dangling.txt'));
+      for (const path of ['out/new.txt', 'out/deep/new.txt', 'dangling.txt']) {
+        const write = await app.inject({ method: 'PUT', url: files + '/write', query: { path }, payload: { content: 'x' } });
+        expect([path, write.statusCode]).toEqual([path, 403]);
+        const rename = await app.inject({ method: 'POST', url: files + '/rename', payload: { oldPath: 'keep.txt', newPath: path } });
+        expect([path, rename.statusCode]).toEqual([path, 403]);
+      }
+      expect((await app.inject({ method: 'POST', url: files + '/mkdir', query: { path: 'out/dir' } })).statusCode).toBe(403);
+      expect(existsSync(join(outside, 'new.txt'))).toBe(false);
+      expect(existsSync(join(outside, 'dir'))).toBe(false);
+      expect(existsSync(data('keep.txt'))).toBe(true);
+    });
+
+    it('refuses the data folder reached through a link to its parent', async () => {
+      symlinkSync('..', data('up'));
+      const del = await app.inject({ method: 'DELETE', url: files, query: { path: 'up/data' } });
+      expect(del.statusCode).toBe(400);
+      const rename = await app.inject({ method: 'POST', url: files + '/rename', payload: { oldPath: 'up/data', newPath: 'x' } });
+      expect(rename.statusCode).toBe(400);
+      expect(readFileSync(data('keep.txt'), 'utf-8')).toBe('keep');
+    });
+
+    it('checks the folder that the system opens for a link through a link', async () => {
+      // The system follows bridge before "..", so this link leads to outside/target, not data/target.
+      for (const dir of [join(outside, 'sub'), join(outside, 'target'), data('target')]) mkdirSync(dir);
+      symlinkSync(join(outside, 'sub'), data('bridge'));
+      symlinkSync('bridge/../target', data('link'));
+      const res = await app.inject({
+        method: 'PUT', url: files + '/write', query: { path: 'link/new.txt', overwrite: 'false' }, payload: { content: 'x' },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(existsSync(join(outside, 'target', 'new.txt'))).toBe(false);
+    });
+
+    it('writes the file that was checked, through a link in a linked folder', async () => {
+      mkdirSync(data('nested', 'sub'), { recursive: true });
+      writeFileSync(data('x'), 'old');
+      writeFileSync(join(data(), '..', 'x'), 'not yours');
+      symlinkSync('nested/sub', data('alias'));
+      symlinkSync('../../x', data('nested', 'sub', 'save'));
+      const res = await app.inject({ method: 'PUT', url: files + '/write', query: { path: 'alias/save' }, payload: { content: 'new' } });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(readFileSync(data('x'), 'utf-8')).toBe('new');
+      expect(readFileSync(join(data(), '..', 'x'), 'utf-8')).toBe('not yours');
+    });
+
+    it('answers an upload that it refuses', async () => {
+      symlinkSync(join(outside, 'gone'), data('big.bin'));
+      const boundary = 'x-boundary';
+      const res = await app.inject({
+        method: 'POST', url: files + '/upload', query: { path: '/' },
+        headers: { 'content-type': 'multipart/form-data; boundary=' + boundary },
+        payload: `--${boundary}\r\nContent-Disposition: form-data; name="f"; filename="big.bin"\r\n`
+          + `Content-Type: application/octet-stream\r\n\r\n${'a'.repeat(1024 * 1024)}\r\n--${boundary}--\r\n`,
+      });
+      expect(res.json().files).toEqual([]);
+      expect(existsSync(join(outside, 'gone'))).toBe(false);
+    });
+
+    it('still creates files and folders in new places inside the data folder', async () => {
+      expect((await app.inject({ method: 'POST', url: files + '/mkdir', query: { path: 'x/y' } })).statusCode).toBe(200);
+      const write = await app.inject({ method: 'PUT', url: files + '/write', query: { path: 'x/y/z.txt' }, payload: { content: 'z' } });
+      expect(write.statusCode).toBe(200);
+      expect(readFileSync(data('x', 'y', 'z.txt'), 'utf-8')).toBe('z');
+    });
+
+    it('overwrite=false creates a file but never replaces one', async () => {
+      const write = (path: string, overwrite: string) =>
+        app.inject({ method: 'PUT', url: files + '/write', query: { path, overwrite }, payload: { content: 'new' } });
+      expect((await write('keep.txt', 'false')).statusCode).toBe(409);
+      expect(readFileSync(data('keep.txt'), 'utf-8')).toBe('keep');
+      expect((await write('fresh.txt', 'false')).statusCode).toBe(200);
+      expect(readFileSync(data('fresh.txt'), 'utf-8')).toBe('new');
+      expect((await write('keep.txt', 'no')).statusCode).toBe(400);
+      expect(readFileSync(data('keep.txt'), 'utf-8')).toBe('keep');
+      expect((await write('keep.txt', 'true')).statusCode).toBe(200);
+      expect(readFileSync(data('keep.txt'), 'utf-8')).toBe('new');
+    });
+
+    it('recursive=false deletes a file but no folder', async () => {
+      const del = (path: string, recursive: string) => app.inject({ method: 'DELETE', url: files, query: { path, recursive } });
+      expect((await del('a', 'false')).statusCode).toBe(409);
+      expect((await del('a', 'no')).statusCode).toBe(400);
+      expect(existsSync(data('a', 'b.txt'))).toBe(true);
+      expect((await del('keep.txt', 'false')).statusCode).toBe(200);
+      expect(existsSync(data('keep.txt'))).toBe(false);
+    });
+
+    it('recursive=false renames a file but no folder', async () => {
+      const rename = (oldPath: string, newPath: string) =>
+        app.inject({ method: 'POST', url: files + '/rename', query: { recursive: 'false' }, payload: { oldPath, newPath } });
+      expect((await rename('a', 'moved')).statusCode).toBe(409);
+      expect(existsSync(data('a', 'b.txt'))).toBe(true);
+      expect((await rename('keep.txt', 'kept.txt')).statusCode).toBe(200);
+      expect(existsSync(data('kept.txt'))).toBe(true);
+    });
+
+    it('deletes a link inside the data folder without touching its target', async () => {
+      symlinkSync(data('a'), data('link'));
+      expect((await app.inject({ method: 'DELETE', url: files, query: { path: 'link' } })).statusCode).toBe(200);
+      expect(lstatSync(data('link'), { throwIfNoEntry: false })).toBeUndefined();
+      expect(existsSync(data('a', 'b.txt'))).toBe(true);
     });
   });
 });

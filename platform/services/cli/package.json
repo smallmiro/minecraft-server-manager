@@ -1,6 +1,6 @@
 {
   "name": "@minecraft-docker/mcctl",
-  "version": "3.6.2",
+  "version": "3.7.0",
   "description": "mcctl - Docker Minecraft server manager CLI and web console",
   "type": "module",
   "bin": {
@@ -62,13 +62,15 @@
     "@clack/prompts": "^0.8.0",
     "@minecraft-docker/mod-source-modrinth": "workspace:*",
     "@minecraft-docker/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "better-sqlite3": "^12.6.2",
     "commander": "^12.0.0",
     "js-yaml": "^4.1.0",
     "picocolors": "^1.1.0",
     "pm2": "^6.0.14",
     "rcon-client": "^4.2.5",
-    "tar-legacy": "npm:tar@^7.5.24"
+    "tar-legacy": "npm:tar@^7.5.24",
+    "zod": "^4.6.0"
   },
   "optionalDependencies": {
     "tar": "^8.1.5"

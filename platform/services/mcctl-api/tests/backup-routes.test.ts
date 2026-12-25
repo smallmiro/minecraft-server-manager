@@ -82,6 +82,7 @@ vi.mock('@minecraft-docker/shared', async (importOriginal) => {
 });
 
 import { buildApp } from '../src/app.js';
+import { writeAuditLog } from '../src/services/audit-log-service.js';
 import { config } from '../src/config/index.js';
 
 const fail = (code: string, message: string, extra: Record<string, unknown> = {}) => ({
@@ -103,6 +104,7 @@ describe('Backup routes on the world backup port (#732)', () => {
   });
 
   beforeEach(() => {
+    vi.mocked(writeAuditLog).mockClear();
     for (const fn of Object.values(port)) fn.mockReset();
     port.status.mockResolvedValue({
       ok: true,
@@ -196,6 +198,38 @@ describe('Backup routes on the world backup port (#732)', () => {
     });
   });
 
+  describe('audit log (#1116)', () => {
+    const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
+
+    it('records a push without the secrets of its message', async () => {
+      await post('/api/backup/push', { message: 'before password: hunter2' });
+      expect(writeAuditLog).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        action: 'backup.push', actor: 'api:console', targetType: 'backup', targetName: HASH, status: 'success',
+        details: { message: 'before password:***', changed: true },
+      }));
+    });
+
+    it('records a restore', async () => {
+      await post('/api/backup/restore', { commitHash: 'abc1234' });
+      expect(writeAuditLog).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        action: 'backup.restore', targetType: 'backup', targetName: 'abc1234', status: 'success',
+      }));
+    });
+
+    it('records failures', async () => {
+      const failure = fail('git_failed', 'push to https://user:hunter2@example.com failed');
+      port.push.mockResolvedValue(failure);
+      port.restore.mockResolvedValue(failure);
+      await post('/api/backup/push', {});
+      await post('/api/backup/restore', { commitHash: 'abc1234' });
+      const errorMessage = 'push to https://***@example.com failed';
+      expect(vi.mocked(writeAuditLog).mock.calls.map(([entry]) => entry)).toEqual([
+        expect.objectContaining({ action: 'backup.push', targetName: 'worlds', status: 'failure', errorMessage }),
+        expect.objectContaining({ action: 'backup.restore', targetName: 'abc1234', status: 'failure', errorMessage }),
+      ]);
+    });
+  });
+
   describe('GET /api/backup/history', () => {
     it('keeps the 7-character hash contract', async () => {
       const res = await app.inject({ method: 'GET', url: '/api/backup/history' });
@@ -217,8 +251,14 @@ describe('Backup routes on the world backup port (#732)', () => {
     it('restores through the port without waiting for input (#4)', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/backup/restore', payload: { commitHash: 'abc1234' } });
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ success: true, message: 'Restored to commit abc1234' });
+      expect(res.json()).toEqual({ success: true, message: 'Restored to commit abc1234', skipped: [] });
       expect(port.restore).toHaveBeenCalledWith('abc1234');
+    });
+
+    it('names what it did not restore (#1126)', async () => {
+      port.restore.mockResolvedValue({ ok: true, value: { commit: HASH, previousDir: '', skipped: ['worlds/old: no server'] } });
+      const res = await app.inject({ method: 'POST', url: '/api/backup/restore', payload: { commitHash: 'abc1234' } });
+      expect(res.json().skipped).toEqual(['worlds/old: no server']);
     });
 
     it.each([

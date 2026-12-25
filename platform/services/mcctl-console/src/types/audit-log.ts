@@ -28,7 +28,10 @@ export type AuditAction =
   | 'router.restart'
   | 'tailscale.setup'
   | 'tailscale.start'
-  | 'tailscale.stop';
+  | 'tailscale.stop'
+  | 'server.rcon'
+  | 'backup.push'
+  | 'backup.restore';
 
 /**
  * Audit log status
@@ -183,6 +186,9 @@ export const AUDIT_ACTION_COLORS: Record<string, 'success' | 'error' | 'info' | 
   'tailscale.setup': 'success',
   'tailscale.start': 'info',
   'tailscale.stop': 'warning',
+  'server.rcon': 'info',
+  'backup.push': 'success',
+  'backup.restore': 'warning',
 };
 
 /**
@@ -211,6 +217,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'tailscale.setup': 'Tailscale Setup',
   'tailscale.start': 'Tailscale Start',
   'tailscale.stop': 'Tailscale Stop',
+  'server.rcon': 'RCON Command',
+  'backup.push': 'Backup Push',
+  'backup.restore': 'Backup Restore',
 };
 
 /**
@@ -239,6 +248,9 @@ export const ALL_AUDIT_ACTIONS: AuditAction[] = [
   'tailscale.setup',
   'tailscale.start',
   'tailscale.stop',
+  'server.rcon',
+  'backup.push',
+  'backup.restore',
 ];
 
 /**
@@ -252,6 +264,7 @@ export const SERVER_ACTIONS: AuditAction[] = [
   'server.start',
   'server.stop',
   'server.restart',
+  'server.rcon',
 ];
 
 /**

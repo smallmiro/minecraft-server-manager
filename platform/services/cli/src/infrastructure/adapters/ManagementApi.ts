@@ -1,6 +1,6 @@
 /** An external CLI has no cluster DNS, kubeconfig or access to management volumes. */
 export class ManagementApi {
-  private constructor(private readonly base: string, private readonly key: string) {}
+  private constructor(private readonly base: string, private readonly key: string, private readonly client: string) {}
 
   static fromEnv(env = process.env): ManagementApi | undefined {
     switch (env.MCCTL_RUNTIME) {
@@ -12,25 +12,28 @@ export class ManagementApi {
       default:
         throw new Error('Invalid MCCTL_RUNTIME. Use docker-compose or kubernetes.');
     }
+    return ManagementApi.fromUrl(env.MCCTL_API_URL, env.MCCTL_API_KEY);
+  }
 
+  /** `subject` names who needs the settings in error messages. */
+  static fromUrl(address?: string, key?: string, client = 'cli', subject = 'Kubernetes'): ManagementApi {
     let url: URL;
     try {
-      url = new URL(env.MCCTL_API_URL ?? '');
+      url = new URL(address ?? '');
     } catch {
-      throw new Error('Kubernetes requires a valid MCCTL_API_URL.');
+      throw new Error(subject + ' requires a valid MCCTL_API_URL.');
     }
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (url.username || url.password || url.search || url.hash ||
         !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) {
       throw new Error('MCCTL_API_URL must use HTTPS (or loopback HTTP) without credentials, query or fragment.');
     }
-    const key = env.MCCTL_API_KEY;
-    if (!key?.trim() || /[\r\n]/.test(key)) throw new Error('Kubernetes requires MCCTL_API_KEY.');
-    return new ManagementApi(url.origin + url.pathname.replace(/\/+$/, ''), key);
+    if (!key?.trim() || /[\r\n]/.test(key)) throw new Error(subject + ' requires MCCTL_API_KEY.');
+    return new ManagementApi(url.origin + url.pathname.replace(/\/+$/, ''), key, client);
   }
 
   private async send(path: string, method: string, data?: unknown, signal?: AbortSignal): Promise<Response> {
-    const headers: Record<string, string> = { 'X-API-Key': this.key, 'X-Mcctl-Client': 'cli' };
+    const headers: Record<string, string> = { 'X-API-Key': this.key, 'X-Mcctl-Client': this.client };
     if (data !== undefined) headers['Content-Type'] = 'application/json';
     let response: Response;
     try {
@@ -90,8 +93,8 @@ export class ManagementApi {
     await response.body?.cancel().catch(() => {});
   }
 
-  async request<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-    const response = await this.send(path, method, data);
+  async request<T>(path: string, method = 'GET', data?: unknown, timeoutMs = 30_000): Promise<T> {
+    const response = await this.send(path, method, data, AbortSignal.timeout(timeoutMs));
     try {
       return await response.json() as T;
     } catch {

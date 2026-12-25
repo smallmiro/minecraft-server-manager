@@ -89,7 +89,7 @@ EOF
 mcctl 3.6.2부터는 릴리스마다 API·콘솔 이미지(amd64, arm64)와 Helm 차트를 GitHub Container Registry에 발행하므로 레포를 받거나 빌드할 필요가 없습니다. CLI는 npm에서 설치하고, 같은 버전의 설치 스크립트 세 개를 내려받습니다. 차트는 자기 버전의 이미지를 고정하므로 CLI와 차트의 버전을 맞추세요.
 
 ```bash
-export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+export MCCTL_VERSION=3.7.0 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
 npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
 install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"

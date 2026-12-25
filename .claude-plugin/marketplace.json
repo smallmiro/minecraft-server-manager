@@ -1,0 +1,13 @@
+{
+  "name": "mcctl",
+  "owner": { "name": "smallmiro", "url": "https://github.com/smallmiro" },
+  "description": "Claude Code plugins for mcctl, the Docker Minecraft server manager",
+  "plugins": [
+    {
+      "name": "mcctl",
+      "source": "./plugins/mcctl",
+      "description": "Manage Minecraft servers that run on mcctl: look, diagnose and change them from Claude Code",
+      "category": "devops"
+    }
+  ]
+}

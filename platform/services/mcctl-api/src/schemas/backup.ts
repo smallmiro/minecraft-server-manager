@@ -48,6 +48,7 @@ export const BackupRestoreRequestSchema = Type.Object({
 export const BackupRestoreResponseSchema = Type.Object({
   success: Type.Boolean(),
   message: Type.String(),
+  skipped: Type.Array(Type.String(), { description: 'Parts of the backup that were not restored' }),
 });
 
 // Re-export

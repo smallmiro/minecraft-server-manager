@@ -354,6 +354,16 @@ describe('AuditActionEnum router actions', () => {
   });
 });
 
+describe('AuditActionEnum remote operation actions', () => {
+  test('has RCON, backup push and restore (#1116)', () => {
+    expect([AuditActionEnum.SERVER_RCON, AuditActionEnum.BACKUP_PUSH, AuditActionEnum.BACKUP_RESTORE]).toEqual([
+      'server.rcon',
+      'backup.push',
+      'backup.restore',
+    ]);
+  });
+});
+
 describe('AuditActionEnum tailscale actions', () => {
   test('has setup/start/stop for the Tailscale sidecar (#898)', () => {
     expect([AuditActionEnum.TAILSCALE_SETUP, AuditActionEnum.TAILSCALE_START, AuditActionEnum.TAILSCALE_STOP]).toEqual([

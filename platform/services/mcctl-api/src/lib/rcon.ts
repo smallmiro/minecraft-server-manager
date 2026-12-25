@@ -1,4 +1,8 @@
-import { parseRconPlayerList, type ConsoleCommandResult, type IServerConsolePort } from '@minecraft-docker/shared';
+import type { FastifyRequest } from 'fastify';
+import { AuditActionEnum, parseRconPlayerList, type ConsoleCommandResult, type IServerConsolePort } from '@minecraft-docker/shared';
+import { redactCommand, redactText } from '@minecraft-docker/shared/utils';
+import { writeAuditLog } from '../services/audit-log-service.js';
+import { managementActor } from './management-client.js';
 
 /**
  * Result of an RCON command execution
@@ -45,6 +49,21 @@ export async function execRcon(
   const result = await runRcon(serverConsole, containerName, command, timeoutMs);
   if (!result) return { exitCode: 1, output: `RCON command timed out after ${timeoutMs} ms` };
   return { exitCode: result.exitCode, output: result.stdout || result.stderr };
+}
+
+/** Record a user's command, secrets masked (#1116). `error` is set when it did not run. */
+export function auditRcon(request: FastifyRequest, server: string, command: string, error?: string): Promise<void> {
+  const masked = redactCommand(command);
+  return writeAuditLog({
+    action: AuditActionEnum.SERVER_RCON,
+    actor: managementActor(request),
+    targetType: 'server',
+    targetName: server,
+    details: { command: masked },
+    status: error === undefined ? 'success' : 'failure',
+    // A failed docker exec quotes its command line.
+    errorMessage: error === undefined ? null : redactText(error.replaceAll(command, () => masked)),
+  });
 }
 
 /**

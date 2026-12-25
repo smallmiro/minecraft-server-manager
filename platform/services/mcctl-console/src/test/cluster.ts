@@ -6,7 +6,7 @@ export const cluster: RuntimeCapabilities = {
     servers: true, config: true, hostnames: true, logs: true, rcon: true, audit: true,
     worlds: false, files: false, mods: false, backups: false, blueMap: false,
     players: false, hostServices: false, router: false, platformSettings: false,
-    consoleUsers: false, configSnapshots: false,
+    consoleUsers: false, configSnapshots: false, guardedChanges: false,
   },
   connections: {
     routerAddress: 'game.example.test', gameDomain: 'example.test',

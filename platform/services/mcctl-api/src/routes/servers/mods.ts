@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../../lib/management-client.js';
 import {
   serverExistsAsync,
   AuditActionEnum,
@@ -135,7 +136,7 @@ const modsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.MOD_ADD,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { slugs: added, source: sourceName },
@@ -148,7 +149,7 @@ const modsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.MOD_ADD,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { slugs, source },
@@ -203,7 +204,7 @@ const modsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.MOD_REMOVE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { slug, source: sourceName },
@@ -216,7 +217,7 @@ const modsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.MOD_REMOVE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { slug },
@@ -525,7 +526,7 @@ const modsPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.MOD_ADD,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { filename, excluded, excludeKey },
