@@ -58,6 +58,7 @@ function createMockSnapshot(serverName: string, description?: string) {
 vi.mock('../src/services/config-snapshot-service.js', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/services/config-snapshot-service.js')>(),
   getConfigSnapshotUseCase: vi.fn(() => ({})),
+  checkServerExists: vi.fn((await importOriginal<typeof import('../src/services/config-snapshot-service.js')>()).checkServerExists),
   createSnapshot: vi.fn().mockImplementation(async (serverName: string, description?: string) => {
     const s = createMockSnapshot(serverName, description);
     return {
@@ -412,6 +413,75 @@ describe('Config Snapshot Routes', () => {
 
       expect(response.statusCode).toBe(503);
       expect(JSON.parse(response.body)).toMatchObject({ error: 'ServiceUnavailable' });
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['fails', async () => { throw new Error('disk full'); }, 500],
+      ['misses a file that the restore would overwrite', async () => ({ ...createMockSnapshot('testserver'), files: [], toJSON: () => ({}) }), 409],
+    ])('restores nothing when the safety snapshot %s (#1126)', async (_case, create, status) => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      writeFileSync(join(TEST_SERVERS_DIR, 'testserver', 'server.properties'), 'motd=current');
+      const { createSnapshot, restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+      vi.mocked(createSnapshot).mockImplementationOnce(create as never);
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/testserver/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode, response.body).toBe(status);
+      expect(response.json().message).toMatch(/nothing was restored/i);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('restores nothing when the server started while the safety snapshot was taken (#1126)', async () => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      const { isServerRunning, restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+      vi.mocked(isServerRunning).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/testserver/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('does not rebuild a server that was deleted while the safety snapshot was taken (#1126)', async () => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      const { checkServerExists, restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+      vi.mocked(checkServerExists).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/testserver/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(restoreSnapshot).not.toHaveBeenCalled();
+    });
+
+    it('answers 503, not 404, when the runtime cannot tell whether the server exists (#1126)', async () => {
+      const snapshot = createMockSnapshot('testserver', 'To restore');
+      const { checkServerExists } = await import('../src/services/config-snapshot-service.js');
+      const { RuntimeUnavailableError } = await import('@minecraft-docker/shared');
+      const url = '/api/servers/testserver/config-snapshots';
+      for (const request of [
+        { method: 'GET', url }, { method: 'POST', url, payload: {} }, { method: 'POST', url: `${url}/${snapshot.id}/restore`, payload: {} },
+      ] as const) {
+        vi.mocked(checkServerExists).mockRejectedValueOnce(new RuntimeUnavailableError('docker down'));
+        expect((await app.inject(request)).statusCode).toBe(503);
+      }
+    });
+
+    it('does not rebuild a deleted server from its snapshot (#1126)', async () => {
+      const snapshot = createMockSnapshot('deleted-server', 'Old');
+      const { restoreSnapshot } = await import('../src/services/config-snapshot-service.js');
+
+      const response = await app.inject({
+        method: 'POST', url: `/api/servers/deleted-server/config-snapshots/${snapshot.id}/restore`, payload: {},
+      });
+
+      expect(response.statusCode).toBe(404);
       expect(restoreSnapshot).not.toHaveBeenCalled();
     });
 

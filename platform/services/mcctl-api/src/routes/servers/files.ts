@@ -2,8 +2,9 @@ import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } fro
 import fp from 'fastify-plugin';
 import { managementActor } from '../../lib/management-client.js';
 import multipart from '@fastify/multipart';
-import { resolve, join, basename, dirname } from 'path';
-import { existsSync, statSync, readdirSync, readFileSync, mkdirSync, renameSync, rmSync, realpathSync, createReadStream, createWriteStream } from 'fs';
+import { Type } from '@sinclair/typebox';
+import { resolve, join, basename, dirname, relative } from 'path';
+import { closeSync, existsSync, openSync, lstatSync, statSync, writeFileSync, readdirSync, readFileSync, mkdirSync, renameSync, rmSync, realpathSync, createReadStream, createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { serverExistsAsync, AuditActionEnum } from '@minecraft-docker/shared';
 import { writeAuditLog } from '../../services/audit-log-service.js';
@@ -34,13 +35,13 @@ interface FileReadRoute {
 
 interface FileWriteRoute {
   Params: ServerNameParams;
-  Querystring: { path: string };
+  Querystring: { path: string; overwrite?: boolean };
   Body: { content: string };
 }
 
 interface FileDeleteRoute {
   Params: ServerNameParams;
-  Querystring: { path: string };
+  Querystring: { path: string; recursive?: boolean };
 }
 
 interface FileMkdirRoute {
@@ -50,6 +51,7 @@ interface FileMkdirRoute {
 
 interface FileRenameRoute {
   Params: ServerNameParams;
+  Querystring: { recursive?: boolean };
   Body: { oldPath: string; newPath: string };
 }
 
@@ -78,28 +80,57 @@ function getServerDataDir(serverName: string): string {
 }
 
 /**
- * Validate path to prevent path traversal attacks (including symlink escape).
- * Returns the resolved absolute path or null if invalid.
+ * The real path that userPath names in the data folder, or null when it leads outside.
+ * Callers use this path, never userPath, so that what is changed is what was checked.
+ * With followLast=false a link at the end names the link itself, as delete and rename treat it.
+ * The result can be the data folder itself: see isDataRoot.
  */
-function validatePath(baseDir: string, userPath: string): string | null {
+function validatePath(baseDir: string, userPath: string, followLast = true): string | null {
   const resolved = resolve(baseDir, userPath.replace(/^\/+/, ''));
   if (!resolved.startsWith(baseDir + '/') && resolved !== baseDir) {
     return null;
   }
-  // If path exists, resolve symlinks and re-check
-  if (existsSync(resolved)) {
-    try {
-      const realResolved = realpathSync(resolved);
-      const realBase = realpathSync(baseDir);
-      if (!realResolved.startsWith(realBase + '/') && realResolved !== realBase) {
-        return null;
-      }
-    } catch {
-      return null;
-    }
+  if (!existsSync(baseDir)) return resolved;
+  try {
+    const realBase = realpathSync.native(baseDir);
+    const inside = (path: string) => (path === realBase || path.startsWith(realBase + '/') ? path : null);
+    const target = inside(realPath(resolved));
+    if (followLast || !target || target === realBase) return target;
+    return inside(join(realPath(dirname(resolved)), basename(resolved)));
+  } catch {
+    return null;
   }
-  return resolved;
 }
+
+/**
+ * Real path of a file that may not exist yet. Native, because the JavaScript version
+ * resolves ".." in a link differently from the system that later opens the file.
+ */
+function realPath(path: string): string {
+  let existing = path;
+  while (!isPresent(existing)) existing = dirname(existing);
+  return join(realpathSync.native(existing), relative(existing, path));
+}
+
+/** Whether a path from validatePath is the data folder, which must not be deleted or renamed. */
+function isDataRoot(baseDir: string, path: string): boolean {
+  return path === baseDir || (existsSync(baseDir) && path === realpathSync.native(baseDir));
+}
+
+/** Unlike existsSync, true for a symlink whose target is missing. */
+function isPresent(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const PathQuery = { path: Type.Optional(Type.String()) };
+const RecursiveQuery = {
+  recursive: Type.Optional(Type.Boolean({ default: true, description: 'false refuses a directory with 409' })),
+};
 
 /**
  * Get actor string from request headers
@@ -263,7 +294,12 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       description: 'Write content to a file in server data directory',
       tags: ['servers', 'files'],
       params: ServerNameParamsSchema,
+      querystring: Type.Object({
+        ...PathQuery,
+        overwrite: Type.Optional(Type.Boolean({ default: true, description: 'false refuses an existing file with 409' })),
+      }),
       response: {
+        409: ErrorResponseSchema,
         404: ErrorResponseSchema,
         403: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -301,7 +337,28 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         return reply.code(400).send({ error: 'BadRequest', message: 'Cannot write to a directory' });
       }
 
-      atomicWriteFileSync(targetPath, content);
+      if (request.query.overwrite === false) {
+        let file: number;
+        try {
+          // Exclusive: a file created since the checks above is not replaced either.
+          file = openSync(targetPath, 'wx');
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+          return reply.code(409).send({ error: 'Conflict', message: `Path '${userPath}' already exists` });
+        }
+        try {
+          try {
+            writeFileSync(file, content);
+          } finally {
+            closeSync(file); // can report a full disk too
+          }
+        } catch (error) {
+          rmSync(targetPath, { force: true }); // half a file would also refuse the next try
+          throw error;
+        }
+      } else {
+        atomicWriteFileSync(targetPath, content);
+      }
 
       const actor = getActor(request);
       await writeAuditLog({
@@ -347,7 +404,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       description: 'Delete a file or directory from server data',
       tags: ['servers', 'files'],
       params: ServerNameParamsSchema,
+      querystring: Type.Object({ ...PathQuery, ...RecursiveQuery }),
       response: {
+        409: ErrorResponseSchema,
         404: ErrorResponseSchema,
         403: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -367,9 +426,13 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       }
 
       const baseDir = getServerDataDir(name);
-      const targetPath = validatePath(baseDir, userPath);
+      const targetPath = validatePath(baseDir, userPath, false);
       if (!targetPath) {
         return reply.code(403).send({ error: 'Forbidden', message: 'Path traversal detected' });
+      }
+      // '.' or 'a/..' names the data folder as well (#1126).
+      if (isDataRoot(baseDir, targetPath)) {
+        return reply.code(400).send({ error: 'BadRequest', message: 'Cannot delete root directory' });
       }
 
       if (!existsSync(targetPath)) {
@@ -378,6 +441,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       const stat = statSync(targetPath);
       const isDirectory = stat.isDirectory();
+      if (isDirectory && request.query.recursive === false) {
+        return reply.code(409).send({ error: 'Conflict', message: `Path '${userPath}' is a directory` });
+      }
 
       rmSync(targetPath, { recursive: true, force: true });
 
@@ -488,7 +554,9 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       description: 'Rename a file or directory in server data',
       tags: ['servers', 'files'],
       params: ServerNameParamsSchema,
+      querystring: Type.Object(RecursiveQuery),
       response: {
+        409: ErrorResponseSchema,
         404: ErrorResponseSchema,
         403: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -512,10 +580,13 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       }
 
       const baseDir = getServerDataDir(name);
-      const resolvedOld = validatePath(baseDir, oldPath);
-      const resolvedNew = validatePath(baseDir, newPath);
+      const resolvedOld = validatePath(baseDir, oldPath, false);
+      const resolvedNew = validatePath(baseDir, newPath, false);
       if (!resolvedOld || !resolvedNew) {
         return reply.code(403).send({ error: 'Forbidden', message: 'Path traversal detected' });
+      }
+      if (isDataRoot(baseDir, resolvedOld) || isDataRoot(baseDir, resolvedNew)) {
+        return reply.code(400).send({ error: 'BadRequest', message: 'Cannot rename root directory' });
       }
 
       if (!existsSync(resolvedOld)) {
@@ -524,6 +595,10 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       if (existsSync(resolvedNew)) {
         return reply.code(409).send({ error: 'Conflict', message: `Path '${newPath}' already exists` });
+      }
+
+      if (request.query.recursive === false && statSync(resolvedOld).isDirectory()) {
+        return reply.code(409).send({ error: 'Conflict', message: `Path '${oldPath}' is a directory` });
       }
 
       renameSync(resolvedOld, resolvedNew);
@@ -606,6 +681,7 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
           // Validate the resolved file path stays within base directory
           const resolvedFilePath = validatePath(baseDir, join(userPath.replace(/^\/+/, ''), fileName));
           if (!resolvedFilePath) {
+            part.file.resume(); // unread content would block the next part
             continue; // Skip files with traversal in filename
           }
 
@@ -615,7 +691,7 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
             // File exceeded size limit — remove the partial file and any previously uploaded files
             rmSync(resolvedFilePath, { force: true });
             for (const prev of uploaded) {
-              const prevPath = validatePath(baseDir, join(userPath.replace(/^\/+/, ''), prev));
+              const prevPath = validatePath(baseDir, join(userPath.replace(/^\/+/, ''), prev), false);
               if (prevPath) rmSync(prevPath, { force: true });
             }
             return reply.code(413).send({ error: 'PayloadTooLarge', message: `File "${fileName}" exceeds ${MAX_UPLOAD_SIZE / 1024 / 1024}MB limit` });
@@ -697,7 +773,7 @@ const filesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         return reply.code(400).send({ error: 'BadRequest', message: 'Cannot download a directory' });
       }
 
-      const fileName = basename(targetPath);
+      const fileName = basename(resolve(baseDir, userPath.replace(/^\/+/, '')));
       const stream = createReadStream(targetPath);
 
       const actor = getActor(request);

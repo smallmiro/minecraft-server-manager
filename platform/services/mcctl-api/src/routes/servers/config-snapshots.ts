@@ -2,6 +2,8 @@ import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } fro
 import fp from 'fastify-plugin';
 import { managementActor } from '../../lib/management-client.js';
 import { Type } from '@sinclair/typebox';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { AuditActionEnum, WorldAssignmentError } from '@minecraft-docker/shared';
 import {
   ServerNameParamsSchema,
@@ -30,6 +32,7 @@ import {
 } from '../../services/config-snapshot-service.js';
 import { writeAuditLog } from '../../services/audit-log-service.js';
 import { sendRuntimeUnavailable } from '../../lib/runtime-unavailable.js';
+import { config } from '../../config/index.js';
 
 // Route generic interfaces
 interface ListRoute {
@@ -69,6 +72,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
         200: ListSnapshotsResponseSchema,
         404: ErrorResponseSchema,
         500: ErrorResponseSchema,
+        503: ErrorResponseSchema,
       },
     },
   }, async (request: FastifyRequest<ListRoute>, reply: FastifyReply) => {
@@ -91,7 +95,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
       });
     } catch (error) {
       fastify.log.error(error, 'Failed to list config snapshots');
-      return reply.code(500).send({
+      return sendRuntimeUnavailable(reply, error) ?? reply.code(500).send({
         error: 'InternalServerError',
         message: 'Failed to list config snapshots',
       });
@@ -112,6 +116,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
         201: ConfigSnapshotSchema,
         404: ErrorResponseSchema,
         500: ErrorResponseSchema,
+        503: ErrorResponseSchema,
       },
     },
   }, async (request: FastifyRequest<CreateRoute>, reply: FastifyReply) => {
@@ -150,7 +155,7 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
         errorMessage: error instanceof Error ? error.message : 'Unknown error',
       });
       fastify.log.error(error, 'Failed to create config snapshot');
-      return reply.code(500).send({
+      return sendRuntimeUnavailable(reply, error) ?? reply.code(500).send({
         error: 'InternalServerError',
         message: 'Failed to create config snapshot',
       });
@@ -291,6 +296,19 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
     const { name, id } = request.params;
     const { createSnapshotBeforeRestore = true, force = false } = request.body ?? {};
 
+    const refuseUnsafe = async (status: 409 | 500, message: string) => {
+      await writeAuditLog({
+        action: AuditActionEnum.CONFIG_SNAPSHOT_RESTORE,
+        actor: managementActor(request),
+        targetType: 'server',
+        targetName: name,
+        details: { snapshotId: id, force },
+        status: 'failure',
+        errorMessage: message,
+      });
+      return reply.code(status).send({ error: status === 409 ? 'Conflict' : 'InternalServerError', message });
+    };
+
     try {
       const snapshot = await getSnapshotById(id);
 
@@ -309,16 +327,21 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
         });
       }
 
-      // Check if server is running (unless force is true)
-      if (!force) {
-        const running = await isServerRunning(name);
-        if (running) {
-          return reply.code(409).send({
-            error: 'Conflict',
-            message: `Server '${name}' is currently running. Stop the server first or use force=true to override.`,
-          });
+      // Restoring creates missing folders, which would leave half a server behind (#1126)
+      // Nor may the server run, unless force is true.
+      const refuseUnlessStopped = async () => {
+        if (!(await checkServerExists(name))) {
+          await reply.code(404).send({ error: 'NotFound', message: `Server '${name}' not found` });
+          return true;
         }
-      }
+        if (force || !(await isServerRunning(name))) return false;
+        await reply.code(409).send({
+          error: 'Conflict',
+          message: `Server '${name}' is currently running. Stop the server first or use force=true to override.`,
+        });
+        return true;
+      };
+      if (await refuseUnlessStopped()) return reply;
 
       // Create safety snapshot before restore if requested
       let safetySnapshot;
@@ -326,9 +349,18 @@ const configSnapshotsPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
         try {
           safetySnapshot = await createSnapshot(name, `Safety snapshot before restoring ${id}`);
         } catch (safetyError) {
-          fastify.log.warn(safetyError, 'Failed to create safety snapshot before restore');
-          // Continue with restore even if safety snapshot fails
+          fastify.log.error(safetyError, 'Failed to create safety snapshot before restore');
+          return refuseUnsafe(500, 'The safety snapshot failed, so nothing was restored');
         }
+        // A snapshot leaves out files that are too large or unreadable.
+        const saved = new Set(safetySnapshot.files.map((file) => file.path));
+        const unsaved = snapshot.files.map((file) => file.path)
+          .filter((path) => !saved.has(path) && existsSync(join(config.mcctlRoot, 'servers', name, path)));
+        if (unsaved.length) {
+          return refuseUnsafe(409, `The safety snapshot could not save ${unsaved.join(', ')}, so nothing was restored`);
+        }
+        // Again, right before writing: the snapshot took time.
+        if (await refuseUnlessStopped()) return reply;
       }
 
       // Perform restore
