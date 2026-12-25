@@ -7,7 +7,7 @@
 管理者 PC の Bash で以下のコマンドを実行します。mcctl 3.6.2 からは、リリースごとに API とコンソールのイメージ（amd64、arm64）と Helm チャートを GitHub Container Registry に公開しています。CLI は npm からインストールし、同じバージョンのインストールスクリプトをダウンロードします。チャートは自身のバージョンのイメージを固定するため、CLI とチャートのバージョンをそろえてください。このガイドの最後まで、このターミナルは開いたままにしてください。
 
 ```bash
-export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+export MCCTL_VERSION=3.7.0 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
 npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
 install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"

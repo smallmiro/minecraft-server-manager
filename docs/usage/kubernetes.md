@@ -89,7 +89,7 @@ Point a wildcard DNS record such as `*.games.example.org`, or one record per ser
 From mcctl 3.6.2, each release publishes the API and console images for amd64 and arm64 and the Helm chart on GitHub Container Registry, so nothing needs to be cloned or built. Install the CLI from npm and download the three installer scripts for the same version. The chart pins the images to its own version, so keep the CLI and the chart on one version.
 
 ```bash
-export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+export MCCTL_VERSION=3.7.0 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
 npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
 install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"

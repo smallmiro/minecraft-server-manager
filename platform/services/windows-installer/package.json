@@ -1,6 +1,6 @@
 {
   "name": "@minecraft-docker/mcctl-wsl",
-  "version": "3.6.2",
+  "version": "3.7.0",
   "description": "Windows terminal setup for mcctl on WSL 2",
   "type": "module",
   "bin": {

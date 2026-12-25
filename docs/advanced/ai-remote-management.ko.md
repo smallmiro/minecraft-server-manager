@@ -160,7 +160,7 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 | "survival에서 Steve를 그리핑으로 차단해." | 사유와 함께 플레이어 차단 |
 | "오늘 뭘 바꿨어?" | 감사 로그 조회 |
 
-허용해 두지 않았다면 클라이언트는 도구를 실행하기 전에 확인을 받습니다. 조회 도구는 항상 허용해도 안전합니다. 아래에서 **영향 큼**으로 표시한 도구는 매번 확인하도록 두세요.
+허용해 두지 않았다면 클라이언트는 도구를 실행하기 전에 확인을 받습니다. 조회 도구는 아무것도 바꾸지 않지만, 결과는 AI 제공업체로 전달되고 로그나 파일 속 비밀값이 [마스킹](#보안)되지 않을 수도 있습니다. 이를 받아들일 수 있을 때만 항상 허용하세요. 아래에서 **영향 큼**으로 표시한 도구는 매번 확인하도록 두세요.
 
 바꾼 설정과 모드는 `stop` 후 `start`해야 적용됩니다. `restart`로는 적용되지 않습니다 (Kubernetes는 `restart`로도 적용됩니다).
 
@@ -193,11 +193,11 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 | `moderate_player` | 추방, 차단·해제, 화이트리스트, op, deop | 예 |
 | `manage_mods` | 모드 추가, 제거, 제외, 포함 | 예 |
 | `update_server_config` | 비밀번호를 제외한 설정 변경 | 예 |
-| `set_hostnames` | 사용자 지정 호스트명 설정. 적용하면 컨테이너를 다시 만듭니다 | 예 |
+| `set_hostnames` | 사용자 지정 호스트명 설정. 적용하면 컨테이너를 다시 만듭니다(Kubernetes 제외) | 예 |
 | `restart_router` | mc-router 재시작 | 예 |
 | `create_server` | 서버 생성 | 아니요 |
 | `create_config_snapshot` | 서버 설정 저장 | 아니요 |
-| `push_backup` | 모든 월드를 GitHub에 백업 ([설정 방법](backup.md)) | 아니요 (Kubernetes에서는 모든 서버를 중지하므로 예) |
+| `push_backup` | 모든 월드를 GitHub에 백업 ([설정 방법](backup.md)). Kubernetes에서는 클러스터 안의 보관용 볼륨에 백업 | 아니요 (Kubernetes에서는 모든 서버를 중지하므로 예) |
 | `manage_world` | 월드 할당·해제, 지도 렌더링 | 아니요 |
 
 "영향 큼"은 MCP 클라이언트가 언제 확인을 받을지 정할 때 참고하는 `destructiveHint` 값입니다.
@@ -232,7 +232,7 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 - `restore_backup`은 일부를 복원하지 않을 수 있습니다. AI에게 `skipped`로 전달되니 확인해 달라고 하세요.
 - 실행 중인 서버는 바꾼 파일을 덮어쓰거나 다음 시작 때에야 읽을 수 있습니다. 먼저 중지하세요.
 - AI에게는 비밀 값이 `***`로 보이므로, `write_file`은 `***`가 들어 있는 내용을 거부합니다. 이런 파일은 직접 편집하세요.
-- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다. 이때 `delete_server`는 월드·플러그인·모드가 든 볼륨을 남기고, `restore_backup`은 그 백업에 해당하는 월드 하나만 교체합니다. 그 월드를 쓰는 서버만 중지하면 됩니다.
+- mcctl-api가 `mcctl`보다 오래된 버전이면 `delete_server`와 `delete_world`만 제공합니다. Kubernetes에서는 `delete_server`와 `restore_backup`만 제공합니다. 이때 `delete_server`는 월드·플러그인·모드가 든 볼륨을 남기고, `restore_backup`은 그 백업에 해당하는 월드 하나만 교체합니다. 그 월드를 쓰는 서버만 중지하면 되고, 백업 이름은 7자 이상이면서 최근 100개 안에 있어야 합니다. 그 밖의 백업은 `mcctl backup restore`로 복원하세요.
 
 ## AI가 한 일 확인하기
 

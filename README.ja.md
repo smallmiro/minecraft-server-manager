@@ -61,6 +61,7 @@
 - **対話型 CLI**: サーバー作成やプレイヤー管理などをガイド付きプロンプトで行えます
 - **サーバー定義(`server.yaml`)**: 各サーバーは `servers/<name>/server.yaml` で定義され、mcctl はそこから `config.env` と compose ファイルを生成します(`mcctl migrate spec` で旧形式のサーバーを取り込めます)
 - **Tailscale リモートアクセス(プレビュー)**: Tailscale サイドカー(`mcctl tailscale`)を介して HTTPS でコンソールを開き、tailnet 上のプレイヤーを接続させられます。Paper、Purpur、Folia サーバーでは実際のプレイヤー IP を取得できます
+- **AI リモート管理（MCP）**: Claude Code などの AI クライアントに、別のコンピューターのサーバーの診断・再起動・変更を任せられます（`mcctl mcp`、[ガイド](docs/advanced/ai-remote-management.ja.md)）
 - **管理コンソール**: リモート管理用の Web Console(ポート 5000)+ REST API(ポート 5001)
 - **サーバーファイルマネージャー**: ドラッグ＆ドロップ対応で、サーバーファイルの閲覧、編集、アップロード/ダウンロードができます
 - **server.properties エディター**: server.properties の設定用に、FORM/RAW を切り替えられるインラインエディターを提供します
@@ -93,7 +94,7 @@
 [番号付きの Windows ターミナルプレビューリリース](https://github.com/smallmiro/minecraft-server-manager/releases)を選択し、インストールとメンテナンスには同じバージョンを使用してください。Windows に Node.js 18 以降がインストールされている状態で、PowerShell で以下のコマンドを実行します。新規セットアップでは、インストーラーが Ubuntu WSL 2 ディストリビューション `minecraft-os` を作成します。
 
 ```powershell
-$Version = '3.6.2'
+$Version = '3.7.0'
 npx.cmd --yes "@minecraft-docker/mcctl-wsl@$Version" install
 ```
 
@@ -1163,6 +1164,10 @@ cat /etc/avahi/hosts
 ---
 
 ## 変更履歴
+
+### [3.7.0] - 2026-12-25
+
+Claude Code などの AI クライアントと対話しながら、別のコンピューターのサーバーを管理できます。`mcctl mcp` と Claude Code プラグインが mcctl-api に接続します。削除・初期化・復元のツールは既定で無効ですが、コンソールコマンドは既定で実行できます。監査ログにパスワードが平文で保存されなくなりました。 [AI リモート管理ガイド](docs/advanced/ai-remote-management.ja.md)
 
 ### [3.6.2] - 2026-12-22
 

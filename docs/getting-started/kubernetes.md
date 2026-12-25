@@ -7,7 +7,7 @@ Start with the [k3s and MicroK8s prerequisites and architecture](kubernetes-prer
 Run these commands in Bash on the administrator PC. From mcctl 3.6.2, each release publishes the API and console images for amd64 and arm64 and the Helm chart on GitHub Container Registry. Install the CLI from npm and download the installer scripts for the same version. The chart pins the images to its own version, so keep the CLI and the chart on one version. Keep this terminal open for the rest of the guide.
 
 ```bash
-export MCCTL_VERSION=3.6.2 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
+export MCCTL_VERSION=3.7.0 MCCTL_DIR="$HOME/mcctl-k8s" CHART=oci://ghcr.io/smallmiro/charts/mcctl
 npm install -g "@minecraft-docker/mcctl@$MCCTL_VERSION"
 mcctl --version
 install -d "$MCCTL_DIR" && cd "$MCCTL_DIR"
