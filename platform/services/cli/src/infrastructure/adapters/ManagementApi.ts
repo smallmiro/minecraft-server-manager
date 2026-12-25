@@ -93,8 +93,8 @@ export class ManagementApi {
     await response.body?.cancel().catch(() => {});
   }
 
-  async request<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-    const response = await this.send(path, method, data);
+  async request<T>(path: string, method = 'GET', data?: unknown, timeoutMs = 30_000): Promise<T> {
+    const response = await this.send(path, method, data, AbortSignal.timeout(timeoutMs));
     try {
       return await response.json() as T;
     } catch {

@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { RuntimeCapabilities } from '@minecraft-docker/shared';
 import { z } from 'zod';
 import { apiSegment, type ManagementApi } from '../../infrastructure/adapters/ManagementApi.js';
-import { redact } from './redact.js';
+import { redact } from '@minecraft-docker/shared/utils';
 
 /** Label to API path; a falsy path is a part this runtime or call does not need. */
 type Requests = Record<string, string | false | undefined>;

@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 
 /**
- * Mask secrets before API output reaches a model. Deliberately over-masks:
+ * Mask secrets before text reaches a model or the audit log. Deliberately over-masks:
  * losing part of a harmless line is cheaper than leaking a password.
  */
 const MASK = '***';
@@ -184,4 +184,56 @@ export function redact(value: unknown): unknown {
         (named && /(value|default|before|after)$/i.test(key))) return [key, MASK];
     return [key, redact(item)];
   }));
+}
+
+/** Prose ("bad password joke" is a kick reason) or vanilla syntax without passwords. */
+const NO_PASSWORDS = new RegExp('^\\s*/?(?:minecraft:)?(?:say|me|tell|msg|w|tellraw|teammsg|tm|title|kick|ban|ban-ip|broadcast|bc|' +
+  'give|team\\s+(?:add|empty|join|leave|list|modify|remove)|scoreboard|tag|op|deop|whitelist|pardon|pardon-ip|tp|teleport|effect|gamerule|execute|clear|setblock|fill|summon|' +
+  'item|xp|experience|time|weather|advancement|bossbar|attribute|trigger|function)\\s', 'i');
+const EXECUTE = /^\s*\/?(?:minecraft:)?execute\s/i;
+
+const LOGIN = /^(?:(?:force)?(?:login|register)|unregister|changepassword|changepass|changepw)$/;
+/** Only trusted where a command name or an auth plugin's subcommand stands. */
+const LOGIN_SHORT = /^(?:l|reg|cp|password|passwd)$/;
+const SECRET_WORD = /(?:pass(?:w(?:or)?d|phrase|code|-?change)|(?:^|[._-]|set)(?:pass|pw)|pwd|secret|token|credential|(?:api|auth|private|access|license)[._-]?key)$/;
+/** As the command itself, "battlepass" is a plugin and "token give Steve 5" a currency. */
+const SECRET_COMMAND = /^(?:set)?(?:password|passwd|pass|pw|secret|token)$/;
+
+/**
+ * Mask the secrets of a console command, keeping the rest readable for the
+ * audit log. Passwords are positional there: `authme register Steve hunter2`.
+ */
+export function redactCommand(command: string): string {
+  // Mask what `execute` runs on its own, so that no condition can hide it.
+  const segments = command.split(/(\srun\s)/i);
+  let start = 0;
+  let prefix = '';
+  while (start + 1 < segments.length && EXECUTE.test(segments[start]! + ' ')) {
+    prefix += redactText(segments[start]!) + segments[start + 1]!;
+    start += 2;
+  }
+  return prefix + redactSimple(segments.slice(start).join(''));
+}
+
+function redactSimple(command: string): string {
+  const text = redactText(command);
+  if (NO_PASSWORDS.test(text)) return text;
+
+  // Words at even indexes, the whitespace between them at odd ones.
+  const parts = text.trim().split(/(\s+)/);
+  const word = (i: number) => (parts[i] ?? '').toLowerCase().replace(/^\/?(?:[\w-]{1,40}:)?/, '');
+  const isHead = (i: number) => i === 0 || (i >= 4 && i <= 6 && word(i - 4) === 'sudo');
+
+  for (let i = 0; i < parts.length; i += 2) {
+    const name = word(i);
+    // The word after an auth plugin's subcommand is the player, worth keeping.
+    const auth = i > 0 && isHead(i - 2) && /auth|login/.test(word(i - 2));
+    if (auth && name === 'unregister') continue;
+    const login = LOGIN.test(name) || (LOGIN_SHORT.test(name) && (auth || isHead(i))) || (auth && name === 'update');
+    const secret = i > 0 ? SECRET_WORD.test(name) : SECRET_COMMAND.test(name) && (name.startsWith('set') || parts.length === 3);
+    if (!login && !secret) continue;
+    const from = i + (login && auth && parts.length > i + 4 ? 4 : 2);
+    if (parts[from]) return parts.slice(0, from).join('') + MASK;
+  }
+  return text;
 }
