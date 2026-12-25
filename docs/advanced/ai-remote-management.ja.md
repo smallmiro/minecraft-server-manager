@@ -105,7 +105,7 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
     Claude Code に聞かれたら、ステップ 3 のアドレスとキーを入力します。キーは設定ファイルではなく、Claude Code の認証情報ストアに保存されます。Linux では `~/.claude/.credentials.json` ファイルです。`claude` を起動し直してから `/mcp` を実行し、`mcctl` が接続済みと表示されることを確認します。
 
-    プラグインは[データを失う可能性があるツール](#destructive-tools)を提供しません。必要な場合は、その節にある別の登録を追加してください。スキルはそれらのツールにも適用されます。
+    プラグインは[データを失う可能性があるツール](#destructive-tools)を提供しません。必要な場合は、その節にある別の登録を追加してください。スキルはそれらのツールにも適用されます。別の登録では、キーは `~/.claude.json` に平文で保存されます。
 
 === "プラグインなしの Claude Code"
 

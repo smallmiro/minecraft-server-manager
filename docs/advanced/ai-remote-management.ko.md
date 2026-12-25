@@ -105,7 +105,7 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 
     Claude Code가 물으면 3단계의 주소와 키를 입력합니다. 키는 설정 파일이 아니라 Claude Code의 자격 증명 저장소에 보관됩니다. Linux에서는 `~/.claude/.credentials.json` 파일입니다. `claude`를 다시 시작한 뒤 `/mcp`를 입력해 `mcctl`이 연결됨으로 표시되는지 확인하세요.
 
-    플러그인은 [데이터를 잃을 수 있는 도구](#destructive-tools)를 제공하지 않습니다. 필요하면 그 절에 나온 별도 항목을 추가하세요. 스킬은 그 도구들에도 적용됩니다.
+    플러그인은 [데이터를 잃을 수 있는 도구](#destructive-tools)를 제공하지 않습니다. 필요하면 그 절에 나온 별도 항목을 추가하세요. 스킬은 그 도구들에도 적용됩니다. 별도 항목은 키를 `~/.claude.json`에 평문으로 저장합니다.
 
 === "플러그인 없이 Claude Code"
 

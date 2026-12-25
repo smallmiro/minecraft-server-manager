@@ -105,7 +105,7 @@ A JSON answer with `"runtime"` means that it works. For Kubernetes, use the addr
 
     Enter the address and the key from step 3 when Claude Code asks for them. It keeps the key in its credential store, not in the settings file. On Linux this store is the file `~/.claude/.credentials.json`. Then restart `claude` and run `/mcp`. `mcctl` must be shown as connected.
 
-    The plugin never offers the [tools that lose data](#tools-that-lose-data). Add the separate entry shown there when you need them; the skill covers them too.
+    The plugin never offers the [tools that lose data](#tools-that-lose-data). Add the separate entry shown there when you need them; the skill covers them too. That entry stores the key as plain text in `~/.claude.json`.
 
 === "Claude Code without the plugin"
 
