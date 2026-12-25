@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../../lib/management-client.js';
 import { join } from 'path';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'fs';
 import {
@@ -227,7 +228,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
             // PROXY is already written and cannot be rolled back: audit it and say so in the error
             await writeAuditLog({
               action: AuditActionEnum.SERVER_CONFIG_UPDATE,
-              actor: 'api:console',
+              actor: managementActor(request),
               targetType: 'server',
               targetName: name,
               details: {
@@ -273,7 +274,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.SERVER_CONFIG_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { changedFields: result.changedFields, changes, restartRequired: result.restartRequired, recreateRequired, recreated },
@@ -305,7 +306,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.SERVER_CONFIG_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { updates },
@@ -421,7 +422,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.WORLD_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { worldName, type: 'reset' },
@@ -442,7 +443,7 @@ const configPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.WORLD_DELETE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { type: 'reset' },

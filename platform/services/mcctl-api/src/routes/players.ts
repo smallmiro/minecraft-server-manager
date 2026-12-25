@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import { join } from 'node:path';
 import {
   containerExistsAsync,
@@ -504,7 +505,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_WHITELIST_TOGGLE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { enabled },
@@ -515,7 +516,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_WHITELIST_TOGGLE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { enabled },
@@ -558,7 +559,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         if (!isRconError) {
           await writeAuditLog({
             action: AuditActionEnum.PLAYER_WHITELIST_ADD,
-            actor: 'api:console',
+            actor: managementActor(request),
             targetType: 'server',
             targetName: name,
             details: { player, source: 'rcon' },
@@ -588,7 +589,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_WHITELIST_ADD,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, uuid, source: running ? 'file+reload' : 'file' },
@@ -604,7 +605,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_WHITELIST_ADD,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player },
@@ -643,7 +644,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         } else {
           await writeAuditLog({
             action: AuditActionEnum.PLAYER_WHITELIST_REMOVE,
-            actor: 'api:console',
+            actor: managementActor(request),
             targetType: 'server',
             targetName: name,
             details: { player, source: 'rcon' },
@@ -671,7 +672,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_WHITELIST_REMOVE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, source: running ? 'file+reload' : 'file' },
@@ -687,7 +688,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_WHITELIST_REMOVE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player },
@@ -771,7 +772,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         const result = await execRconCommand(fastify.container.serverConsole(), name, cmd);
         await writeAuditLog({
           action: AuditActionEnum.PLAYER_BAN,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'server',
           targetName: name,
           details: { player, reason: reason || null, source: 'rcon' },
@@ -788,7 +789,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       playerFileService.addToBannedPlayers(name, player, uuid, reason);
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_BAN,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, uuid, reason: reason || null, source: 'file' },
@@ -802,7 +803,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_BAN,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, reason: reason || null },
@@ -835,7 +836,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         const result = await execRconCommand(fastify.container.serverConsole(), name, `pardon ${player}`);
         await writeAuditLog({
           action: AuditActionEnum.PLAYER_UNBAN,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'server',
           targetName: name,
           details: { player, source: 'rcon' },
@@ -851,7 +852,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       playerFileService.removeFromBannedPlayers(name, player);
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_UNBAN,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, source: 'file' },
@@ -865,7 +866,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_UNBAN,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player },
@@ -901,7 +902,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       const result = await execRconCommand(fastify.container.serverConsole(), name, cmd);
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_KICK,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, reason: reason || null },
@@ -911,7 +912,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_KICK,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, reason: reason || null },
@@ -991,7 +992,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_OP,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, uuid, level: operator.level.value, role: operator.level.label },
@@ -1012,7 +1013,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_OP,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, level },
@@ -1056,7 +1057,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_OP_LEVEL_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, previousLevel, newLevel: operator.level.value, role: operator.level.label },
@@ -1077,7 +1078,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_OP_LEVEL_UPDATE,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player, level },
@@ -1112,7 +1113,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_DEOP,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player },
@@ -1127,7 +1128,7 @@ const playersPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch (error) {
       await writeAuditLog({
         action: AuditActionEnum.PLAYER_DEOP,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'server',
         targetName: name,
         details: { player },

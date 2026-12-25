@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { FastifyInstance } from 'fastify';
 import { ConfigSnapshot, ServerName } from '@minecraft-docker/shared';
+import { managementActor } from '../src/lib/management-client.js';
 
 describe('management API for the external CLI', () => {
   let root: string;
@@ -65,6 +66,53 @@ describe('management API for the external CLI', () => {
       const [entry] = await app.container.auditLogRepository().findAll({ targetName: name });
       expect(entry?.actor).toBe(remote ? 'cli:remote' : 'api:console');
     }
+  });
+
+  it('attributes writes to the authenticated MCP client on every kind of route', async () => {
+    const mcp = { ...headers, 'x-mcctl-client': 'mcp' };
+    const audit = app.container.auditLogRepository();
+    mkdirSync(join(root, 'servers', 'survival', 'data'), { recursive: true });
+    writeFileSync(join(root, 'servers', 'survival', 'config.env'), '');
+
+    const schedule = await app.inject({
+      method: 'POST', url: '/api/backup/schedules', headers: mcp,
+      payload: { name: 'mcp-backup', cron: '0 3 * * *', enabled: false },
+    });
+    expect(schedule.statusCode).toBe(201);
+    expect((await audit.findAll({ targetName: 'mcp-backup' }))[0]?.actor).toBe('mcp:remote');
+
+    const world = await app.inject({
+      method: 'POST', url: '/api/worlds', headers: mcp, payload: { name: 'mcp-world' },
+    });
+    expect(world.statusCode).toBe(201);
+    expect((await audit.findAll({ targetName: 'mcp-world' }))[0]?.actor).toBe('mcp:remote');
+
+    const mkdir = (extra: Record<string, string>, path: string) => app.inject({
+      method: 'POST', url: `/api/servers/survival/files/mkdir?path=${path}`, headers: { ...mcp, ...extra },
+    });
+    expect((await mkdir({}, '/from-mcp')).statusCode).toBe(200);
+    expect(await audit.findAll({ targetName: 'survival', actor: 'mcp:remote' })).toHaveLength(1);
+    // The console names its user; that still wins over the client marker.
+    expect((await mkdir({ 'x-user': 'steve' }, '/from-user')).statusCode).toBe(200);
+    expect(await audit.findAll({ targetName: 'survival', actor: 'api:steve' })).toHaveLength(1);
+
+    expect((await app.inject({
+      method: 'POST', url: '/api/worlds', headers: { ...mcp, 'x-api-key': 'wrong' }, payload: { name: 'nope' },
+    })).statusCode).toBe(401);
+  });
+
+  it('treats the client header as a marker only: no valid key, no client actor', () => {
+    const request = (mode: string, sent: Record<string, string>) =>
+      ({ server: { authConfig: { mode, apiKey: 'k' } }, headers: sent }) as never;
+    expect(managementActor(request('api-key', { 'x-api-key': 'k', 'x-mcctl-client': 'mcp' }))).toBe('mcp:remote');
+    expect(managementActor(request('api-key', { 'x-api-key': 'k', 'x-mcctl-client': 'cli' }))).toBe('cli:remote');
+    for (const sent of [
+      { 'x-mcctl-client': 'mcp' },
+      { 'x-mcctl-client': 'mcp', 'x-api-key': 'wrong' },
+      { 'x-mcctl-client': 'constructor', 'x-api-key': 'k' },
+      { 'x-api-key': 'k' },
+    ]) expect(managementActor(request('api-key', sent))).toBe('api:console');
+    expect(managementActor(request('disabled', { 'x-api-key': 'k', 'x-mcctl-client': 'mcp' }))).toBe('api:console');
   });
 
   it('gates Kubernetes purge by API policy, without trusting client role claims', async () => {

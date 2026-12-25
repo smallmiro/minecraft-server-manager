@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../lib/management-client.js';
 import {
   getPlayitAgentStatus as getPlayitStatus,
   getServerPlayitDomain,
@@ -82,7 +83,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         500: ErrorResponseSchema,
       },
     },
-  }, async (_request, reply) => {
+  }, async (request, reply) => {
     try {
       const result = await fastify.container.playitAgent().start();
 
@@ -90,7 +91,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         const errorMsg = result.error || 'Failed to start playit-agent';
         await writeAuditLog({
           action: AuditActionEnum.PLAYIT_START,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'service',
           targetName: 'playit',
           status: 'failure',
@@ -106,7 +107,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYIT_START,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'service',
         targetName: 'playit',
         status: 'success',
@@ -123,7 +124,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYIT_START,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'service',
         targetName: 'playit',
         status: 'failure',
@@ -151,14 +152,14 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         500: ErrorResponseSchema,
       },
     },
-  }, async (_request, reply) => {
+  }, async (request, reply) => {
     try {
       const success = await fastify.container.playitAgent().stop();
 
       if (!success) {
         await writeAuditLog({
           action: AuditActionEnum.PLAYIT_STOP,
-          actor: 'api:console',
+          actor: managementActor(request),
           targetType: 'service',
           targetName: 'playit',
           status: 'failure',
@@ -174,7 +175,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYIT_STOP,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'service',
         targetName: 'playit',
         status: 'success',
@@ -191,7 +192,7 @@ const playitPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
       await writeAuditLog({
         action: AuditActionEnum.PLAYIT_STOP,
-        actor: 'api:console',
+        actor: managementActor(request),
         targetType: 'service',
         targetName: 'playit',
         status: 'failure',

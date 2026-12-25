@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';
+import { managementActor } from '../../lib/management-client.js';
 import multipart from '@fastify/multipart';
 import { resolve, join, basename, dirname } from 'path';
 import { existsSync, statSync, readdirSync, readFileSync, mkdirSync, renameSync, rmSync, realpathSync, createReadStream, createWriteStream } from 'fs';
@@ -105,7 +106,7 @@ function validatePath(baseDir: string, userPath: string): string | null {
  */
 function getActor(request: FastifyRequest): string {
   const user = request.headers['x-user'];
-  return typeof user === 'string' && user ? `api:${user}` : 'api:console';
+  return typeof user === 'string' && user ? `api:${user}` : managementActor(request);
 }
 
 // ============================================================
