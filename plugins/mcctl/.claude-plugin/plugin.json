@@ -1,7 +1,7 @@
 {
   "name": "mcctl",
   "displayName": "mcctl Minecraft servers",
-  "description": "Manage Minecraft servers that run on mcctl: look, diagnose and change them from Claude Code. Needs the mcctl CLI on PATH, newer than v3.6.2 (`mcctl --help` lists `mcp`).",
+  "description": "Manage Minecraft servers that run on mcctl: look, diagnose and change them from Claude Code. Needs the mcctl CLI on PATH, version 3.7.0 or later.",
   "author": { "name": "smallmiro", "url": "https://github.com/smallmiro" },
   "homepage": "https://minecraft-server-manager.readthedocs.io/en/latest/advanced/ai-remote-management/",
   "repository": "https://github.com/smallmiro/minecraft-server-manager",

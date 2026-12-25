@@ -2,7 +2,7 @@
 
 Connects Claude Code to mcctl-api and teaches it how to operate Minecraft servers safely.
 
-Requires the `mcctl` CLI on `PATH`, newer than v3.6.2 (`mcctl --help` lists `mcp`).
+Requires the `mcctl` CLI on `PATH`, version 3.7.0 or later.
 
 ```text
 /plugin marketplace add smallmiro/minecraft-server-manager
