@@ -4,7 +4,7 @@ CLI tool for managing Docker Minecraft servers with mc-router.
 
 ## What's new in 3.7.0
 
-**Manage your servers with an AI client.** `mcctl mcp` lets Claude Code and other MCP clients look at, diagnose and change servers on another computer through mcctl-api. In Claude Code, run `/plugin marketplace add smallmiro/minecraft-server-manager` and `/plugin install mcctl@mcctl`. Tools that can lose data are off by default. See the [AI remote management guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/ai-remote-management/).
+**Manage your servers with an AI client.** `mcctl mcp` lets Claude Code and other MCP clients look at, diagnose and change servers on another computer through mcctl-api. In Claude Code, run `/plugin marketplace add smallmiro/minecraft-server-manager` and `/plugin install mcctl@mcctl`. Tools that delete, reset or restore data are off by default; console commands are not. See the [AI remote management guide](https://minecraft-server-manager.readthedocs.io/en/latest/advanced/ai-remote-management/).
 
 For a new Windows installation, open a regular Windows PowerShell window. The Windows launcher installs this CLI inside Ubuntu and sets up Docker.
 
@@ -111,7 +111,7 @@ Docker Compose remains the default. Set `MCCTL_RUNTIME=kubernetes` on the admini
 
 ### v3.7.0 (2026-12-25)
 
-- `mcctl mcp`: MCP server for managing servers from an AI client, with a Claude Code plugin; tools that can lose data need `--allow-destructive` (#1115–#1118).
+- `mcctl mcp`: MCP server for managing servers from an AI client, with a Claude Code plugin; tools that delete, reset or restore data need `--allow-destructive` (#1115–#1118).
 - The audit log masks passwords and records AI changes as `mcp:remote`, console commands, backups and restores (#1114, #1116, #1124).
 - Safer file changes, config restores, world resets and backup restores in mcctl-api (#1126).
 

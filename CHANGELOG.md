@@ -14,14 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **AI remote management** (#1114, #1115, #1116). `mcctl mcp` is an MCP server that lets an AI client such as Claude Code manage servers on another computer through mcctl-api: 11 tools to look at state, logs, players, worlds, mods, backups and files, and 11 to start and stop servers, run console commands, moderate players, change settings and mods, and push backups. It accepts only HTTPS or `localhost` addresses and masks passwords and tokens that it recognizes before output reaches the AI.
-- `mcctl mcp --allow-destructive` adds eight tools that can lose data, such as deleting a server, resetting a world, editing files and restoring a backup. They are off by default, and each call must repeat its target in `confirm` (#1117).
+- `mcctl mcp --allow-destructive` adds eight tools that can lose data, such as deleting a server, resetting a world, editing files and restoring a backup. They are off by default, and each call must repeat its target in `confirm`. Without the option the AI can still run console commands, which can alter a world too (#1117).
 - **Claude Code plugin** (#1118). `/plugin marketplace add smallmiro/minecraft-server-manager` and `/plugin install mcctl@mcctl` set up the connection and add the skill `mcctl-ops`, which makes the AI diagnose first, save the configuration before a change and ask before it deletes something.
 - The audit log records changes made through `mcctl mcp` with the actor `mcp:remote` (#1114), and has the new actions `server.rcon`, `backup.push` and `backup.restore`. Console commands are recorded with only the parts that look like passwords masked (#1116).
 
 ### Changed
 
-- Changes to players, worlds, mods, settings, hostnames and the router made with the remote CLI are recorded as `cli:remote` instead of `api:console` (#1114).
-- Restoring a config snapshot stops if the safety snapshot of the current settings cannot be made. Turn the safety snapshot off to restore anyway (#1126).
+- On Docker Compose hosts, API requests that identify themselves as the remote CLI are recorded as `cli:remote` instead of `api:console` for players, worlds, mods, settings, hostnames and the router (#1114).
+- Restoring a config snapshot through the web console or the API now stops, before anything changes, if the safety snapshot fails or cannot save a file that would be replaced (turn the safety snapshot off to restore anyway), if the server is paused or restarting, or if the server was deleted (create it again first). `mcctl config-snapshot restore` works as before and makes no safety snapshot (#1126).
 - Resetting a world is refused if the folder of that world is a link to another location. A linked `worlds/` folder still works (#1126).
 
 ### Fixed

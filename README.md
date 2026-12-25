@@ -1155,7 +1155,7 @@ cat /etc/avahi/hosts
 
 ### [3.7.0] - 2026-12-25
 
-Manage servers on another computer by talking to an AI client such as Claude Code: `mcctl mcp` and a Claude Code plugin connect it to mcctl-api. Tools that can lose data are off by default. The audit log no longer stores passwords in plain text. [AI remote management guide](docs/advanced/ai-remote-management.md)
+Manage servers on another computer by talking to an AI client such as Claude Code: `mcctl mcp` and a Claude Code plugin connect it to mcctl-api. Tools that delete, reset or restore data are off by default; console commands are not. The audit log no longer stores passwords in plain text. [AI remote management guide](docs/advanced/ai-remote-management.md)
 
 ### [3.6.2] - 2026-12-22
 

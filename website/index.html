@@ -1143,7 +1143,7 @@ modded               <span class="g">running</span>      healthy    modded.local
             <ol class="steps">
               <li><code>curl -sfL https://get.k3s.io | sh -s - server --disable=servicelb</code><p><span class="en">Install k3s on the first node, then join the other nodes with its token.</span><span class="ko">첫 노드에 k3s를 설치하고, 나머지 노드는 그 토큰으로 참여시킵니다.</span><span class="ja">最初のノードに k3s をインストールし、残りのノードはそのトークンで参加させます。</span></p></li>
               <li><code>helm install longhorn … · helm install metallb …</code><p><span class="en">Longhorn keeps each world on a replicated volume. MetalLB gives mc-router one LAN address.</span><span class="ko">Longhorn은 월드를 복제된 볼륨에 보관하고, MetalLB는 mc-router에 LAN 주소 하나를 줍니다.</span><span class="ja">Longhorn はワールドを複製されたボリュームに保存し、MetalLB は mc-router に LAN アドレスをひとつ割り当てます。</span></p></li>
-              <li><code>python3 install.py --context k3s -f site.yaml --apply</code><p><span class="en">Install the console, API and mc-router from the <code>v3.6.0</code> tag.</span><span class="ko"><code>v3.6.0</code> 태그에서 콘솔, API, mc-router를 설치합니다.</span><span class="ja"><code>v3.6.0</code> タグからコンソール、API、mc-router をインストールします。</span></p></li>
+              <li><code>python3 install.py --chart oci://… -f site.yaml --apply</code><p><span class="en">Install the console, API and mc-router from the Helm chart published with each release.</span><span class="ko">릴리스마다 발행되는 Helm 차트로 콘솔, API, mc-router를 설치합니다.</span><span class="ja">リリースごとに公開される Helm チャートからコンソール、API、mc-router をインストールします。</span></p></li>
             </ol>
           </div>
           <div>

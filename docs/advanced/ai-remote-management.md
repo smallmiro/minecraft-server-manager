@@ -160,7 +160,7 @@ Except for the plugin, these ways store the key as plain text in the client's co
 | "Ban Steve on survival for griefing." | Bans the player with the reason |
 | "What did you change today?" | Reads the audit log |
 
-Your client asks before it runs a tool, unless you allowed it. Read-only tools are safe to allow permanently. Keep the question for the tools marked **Disruptive** below.
+Your client asks before it runs a tool, unless you allowed it. Read-only tools change nothing, so you can allow them permanently, except `browse_files` if the data folder holds secrets that [masking](#security) may miss. Keep the question for the tools marked **Disruptive** below.
 
 Changed settings and mods apply after `stop` and `start`. A `restart` does not apply them, except on Kubernetes.
 
@@ -193,11 +193,11 @@ The list depends on the runtime: Kubernetes offers fewer tools than Docker Compo
 | `moderate_player` | Kick, ban, unban, whitelist, op, deop | Yes |
 | `manage_mods` | Add, remove, exclude or include mods | Yes |
 | `update_server_config` | Change settings, except passwords | Yes |
-| `set_hostnames` | Set custom hostnames. Applying them recreates the container | Yes |
+| `set_hostnames` | Set custom hostnames. Applying them recreates the container, except on Kubernetes | Yes |
 | `restart_router` | Restart mc-router | Yes |
 | `create_server` | Create a server | No |
 | `create_config_snapshot` | Save the configuration of a server | No |
-| `push_backup` | Back up all worlds to GitHub ([setup](backup.md)) | No (on Kubernetes yes: it stops every server) |
+| `push_backup` | Back up all worlds to GitHub ([setup](backup.md)). On Kubernetes, to the archive volume in the cluster | No (on Kubernetes yes: it stops every server) |
 | `manage_world` | Assign or release a world, or render its map | No |
 
 "Disruptive" is the `destructiveHint` that MCP clients can use to decide when to ask you.
@@ -232,7 +232,7 @@ Each call must repeat its target in `confirm`, or nothing happens. This protects
 - `restore_backup` can leave parts out. The AI sees them as `skipped`; ask for them.
 - A running server can overwrite a file that you change, or read it only at the next start. Stop it first.
 - The AI sees masked secrets as `***`, so `write_file` refuses content that contains it. Edit such files yourself.
-- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server`, which keeps the volume with the world, plugins and mods, and `restore_backup`, which replaces the one world that the backup belongs to. Only the server that uses this world must be stopped.
+- An mcctl-api that is older than your `mcctl` offers only `delete_server` and `delete_world`. Kubernetes offers only `delete_server`, which keeps the volume with the world, plugins and mods, and `restore_backup`, which replaces the one world that the backup belongs to. Only the server that uses this world must be stopped, and the name of the backup must have at least 7 characters and be among the latest 100. Use `mcctl backup restore` for others.
 
 ## Check what the AI did
 

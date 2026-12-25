@@ -160,7 +160,7 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 | 「survival で Steve を荒らし行為で BAN して」 | 理由を付けてプレイヤーを BAN する |
 | 「今日は何を変更した？」 | 監査ログを読む |
 
-許可済みにしていない限り、クライアントはツールの実行前に確認を求めます。参照用のツールは常に許可しても安全です。以下で **影響大** と示したツールは、毎回確認するようにしてください。
+許可済みにしていない限り、クライアントはツールの実行前に確認を求めます。参照用のツールは何も変更しないため、常に許可してもかまいません。ただし、[マスキング](#セキュリティ)されない可能性のある秘密情報がデータフォルダーにある場合、`browse_files` は毎回確認してください。以下で **影響大** と示したツールは、毎回確認するようにしてください。
 
 変更した設定と Mod は、`stop` の後に `start` すると適用されます。`restart` では適用されません（Kubernetes では `restart` でも適用されます）。
 
@@ -193,11 +193,11 @@ curl -H "X-API-Key: $MCCTL_API_KEY" "$MCCTL_API_URL/api/capabilities"
 | `moderate_player` | キック、BAN・解除、ホワイトリスト、op、deop | はい |
 | `manage_mods` | Mod の追加、削除、除外、除外の解除 | はい |
 | `update_server_config` | パスワード以外の設定変更 | はい |
-| `set_hostnames` | カスタムホスト名の設定。適用するとコンテナを再作成します | はい |
+| `set_hostnames` | カスタムホスト名の設定。適用するとコンテナを再作成します（Kubernetes を除く） | はい |
 | `restart_router` | mc-router の再起動 | はい |
 | `create_server` | サーバーの作成 | いいえ |
 | `create_config_snapshot` | サーバー設定の保存 | いいえ |
-| `push_backup` | すべてのワールドを GitHub にバックアップ（[設定方法](backup.md)） | いいえ（Kubernetes ではすべてのサーバーを停止するため、はい） |
+| `push_backup` | すべてのワールドを GitHub にバックアップ（[設定方法](backup.md)）。Kubernetes ではクラスター内の保管用ボリュームにバックアップ | いいえ（Kubernetes ではすべてのサーバーを停止するため、はい） |
 | `manage_world` | ワールドの割り当て・解除、マップのレンダリング | いいえ |
 
 「影響大」は、MCP クライアントが確認を求めるタイミングを決める際に参考にする `destructiveHint` の値です。
@@ -232,7 +232,7 @@ claude mcp add --scope user --transport stdio mcctl-admin \
 - `restore_backup` は一部を復元しないことがあります。AI には `skipped` として伝わるので、内容を確認してください。
 - 稼働中のサーバーは、変更したファイルを上書きしたり、次の起動時まで読み込まなかったりします。先に停止してください。
 - AI には秘密の値が `***` と見えるため、`write_file` は `***` を含む内容を拒否します。そのようなファイルは自分で編集してください。
-- mcctl-api が `mcctl` より古い場合は、`delete_server` と `delete_world` だけを提供します。Kubernetes では `delete_server` と `restore_backup` だけを提供します。この場合、`delete_server` はワールド・プラグイン・Mod の入ったボリュームを残し、`restore_backup` はそのバックアップに対応するワールド 1 つだけを置き換えます。停止が必要なのは、そのワールドを使うサーバーだけです。
+- mcctl-api が `mcctl` より古い場合は、`delete_server` と `delete_world` だけを提供します。Kubernetes では `delete_server` と `restore_backup` だけを提供します。この場合、`delete_server` はワールド・プラグイン・Mod の入ったボリュームを残し、`restore_backup` はそのバックアップに対応するワールド 1 つだけを置き換えます。停止が必要なのは、そのワールドを使うサーバーだけです。バックアップ名は 7 文字以上で、最新 100 件に含まれている必要があります。それ以外は `mcctl backup restore` で復元してください。
 
 ## AI の操作を確認する
 

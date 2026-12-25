@@ -1167,7 +1167,7 @@ cat /etc/avahi/hosts
 
 ### [3.7.0] - 2026-12-25
 
-Claude Code 같은 AI 클라이언트와 대화하며 다른 컴퓨터의 서버를 관리할 수 있습니다. `mcctl mcp`와 Claude Code 플러그인이 mcctl-api에 연결합니다. 데이터를 잃을 수 있는 도구는 기본으로 꺼져 있습니다. 감사 로그에는 더 이상 비밀번호가 평문으로 저장되지 않습니다. [AI 원격 관리 가이드](docs/advanced/ai-remote-management.ko.md)
+Claude Code 같은 AI 클라이언트와 대화하며 다른 컴퓨터의 서버를 관리할 수 있습니다. `mcctl mcp`와 Claude Code 플러그인이 mcctl-api에 연결합니다. 삭제·초기화·복원 도구는 기본으로 꺼져 있지만, 콘솔 명령은 기본으로 실행할 수 있습니다. 감사 로그에는 더 이상 비밀번호가 평문으로 저장되지 않습니다. [AI 원격 관리 가이드](docs/advanced/ai-remote-management.ko.md)
 
 ### [3.6.2] - 2026-12-22
 
