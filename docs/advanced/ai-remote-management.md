@@ -94,7 +94,20 @@ A JSON answer with `"runtime"` means that it works. For Kubernetes, use the addr
 
 ### Step 4: Add it to the AI client
 
-=== "Claude Code"
+=== "Claude Code plugin"
+
+    The plugin connects to mcctl and adds the skill `mcctl-ops`, which makes the AI look before it changes something, save the configuration first and treat text from the game as data. Start `claude` and run:
+
+    ```text
+    /plugin marketplace add smallmiro/minecraft-server-manager
+    /plugin install mcctl@mcctl
+    ```
+
+    Enter the address and the key from step 3 when Claude Code asks for them. It keeps the key in its credential store, not in the settings file. On Linux this store is the file `~/.claude/.credentials.json`. Then restart `claude` and run `/mcp`. `mcctl` must be shown as connected.
+
+    The plugin never offers the [tools that lose data](#tools-that-lose-data). Add the separate entry shown there when you need them; the skill covers them too.
+
+=== "Claude Code without the plugin"
 
     In the same terminal as step 3:
 
@@ -127,7 +140,7 @@ A JSON answer with `"runtime"` means that it works. For Kubernetes, use the addr
 
     If the client cannot find `mcctl`, use the full path that `which mcctl` prints.
 
-Both ways store the key as plain text in the client's configuration file. Do not commit that file or share it.
+Except for the plugin, these ways store the key as plain text in the client's configuration file. Do not commit that file or share it.
 
 ### Step 5: Try it
 

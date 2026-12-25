@@ -1,0 +1,26 @@
+{
+  "name": "mcctl",
+  "displayName": "mcctl Minecraft servers",
+  "description": "Manage Minecraft servers that run on mcctl: look, diagnose and change them from Claude Code. Needs the mcctl CLI on PATH, newer than v3.6.2 (`mcctl --help` lists `mcp`).",
+  "author": { "name": "smallmiro", "url": "https://github.com/smallmiro" },
+  "homepage": "https://minecraft-server-manager.readthedocs.io/en/latest/advanced/ai-remote-management/",
+  "repository": "https://github.com/smallmiro/minecraft-server-manager",
+  "license": "Apache-2.0",
+  "keywords": ["minecraft", "docker", "server-management"],
+  "userConfig": {
+    "api_url": {
+      "type": "string",
+      "title": "mcctl-api address",
+      "description": "HTTPS address of mcctl-api, or http://127.0.0.1:5001 through an SSH tunnel",
+      "default": "http://127.0.0.1:5001",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "mcctl-api key",
+      "description": "AUTH_API_KEY of mcctl-api on the Minecraft host. It gives full control of mcctl-api",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
