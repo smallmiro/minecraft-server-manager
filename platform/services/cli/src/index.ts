@@ -153,6 +153,7 @@ ${colors.cyan('Commands:')}
   ${colors.bold('down')}                       Stop all infrastructure
   ${colors.bold('router')} <start|stop|restart>  Manage mc-router only
   ${colors.bold('create')} <name> [options]    Create a new server
+  ${colors.bold('mcp')}                        MCP server (stdio, read-only); needs MCCTL_API_URL and MCCTL_API_KEY
   ${colors.bold('delete')} <name> [options]    Delete a server (asks first; its world is kept in worlds/)
     -y, --yes                 Skip confirmation
     --force                   Delete even if players are online (implies --yes)
@@ -456,6 +457,13 @@ async function main(): Promise<void> {
   if (flags['version'] === true || command === '--version') {
     console.log(`mcctl version ${VERSION}`);
     process.exit(0);
+  }
+
+  // Ahead of everything that may print: stdout carries JSON-RPC only.
+  if (command === 'mcp') {
+    const { mcpCommand } = await import('./commands/mcp/server.js');
+    process.exitCode = await mcpCommand();
+    return;
   }
 
   const remote = process.env.MCCTL_RUNTIME !== undefined && process.env.MCCTL_RUNTIME !== 'docker-compose';
