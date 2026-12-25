@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { execRcon } from '../lib/rcon.js';
+import { redactCommand } from '@minecraft-docker/shared/utils';
+import { auditRcon, execRcon } from '../lib/rcon.js';
 
 // ============================================================
 // Types
@@ -98,21 +99,25 @@ const consoleRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         });
       }
 
-      fastify.log.info({ serverId, command }, 'Executing RCON command');
+      const server = serverId.replace(/^mc-/, '');
+      fastify.log.info({ serverId, command: redactCommand(command) }, 'Executing RCON command');
 
       try {
         const result = await execRcon(fastify.container.serverConsole(), serverId, command);
+        await auditRcon(request, server, command, result.exitCode === 0 ? undefined : `exit code ${result.exitCode}`);
 
         return reply.send({
           output: result.output.trim(),
           exitCode: result.exitCode,
         });
       } catch (error) {
-        fastify.log.error({ serverId, command, error }, 'RCON execution failed');
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        await auditRcon(request, server, command, message);
+        fastify.log.error({ serverId, command: redactCommand(command) }, 'RCON execution failed');
 
         return reply.code(500).send({
           error: 'RconExecutionError',
-          message: error instanceof Error ? error.message : 'Unknown error',
+          message,
         });
       }
     }

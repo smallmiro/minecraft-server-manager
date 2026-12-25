@@ -47,7 +47,7 @@ import {
   type DeleteServerRequest,
 } from '../schemas/server.js';
 import { PlayerLocationsResponseSchema } from '../schemas/world-info.js';
-import { getContainerName, RCON_TIMEOUT_MS, runRcon } from '../lib/rcon.js';
+import { auditRcon, getContainerName, RCON_TIMEOUT_MS, runRcon } from '../lib/rcon.js';
 import { openSse } from '../lib/sse.js';
 import { worldFailure } from '../lib/world-use-case.js';
 import { serverSpecFailure } from '../lib/server-spec.js';
@@ -574,7 +574,13 @@ const serversPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       }
 
       // stdout only, whatever the exit code; a failed spawn is an empty output
-      const result = await runRcon(fastify.container.serverConsole(), containerName, command);
+      const result = await runRcon(fastify.container.serverConsole(), containerName, command)
+        .catch(async (error: unknown) => {
+          await auditRcon(request, name, command, error instanceof Error ? error.message : 'Unknown error');
+          throw error;
+        });
+      await auditRcon(request, name, command,
+        !result ? 'timed out' : result.exitCode === 0 ? undefined : `exit code ${result.exitCode}`);
       if (fastify.container.runtimeKind === 'kubernetes' && result?.exitCode !== 0) {
         return reply.code(503).send({ error: 'ServiceUnavailable', message: 'Server console unavailable' });
       }
