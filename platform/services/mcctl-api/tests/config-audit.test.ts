@@ -49,6 +49,7 @@ describe('passwords in the configuration audit log (#1124)', () => {
     const res = await app.inject({ method: 'PATCH', url: '/api/servers/survival/config', headers, payload });
     unsubscribe();
     const list = await app.inject({ method: 'GET', url: '/api/audit-logs', headers });
+    expect(events).toHaveLength(1);
     return { res, seen: JSON.stringify(events) + list.body, logs: list.json().logs };
   };
 

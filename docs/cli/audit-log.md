@@ -18,7 +18,7 @@ Logs are stored in the SQLite database `<root>/data/audit.db` (default `~/minecr
 Passwords, tokens and keys are masked as `***` in `details` and `error_message` before an entry is stored. The name of a changed setting stays visible in `changedFields`. Masking goes by field names and common patterns, so it cannot recognize a password inside free text.
 
 !!! warning "If you changed a password with mcctl 3.6.2 or earlier"
-    Changing `rconPassword` or `websocketPassword` through the web console or the API stored the old and new values in plain text. Newer versions mask those entries when they show them, but `audit.db`, its backups and earlier exports still contain the values. Upgrade first, then change those passwords again. The old entries are removed by `mcctl audit purge` or [automatic cleanup](#configuration).
+    Changing `rconPassword` or `websocketPassword` through the web console or the API stored the old and new values in plain text. Newer versions mask those entries when they show them, but `audit.db`, its backups and earlier exports still contain the values. Upgrade first, then change those passwords again. The old entries are removed by `mcctl audit purge` or [automatic cleanup](#configuration), but deleted data can remain in the database file for a while.
 
 ### Player connections
 
