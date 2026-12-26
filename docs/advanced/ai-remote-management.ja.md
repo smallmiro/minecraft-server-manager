@@ -28,6 +28,28 @@ AI クライアントが `mcctl mcp` を起動するため、クライアント�
 !!! warning "コンソールコマンドは強力です"
     `run_rcon` は、`op` や `stop`、ワールドを書き換えるコマンドを含め、あらゆるコンソールコマンドを実行できます。`--allow-destructive` がなくても使えるため、このオプションを外しても AI が被害を出せなくなるわけではありません。
 
+## Minecraft ホストで使う {#on-the-host}
+
+インストール先のデータディレクトリから管理する場合、接続の設定は不要です。`mcctl init` がデータディレクトリに次のファイルを作成し、既存のインストールには `mcctl upgrade` が追加します。
+
+| クライアント | 指示とスキル | サブエージェント `mcctl-operator` | MCP 設定 |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md`、`AGENTS.md`、`.claude/skills/` | `.claude/agents/` | `.mcp.json` |
+| Codex | `AGENTS.md`、`.agents/skills/` | `.codex/agents/` | `.codex/config.toml` |
+| Antigravity | `AGENTS.md`、`.agents/skills/` | `.agents/agents/` | `.agents/mcp_config.json` |
+| pi | `AGENTS.md`、`.agents/skills/` | なし | `.pi/mcp.json` |
+
+1. `mcctl console init` で mcctl-api を一度設定します。設定しない場合、AI は `mcctl` コマンドのみ使えます。
+2. データディレクトリ（`cd ~/minecraft-servers`）でクライアントを起動し、プロジェクトや MCP サーバーの承認を求められたら承認します。
+
+API キーはどのファイルにも書き込みません。`mcctl mcp` が起動時に `ecosystem.config.cjs` から読み取り、`127.0.0.1` に接続します。シェルに `MCCTL_API_URL` または `MCCTL_API_KEY` が設定されている場合は、その値を使います。このディレクトリで AI クライアントを実行できる人は、サーバーを操作できます。
+
+`AGENTS.md`、`CLAUDE.md`、MCP 設定に自分で書いた内容は保持されます。スキルやサブエージェントを自分の版のまま使うには、`mcctl:managed` の行を削除してください。
+
+3.7.0 以前から更新した場合は、`mcctl upgrade` を一度実行してください。以降の `mcctl update` はファイルを自動で更新します。
+
+このページの残りは、別のコンピューターからホストを管理する方法です。
+
 ## セットアップ
 
 ### ステップ 1: 手元のコンピューターに mcctl をインストールする

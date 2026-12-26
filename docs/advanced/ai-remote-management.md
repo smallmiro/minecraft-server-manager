@@ -28,6 +28,28 @@ The AI client must run on your computer, because it starts `mcctl mcp` there. cl
 !!! warning "Console commands are powerful"
     `run_rcon` can run any console command, including `op`, `stop` and commands that alter the world. It is available without `--allow-destructive`, so leaving that option out does not make the AI harmless.
 
+## On the Minecraft host {#on-the-host}
+
+To manage an installation from its own data directory, no connection setup is needed. `mcctl init` writes these files into the data directory, and `mcctl upgrade` adds them to an existing installation:
+
+| Client | Instructions and skills | Subagent `mcctl-operator` | MCP settings |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md`, `AGENTS.md`, `.claude/skills/` | `.claude/agents/` | `.mcp.json` |
+| Codex | `AGENTS.md`, `.agents/skills/` | `.codex/agents/` | `.codex/config.toml` |
+| Antigravity | `AGENTS.md`, `.agents/skills/` | `.agents/agents/` | `.agents/mcp_config.json` |
+| pi | `AGENTS.md`, `.agents/skills/` | none | `.pi/mcp.json` |
+
+1. Set up mcctl-api once with `mcctl console init`. Without it the AI can only use `mcctl` commands.
+2. Start the client in the data directory (`cd ~/minecraft-servers`) and approve the project or its MCP server when asked.
+
+No file holds the API key: `mcctl mcp` reads it from `ecosystem.config.cjs` when it starts, and connects to `127.0.0.1`. If `MCCTL_API_URL` or `MCCTL_API_KEY` is set in your shell, those are used instead. Anyone who can run an AI client in this directory can control the servers.
+
+Your own text in `AGENTS.md`, `CLAUDE.md` and the MCP settings is kept. To keep your own version of a skill or subagent, delete its `mcctl:managed` line.
+
+After updating from 3.7.0 or earlier, run `mcctl upgrade` once. Later `mcctl update` runs refresh the files by themselves.
+
+The rest of this page is about managing the host from another computer.
+
 ## Set up
 
 ### Step 1: Install mcctl on your computer
