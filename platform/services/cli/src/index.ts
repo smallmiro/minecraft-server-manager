@@ -153,7 +153,8 @@ ${colors.cyan('Commands:')}
   ${colors.bold('down')}                       Stop all infrastructure
   ${colors.bold('router')} <start|stop|restart>  Manage mc-router only
   ${colors.bold('create')} <name> [options]    Create a new server
-  ${colors.bold('mcp')} [--allow-destructive]  MCP server for AI clients (stdio); needs MCCTL_API_URL and MCCTL_API_KEY
+  ${colors.bold('mcp')} [--allow-destructive]  MCP server for AI clients (stdio); uses MCCTL_API_URL and MCCTL_API_KEY,
+                              or the local console installation when both are unset
   ${colors.bold('delete')} <name> [options]    Delete a server (asks first; its world is kept in worlds/)
     -y, --yes                 Skip confirmation
     --force                   Delete even if players are online (implies --yes)
@@ -312,7 +313,7 @@ ${colors.cyan('Self Update:')}
   ${colors.bold('update')} --all               Deprecated alias (same as default)
 
 ${colors.cyan('Platform Upgrade:')}
-  ${colors.bold('upgrade')}                    Sync .env and templates with latest CLI version
+  ${colors.bold('upgrade')}                    Sync .env, templates and AI agent files with latest CLI version
   ${colors.bold('upgrade')} --dry-run          Preview changes without applying
   ${colors.bold('upgrade')} --non-interactive  Apply defaults without prompting
 
@@ -462,7 +463,7 @@ async function main(): Promise<void> {
   // Ahead of everything that may print: stdout carries JSON-RPC only.
   if (command === 'mcp') {
     const { mcpCommand } = await import('./commands/mcp/server.js');
-    process.exitCode = await mcpCommand(flags['allow-destructive'], positional);
+    process.exitCode = await mcpCommand(flags['allow-destructive'], positional, process.env, flags['root'] as string | undefined);
     return;
   }
 
@@ -1000,6 +1001,7 @@ async function main(): Promise<void> {
 
       case 'upgrade': {
         exitCode = await upgradeCommand({
+          agentFilesOnly: flags['agent-files-only'] === true,
           root: rootDir,
           dryRun: flags['dry-run'] === true,
           nonInteractive: flags['non-interactive'] === true,

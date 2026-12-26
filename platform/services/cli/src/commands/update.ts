@@ -15,6 +15,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import * as prompts from '@clack/prompts';
 import * as yaml from 'js-yaml';
+import { syncAgentFilesWithInstalledCli } from '../lib/agent-files-report.js';
 import { printTelemetryNotice } from '../lib/telemetry-notice.js';
 import { parseEnvDocument } from '@minecraft-docker/shared/utils';
 import { serverSpecRepository, updateServer } from '../lib/server-config.js';
@@ -851,14 +852,17 @@ export async function updateCommand(options: UpdateCommandOptions): Promise<numb
     return hasUpdate ? 1 : 0; // Exit code 1 if update available (useful for scripts)
   }
 
+  // Everything but --check, a refusal and a failed install ends by refreshing the AI agent files
+  const finish = async (): Promise<number> => {
+    const rootDir = new Paths(options.root).root;
+    const code = options.cliOnly ? 0 : await updateServices(rootDir, { yes: options.yes });
+    syncAgentFilesWithInstalledCli(rootDir);
+    return code;
+  };
+
   // If no update available for CLI, skip CLI update
   if (!hasUpdate) {
-    // But still update services by default (unless --cli-only)
-    if (!options.cliOnly) {
-      const rootDir = new Paths(options.root).root;
-      return updateServices(rootDir, { yes: options.yes });
-    }
-    return 0;
+    return finish();
   }
 
   // Ask user if they want to update (unless --yes)
@@ -889,13 +893,7 @@ export async function updateCommand(options: UpdateCommandOptions): Promise<numb
     // Clear cache after successful update
     clearCache();
 
-    // Update services by default (unless --cli-only)
-    if (!options.cliOnly) {
-      const rootDir = new Paths(options.root).root;
-      return updateServices(rootDir, { yes: options.yes });
-    }
-
-    return 0;
+    return finish();
   } else {
     console.log('');
     log.error('Update failed. Try running manually:');

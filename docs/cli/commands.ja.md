@@ -496,6 +496,7 @@ mcctl upgrade [options]
 
 10. 各サーバーの `docker-compose.yml` に不足しているキーを追加します: `stop_grace_period: 90s`、`logging` ブロック（`json-file`、`max-size: "50m"`、`max-file: "5"`）、およびラベル `io.mcctl.server: "<name>"` と `io.mcctl.role: "server"`。変更された各ファイルは、サーバーディレクトリ内に `docker-compose.yml.bak-<timestamp>` としてバックアップされます。`--dry-run` ではサーバーの一覧表示のみを行います。安全に編集できないファイル（例: リスト形式の `labels:`）は変更せず、`servers/_template/docker-compose.yml` からコピーすべきキーを表示します
 11. `mem_limit` は追加しません。Mod 導入サーバーが実際に使用する量より低い制限を設定すると、保存中に強制終了されるためです。制限が設定されていないサーバーを一覧表示します。今すぐルールを適用するには `mcctl migrate spec <name>` を実行し、サーバーを再作成してください（[コンテナーのメモリ制限](../configuration/server-yaml.md#container-memory-limit)を参照）
+12. [AI エージェント用ファイル](../advanced/ai-remote-management.md#on-the-host)（`AGENTS.md`、スキル、サブエージェント、MCP 設定）を作成または更新します。自分で書いた内容と設定は保持されます。`--agent-files-only` はこの手順のみ実行します
 
 !!! warning "既存のコンテナーは古い設定を維持します"
     コンテナーは、作成時の停止タイムアウト、ログ設定、ラベルを保持します。再作成するまでは、Docker の 10 秒の停止タイムアウトと古いログ設定が使用されます。サーバーがアイドル状態のときに、アップグレードで表示されたコマンド `docker stop -t 90 mc-<name> && mcctl start <name>` を実行してください。ラベルのないサーバーも、Compose プロジェクトを通じて検出されます。サーバーの `STOP_DURATION`（または `STOP_SERVER_ANNOUNCE_DELAY`）を 90 秒より大きくしている場合は、その `stop_grace_period` も引き上げてください。
@@ -2729,7 +2730,7 @@ MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp [--allow-destructive]
 | `MCCTL_API_URL` | mcctl-api のアドレス。HTTPS、または `localhost` への HTTP |
 | `MCCTL_API_KEY` | mcctl-api の API キー |
 
-どちらも必須です。ローカルの mcctl データディレクトリや Docker がなくても動作し、接続できない場合は stderr にメッセージを出力してコード 1 で終了します。
+どちらも設定しない場合は、ローカルインストールの mcctl-api を使います。データディレクトリ（`--root` または `MCCTL_ROOT`）の `ecosystem.config.cjs` からポートとキーを読み取り、`127.0.0.1` に接続します。それ以外の場合はどちらも必須で、ローカルの mcctl データディレクトリや Docker がなくても動作し、接続できない場合は stderr にメッセージを出力してコード 1 で終了します。
 
 ---
 

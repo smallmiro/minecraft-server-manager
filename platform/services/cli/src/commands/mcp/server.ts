@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { Paths } from '@minecraft-docker/shared';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { RuntimeCapabilities } from '@minecraft-docker/shared';
 import { ManagementApi } from '../../infrastructure/adapters/ManagementApi.js';
+import { apiSettings } from '../../lib/local-api.js';
 import { registerDestructiveTools } from './destructive-tools.js';
 import { registerOpsTools } from './ops-tools.js';
 import { registerReadTools } from './read-tools.js';
@@ -25,10 +27,12 @@ export function allowsDestructive(flag: string | boolean | undefined, extra: str
 }
 
 /** stdout belongs to JSON-RPC: anything for the user goes to stderr. */
-export async function mcpCommand(flag?: string | boolean, extra: string[] = [], env = process.env): Promise<number> {
+export async function mcpCommand(flag?: string | boolean, extra: string[] = [], env = process.env, root?: string): Promise<number> {
   try {
     const allowDestructive = allowsDestructive(flag, extra);
-    const api = ManagementApi.fromUrl(env.MCCTL_API_URL, env.MCCTL_API_KEY, 'mcp', 'mcctl mcp');
+    const { url, key } = apiSettings(env, new Paths(root ?? env.MCCTL_ROOT).root);
+    if (!url && !key) throw new Error('mcctl mcp needs MCCTL_API_URL and MCCTL_API_KEY, or a local installation set up with: mcctl console init');
+    const api = ManagementApi.fromUrl(url, key, 'mcp', 'mcctl mcp');
     await (await createMcpServer(api, allowDestructive)).connect(new StdioServerTransport());
     return 0;
   } catch (error) {

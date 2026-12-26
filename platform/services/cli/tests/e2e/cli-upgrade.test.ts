@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runCli, isCliBuild } from './helpers.js';
@@ -89,5 +89,39 @@ describe('CLI Upgrade console auth migration (#699)', () => {
 
     expect((await runCli(args)).exitCode).toBe(0);
     expect(readFileSync(env(), 'utf-8')).toBe(envText);
+  });
+});
+
+describe('CLI Upgrade AI agent files (#1133)', () => {
+  let root: string;
+  const agents = () => join(root, 'AGENTS.md');
+
+  beforeAll(async () => {
+    if (!(await isCliBuild())) throw new Error('CLI not built. Run "pnpm build" first.');
+  });
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'mcctl-e2e-upgrade-agents-'));
+    writeFileSync(join(root, 'docker-compose.yml'), 'services: {}\n');
+    writeFileSync(join(root, '.mcctl.json'), JSON.stringify({ version: '1.0.0' }));
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('creates them for an existing installation; --dry-run only lists them', async () => {
+    const preview = await runCli(['upgrade', '--root', root, '--dry-run', '--non-interactive']);
+    expect(preview.stdout).toContain('AGENTS.md');
+    expect(existsSync(agents())).toBe(false);
+
+    expect((await runCli(['upgrade', '--root', root, '--non-interactive'])).exitCode).toBe(0);
+    expect(existsSync(agents())).toBe(true);
+    expect(existsSync(join(root, '.mcp.json'))).toBe(true);
+  });
+
+  it('--agent-files-only changes nothing else', async () => {
+    const config = readFileSync(join(root, '.mcctl.json'), 'utf-8');
+    expect((await runCli(['upgrade', '--agent-files-only', '--root', root])).exitCode).toBe(0);
+    expect(existsSync(agents())).toBe(true);
+    expect(readFileSync(join(root, '.mcctl.json'), 'utf-8')).toBe(config);
   });
 });

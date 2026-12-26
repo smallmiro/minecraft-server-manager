@@ -110,6 +110,11 @@ vi.mock('node:fs', async (importOriginal) => ({
   readdirSync: (...args: any[]) => mockReaddirSync(...args),
 }));
 
+const mockSyncAgentFiles = vi.fn();
+vi.mock('../../../src/lib/agent-files-report.js', () => ({
+  syncAgentFilesWithInstalledCli: (...args: unknown[]) => mockSyncAgentFiles(...args),
+}));
+
 import { updateCommand, updateServices, fetchLatestServiceVersion, getInstalledServiceVersion } from '../../../src/commands/update.js';
 
 describe('update command', () => {
@@ -190,6 +195,18 @@ describe('update command', () => {
         (call: any[]) => call[0] === 'npm' && call[1]?.[0] === 'install'
       );
       expect(installCalls.length).toBe(0);
+    });
+  });
+
+  describe('AI agent files (#1133)', () => {
+    it.each([{ yes: true }, { yes: true, cliOnly: true }])('are refreshed by the installed CLI: %o', async (options) => {
+      await updateCommand(options);
+      expect(mockSyncAgentFiles).toHaveBeenCalledTimes(1);
+    });
+
+    it('are left alone by --check', async () => {
+      await updateCommand({ check: true, yes: false });
+      expect(mockSyncAgentFiles).not.toHaveBeenCalled();
     });
   });
 

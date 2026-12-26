@@ -11,6 +11,7 @@ import { multiselect, text, select, confirm, password, isCancel } from '@clack/p
 import { detectDockerGid, setDockerGid } from '../lib/docker-gid.js';
 import { randomizeRconPassword } from '../lib/rcon-password.js';
 import { displayPrerequisiteReport } from '../lib/prerequisite-display.js';
+import { writeAgentFiles } from '../lib/agent-files-report.js';
 import { printBanner, type UpdateCheckResult } from '../lib/banner.js';
 import {
   getInstalledVersion,
@@ -385,6 +386,7 @@ export async function initCommand(options: {
 
   config.save(mcctlConfig);
   console.log(`  Created: .mcctl.json`);
+  writeAgentFiles(paths);
   console.log('');
 
   // Step 6: Setup Docker (optional)
@@ -434,6 +436,9 @@ export async function initCommand(options: {
   console.log('');
   console.log(`  4. Connect via Minecraft:`);
   console.log(`     ${colors.cyan('myserver.local:25565')}`);
+  console.log('');
+  console.log('  AI assistants: start Claude Code, Codex, Antigravity or pi in the data');
+  console.log('  directory (see AGENTS.md there). MCP tools need: mcctl console init');
   console.log('');
   console.log('  For help:');
   console.log(`     ${colors.dim('mcctl --help')}`);

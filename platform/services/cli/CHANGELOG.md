@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> **Upgrade notes.** Run `mcctl update`, then `mcctl upgrade` once to add the AI agent files to an existing installation.
+
+### Added
+
+- **AI agent files in the installation** (#1133). `mcctl init` and `mcctl upgrade` write `AGENTS.md`, the skills `mcctl-ops` and `mcctl-cli`, the subagent `mcctl-operator` and MCP settings into the data directory, so that Claude Code, Codex, Antigravity and pi can manage the servers from there. Later `mcctl update` runs refresh them. Your own text and settings are kept.
+
+### Changed
+
+- With `MCCTL_API_URL` and `MCCTL_API_KEY` unset, `mcctl mcp` connects to the local installation and reads its API key from `ecosystem.config.cjs` (#1133).
+
 ## [3.7.0] - 2026-12-25
 
 > **Upgrade notes.** Run `mcctl update`. No `mcctl upgrade` step is needed. If you ever changed `rconPassword` or `websocketPassword` through the web console or the API, change them again after the update: earlier versions stored the values in the audit log ([details](https://minecraft-server-manager.readthedocs.io/en/latest/cli/audit-log/)). To manage servers with an AI client, update both the Minecraft host and your own computer to 3.7.0. For an existing Kubernetes installation, follow [Upgrade and recover](https://minecraft-server-manager.readthedocs.io/en/latest/getting-started/kubernetes/#upgrade-and-recover).

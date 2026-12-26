@@ -496,6 +496,7 @@ mcctl upgrade [options]
 
 10. Adds the keys that are missing from each server's `docker-compose.yml`: `stop_grace_period: 90s`, the `logging` block (`json-file`, `max-size: "50m"`, `max-file: "5"`) and the labels `io.mcctl.server: "<name>"` and `io.mcctl.role: "server"`. Each changed file is backed up as `docker-compose.yml.bak-<timestamp>` in the server directory. `--dry-run` only lists the servers. A file it cannot edit safely (a list-style `labels:`, for example) is left alone and the command prints the keys to copy from `servers/_template/docker-compose.yml`
 11. Does not add `mem_limit`: a limit below what a modded server really uses gets it killed while saving. It lists the servers without one; to apply the rule now run `mcctl migrate spec <name>` and recreate the server (see [Container memory limit](../configuration/server-yaml.md#container-memory-limit))
+12. Creates or refreshes the [AI agent files](../advanced/ai-remote-management.md#on-the-host) (`AGENTS.md`, skills, subagents, MCP settings). Your own text and settings are kept. `--agent-files-only` does only this step
 
 !!! warning "Existing containers keep their old settings"
     A container keeps the stop timeout, log settings and labels it was created with. Until you recreate it, it uses Docker's 10 second stop timeout and the old log settings. When a server is idle, run the command the upgrade prints: `docker stop -t 90 mc-<name> && mcctl start <name>`. Servers without labels are still found through the compose project. If you raised `STOP_DURATION` (or `STOP_SERVER_ANNOUNCE_DELAY`) of a server above 90 seconds, raise its `stop_grace_period` as well.
@@ -2729,7 +2730,7 @@ MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp [--allow-destructive]
 | `MCCTL_API_URL` | Address of mcctl-api: HTTPS, or HTTP to `localhost` |
 | `MCCTL_API_KEY` | API key of mcctl-api |
 
-Both are required. The command works without a local mcctl data directory or Docker, and exits with code 1 and a message on stderr when it cannot connect.
+With both unset, the command uses the mcctl-api of the local installation: port and key from `ecosystem.config.cjs` in the data directory (`--root` or `MCCTL_ROOT`), over `127.0.0.1`. Otherwise both are required, and the command works without a local mcctl data directory or Docker. It exits with code 1 and a message on stderr when it cannot connect.
 
 ---
 

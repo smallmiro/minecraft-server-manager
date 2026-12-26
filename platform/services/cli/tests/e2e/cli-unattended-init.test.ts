@@ -57,6 +57,8 @@ describe('unattended platform init', () => {
     expect(env).toMatch(/^HOST_IP=192\.168\.0\.10$/m);
     if (addresses.includes(',')) expect(env).toMatch(/^HOST_IPS=192\.168\.0\.10,100\.64\.0\.5$/m);
     else expect(env).not.toMatch(/^HOST_IPS=/m);
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toContain('mcctl-operator');
+    expect(existsSync(join(root, '.claude/skills/mcctl-ops/SKILL.md'))).toBe(true);
     const config = new Config(new Paths(root)).load();
     expect(config?.telemetry).toBe(false);
     expect(isTelemetryEnabled(config, {})).toBe(false);

@@ -496,6 +496,7 @@ mcctl upgrade [options]
 
 10. 각 서버의 `docker-compose.yml`에 빠진 키를 추가합니다: `stop_grace_period: 90s`, `logging` 블록(`json-file`, `max-size: "50m"`, `max-file: "5"`), 라벨 `io.mcctl.server: "<name>"`와 `io.mcctl.role: "server"`. 바뀐 파일은 서버 디렉터리에 `docker-compose.yml.bak-<timestamp>`로 백업됩니다. `--dry-run`은 대상 서버만 나열합니다. 안전하게 고칠 수 없는 파일(예: 리스트 형식 `labels:`)은 건드리지 않고, `servers/_template/docker-compose.yml`에서 복사할 키를 안내합니다
 11. `mem_limit`는 추가하지 않습니다. 모드 서버가 실제로 쓰는 양보다 작은 제한은 저장 중에 서버를 죽이기 때문입니다. 제한이 없는 서버만 알려 주며, 규칙을 지금 적용하려면 `mcctl migrate spec <name>`을 실행하고 서버를 다시 만듭니다([컨테이너 제한, 중지 시간, 로그](../configuration/server-yaml.ko.md#container-memory-limit) 참조)
+12. [AI 에이전트 파일](../advanced/ai-remote-management.md#on-the-host)(`AGENTS.md`, 스킬, 서브에이전트, MCP 설정)을 만들거나 갱신합니다. 직접 쓴 내용과 설정은 유지됩니다. `--agent-files-only`는 이 단계만 실행합니다
 
 !!! warning "기존 컨테이너는 이전 설정을 유지합니다"
     컨테이너는 만들어질 때의 중지 시간, 로그 설정, 라벨을 유지합니다. 다시 만들 때까지는 Docker 기본 중지 시간 10초와 이전 로그 설정을 씁니다. 서버가 유휴 상태일 때 업그레이드가 출력하는 명령을 실행합니다: `docker stop -t 90 mc-<name> && mcctl start <name>`. 라벨이 없는 서버도 compose 프로젝트로 계속 찾습니다. 서버의 `STOP_DURATION`(또는 `STOP_SERVER_ANNOUNCE_DELAY`)을 90초보다 길게 늘렸다면 `stop_grace_period`도 함께 늘립니다.
@@ -2729,7 +2730,7 @@ MCCTL_API_URL=<url> MCCTL_API_KEY=<key> mcctl mcp [--allow-destructive]
 | `MCCTL_API_URL` | mcctl-api 주소. HTTPS 또는 `localhost`의 HTTP |
 | `MCCTL_API_KEY` | mcctl-api의 API 키 |
 
-둘 다 필요합니다. 로컬 mcctl 데이터 디렉터리나 Docker 없이 동작하며, 연결할 수 없으면 stderr에 메시지를 출력하고 코드 1로 종료합니다.
+둘 다 설정하지 않으면 로컬 설치의 mcctl-api를 사용합니다. 데이터 디렉터리(`--root` 또는 `MCCTL_ROOT`)의 `ecosystem.config.cjs`에서 포트와 키를 읽어 `127.0.0.1`로 접속합니다. 그 외에는 둘 다 필요하며, 이때는 로컬 mcctl 데이터 디렉터리나 Docker 없이 동작하며, 연결할 수 없으면 stderr에 메시지를 출력하고 코드 1로 종료합니다.
 
 ---
 
