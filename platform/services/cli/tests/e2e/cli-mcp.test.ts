@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runtimeCapabilities } from '@minecraft-docker/shared';
@@ -10,10 +10,12 @@ import { runCli } from './helpers.js';
 
 describe('mcctl mcp', () => {
   let http: Server, url: string, home: string;
+  const keys: unknown[] = [];
 
   beforeAll(async () => {
     home = mkdtempSync(join(tmpdir(), 'mcp-home-'));
     http = createServer((req, res) => {
+      keys.push(req.headers['x-api-key']);
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify(req.url === '/api/capabilities' ? runtimeCapabilities('docker-compose') : []));
     }).listen(0, '127.0.0.1');
@@ -72,5 +74,26 @@ describe('mcctl mcp', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain(message);
+  });
+
+  it('connects to the local installation without MCCTL_API_URL and MCCTL_API_KEY (#1133)', async () => {
+    const root = join(home, 'platform');
+    mkdirSync(root);
+    writeFileSync(join(root, 'ecosystem.config.cjs'),
+      `module.exports = { apps: [{\n  name: 'mcctl-api',\n  env: {\n    PORT: ${new URL(url).port},\n    AUTH_API_KEY: 'local-key',\n  },\n}] };\n`);
+    keys.length = 0;
+    const child = spawn('node', [join(__dirname, '../../dist/index.js'), 'mcp'], {
+      env: { PATH: process.env.PATH, HOME: home, MCCTL_ROOT: root },
+    });
+    const answered = new Promise<void>((resolve, reject) => {
+      child.stdout.on('data', () => resolve());
+      child.on('exit', (code) => reject(new Error('exited ' + code)));
+    });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } }) + '\n');
+    await answered;
+    const closed = once(child, 'close');
+    child.stdin.end();
+    await closed;
+    expect(keys).toEqual(['local-key']);
   });
 });

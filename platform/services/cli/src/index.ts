@@ -153,7 +153,8 @@ ${colors.cyan('Commands:')}
   ${colors.bold('down')}                       Stop all infrastructure
   ${colors.bold('router')} <start|stop|restart>  Manage mc-router only
   ${colors.bold('create')} <name> [options]    Create a new server
-  ${colors.bold('mcp')} [--allow-destructive]  MCP server for AI clients (stdio); needs MCCTL_API_URL and MCCTL_API_KEY
+  ${colors.bold('mcp')} [--allow-destructive]  MCP server for AI clients (stdio); uses MCCTL_API_URL and MCCTL_API_KEY,
+                              or the local console installation when both are unset
   ${colors.bold('delete')} <name> [options]    Delete a server (asks first; its world is kept in worlds/)
     -y, --yes                 Skip confirmation
     --force                   Delete even if players are online (implies --yes)
@@ -462,7 +463,7 @@ async function main(): Promise<void> {
   // Ahead of everything that may print: stdout carries JSON-RPC only.
   if (command === 'mcp') {
     const { mcpCommand } = await import('./commands/mcp/server.js');
-    process.exitCode = await mcpCommand(flags['allow-destructive'], positional);
+    process.exitCode = await mcpCommand(flags['allow-destructive'], positional, process.env, flags['root'] as string | undefined);
     return;
   }
 
