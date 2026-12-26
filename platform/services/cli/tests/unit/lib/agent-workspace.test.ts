@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
+import yaml from 'js-yaml';
 import { syncAgentWorkspace } from '../../../src/lib/agent-workspace.js';
 
 const templates = resolve(__dirname, '../../../templates');
@@ -73,10 +74,10 @@ describe('syncAgentWorkspace', () => {
     sync();
     expect(read('CLAUDE.md')).toBe('# Mine\n@AGENTS.md\n');
     rmSync(join(root, 'CLAUDE.md'));
-    symlinkSync('AGENTS.md', join(root, 'CLAUDE.md'));
-    sync();
-    expect(lstatSync(join(root, 'CLAUDE.md')).isSymbolicLink()).toBe(true);
-    expect(read('AGENTS.md')).not.toContain('@AGENTS.md');
+    write('notes.md', 'mine\n');
+    symlinkSync('notes.md', join(root, 'CLAUDE.md'));
+    expect(action('CLAUDE.md')).toBe('skipped');
+    expect(read('notes.md')).toBe('mine\n');
   });
 
   it('updates its own skills and agents, never ones the user took over', () => {
@@ -114,7 +115,7 @@ describe('syncAgentWorkspace', () => {
 
   it('follows a moved installation in entries it wrote', () => {
     write('.mcp.json', JSON.stringify({ mcpServers: { mcctl: { command: 'mcctl', args: ['mcp'], env: { MCCTL_ROOT: '/old' } } } }));
-    write('.codex/config.toml', '# mcctl:begin\nold\n# mcctl:end\n');
+    write('.codex/config.toml', '# mcctl:begin\n[mcp_servers.mcctl]\ncommand = "mcctl"\nargs = ["mcp"]\nenv = { MCCTL_ROOT = "/old" }\n# mcctl:end\n');
     sync();
     expect(JSON.parse(read('.mcp.json')).mcpServers.mcctl.env.MCCTL_ROOT).toBe(root);
     expect(read('.codex/config.toml')).toContain(JSON.stringify(root));
@@ -127,6 +128,42 @@ describe('syncAgentWorkspace', () => {
       expect(action(path, results)).toBe('skipped');
       expect(read(path)).toBe(content);
       expect(existsSync(join(root, 'AGENTS.md'))).toBe(true);
+    });
+
+  it('keeps a Codex block the user changed', () => {
+    sync();
+    const changed = read('.codex/config.toml').replace('args = ["mcp"]', 'args = ["mcp", "--allow-destructive"]');
+    write('.codex/config.toml', changed);
+    sync();
+    expect(read('.codex/config.toml')).toBe(changed);
+  });
+
+  it.each(['[mcp_servers.mcctl-admin]\ncommand = "x"\n', '# [mcp_servers.mcctl]\n'])('adds the Codex server beside %j', (content) => {
+    write('.codex/config.toml', content);
+    expect(action('.codex/config.toml')).toBe('updated');
+    expect(read('.codex/config.toml')).toContain('\n[mcp_servers.mcctl]\n');
+  });
+
+  it('writes an absolute MCCTL_ROOT for a relative root', () => {
+    syncAgentWorkspace(relative(process.cwd(), root), templates);
+    expect(JSON.parse(read('.mcp.json')).mcpServers.mcctl.env.MCCTL_ROOT).toBe(root);
+  });
+
+  it.each([['CLAUDE.md', 'AGENTS.md'], ['AGENTS.md', 'CLAUDE.md']])('writes the instructions once when %s links to %s', (link, file) => {
+    write(file, '# Mine\n');
+    symlinkSync(file, join(root, link));
+    const results = sync();
+    expect(results.filter((r) => r.action === 'skipped')).toEqual([]);
+    expect(read(file)).toMatch(/^# Mine\n\n<!-- mcctl:begin -->\n# Minecraft/);
+    expect(read(file)).not.toContain('@AGENTS.md');
+    expect(lstatSync(join(root, link)).isSymbolicLink()).toBe(true);
+    expect(sync()).toEqual([]);
+  });
+
+  it.each(['claude-agent.md', 'antigravity-agent.md', 'skills/mcctl-ops/SKILL.md', 'skills/mcctl-cli/SKILL.md'])(
+    'ships valid YAML frontmatter in %s', (name) => {
+      const front = readFileSync(join(templates, 'agent', name), 'utf8').split('---\n')[1]!;
+      expect(yaml.load(front)).toMatchObject({ name: expect.any(String), description: expect.any(String) });
     });
 
   it('shares the safety rules of the Claude Code plugin skill', () => {

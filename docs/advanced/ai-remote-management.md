@@ -42,7 +42,7 @@ To manage an installation from its own data directory, no connection setup is ne
 1. Set up mcctl-api once with `mcctl console init`. Without it the AI can only use `mcctl` commands.
 2. Start the client in the data directory (`cd ~/minecraft-servers`) and approve the project or its MCP server when asked.
 
-No file holds the API key: `mcctl mcp` reads it from `ecosystem.config.cjs` when it starts, and connects to `127.0.0.1`. If `MCCTL_API_URL` or `MCCTL_API_KEY` is set in your shell, those are used instead. Anyone who can run an AI client in this directory can control the servers.
+No file holds the API key: `mcctl mcp` reads it from `ecosystem.config.cjs` when it starts, and connects to `127.0.0.1`. If `MCCTL_API_URL` or `MCCTL_API_KEY` is set in your shell, those are used instead. Anyone who can run an AI client in this directory can control the servers. With the access mode `ip-whitelist` or `api-key-ip`, the allowed addresses must include `127.0.0.1`.
 
 Your own text in `AGENTS.md`, `CLAUDE.md` and the MCP settings is kept. To keep your own version of a skill or subagent, delete its `mcctl:managed` line.
 

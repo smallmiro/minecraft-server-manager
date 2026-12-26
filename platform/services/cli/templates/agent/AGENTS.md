@@ -46,6 +46,7 @@ The subagent `mcctl-operator`, where your client has it, does a whole operating 
 - It needs mcctl-api. Set it up once with `mcctl console init` (the user runs it: it asks for an administrator password), and check it with `mcctl console service status`.
 - Project MCP servers need the user's approval: Claude Code asks on first start (`/mcp` shows the state); Codex and pi load them only in a trusted project; Antigravity only in a trusted workspace.
 - The client must find `mcctl` on its `PATH`.
+- With the console access mode `ip-whitelist` or `api-key-ip`, the allowed addresses must include `127.0.0.1`.
 
 Until it works, use the `mcctl` commands and keep the same workflow and rules.
 

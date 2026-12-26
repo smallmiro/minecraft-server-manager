@@ -42,7 +42,7 @@ AI クライアントが `mcctl mcp` を起動するため、クライアント�
 1. `mcctl console init` で mcctl-api を一度設定します。設定しない場合、AI は `mcctl` コマンドのみ使えます。
 2. データディレクトリ（`cd ~/minecraft-servers`）でクライアントを起動し、プロジェクトや MCP サーバーの承認を求められたら承認します。
 
-API キーはどのファイルにも書き込みません。`mcctl mcp` が起動時に `ecosystem.config.cjs` から読み取り、`127.0.0.1` に接続します。シェルに `MCCTL_API_URL` または `MCCTL_API_KEY` が設定されている場合は、その値を使います。このディレクトリで AI クライアントを実行できる人は、サーバーを操作できます。
+API キーはどのファイルにも書き込みません。`mcctl mcp` が起動時に `ecosystem.config.cjs` から読み取り、`127.0.0.1` に接続します。シェルに `MCCTL_API_URL` または `MCCTL_API_KEY` が設定されている場合は、その値を使います。このディレクトリで AI クライアントを実行できる人は、サーバーを操作できます。アクセスモードが `ip-whitelist` または `api-key-ip` の場合は、許可アドレスに `127.0.0.1` が必要です。
 
 `AGENTS.md`、`CLAUDE.md`、MCP 設定に自分で書いた内容は保持されます。スキルやサブエージェントを自分の版のまま使うには、`mcctl:managed` の行を削除してください。
 

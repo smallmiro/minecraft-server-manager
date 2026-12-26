@@ -42,7 +42,7 @@ AI 클라이언트가 `mcctl mcp`를 직접 실행하므로 클라이언트는 �
 1. `mcctl console init`으로 mcctl-api를 한 번 설정합니다. 설정하지 않으면 AI는 `mcctl` 명령만 쓸 수 있습니다.
 2. 데이터 디렉터리(`cd ~/minecraft-servers`)에서 클라이언트를 실행하고, 프로젝트나 MCP 서버 승인을 물으면 승인합니다.
 
-어떤 파일에도 API 키를 적지 않습니다. `mcctl mcp`가 시작할 때 `ecosystem.config.cjs`에서 읽어 `127.0.0.1`로 접속합니다. 셸에 `MCCTL_API_URL`이나 `MCCTL_API_KEY`가 설정되어 있으면 그 값을 대신 사용합니다. 이 디렉터리에서 AI 클라이언트를 실행할 수 있는 사람은 서버를 제어할 수 있습니다.
+어떤 파일에도 API 키를 적지 않습니다. `mcctl mcp`가 시작할 때 `ecosystem.config.cjs`에서 읽어 `127.0.0.1`로 접속합니다. 셸에 `MCCTL_API_URL`이나 `MCCTL_API_KEY`가 설정되어 있으면 그 값을 대신 사용합니다. 이 디렉터리에서 AI 클라이언트를 실행할 수 있는 사람은 서버를 제어할 수 있습니다. 접근 모드가 `ip-whitelist`나 `api-key-ip`라면 허용 주소에 `127.0.0.1`이 있어야 합니다.
 
 `AGENTS.md`, `CLAUDE.md`, MCP 설정에 직접 쓴 내용은 유지됩니다. 스킬이나 서브에이전트를 직접 고쳐 쓰려면 `mcctl:managed` 줄을 지우세요.
 

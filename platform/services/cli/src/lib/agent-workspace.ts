@@ -1,5 +1,5 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { atomicWriteFileSync } from '@minecraft-docker/shared/utils';
 
 /**
@@ -70,11 +70,18 @@ const jsonConfig = (root: string): Merge => (current) => {
   return `${JSON.stringify({ ...config, mcpServers: { ...servers, mcctl: entry } }, null, 2)}\n`;
 };
 
+/** The Codex block exactly as generated here, for any installation directory. */
+const GENERATED_CODEX_BLOCK =
+  /# mcctl:begin\n\[mcp_servers\.mcctl\]\ncommand = "mcctl"\nargs = \["mcp"\]\nenv = \{ MCCTL_ROOT = "(?:[^"\\\n]|\\.)*" \}\n# mcctl:end/;
+
 const codexConfig = (root: string): Merge => (current) => {
   const body = `[mcp_servers.mcctl]\ncommand = "mcctl"\nargs = ["mcp"]\nenv = { MCCTL_ROOT = ${JSON.stringify(root)} }`;
-  if (current !== null && !current.includes('# mcctl:begin')) {
+  if (current?.includes('# mcctl:begin')) {
+    // A block the user changed (--allow-destructive, say) stays as it is, like a changed JSON entry
+    if (current.includes('# mcctl:end') && !GENERATED_CODEX_BLOCK.test(current)) return null;
+  } else if (current !== null) {
     // A second definition of the table would make Codex reject the whole file
-    if (/mcp_servers\s*\.\s*["']?mcctl\b/.test(current)) return null;
+    if (/^[^#\n]*\bmcp_servers\s*\.\s*["']?mcctl["']?\s*[\].=]/m.test(current)) return null;
     if (/^\s*mcp_servers\s*=/m.test(current) || /^\s*["']?mcctl["']?\s*=/m.test(current)) {
       return { skip: 'cannot add the mcctl server safely; add it yourself' };
     }
@@ -109,13 +116,26 @@ const isSymlink = (path: string): boolean => {
   }
 };
 
+const sameFile = (a: string, b: string): boolean => {
+  try {
+    return realpathSync(a) === realpathSync(b);
+  } catch {
+    return false;
+  }
+};
+
 /** Returns the files that were (dry run: would be) written, and those left alone. */
 export function syncAgentWorkspace(root: string, templates: string, options: { dryRun?: boolean } = {}): AgentFileResult[] {
   const results: AgentFileResult[] = [];
-  for (const [path, merge] of plan(root, templates)) {
-    const target = join(root, path);
+  // MCP clients start the server elsewhere, so a relative --root must not be written down
+  const dir = resolve(root);
+  // AGENTS.md and CLAUDE.md as one linked file: it gets the instructions once, and no import of itself
+  const linked = sameFile(join(dir, 'AGENTS.md'), join(dir, 'CLAUDE.md'));
+  for (const [path, merge] of plan(dir, templates)) {
+    if (linked && path === 'CLAUDE.md') continue;
+    const target = join(dir, path);
     try {
-      const link = isSymlink(target);
+      const link = isSymlink(target) && !(linked && path === 'AGENTS.md');
       const current = existsSync(target) ? readFileSync(target, 'utf-8') : null;
       const next = merge(current);
       if (next === null) continue;

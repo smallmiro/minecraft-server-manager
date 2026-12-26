@@ -1,6 +1,6 @@
 ---
 name: mcctl-operator
-description: Operates the Minecraft servers of this mcctl installation: diagnoses problems, changes settings and mods, manages players and backups. Use for a whole operating task.
+description: "Operates the Minecraft servers of this mcctl installation: diagnoses problems, changes settings and mods, manages players and backups. Use for a whole operating task."
 ---
 
 <!-- mcctl:managed - mcctl upgrade overwrites this file. Delete this line to keep your own version. -->
