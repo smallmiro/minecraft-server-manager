@@ -313,7 +313,7 @@ ${colors.cyan('Self Update:')}
   ${colors.bold('update')} --all               Deprecated alias (same as default)
 
 ${colors.cyan('Platform Upgrade:')}
-  ${colors.bold('upgrade')}                    Sync .env and templates with latest CLI version
+  ${colors.bold('upgrade')}                    Sync .env, templates and AI agent files with latest CLI version
   ${colors.bold('upgrade')} --dry-run          Preview changes without applying
   ${colors.bold('upgrade')} --non-interactive  Apply defaults without prompting
 
@@ -1001,6 +1001,7 @@ async function main(): Promise<void> {
 
       case 'upgrade': {
         exitCode = await upgradeCommand({
+          agentFilesOnly: flags['agent-files-only'] === true,
           root: rootDir,
           dryRun: flags['dry-run'] === true,
           nonInteractive: flags['non-interactive'] === true,

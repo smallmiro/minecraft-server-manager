@@ -13,12 +13,15 @@ import { migrateConsoleAuthEnv } from '../lib/console-auth-migration.js';
 import { serverSpecReport } from '../lib/server-config.js';
 import { handleLegacyScripts } from '../lib/legacy-scripts.js';
 import * as prompts from '@clack/prompts';
+import { writeAgentFiles } from '../lib/agent-files-report.js';
 import { atomicWriteFileSync } from '@minecraft-docker/shared/utils';
 
 export interface UpgradeCommandOptions {
   root?: string;
   dryRun?: boolean;
   nonInteractive?: boolean;
+  /** Only write the AI agent files; `mcctl update` runs this with the new version. */
+  agentFilesOnly?: boolean;
 }
 
 /**
@@ -62,6 +65,11 @@ export async function upgradeCommand(options: UpgradeCommandOptions): Promise<nu
   if (!paths.isInitialized()) {
     log.error('Platform not initialized. Run: mcctl init');
     return 1;
+  }
+
+  if (options.agentFilesOnly) {
+    writeAgentFiles(paths, options.dryRun);
+    return 0;
   }
 
   prompts.intro(colors.bold(`mcctl upgrade (v${cliVersion})`));
@@ -163,6 +171,9 @@ export async function upgradeCommand(options: UpgradeCommandOptions): Promise<nu
     interactive: !options.nonInteractive && !!process.stdin.isTTY && !!process.stdout.isTTY,
     dryRun: options.dryRun,
   });
+
+  // --- Step 2f: AI agent files (#1133) ---
+  writeAgentFiles(paths, options.dryRun);
 
   // --- Step 3: Update templateVersion in config (and backfill installId) ---
   const addInstallId = !mcctlConfig?.installId;

@@ -23,7 +23,9 @@ function verifyArchive(name, tarball) {
   }
   // mcctl-api also looks for the shared templates when the CLI is absent (#882).
   const templates = name === 'cli'
-    ? [...serverTemplates, 'docker-compose.yml', '.env.example', 'gitignore.template', 'servers/compose.template.yml']
+    ? [...serverTemplates, 'docker-compose.yml', '.env.example', 'gitignore.template', 'servers/compose.template.yml',
+      'agent/AGENTS.md', 'agent/skills/mcctl-ops/SKILL.md', 'agent/skills/mcctl-cli/SKILL.md',
+      'agent/claude-agent.md', 'agent/codex-agent.toml', 'agent/antigravity-agent.md']
     : name === 'shared' ? serverTemplates : [];
   for (const path of templates) {
     if (!files.has(`package/templates/${path}`)) errors.push(`${name}: package is missing templates/${path}`);
