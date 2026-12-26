@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process';
 import { Paths, colors } from '@minecraft-docker/shared';
+import { runInstalledCli } from '../infrastructure/installed-cli.js';
 import { syncAgentWorkspace } from './agent-workspace.js';
 
 /** Create or refresh the AI agent files of an installation, and say what happened. Never fails the caller. */
@@ -25,8 +25,8 @@ export function writeAgentFiles(paths: Paths, dryRun = false): void {
  */
 export function syncAgentFilesWithInstalledCli(root?: string): void {
   const paths = new Paths(root);
-  const entry = process.argv[1];
-  if (!entry || !paths.isInitialized()) return;
-  const result = spawnSync(process.execPath, [entry, 'upgrade', '--agent-files-only', '--root', paths.root], { stdio: 'inherit' });
-  if (result.status !== 0) console.log(colors.yellow('  Could not write AI agent files. Run: mcctl upgrade'));
+  if (!paths.isInitialized()) return;
+  if (!runInstalledCli(['upgrade', '--agent-files-only', '--root', paths.root])) {
+    console.log(colors.yellow('  Could not write AI agent files. Run: mcctl upgrade'));
+  }
 }
